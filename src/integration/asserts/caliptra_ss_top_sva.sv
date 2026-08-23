@@ -366,6 +366,9 @@ module caliptra_ss_top_sva
   end
   endgenerate
 
+  logic [NumPartWidth-1:0] part_idx;
+  assign part_idx = `FC_PATH.u_otp_ctrl_dai.part_idx;
+
   // Assert that an DAI write to a partition whose life-cycle phase has expired will result in an error.
   `CALIPTRA_ASSERT(FcPartitionLcPhaseWriteLock_A,
     dai_write_req &&
@@ -377,8 +380,6 @@ module caliptra_ss_top_sva
   ////////////////////////////////////////////////////
   // fuse_ctrl partition access control
   ////////////////////////////////////////////////////
-  logic [NumPartWidth-1:0] part_idx;
-  assign part_idx = `FC_PATH.u_otp_ctrl_dai.part_idx;
 
   // Assert that secret partitions are read-locked after the digest has been computed.
   `CALIPTRA_ASSERT(FcSecretPartitionReadLock_A,
