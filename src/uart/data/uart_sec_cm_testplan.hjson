@@ -1,0 +1,45 @@
+// Copyright 2026 Google LLC (chipsalliance project).
+// Licensed under the Apache License, Version 2.0, see LICENSE for details.
+// SPDX-License-Identifier: Apache-2.0
+
+// Security countermeasures testplan extracted from the IP Hjson using reggen.
+//
+// This testplan is auto-generated only the first time it is created. This is
+// because this testplan needs to be hand-editable. It is possible that these
+// testpoints can go out of date if the spec is updated with new
+// countermeasures. When `reggen` is invoked when this testplan already exists,
+// It checks if the list of testpoints is up-to-date and enforces the user to
+// make further manual updates.
+//
+// These countermeasures and their descriptions can be found here:
+// .../uart/data/uart.hjson
+//
+// It is possible that the testing of some of these countermeasures may already
+// be covered as a testpoint in a different testplan. This duplication is ok -
+// the test would have likely already been developed. We simply map those tests
+// to the testpoints below using the `tests` key.
+//
+// Please ensure that this testplan is imported in:
+// .../uart/data/uart_testplan.hjson
+{
+  testpoints: [
+    {
+      name: sec_cm_bus_integrity
+      desc: '''
+            Verify the countermeasure(s) BUS.INTEGRITY:
+            - Incoming H2D TL-UL command/data 1-bit and 2-bit SECDED fault injection across write
+              and read paths (27 faults: cmd_1b=15, cmd_2b=2, data_1b=8, data_2b=2 into
+              tlul_cmd_intg_chk).
+            - Outgoing D2H TL-UL response/data SECDED integrity generation and checking (4 fault
+              checks on tlul_rsp_intg_gen / FpvSecCmTlulRspIntgCheck_A).
+            - One-hot register write-enable checking (8 faults in u_prim_reg_we_check /
+              RegWeOnehotCheck_A: 1 spurious idle single-bit we with en_i=0 + all 7 writable
+              binary-tree multi-bit we collision pairs).
+            - Verify sticky intg_err latching, CSR side-effect blocking
+              (FpvSecCmTlulIntgBlocksSideEffect_A), and clean post-reset bus recovery.
+            '''
+      stage: V2S
+      tests: ["uart_sec_cm", "uart_reg_access_err"]
+    }
+  ]
+}
