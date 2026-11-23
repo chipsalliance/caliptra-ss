@@ -1,0 +1,121 @@
+// Copyright 2026 Google LLC (chipsalliance project).
+// Licensed under the Apache License, Version 2.0, see LICENSE for details.
+// SPDX-License-Identifier: Apache-2.0
+
+// Security countermeasures testplan extracted from the IP Hjson using reggen.
+//
+// This testplan is auto-generated only the first time it is created. This is
+// because this testplan needs to be hand-editable. It is possible that these
+// testpoints can go out of date if the spec is updated with new
+// countermeasures. When `reggen` is invoked when this testplan already exists,
+// It checks if the list of testpoints is up-to-date and enforces the user to
+// make further manual updates.
+//
+// These countermeasures and their descriptions can be found here:
+// .../uart/data/uart.hjson
+//
+// It is possible that the testing of some of these countermeasures may already
+// be covered as a testpoint in a different testplan. This duplication is ok -
+// the test would have likely already been developed. We simply map those tests
+// to the testpoints below using the `tests` key.
+//
+// Please ensure that this testplan is imported in:
+// .../uart/data/uart_testplan.hjson
+{
+  testpoints: [
+    {
+      name: sec_cm_bus_integrity
+      desc: '''
+            Verify the countermeasure(s) BUS.INTEGRITY implemented inside caliptra_ss_uart:
+            - Incoming H2D TL-UL command/data 1-bit and 2-bit SECDED checking across write and
+              read paths (29 faults: cmd_1b=15, cmd_2b=2, data_1b=10, data_2b=2 into
+              tlul_cmd_intg_chk, including read-path data_intg/a_data injection). Verify sticky
+              intg_err_o latching (FpvSecCmTlulIntgCheck_A, UartIntgErrSticky_A), TL-UL d_error /
+              AXI SLVERR response, error read-data blanking to 32'hFFFF_FFFF
+              (FpvSecCmTlulIntgBlanksRsp_A), and CSR side-effect blocking
+              (FpvSecCmTlulIntgBlocksSideEffect_A).
+            - Outgoing caliptra_ss_uart D2H TL-UL response/data SECDED generation ONLY
+              (tlul_rsp_intg_gen) verified via TB-side u_tlul_rsp_intg_chk /
+              FpvSecCmTlulRspIntgCheck_A across 15 faults (d_user.rsp_intg, d_user.data_intg,
+              non-zero d_data, d_opcode, d_size, d_error, write AccessAck responses, and
+              d_error == 1 responses). Wrapper-level D2H checking in uart_axi/sub2tlul is tracked
+              separately in the unmapped sec_cm_bus_integrity_wrapper_d2h testpoint below.
+            - One-hot register write-enable checking (8 faults in u_prim_reg_we_check /
+              RegWeOnehotCheck_A: 1 spurious idle single-bit we with en_i=0 + all 7 writable
+              binary-tree multi-bit we collision pairs). Verify sticky intg_err_o latching
+              (UartIntgErrSticky_A) for external SoC alert/escalation until reset (reg_we_err
+              does not locally suppress the faulted write-enable or drive reg_error / bus
+              SLVERR).
+            - Verify clean post-reset bus recovery clears sticky intg_err_o.
+            Trust-boundary and containment notes (unmodified RTL):
+            - u_axi2tlul_cmd_intg_gen (src/axi2tlul/rtl/sub2tlul.sv:142-155, instantiated via
+              src/uart/rtl/uart_axi.sv:45-59) generates H2D SECDED post-bridge, so the AXI4 ingress
+              bus, internal axi2tlul/sub2tlul paths, and uncovered TL-UL struct fields
+              (tl_h2d_t.{a_size, a_source, a_param, a_user.rsvd} and
+              tl_d2h_t.{d_source, d_param, d_sink} in src/tlul/rtl/tlul_pkg.sv:87-92, 149-158) are
+              outside SECDED coverage.
+            - src/uart/rtl/uart_reg_top.sv:66-77, 119 drives reg_error = addrmiss | wr_err |
+              intg_err from transactional intg_err rather than latched err_q, so subsequent
+              SECDED-valid AXI transactions still execute after sticky intg_err_o asserts until
+              external SoC alert/escalation halts or resets the block.
+            '''
+      stage: V2S
+      tests: ["uart_sec_cm", "uart_reg_access_err"]
+    }
+    {
+      name: sec_cm_bus_integrity_wrapper_d2h
+      desc: '''
+            OPEN RTL GAP for end-to-end uart_axi BUS.INTEGRITY V2S sign-off:
+            Verify wrapper-level TL-UL request/response integrity checking inside
+            src/uart/rtl/uart_axi.sv and src/axi2tlul/rtl/sub2tlul.sv, specifically:
+            - Instantiate tlul_rsp_intg_chk for D2H response/data SECDED checking between
+              caliptra_ss_uart and u_axi2tlul_uart.
+            - Validate tl_i.d_source == tlul_pkg::TL_AIW'(id) (tlul_rsp_intg_chk alone cannot
+              detect d_source corruption because source is commented out in
+              tlul_pkg::tl_d2h_rsp_intg_t at src/tlul/rtl/tlul_pkg.sv:149-158; H2D a_source is also
+              omitted from tl_h2d_cmd_intg_t at lines 87-92, and sub2tlul.sv currently completes
+              mismatched responses with OKAY and zeroed rdata).
+            - Validate tl_i.d_size against the issued request's latched size[top_pkg::TL_SZW-1:0]
+              (sub2tlul.sv:136 currently drops tl_i.d_size, and tl_h2d_cmd_intg_t at
+              src/tlul/rtl/tlul_pkg.sv:87-92 omits a_size, a_source, and a_param, so pre-encoder
+              a_size or reqsz_q corruption generates a valid rsp_intg and escapes both
+              tlul_cmd_intg_chk and standalone tlul_rsp_intg_chk).
+            - Validate tl_i.d_opcode on both reads (valid_get_txn -> AccessAckData) and writes
+              (valid_put_txn -> AccessAck): hold hld (sub2tlul.sv:130-131) for
+              cur_txn == valid_put_txn until a validated write AccessAck arrives (currently hld has
+              no valid_put_txn stall term at all, so delayed or fault-suppressed write responses
+              retire with wr_err = 0 / OKAY on the next cycle), gate cur_txn launch transitions
+              (sub2tlul.sv:90-95) on tl_i.a_ready, gate cur_txn clear transitions (lines 96-101) on
+              dv, tl_i.d_source == id, and latched tl_i.d_size, and gate pending_txn clearing
+              (lines 111-112) and rd_err/wr_err (lines 133-134) on dv, active transaction state
+              (pending_txn / cur_txn != no_txn), matching cur_txn/d_opcode,
+              tl_i.d_source == tlul_pkg::TL_AIW'(id), and latched tl_i.d_size. On a read d_opcode
+              mismatch (cur_txn == valid_get_txn, d_opcode != AccessAckData), clearing pending_txn
+              while keeping hld == 1 also re-asserts tl_o.a_valid and replays the Get (popping and
+              discarding an extra byte from u_uart_rxfifo on RDATA).
+            - Flag unsolicited tl_i.d_valid (while !pending_txn or cur_txn == no_txn) via intg_err_o
+              instead of silently acknowledging it with tl_o.d_ready = tl_i.d_valid
+              (sub2tlul.sv:132).
+            - Reject oversized AXI transfers (AxSIZE > BW, i.e., AxSIZE > $clog2(DW/8) or
+              size > 3'd2 on the 32-bit bus, covering AxSIZE = 3..7) directly in sub2tlul.sv:126
+              instead of truncating size to top_pkg::TL_SZW bits (axi_sub_rd and axi_sub_wr pass
+              3-bit size unmodified, so AxSIZE 4/5/6 with matching lane strobes
+              4'b0001/4'b0011/4'b1111 alias modulo 4 to 1/2/4-byte TL-UL transfers).
+            - Document or address the post-bridge H2D SECDED boundary (unprotected AXI4 ingress,
+              internal bridge paths, and a_user.rsvd / d_param / d_sink) and external SoC
+              alert/escalation halt/reset requirement on sticky intg_err_o (since uart_reg_top.sv:119
+              gates reg_error on transactional intg_err rather than latched err_q).
+            - Flag integrity/protocol mismatches above via intg_err_o and AXI SLVERR rather than
+              returning OKAY or zeroed rdata, and add follow-up DV checks covering d_source,
+              pre-encoder d_size/reqsz_q, unsolicited d_valid, read d_opcode mismatch targeting
+              RDATA (verifying no duplicate RX FIFO pop), write d_opcode mismatch, delayed/missing
+              write d_valid, and oversized AxSIZE = 3..7 with matching truncated strobes (including
+              4'b0001, 4'b0011, 4'b1111, 4'b1111 for AxSIZE = 4..7).
+            Intentionally left unmapped (tests: []) until the wrapper RTL gaps are fixed or an
+            explicit architectural waiver scoped to all items above is approved.
+            '''
+      stage: V2S
+      tests: []
+    }
+  ]
+}
