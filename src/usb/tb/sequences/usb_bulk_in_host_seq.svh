@@ -25,6 +25,8 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
   time bulk_transfer_timeout = 200us;
   string transfer_label = "Bulk IN";
   bit expect_zero_length_termination;
+  // Opt in only with endpoint permission and an aligned, exact expected count.
+  bit exact_count_no_zlp = 1'b0;
   int unsigned transfer_count = 1;
   int unsigned completed_transfer_count;
   int unsigned routed_response_count;
@@ -67,6 +69,16 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
     if ($isunknown({payload_base, payload_packet_stride})) begin
       `uvm_fatal(report_id(), "Payload base and packet stride must be known")
     end
+    if (exact_count_no_zlp) begin
+      if (expect_zero_length_termination || !target_endpoint.allow_aligned_transfer_without_zero_length ||
+          target_endpoint.max_packet_size === 0) begin
+        `uvm_fatal(report_id(), "Exact-count IN requires endpoint no-ZLP permission, nonzero MPS and no terminating-ZLP expectation")
+      end
+      if (!((payload_byte_count % target_endpoint.max_packet_size) === 0)) begin
+        `uvm_fatal(report_id(), "Exact-count no-ZLP IN policy requires an MPS-aligned payload")
+      end
+      `uvm_info(report_id(), $sformatf("Opting into exact-count aligned IN without ZLP: bytes=%0d", payload_byte_count), UVM_LOW)
+    end
 
     resolve_host_context();
     target_ep_number = 4'(target_endpoint.ep_number);
@@ -88,6 +100,8 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
           device_address == local::device_address;
           endpoint_number == target_ep_number;
           payload_intended_byte_count == local::payload_byte_count;
+          // SVT svt_usb_transfer::aligned_transfer_ends_with_zero_length requires paired endpoint permission.
+          local::exact_count_no_zlp -> aligned_transfer_ends_with_zero_length == 0;
         }) begin
       `uvm_fatal(report_id(), $sformatf("Unable to randomize %s", transfer_label))
     end
