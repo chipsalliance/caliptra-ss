@@ -249,6 +249,7 @@ package usb_tb_pkg;
   `include "ral/usb_axi_reg_adapter.svh"
   `include "env/usb_endpoint_cfg.svh"
   `include "env/usb_env_cfg.svh"
+  `include "env/usb_length_policy.svh"
   `include "env/usb_vip_cfg_builder.svh"
   `include "env/usb_virtual_sequencer.svh"
   `include "env/usb_env.svh"
