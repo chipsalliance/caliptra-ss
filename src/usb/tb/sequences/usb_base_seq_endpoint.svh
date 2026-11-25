@@ -49,6 +49,137 @@
     return 32'(entry.buffer_offset) << 6;
   endfunction
 
+  // Validate complete half-open allocations before comparing any interval ends.
+  function void validate_packet_intervals(
+    input logic [63:0] starts[], input logic [63:0] sizes[], input string labels[],
+    input logic [63:0] memory_bytes, input bit window_enabled = 1'b0,
+    input logic [63:0] window_start = 0, input logic [63:0] window_bytes = 0
+  );
+    if ($isunknown(memory_bytes) || memory_bytes === 0 ||
+        starts.size() != sizes.size() || starts.size() != labels.size()) begin
+      `uvm_fatal("USB_LENGTH", "Packet-memory interval geometry is invalid")
+    end
+    if (window_enabled) begin
+      if ($isunknown({window_start, window_bytes}) || window_bytes === 0 ||
+          window_bytes > memory_bytes || window_start > memory_bytes - window_bytes) begin
+        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Selected local window exceeds packet RAM")
+      end
+    end
+    foreach (starts[index]) begin
+      if ($isunknown({starts[index], sizes[index]}) || sizes[index] === 0 ||
+          sizes[index] > memory_bytes || starts[index] > memory_bytes - sizes[index]) begin
+        `uvm_fatal("USB_LENGTH", $sformatf("%s range [0x%0h,+%0d) exceeds DEV0 SRAM size=%0d",
+          labels[index], starts[index], sizes[index], memory_bytes))
+      end
+      if (window_enabled) begin
+        if (sizes[index] > window_bytes || starts[index] < window_start ||
+            starts[index] - window_start > window_bytes - sizes[index]) begin
+          `uvm_fatal("USB_LOCAL_LAYOUT_CFG", $sformatf("%s range [0x%0h,+%0d) exceeds selected window [0x%0h,+0x%0h)",
+            labels[index], starts[index], sizes[index], window_start, window_bytes))
+        end
+      end
+    end
+    foreach (starts[index]) begin
+      for (int other = index + 1; other < starts.size(); other++) begin
+        if (starts[index] < starts[other] + sizes[other] && starts[other] < starts[index] + sizes[index]) begin
+          `uvm_fatal("USB_LENGTH", $sformatf("Packet-memory ranges overlap: %s and %s", labels[index], labels[other]))
+        end
+      end
+    end
+    if (window_enabled) begin
+      foreach (starts[index]) begin
+        `uvm_info("USB_LOCAL_LAYOUT", $sformatf("Validated disjoint %s [0x%0h,0x%0h)",
+          labels[index], starts[index], starts[index] + sizes[index]), UVM_LOW)
+      end
+    end
+  endfunction
+
+  // Settle the existing raw USB_AXI_X assertion before accepting one frontdoor value.
+  task read_packet_layout_register(string label, uvm_reg register_handle, output logic [31:0] observed);
+    uvm_report_server server;
+    logic [31:0] read_value;
+    time timeout;
+    realtime deadline;
+    bit settled;
+    bit reset_seen;
+
+    observed = 'x;
+    timeout = transfer_timeout();
+    deadline = $realtime + timeout;
+    settled = 1'b0;
+    reset_seen = 1'b0;
+    if (p_sequencer.cfg.bus_vif == null) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", {label, ": layout read requires the configured bus interface"})
+      return;
+    end
+    if (p_sequencer.cfg.bus_in_reset()) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", {label, ": layout read requires a known deasserted bus reset"})
+      return;
+    end
+    server = uvm_report_server::get_server();
+    if (!(server.get_severity_count(UVM_ERROR) === 0) || !(server.get_severity_count(UVM_FATAL) === 0)) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", {label, ": layout read requires zero prior UVM errors/fatals"})
+      return;
+    end
+    `uvm_info("USB_LOCAL_LAYOUT", $sformatf("%s: starting frontdoor read and raw USB_AXI_X checkpoint; bound=%0t", label, timeout), UVM_LOW)
+    fork
+      begin
+        fork
+          begin
+            ral_read32(label, register_handle, read_value);
+            `uvm_info("USB_LOCAL_LAYOUT", {label, ": read returned; awaiting bus posedge/negedge for raw checker reporting"}, UVM_LOW)
+            // Concurrent assertion actions run after the sampled rising edge.
+            p_sequencer.cfg.wait_bus_posedge();
+            p_sequencer.cfg.wait_bus_negedge();
+            settled = usb_time_ps($realtime) < usb_time_ps(deadline);
+          end
+          begin
+            #(timeout);
+          end
+          begin
+            wait (p_sequencer.cfg.bus_vif.ARESETn !== 1'b1);
+            reset_seen = 1'b1;
+          end
+        join_any
+        disable fork;
+      end
+    join
+    if (reset_seen || p_sequencer.cfg.bus_in_reset()) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", {label, ": bus reset interrupted layout read/raw-checker checkpoint"})
+      return;
+    end
+    if (!settled) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", $sformatf("%s: frontdoor read/raw-checker checkpoint did not complete before %0t", label, timeout))
+      return;
+    end
+    if (!(server.get_severity_count(UVM_ERROR) === 0) || !(server.get_severity_count(UVM_FATAL) === 0)) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", {label, ": UVM errors/fatals prohibit layout acceptance after raw USB_AXI_X checkpoint"})
+      return;
+    end
+    observed = read_value;
+    `uvm_info("USB_LOCAL_LAYOUT", {label, ": raw-checker checkpoint settled with zero UVM errors/fatals; accepting returned value"}, UVM_LOW)
+  endtask
+
+  // Compare full returned words; knownness is enforced by the settled raw checker.
+  task check_packet_layout_registers(
+    input string label, input logic [31:0] expected_list, input logic [31:0] expected_data,
+    output logic [31:0] observed_list, output logic [31:0] observed_data
+  );
+    if ($isunknown({expected_list, expected_data})) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", {label, ": expected layout values must be known"})
+      return;
+    end
+    `uvm_info("USB_LOCAL_LAYOUT", {label, ": reading actual EPLISTSTART/DATABUFSTART with raw-checker checkpoints"}, UVM_LOW)
+    read_packet_layout_register("EPLISTSTART", p_sequencer.reg_model.combo.dev0_csr.EPLISTSTART, observed_list);
+    read_packet_layout_register("DATABUFSTART", p_sequencer.reg_model.combo.dev0_csr.DATABUFSTART, observed_data);
+    if (!(observed_list === expected_list) || !(observed_data === expected_data)) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT", $sformatf("%s layout readback mismatch: list=0x%08h expected=0x%08h data=0x%08h expected=0x%08h",
+        label, observed_list, expected_list, observed_data, expected_data))
+    end
+    `uvm_info("USB_LOCAL_LAYOUT", $sformatf("%s frontdoor layout matched: EPLISTSTART=0x%08h DATABUFSTART=0x%08h",
+      label, observed_list, observed_data), UVM_LOW)
+  endtask
+
   // Fail if a packet-memory buffer would overlap the DEV0 endpoint list.
   // Buffer offsets are relative to DATABUFSTART, which the bench keeps at 0.
   function void check_buffer_clear_of_endpoint_list(string label, logic [31:0] buffer_offset, int unsigned byte_count);
