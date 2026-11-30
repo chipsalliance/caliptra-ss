@@ -93,12 +93,16 @@
 // port, so clearing it would not produce a per-port refusal and would instead
 // stop the hub advertising LPM at all.
 //
-// WHY POLLING AND NOT INTERRUPTS: the interrupt-driven dual-device idiom (see
-// caliptra_ss_usb_dual_device_hs_bulk_loopback.c) needs USBDC1's IRQ looped
-// back onto cptra_ss_mcu_ext_int[6], which costs a BUILD_CFLAGS define plus a
-// matching +USB_HUB_COMPOUND_DEV1_IRQ plusarg. This test only has to service
-// EP0 and watch two status registers, so it alternates usb_select_device()
-// inside one polling loop instead and avoids that dependency entirely.
+// EVENT HANDLING: EP0 events come from the ISR event vector
+// (mcu_intr_rcv.usb for USBDC0, mcu_intr_rcv.usb_dev1 for USBDC1), as in
+// caliptra_ss_usb_dual_device_fs_bulk_loopback.c. The ISR snapshots and W1C
+// acknowledges INTSTAT, so the foreground never reads INTSTAT itself. Reading
+// DEVCMDSTAT and INTSTAT separately let a SETUP land between the two reads:
+// EP0OUT was seen but SETUP was not, the SETUP was taken for a status-stage
+// ZLP, and the control transfer was never served. USBDC1's IRQ is looped back
+// onto cptra_ss_mcu_ext_int[6] by the testbench, which needs the
+// -DUSB_HUB_COMPOUND_DEV1_IRQ build define and the +USB_HUB_COMPOUND_DEV1_IRQ
+// plusarg. Both controllers are still serviced from one loop.
 //
 // NOTE ON SUSPEND CHECKING: the DUT-side suspend/resume checker is NOT armed by
 // this test. There is a single shared UTMI SuspendM for the whole compound IP,
@@ -115,6 +119,9 @@
 #include "usb.h"
 #include "stdint.h"
 #include "veer-csr.h"
+// Compiles and links mcu_isr.o; with USB_HUB_COMPOUND_DEV1_IRQ it also compiles
+// in service_usb_dev1_intr() and enables PIC vector 6 for USBDC1.
+#include "mcu_isr.h"
 
 // Runtime device retargeting for THIS translation unit.
 //
@@ -184,6 +191,10 @@ volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
 #else
     enum printf_verbosity verbosity_g = LOW;
 #endif
+
+// Storage for the symbols the ISR library declares extern.
+volatile uint32_t intr_count;
+volatile mcu_intr_received_s mcu_intr_rcv = {0};
 
 // Per-controller L1 observation state. Index 0 = USBDC0 (hub port 1),
 // index 1 = USBDC1 (hub port 2).
@@ -274,25 +285,23 @@ static void usb_hub_l1_program_response_mode(int dev) {
 }
 
 // Service EP0 and classify suspend-change events for the currently selected
-// controller. usb_select_device() must already have selected dev.
-static void usb_service_device_l1(int dev, usb_dev_l1_state_t *st) {
+// controller. usb_select_device() must already have selected dev. usb_events is
+// the snapshot of this controller's ISR event vector; the ISR has already W1C
+// acknowledged INTSTAT, so it must not be touched here.
+static void usb_service_device_l1(int dev, uint32_t usb_events,
+                                  usb_dev_l1_state_t *st) {
     uint32_t devcmdstat;
-    uint32_t intstat;
     uint32_t lpm_reg;
 
     // Hardware clears Active on all endpoints at bus reset, so EP0 must be
     // restored or the next SETUP is NAK'd and enumeration stalls.
     usb_handle_bus_reset();
 
-    devcmdstat = lsu_read_32(USB_DEV_DEVCMDSTAT);
-    intstat    = lsu_read_32(USB_DEV_INTSTAT);
-
     // EP0 service. The host enumerates the hub and BOTH devices before it
     // issues any PORT_L1 request, so this must keep running on both
     // controllers or the request is never sent.
-    if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
-        lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-        if (devcmdstat & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
+    if (usb_events & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
+        if (lsu_read_32(USB_DEV_DEVCMDSTAT) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
             st->setup_count++;
             usb_handle_control_transfer();
         }
@@ -301,9 +310,10 @@ static void usb_service_device_l1(int dev, usb_dev_l1_state_t *st) {
             // so the next SETUP is received.
             usb_ep0_arm_out();
     }
-    if (intstat & DEV0_CSR_INTSTAT_EP0IN_MASK)
-        lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0IN_MASK);
 
+    // DSUS_C is a sticky W1C bit in DEVCMDSTAT, so it is read live rather than
+    // taken from the event vector.
+    devcmdstat = lsu_read_32(USB_DEV_DEVCMDSTAT);
     if (!(devcmdstat & DEV0_CSR_DEVCMDSTAT_DSUS_C_MASK))
         return;
 
@@ -383,6 +393,11 @@ void main(void) {
         usb_hub_l1_program_response_mode(dev);
     }
 
+    // Enable PIC vectors 3 (USBDC0) and 6 (USBDC1) so the ISR feeds the event
+    // vectors. Both run at equal priority, so they serialize.
+    intr_count = 0;
+    init_usb_interrupts();
+
     // Connect the hub upstream now that both controllers are fully programmed.
     usb_hub_connect();
 
@@ -427,9 +442,15 @@ void main(void) {
     for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
         uint32_t done = 1u;
 
+        uint32_t ev[USB_NUM_DEVICES];
+
+        // Atomically snapshot and clear each controller's event vector.
+        ev[0] = usb_event_vector_take(&mcu_intr_rcv.usb);
+        ev[1] = usb_event_vector_take(&mcu_intr_rcv.usb_dev1);
+
         for (dev = 0; dev < USB_NUM_DEVICES; dev++) {
             usb_select_device(dev);
-            usb_service_device_l1(dev, &dev_state[dev]);
+            usb_service_device_l1(dev, ev[dev], &dev_state[dev]);
         }
 
         if (settle_start == 0u) {
