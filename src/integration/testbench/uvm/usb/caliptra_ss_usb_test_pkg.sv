@@ -462,6 +462,10 @@ package caliptra_ss_usb_test_pkg;
   // HS-only hub CONFIGURATION / OTHER_SPEED_CONFIGURATION descriptor check
   // (OTHER_SPEED_CONFIGURATION is defined only for HS-capable devices).
   `include "caliptra_ss_usb_hs_dev_hub_config_descriptor_test.svh"
+  `include "caliptra_ss_usb_hs_dev_hub_descriptor_all_offsets_test.svh"
+  `include "caliptra_ss_usb_hs_dev_ep_config_upper_word_sequence.svh"
+  `include "caliptra_ss_usb_fs_dev_ep_config_upper_word_test.svh"
+  `include "caliptra_ss_usb_hs_dev_ep_config_upper_word_test.svh"
   // FS variant: CONFIGURATION-only descriptor check (no OTHER_SPEED_CONFIG),
   // IRQ-driven MCU firmware.
   `include "caliptra_ss_usb_fs_dev_hub_config_descriptor_test.svh"

@@ -93,6 +93,9 @@ contents:
         - ../test_suites/caliptra_ss_usb_hs_dev_get_bos_descriptor/caliptra_ss_usb_hs_dev_get_bos_descriptor.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_get_device_descriptor/caliptra_ss_usb_hs_dev_get_device_descriptor.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_hub_config_descriptor/caliptra_ss_usb_hs_dev_hub_config_descriptor.yml
+        - ../test_suites/caliptra_ss_usb_hs_dev_hub_descriptor_all_offsets/caliptra_ss_usb_hs_dev_hub_descriptor_all_offsets.yml
+        - ../test_suites/caliptra_ss_usb_fs_dev_ep_config_upper_word/caliptra_ss_usb_fs_dev_ep_config_upper_word.yml
+        - ../test_suites/caliptra_ss_usb_hs_dev_ep_config_upper_word/caliptra_ss_usb_hs_dev_ep_config_upper_word.yml
         - ../test_suites/caliptra_ss_usb_fs_dev_get_status/caliptra_ss_usb_fs_dev_get_status.yml
         - ../test_suites/caliptra_ss_usb_fs_dev_hub_qualifier/caliptra_ss_usb_fs_dev_hub_qualifier.yml
         - ../test_suites/caliptra_ss_usb_fs_dev_get_hub_status/caliptra_ss_usb_fs_dev_get_hub_status.yml
