@@ -15,10 +15,16 @@
 class usb_ocp_ep0_retry_control extends uvm_object;
   `uvm_object_utils(usb_ocp_ep0_retry_control)
   typedef enum {READ_RETRY, WRITE_RETRY} retry_kind_e;
+  localparam string FINAL_ACK_ARM = "usb_ocp_final_in_ack_arm";
+  localparam string FINAL_ACK_HIT = "usb_ocp_final_in_ack_hit";
   svt_usb_transfer original;
   svt_usb_transfer selected_transfer;
   bit expected_timeout_armed;
   bit status_probe;
+  bit final_ack_status;
+  bit final_ack_armed;
+  bit final_ack_retired;
+  bit final_status_data;
   retry_kind_e kind;
   svt_usb_packet::pid_name_enum token_pid;
   bit target_token;
@@ -61,6 +67,9 @@ class usb_ocp_ep0_retry_control extends uvm_object;
     setup_data = 0;
     loss_applied = 0;
     status_acked = 0;
+    final_ack_armed = 0;
+    final_ack_retired = 0;
+    final_status_data = 0;
     write_committed_before_retry = 0;
     expected_timeout_seen = 0;
     expected_timeout_armed = 0;
@@ -126,9 +135,16 @@ class usb_ocp_ep0_retry_control extends uvm_object;
         if (setup_tokens != 1)
           `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Retry was replaced by another SETUP")
       end else if (pid == (kind == READ_RETRY ? svt_usb_packet::IN : svt_usb_packet::OUT)) begin
+        if (final_ack_status && final_ack_armed)
+          `uvm_fatal("OCP_FINAL_IN_ACK", "Host repeated IN instead of proceeding to OUT STATUS")
         data_tokens++;
         if (kind == WRITE_RETRY && ocp_post_loss_token_seen() && !write_committed_before_retry)
           `uvm_error("OCP_EP0_RETRY_BOUNDARY", "Repeated OUT preceded public WRITE_INDEX commit evidence")
+      end else if (final_ack_status && pid == svt_usb_packet::OUT) begin
+        if (!final_ack_armed || !uvm_event_pool::get_global(FINAL_ACK_HIT).is_on() ||
+            data_packets != 1 || data_acks != 1)
+          `uvm_fatal("OCP_FINAL_IN_ACK", "OUT STATUS lacks a single IN DATA and DUT-side ACK corruption")
+        final_status_data = 0;
       end
       return;
     end
@@ -165,9 +181,15 @@ class usb_ocp_ep0_retry_control extends uvm_object;
         `uvm_info("OCP_EP0_RETRY_WIRE", $sformatf(
           "kind=%s attempt=%0d pid=%s bytes=%p loss_applied=%0b",
           kind.name(),data_packets,pid.name(),attempt_bytes,loss_applied), UVM_NONE)
-      end else
+      end else begin
+        if (final_ack_status) begin
+          if (pid != svt_usb_packet::DATA1 || attempt_bytes.size() != 0)
+            `uvm_fatal("OCP_FINAL_IN_ACK", "OUT STATUS must carry a DATA1 ZLP")
+          final_status_data = 1;
+        end
         `uvm_info("OCP_EP0_RETRY_STATUS", $sformatf(
           "kind=%s pid=%s bytes=%0d",kind.name(),pid.name(),attempt_bytes.size()), UVM_NONE)
+      end
     end else if (packet.pid_type == svt_usb_packet::HANDSHAKE) begin
       // USB 2.0 8.4.5: IN ACK is host-originated; IN NAK/STALL is not.
       if ((token_pid == svt_usb_packet::IN &&
@@ -189,7 +211,11 @@ class usb_ocp_ep0_retry_control extends uvm_object;
         `uvm_fatal("OCP_EP0_RETRY_RECOVERY", "Required-success CONTROL received STALL")
       if (pid inside {svt_usb_packet::ACK,svt_usb_packet::NYET}) begin
         if (data_direction) data_acks++;
-        else status_acked = 1;
+        else begin
+          if (final_ack_status && !final_status_data)
+            `uvm_fatal("OCP_FINAL_IN_ACK", "DUT handshake did not follow OUT STATUS DATA1 ZLP")
+          status_acked = 1;
+        end
       end else if (pid == svt_usb_packet::NAK) begin
         naks++;
         if (data_direction) data_naks++;
@@ -200,6 +226,16 @@ class usb_ocp_ep0_retry_control extends uvm_object;
         pid.name(),host_tx), UVM_NONE)
       target_token = 0;
     end
+  endfunction
+
+  function void ocp_check_final_ack_status();
+    if (!final_ack_armed || !uvm_event_pool::get_global(FINAL_ACK_HIT).is_on() ||
+        setup_tokens != 1 || data_packets != 1 || first_pid != svt_usb_packet::DATA1 ||
+        first_bytes.size() == 0 || data_acks != 1)
+      `uvm_fatal("OCP_FINAL_IN_ACK", "Missing single valid IN DATA and selected DUT-side ACK corruption")
+    if (!final_status_data || !status_acked || original.status != svt_sequence_item::ACCEPT)
+      `uvm_fatal("OCP_FINAL_IN_STATUS", "DUT did not complete OUT STATUS after the lost final IN ACK")
+    `uvm_info("OCP_FINAL_IN_STATUS", "DUT accepted OUT DATA1 ZLP without an intervening IN", UVM_NONE)
   endfunction
 
   function void ocp_check_completion();

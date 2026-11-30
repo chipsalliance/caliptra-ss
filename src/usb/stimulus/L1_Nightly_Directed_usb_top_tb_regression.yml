@@ -34,6 +34,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_control: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_read: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_final_in_ack_status: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_write: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_j: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_k: { weight: 100 }
