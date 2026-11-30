@@ -15,7 +15,14 @@
 # Full-speed per-port hub L1 suite. The HS twin
 # (caliptra_ss_usb_dual_device_hs_hub_port_l1) needs no .mk at all because it
 # takes the base test's HS defaults and passes everything else through its yml
-# plusargs. This file exists only for the full-speed guard below.
+# plusargs. This file carries the full-speed guard and the USBDC1 IRQ enable.
+#
+# EP0 events are taken from the ISR event vectors, which needs USBDC1's IRQ
+# looped back onto cptra_ss_mcu_ext_int[6]: -DUSB_HUB_COMPOUND_DEV1_IRQ for the
+# firmware and +USB_HUB_COMPOUND_DEV1_IRQ=1 for the testbench. Keep in sync with
+# the yml.
+BUILD_CFLAGS += -DUSB_HUB_COMPOUND_DEV1_IRQ
+VCS_SIM_OPTS += +USB_HUB_COMPOUND_DEV1_IRQ=1
 #
 # The actual line speed is not assumed: +usb_fs_speed_check arms
 # caliptra_ss_usb_fs_speed_checker.sv, which verifies XcvrSelect/TermSelect and

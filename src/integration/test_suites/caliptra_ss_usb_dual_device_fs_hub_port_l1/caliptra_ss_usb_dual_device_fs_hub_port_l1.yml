@@ -13,8 +13,8 @@ testname: caliptra_ss_usb_dual_device_fs_hub_port_l1
 #
 # This .yml runs the SUCCESS leg. The refusal legs need a different firmware
 # build, because the hub resolves its answer from the per-port DEVICE CSRs:
-#   NYET       : BUILD_CFLAGS="-DUSB_HUB_L1_RESPONSE_MODE=1" + '+usb_hub_l1_expect=1'
-#   STALL-code : BUILD_CFLAGS="-DUSB_HUB_L1_RESPONSE_MODE=2" + '+usb_hub_l1_expect=2'
+#   NYET       : BUILD_CFLAGS="-DUSB_HUB_COMPOUND_DEV1_IRQ -DUSB_HUB_L1_RESPONSE_MODE=1" + '+usb_hub_l1_expect=1'
+#   STALL-code : BUILD_CFLAGS="-DUSB_HUB_COMPOUND_DEV1_IRQ -DUSB_HUB_L1_RESPONSE_MODE=2" + '+usb_hub_l1_expect=2'
 # The define and the plusarg must always be changed together - the firmware
 # decides the outcome and the plusarg tells the sequence what to require.
 #
@@ -24,11 +24,11 @@ testname: caliptra_ss_usb_dual_device_fs_hub_port_l1
 # would compile-time pin the shared library to a single controller and the
 # port-2 leg would have no device behind it).
 #
-# Unlike caliptra_ss_usb_dual_device_hs_bulk_loopback this image needs NO
-# -DUSB_HUB_COMPOUND_DEV1_IRQ and no +USB_HUB_COMPOUND_DEV1_IRQ plusarg: it
-# polls both controllers from one loop instead of relying on USBDC1's IRQ being
-# looped back onto cptra_ss_mcu_ext_int[6] in the testbench. Hence a plain
-# pre-exec with no BUILD_CFLAGS.
+# EP0 events are taken from the ISR event vectors, like
+# caliptra_ss_usb_dual_device_fs_bulk_loopback. That needs USBDC1's IRQ looped
+# back onto cptra_ss_mcu_ext_int[6]: the firmware is built with
+# BUILD_CFLAGS="-DUSB_HUB_COMPOUND_DEV1_IRQ" (see pre-exec) and the testbench
+# loopback is enabled with +USB_HUB_COMPOUND_DEV1_IRQ=1 (see plusargs).
 #
 # NOTE: +usb_suspend_resume_check is deliberately NOT set. That checker watches
 # the single shared UTMI SuspendM for the whole compound IP, so it cannot
@@ -47,10 +47,12 @@ pre-exec: |
        CALIPTRA_TESTNAME=cptra_bringup \
        CALIPTRA_AUX=soc_ifc_ss \
        CALIPTRA_SS_CLK_FREQ=400 \
+       BUILD_CFLAGS="-DUSB_HUB_COMPOUND_DEV1_IRQ" \
        mcu_program.hex \
        cptra_program.hex
 plusargs:
   - '+UVM_TESTNAME=caliptra_ss_usb_dual_device_fs_hub_port_l1_test'
+  - '+USB_HUB_COMPOUND_DEV1_IRQ=1'
   # Must match the firmware's USB_HUB_L1_RESPONSE_MODE (0 here, the default).
   # Note run_caliptra_test.py only forwards plusargs matching +NAME=VALUE, so
   # the "=0" form is required.
