@@ -165,6 +165,13 @@ class usb_vip_cfg_builder extends uvm_object;
     if (endpoint.allow_aligned_transfer_without_zero_length) begin
       vip_endpoint.allow_aligned_transfer_without_zero_length = 1;
     end
+    // SVT endpoint transfer_log2_transaction controls the native bulk size bound.
+    // UNSET deliberately makes no assignment, preserving native macro defaults.
+    if (endpoint.transfer_log2_transaction_valid) begin
+      vip_endpoint.transfer_log2_transaction = endpoint.transfer_log2_transaction;
+      `uvm_info("USB_CFG", $sformatf("%s explicit native transfer_log2_transaction=%0d MPS=%0d",
+        endpoint.short_name(), vip_endpoint.transfer_log2_transaction, vip_endpoint.max_packet_size), UVM_LOW)
+    end
     device_phy_cfg.local_device_cfg[0].endpoint_cfg[endpoint.anchor_index] = vip_endpoint;
   endfunction
 
