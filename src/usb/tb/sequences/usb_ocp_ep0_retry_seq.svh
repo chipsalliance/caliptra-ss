@@ -76,10 +76,37 @@ class usb_ocp_ep0_retry_seq extends usb_ocp_bringup_seq;
       write_index,expected_index), UVM_NONE)
   endtask
 
+  task ocp_poll_check_final_ack_retirement();
+    uvm_reg status_reg;
+    int unsigned state_lsb;
+    logic [31:0] status;
+    time deadline;
+    wait (host != null && host.retry != null);
+    if (!host.retry.final_ack_status) return;
+    wait (host.retry.status_acked);
+    status_reg = p_sequencer.reg_model.combo.recovery.CALIPTRA_STATUS;
+    state_lsb = p_sequencer.reg_model.combo.recovery.CALIPTRA_STATUS.POST_SYNC_ARB_STATE.get_lsb_pos();
+    deadline = $time + usb_ocp_ep0_retry_host_seq::STATUS_OBSERVATION_TIMEOUT;
+    // Read over AXI so a replacement USB SETUP cannot mask failed retirement.
+    do begin
+      ral_read32("final_ack_arb_state",status_reg,status);
+      if (status[state_lsb +: $bits(usb_ocp_arb_state_e)] === USB_OCP_ARB_IDLE) begin
+        host.retry.final_ack_retired = 1;
+        `uvm_info("OCP_FINAL_IN_RETIRED", "OUT STATUS retired the read before any new SETUP", UVM_NONE)
+        return;
+      end
+      #1us;
+    end while ($time < deadline);
+    `uvm_fatal("OCP_FINAL_IN_RETIRE", $sformatf(
+      "DUT accepted OUT STATUS but did not retire the read: POST_SYNC_ARB_STATE=%0d",
+      status[state_lsb +: $bits(usb_ocp_arb_state_e)]))
+  endtask
+
   task body();
     fork
       super.body();
       ocp_do_check_write_commit();
+      ocp_poll_check_final_ack_retirement();
     join
   endtask
 endclass

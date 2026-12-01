@@ -48,6 +48,35 @@ module usb_top_tb;
   logic dut_utmi_termselect;
   logic [1:0] dut_utmi_opmode;
   logic [1:0] usb_dut_vip_xcvrselect;
+  localparam logic [7:0] USB_ACK_PID_BYTE = 8'hd2;
+  logic [7:0] dut_utmi_rxdata;
+  bit final_in_ack_armed = 0;
+
+  // USB 2.0 8.5.3.3: corrupt only the DUT's copy of the final IN ACK.
+  // The host VIP still sees its successful ACK and proceeds to OUT STATUS.
+  assign dut_utmi_rxdata = usb_20_mac_if.utmi_dut_mac_if.DataOut[7:0] ^
+    ((final_in_ack_armed && usb_20_mac_if.utmi_dut_mac_if.RXActive &&
+      usb_20_mac_if.utmi_dut_mac_if.RXValid) ? 8'h10 : 8'h00);
+
+  initial begin
+    uvm_event arm;
+    arm = uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_ARM);
+    arm.wait_trigger();
+    final_in_ack_armed = 1;
+  end
+
+  always @(posedge usb_20_mac_if.utmi_dut_mac_if.CLK) begin
+    if (final_in_ack_armed && usb_20_mac_if.utmi_dut_mac_if.RXActive &&
+        usb_20_mac_if.utmi_dut_mac_if.RXValid) begin
+      if (usb_20_mac_if.utmi_dut_mac_if.DataOut[7:0] !== USB_ACK_PID_BYTE ||
+          dut_utmi_rxdata !== (USB_ACK_PID_BYTE ^ 8'h10))
+        `uvm_fatal("OCP_FINAL_IN_ACK", "Selected DUT receive byte is not the corrupted host ACK")
+      uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_HIT).trigger();
+      final_in_ack_armed <= 0;
+      `uvm_info("OCP_FINAL_IN_ACK",
+        "DUT samples ACK PID c2 instead of host/VIP d2; PID complement invalid", UVM_NONE)
+    end
+  end
 
   // Device 0 packet-memory signals.
   logic [63:0] dev0_memory_read_data;
@@ -293,7 +322,7 @@ module usb_top_tb;
     // Device-mode VBus indication comes from SVT.
     .USB_VBus(usb_20_mac_if.utmi_dut_mac_if.VbusValid),
     .utmi_clk(usb_20_mac_if.utmi_dut_mac_if.CLK),
-    .utmi_rxdata(usb_20_mac_if.utmi_dut_mac_if.DataOut[7:0]),
+    .utmi_rxdata(dut_utmi_rxdata),
     .utmi_rxvalid(usb_20_mac_if.utmi_dut_mac_if.RXValid),
     .utmi_rxactive(usb_20_mac_if.utmi_dut_mac_if.RXActive),
     .utmi_rxerror(usb_20_mac_if.utmi_dut_mac_if.RXError),
