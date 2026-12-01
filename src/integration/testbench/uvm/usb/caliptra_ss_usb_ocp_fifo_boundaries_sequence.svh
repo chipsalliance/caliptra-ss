@@ -132,11 +132,65 @@ class caliptra_ss_usb_ocp_fifo_boundaries_sequence
         sem_vif.clear_recovery_payload_available_seen();
     endtask
 
+    protected task check_short_payload(ref int unsigned chunks);
+        bit [7:0] payload[$];
+        caliptra_ss_usb_ocp_xfer_result_e result;
+        logic [15:0] previous_generation;
+
+        push_window(7, 0, image_dwords - 1, image_dwords, 0, chunks);
+        previous_generation = generation;
+        generation++;
+        // Let the real consumer wait for publication while the last DWORD
+        // is withheld, rather than holding consumption off in the host.
+        sem_vif.issue_fw_command(sem_vif.FW_COMMAND_FLOW_ADVANCE, generation);
+        fork : short_payload_guard
+            begin
+                wait ((sem_vif.recovery_payload_available !== 1'b0) ||
+                      (sem_vif.fw_exec_ctrl[7:0] !== sem_vif.FW_STATE_PATH_READY) ||
+                      (sem_vif.fw_exec_ctrl[31:16] !== previous_generation));
+                `uvm_fatal("OCP_FIFO_007",
+                    "Incomplete image was published or firmware advanced before the missing DWORD.")
+            end
+            begin
+                repeat (3) begin
+                    ocp_do_poll_and_check_recovery_status_pair(
+                        OCP_DEVICE_STATUS_RECOVERY_MODE,
+                        OCP_RECOVERY_STATUS_AWAITING_IMAGE,
+                        4'h0, 8'h00, OCP_PROTOCOL_ERROR_NONE,
+                        1, 10us, "SHORT_PAYLOAD_AWAITING", "OCP_FIFO_007");
+                    #10us;
+                end
+                #(PUBLICATION_BOUND);
+                check_indices(image_dwords - 1, 0, "SHORT_PAYLOAD_RETAINED");
+                if (sem_vif.recovery_payload_available_seen)
+                    `uvm_fatal("OCP_FIFO_007", "Incomplete image pulsed payload_available.")
+            end
+        join_any
+        disable short_payload_guard;
+        `uvm_info("OCP_FIFO_007",
+            $sformatf("SHORT_PAYLOAD_HELD sent=%0d expected=%0d DWORDs; consumer blocked and no false pending.",
+                      image_dwords - 1, image_dwords), UVM_NONE)
+
+        ocp_fifo_prepare_payload_slice(image_dwords - 1, 1, payload);
+        ocp_do_fifo_data_write(payload, result, "SHORT_PAYLOAD_MISSING_DWORD", 0);
+        if (result != OCP_XFER_SUCCESS)
+            `uvm_fatal("OCP_FIFO_007", "Missing-DWORD completion transfer failed.")
+        chunks++;
+        ocp_wait_fw_state_generation(
+            OCP_FW_STATE_RECOVERY_PENDING, generation, FW_TIMEOUT,
+            "SHORT_PAYLOAD_VALID_COMPLETION", "OCP_FIFO_007");
+        sem_vif.clear_fw_command();
+        wait_publication(1'b0, "SHORT_PAYLOAD_DRAINED");
+        sem_vif.clear_recovery_payload_available_seen();
+    endtask
+
     virtual task body();
         int unsigned chunk_limit;
         int unsigned chunks;
         int unsigned first_window;
+        bit short_payload;
 
+        short_payload = $test$plusargs("fifo_short_payload");
         if (!ocp_configure_sem_vif())
             `uvm_fatal("OCP_FIFO_BOUNDARIES", "Missing recovery semantics interface.")
         ocp_do_initialize_and_check_transport();
@@ -179,10 +233,14 @@ class caliptra_ss_usb_ocp_fifo_boundaries_sequence
             first_window = image_dwords;
             if (first_window > capabilities.fifo_size)
                 first_window = capabilities.fifo_size;
-            push_window(case_id, 0, first_window,
-                (case_id == 1) ? image_dwords : chunk_limit, 0, chunks);
-            drain_window(first_window == image_dwords,
-                $sformatf("FIFO_%03d_FIRST_DRAIN", case_id));
+            if (short_payload && (case_id == 1)) begin
+                check_short_payload(chunks);
+            end else begin
+                push_window(case_id, 0, first_window,
+                    (case_id == 1) ? image_dwords : chunk_limit, 0, chunks);
+                drain_window(first_window == image_dwords,
+                    $sformatf("FIFO_%03d_FIRST_DRAIN", case_id));
+            end
             check_indices(first_window, first_window, "FIFO_FIRST_WINDOW_EMPTY");
             if (first_window < image_dwords) begin
                 push_window(case_id, first_window, image_dwords,
@@ -210,6 +268,10 @@ class caliptra_ss_usb_ocp_fifo_boundaries_sequence
         end
         ocp_poll_mcu_axi_idle("OCP_FIFO_BOUNDARIES");
         ocp_publish_transfer_count();
+        if (short_payload)
+            `uvm_info("OCP_FIFO_007",
+                "OCP_FIFO_007_PASS: incomplete image held, missing DWORD completed, exact firmware content and valid boundary controls verified.",
+                UVM_NONE)
     endtask
 
 endclass
