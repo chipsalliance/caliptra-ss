@@ -282,6 +282,8 @@ package usb_tb_pkg;
   `include "sequences/usb_bad_pid_packet_seq.svh"
   `include "sequences/usb_bad_pid_seq.svh"
   `include "sequences/usb_packet_buffer_seq.svh"
+  `include "sequences/usb_bulk_transfer_base_seq.svh"
+  `include "sequences/usb_transfer_length_seq.svh"
   `include "sequences/usb_double_buffer_bulk_seq.svh"
   `include "sequences/usb_periodic_host_seq.svh"
   `include "sequences/usb_periodic_seq.svh"

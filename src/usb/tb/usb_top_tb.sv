@@ -31,7 +31,10 @@ module usb_top_tb;
   // --------------------------------------------------------------------------
   // Configuration and internal signals
   // --------------------------------------------------------------------------
-  localparam realtime USB_AXI_CLOCK_PERIOD = 2.5ns;
+  // PHY clk is fixed 60MHz, this is also the minimum for AXI clk
+  localparam realtime USB_PHY_CLOCK_HALF_PERIOD = 8.333ns;
+  // Baseline AXI clk, variations are randomized in generate_bus_clock
+  localparam realtime USB_AXI_FAST_CLOCK_PERIOD = 2.5ns;
 
   // Clock, reset, and global testbench control.
   logic bus_clk = 0;
@@ -361,10 +364,36 @@ module usb_top_tb;
   // --------------------------------------------------------------------------
   // Clock generation and static USB connectivity
   // --------------------------------------------------------------------------
-  // The AXI bus runs at 400 MHz. Keep a free-running reference for the VIP
-  // testbench clock; the modeled PHY owns the DUT's suspend-gated UTMI CLK.
-  always #(USB_AXI_CLOCK_PERIOD / 2.0) bus_clk = ~bus_clk;
-  always #8.333ns phy_clk = ~phy_clk;
+  // Select AXI frequency once; the modeled PHY owns the DUT's gated UTMI CLK.
+  initial begin : generate_bus_clock
+    int unsigned frequency_mhz;
+    realtime half_period;
+    realtime phase_offset;
+
+    // 1ns to separate clock edges when phases align.
+    phase_offset = 1ns;
+
+    case ($urandom_range(2, 0))
+      0: begin
+        frequency_mhz = 60;
+        half_period = USB_PHY_CLOCK_HALF_PERIOD;
+      end
+      1: begin
+        frequency_mhz = 400;
+        half_period = USB_AXI_FAST_CLOCK_PERIOD / 2.0;
+      end
+      2: begin
+        frequency_mhz = 800;
+        half_period = USB_AXI_FAST_CLOCK_PERIOD / 4.0;
+      end
+    endcase
+    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns",
+                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns), UVM_LOW)
+    #(phase_offset);
+    forever #(half_period) bus_clk = ~bus_clk;
+  end
+  // Fixed 60MHz reference for the VIP testbench clock.
+  always #(USB_PHY_CLOCK_HALF_PERIOD) phy_clk = ~phy_clk;
 
   // The compound wrapper exposes device-side UTMI controls. Host pull-downs,
   // 16-bit UTMI, serial mode, and optional low-power controls are unsupported.
