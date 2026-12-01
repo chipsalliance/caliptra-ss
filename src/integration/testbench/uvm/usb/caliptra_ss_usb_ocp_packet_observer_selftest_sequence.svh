@@ -1372,11 +1372,25 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
         model.reset();
         ocp_packet_check_true(!model.is_stalled(), "model reset clears stall");
         ocp_packet_check_true(!model.status_code_matches(8'h04), "negative status predicate");
+        for (int unsigned code = 0; code <= 8'hFF; code++)
+            ocp_packet_check_true(
+                model.status_code_matches(8'(code), 1'b1) ==
+                    ((code == OCP_PROTOCOL_ERROR_NONE) ||
+                     (code == OCP_PROTOCOL_ERROR_CRC)),
+                $sformatf("optional CRC response accepts only NONE/CRC: %02h", code));
+        ocp_packet_check_true(
+            model.check_status_code(OCP_PROTOCOL_ERROR_CRC, "optional CRC", 1'b1) &&
+            model.status_code_matches(OCP_PROTOCOL_ERROR_NONE) &&
+            !model.status_code_matches(OCP_PROTOCOL_ERROR_CRC),
+            "optional CRC read clears status without enabling later CRC reports");
         model.note_error(OCP_PROTOCOL_ERROR_LENGTH);
         model.note_error(OCP_PROTOCOL_ERROR_CRC);
         ocp_packet_check_true(model.require_stalled("injected error"), "error stalls");
         ocp_packet_check_true(model.status_code_matches(8'h03), "first error wins");
         ocp_packet_check_true(!model.status_code_matches(8'h04), "later error cannot win");
+        ocp_packet_check_true(
+            !model.status_code_matches(OCP_PROTOCOL_ERROR_CRC, 1'b1),
+            "optional CRC cannot replace first unread error");
         model.note_accepted_setup();
         ocp_packet_check_true(!model.is_stalled() && model.status_code_matches(8'h03),
                      "accepted SETUP clears only stall");
