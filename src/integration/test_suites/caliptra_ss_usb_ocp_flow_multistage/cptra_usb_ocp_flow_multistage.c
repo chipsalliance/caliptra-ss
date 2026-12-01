@@ -67,10 +67,35 @@ static void wait_command(uint8_t expected, uint16_t generation)
     fail("host observation handshake timed out");
 }
 
-static void verify_sha384(const uint8_t *payload, uint32_t bytes,
-                          const uint32_t *expected)
+static void clear_activation(void)
+{
+    if (cptra_usb_ocp_recovery_write_recovery_ctrl(
+            cptra_usb_ocp_recovery_pack_ctrl(0u, 1u, 0xFFu))) {
+        fail("activation clear failed");
+    }
+}
+
+static void reject_image(uint32_t stage, uint8_t status, uint16_t reason)
+{
+    if (cptra_usb_ocp_recovery_write_device_status(
+            FLOW004_DEVICE_BOOT_FAILURE, reason) ||
+        cptra_usb_ocp_recovery_write_recovery_status(
+            status, (uint8_t)stage, 0u)) {
+        fail("image rejection status publication failed");
+    }
+    VPRINTF(LOW, "FLOW004: IMAGE_REJECTED stage=%u status=%02x reason=%04x\n",
+            stage, status, reason);
+    cptra_usb_ocp_recovery_signal_state_generation(
+        FLOW004_STATE_IMAGE_REJECTED, status, (uint16_t)(stage + 1u));
+    wait_command(FLOW004_COMMAND_RETRY_IMAGE, (uint16_t)(stage + 1u));
+    clear_activation();
+}
+
+static uint8_t verify_sha384(const uint8_t *payload, uint32_t bytes,
+                            const uint32_t *expected)
 {
     uint32_t poll;
+    uint8_t valid = 1u;
 
     for (poll = 0u; poll < FLOW004_POLL_LIMIT; ++poll) {
         if ((lsu_read_32(CLP_SHA512_ACC_CSR_LOCK) &
@@ -109,16 +134,16 @@ static void verify_sha384(const uint8_t *payload, uint32_t bytes,
     for (uint32_t i = 0u; i < FLOW004_DIGEST_WORDS; ++i) {
         uint32_t actual = lsu_read_32(CLP_SHA512_ACC_CSR_DIGEST_0 + 4u * i);
         if (actual != expected[i]) {
-            VPRINTF(FATAL, "FLOW004: SHA-384 digest[%u] got=%08x expected=%08x\n",
+            VPRINTF(LOW, "FLOW004: SHA-384 digest[%u] got=%08x expected=%08x\n",
                     i, actual, expected[i]);
-            soc_ifc_sha_accel_clr_lock();
-            fail("complete image SHA-384 digest mismatch");
+            valid = 0u;
         }
     }
     soc_ifc_sha_accel_clr_lock();
+    return valid;
 }
 
-static void receive_stage(uint32_t stage)
+static uint8_t receive_stage_attempt(uint32_t stage)
 {
     uint32_t words, pages;
     uint32_t payload_word = FLOW004_HEADER_BYTES / 4u;
@@ -160,9 +185,15 @@ static void receive_stage(uint32_t stage)
     if (image[0] != FLOW004_MAGIC || image[1] != stage ||
         image[2] != words * 4u - FLOW004_HEADER_BYTES ||
         image[3] != FLOW004_FORMAT_VERSION) {
-        fail("image header/identity check failed");
+        reject_image(stage, FLOW004_RECOVERY_FAILED,
+                     FLOW004_REASON_CORRUPT_RECOVERY);
+        return 0u;
     }
-    verify_sha384(payload, image[2], &image[4]);
+    if (!verify_sha384(payload, image[2], &image[4])) {
+        reject_image(stage, FLOW004_RECOVERY_AUTH_ERROR,
+                     FLOW004_REASON_AUTH_RECOVERY);
+        return 0u;
+    }
     if (stage == 1u) {
         if (image[2] < sizeof(manifest)) {
             fail("truncated test manifest");
@@ -192,6 +223,8 @@ static void receive_stage(uint32_t stage)
     }
     VPRINTF(LOW, "FLOW004: stage %u SHA-384 verified %u bytes in MCU SRAM\n",
             stage, words * 4u);
+    // Discard requests received before full-image validation; require a fresh one.
+    clear_activation();
     publish(4u, 1u, (uint8_t)stage);
     cptra_usb_ocp_recovery_signal_state_generation(
         CPTRA_USB_OCP_FW_STATE_RECOVERY_PENDING, (uint8_t)stage,
@@ -205,11 +238,19 @@ static void receive_stage(uint32_t stage)
         (uint16_t)(stage + 1u));
     wait_command(CPTRA_USB_OCP_FW_COMMAND_FLOW_ADVANCE,
                  (uint16_t)(stage + 1u));
-    if (cptra_usb_ocp_recovery_write_recovery_ctrl(
-            cptra_usb_ocp_recovery_pack_ctrl(0u, 1u, 0xFFu))) {
-        fail("activation clear failed");
-    }
+    clear_activation();
     next_stage++;
+    return 1u;
+}
+
+static void receive_stage(uint32_t stage)
+{
+    for (uint32_t attempt = 0u; attempt < 2u; ++attempt) {
+        if (receive_stage_attempt(stage)) {
+            return;
+        }
+    }
+    fail("image rejection retry limit exceeded");
 }
 
 static void complete(void)
