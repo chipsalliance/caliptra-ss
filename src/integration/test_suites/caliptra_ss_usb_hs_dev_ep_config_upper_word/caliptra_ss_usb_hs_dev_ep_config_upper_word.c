@@ -94,10 +94,9 @@ void main(void) {
     arm_out(dma_base);
 
     for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
-        uint32_t prev_dres = lsu_read_32(USB_DEV_DEVCMDSTAT)
-                             & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK;
+        uint32_t resets_before = usb_legacy_ep0_get_bus_reset_count();
         usb_handle_bus_reset();
-        if (prev_dres) {
+        if (usb_legacy_ep0_get_bus_reset_count() != resets_before) {
             /* Hardware clears Active on all EPs at bus reset */
             lsu_write_32(USB_DEV_EPBUFCFG,
                          lsu_read_32(USB_DEV_EPBUFCFG) | EPBUFCFG_EP1_OUT | EPBUFCFG_EP1_IN);
