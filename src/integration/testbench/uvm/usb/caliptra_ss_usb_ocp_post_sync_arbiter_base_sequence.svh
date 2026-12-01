@@ -704,6 +704,13 @@ class caliptra_ss_usb_ocp_arb_007_sequence
 
     `uvm_object_utils(caliptra_ss_usb_ocp_arb_007_sequence)
 
+    localparam int unsigned LAUNCH_SELECTORS = 8;
+    localparam int unsigned MIN_PHASE_ROUNDS = 1;
+    localparam int unsigned MAX_PHASE_ROUNDS = 16;
+    localparam int unsigned CORE_PHASE_QUARTERS = 4;
+    localparam int unsigned MAX_IDLE_UTMI_CYCLES = 31;
+    localparam int unsigned MAX_IDLE_OFFSET_PS = 2500;
+
     function new(string name = "caliptra_ss_usb_ocp_arb_007_sequence");
         super.new(name);
     endfunction
@@ -713,78 +720,101 @@ class caliptra_ss_usb_ocp_arb_007_sequence
         bit [7:0] empty_payload[$];
         caliptra_ss_usb_ocp_xfer_result_e result;
         bit phase_valid;
-        bit setup_found;
-        bit phase_bins[string];
-        bit utmi_bins[int unsigned];
         bit core_bins[int unsigned];
         logic [15:0] generation;
+        logic [63:0] expected_setup;
+        logic [7:0] bm_request_type;
         realtime setup_time;
-        time utmi_phase;
-        time core_phase;
-        time utmi_period;
-        time core_period;
-        int unsigned utmi_bucket;
+        realtime core_phase;
+        realtime utmi_period;
+        realtime core_period;
         int unsigned core_bucket;
-        string phase_key;
+        int unsigned completions;
+        int unsigned phase_order[LAUNCH_SELECTORS];
+        int unsigned idle_cycles;
+        int unsigned idle_offset_ps;
+        int unsigned errors_before;
+        int unsigned quarter_hits[CORE_PHASE_QUARTERS] = '{default:0};
+        int unsigned rounds_run = 0;
+        int unsigned attempts = 0;
 
         ocp_arb_do_initialize_and_check_transport();
-        for (int unsigned phase_index = 0;
-             phase_index < 8;
-             phase_index++) begin
-            empty_payload.delete();
-            ocp_arb_open_observation_window(generation);
-            observer_vif.wait_launch_phase(phase_index);
-            ocp_do_class_xfer( 1'b1, OCP_CMD_PROT_CAP, 16'(wMaxRdTransferSize), empty_payload, response, result, $sformatf("ARB007_PHASE_%0d", phase_index));
-            ocp_arb_check_and_close_observation_window(generation, 4'h0);
-            ocp_arb_check_setup_stage_ack( $sformatf("ARB007_PHASE_%0d", phase_index));
-            if (result != OCP_XFER_SUCCESS) begin
-                `uvm_error("OCP_ARB_007",
-                    $sformatf("Arrival phase %0d did not complete successfully",
-                              phase_index))
+        bm_request_type = {
+            1'(svt_usb_types::DEVICE_TO_HOST), 2'(svt_usb_types::CLASS),
+            5'(svt_usb_types::BMREQ_INTERFACE)};
+        expected_setup = {
+            16'(wMaxRdTransferSize), 16'(ocp_get_iface_num()),
+            8'h00, OCP_CMD_PROT_CAP, OCP_BREQUEST_XFER, bm_request_type};
+        for (int unsigned round_index = 0;
+             round_index < MAX_PHASE_ROUNDS; round_index++) begin
+            foreach (phase_order[i]) phase_order[i] = i;
+            phase_order.shuffle();
+            foreach (phase_order[i]) begin
+                int unsigned phase_index;
+                phase_index = phase_order[i];
+                empty_payload.delete();
+                ocp_arb_open_observation_window(generation);
+                idle_cycles = $urandom_range(MAX_IDLE_UTMI_CYCLES, 0);
+                idle_offset_ps = $urandom_range(MAX_IDLE_OFFSET_PS, 0);
+                repeat (idle_cycles) @(posedge observer_vif.utmi_clk);
+                #(idle_offset_ps * 1ps);
+                observer_vif.wait_launch_phase(phase_index);
+                observer_vif.arm_setup_phase_observation(
+                    generation, 7'(dev_addr_v), expected_setup);
+                errors_before =
+                    uvm_report_server::get_server().get_severity_count(UVM_ERROR);
+                attempts++;
+                ocp_do_class_xfer(
+                    1'b1, OCP_CMD_PROT_CAP, 16'(wMaxRdTransferSize),
+                    empty_payload, response, result,
+                    $sformatf("ARB007_ROUND_%0d_PHASE_%0d",
+                              round_index, phase_index));
+                ocp_arb_check_and_close_observation_window(generation, 4'h0);
+                ocp_arb_check_setup_stage_ack(
+                    $sformatf("ARB007_ROUND_%0d_PHASE_%0d",
+                              round_index, phase_index));
+                if (result != OCP_XFER_SUCCESS)
+                    `uvm_error("OCP_ARB_007",
+                        $sformatf("Round %0d selector %0d did not complete successfully",
+                                  round_index, phase_index))
+                phase_valid = observer_vif.finish_setup_phase_observation(
+                    generation, setup_time, core_phase, core_period,
+                    utmi_period, core_bucket, completions);
+                if (!phase_valid) begin
+                    `uvm_error("OCP_ARB_007",
+                        $sformatf({"Round %0d selector %0d lacks exactly one ",
+                                   "matching public UTMI SETUP completion with ",
+                                   "bracketed core edges: completions=%0d"},
+                                  round_index, phase_index, completions))
+                    continue;
+                end
+                if ((result != OCP_XFER_SUCCESS) ||
+                    (uvm_report_server::get_server().get_severity_count(
+                        UVM_ERROR) != errors_before)) continue;
+                core_bins[core_bucket] = 1'b1;
+                quarter_hits[core_bucket]++;
+                `uvm_info("OCP_ARB_007",
+                    $sformatf({"Round %0d selector %0d: idle=%0d UTMI cycles+%0dps ",
+                               "SETUP RXActive completion=%0t on UTMI rising sample ",
+                               "(period=%0t); core phase=%0t/%0t quarter=%0d"},
+                              round_index, phase_index, idle_cycles, idle_offset_ps,
+                              setup_time, utmi_period, core_phase, core_period,
+                              core_bucket), UVM_NONE)
             end
-            setup_found =
-                checker.packet_callback.get_setup_timestamp(setup_time);
-            phase_valid = setup_found &&
-                observer_vif.get_setup_clock_phases(
-                    setup_time,
-                    utmi_phase,
-                    core_phase,
-                    utmi_period,
-                    core_period);
-            if (!phase_valid) begin
-                `uvm_error("OCP_ARB_007",
-                    $sformatf("Arrival phase %0d lacks a valid SETUP timestamp",
-                              phase_index))
-                continue;
-            end
-            utmi_bucket = (utmi_phase * 4) / utmi_period;
-            core_bucket = (core_phase * 4) / core_period;
-            phase_key = $sformatf("%0d:%0d", utmi_bucket, core_bucket);
-            phase_bins[phase_key] = 1'b1;
-            utmi_bins[utmi_bucket] = 1'b1;
-            core_bins[core_bucket] = 1'b1;
+            rounds_run++;
             `uvm_info("OCP_ARB_007",
-                $sformatf({"Clock-arrival stress request bin %0d completed: ",
-                           "SETUP completion UTMI phase=%0t/%0t bucket=%0d ",
-                           "core phase=%0t/%0t bucket=%0d"},
-                          phase_index,
-                          utmi_phase,
-                          utmi_period,
-                          utmi_bucket,
-                          core_phase,
-                          core_period,
-                          core_bucket),
-                UVM_NONE)
+                $sformatf("Phase round %0d/%0d: attempts=%0d core quarter hits=%p",
+                          rounds_run, MAX_PHASE_ROUNDS, attempts, quarter_hits),
+                          UVM_NONE)
+            if ((rounds_run >= MIN_PHASE_ROUNDS) &&
+                (core_bins.num() == CORE_PHASE_QUARTERS)) break;
         end
-        if ((phase_bins.num() < 4) ||
-            (utmi_bins.num() < 2) ||
-            (core_bins.num() < 2)) begin
+        if (core_bins.num() != CORE_PHASE_QUARTERS) begin
             `uvm_error("OCP_ARB_007",
-                $sformatf({"Measured SETUP completion coverage is insufficient: ",
-                           "pairs=%0d UTMI_quarters=%0d core_quarters=%0d"},
-                          phase_bins.num(),
-                          utmi_bins.num(),
-                          core_bins.num()))
+                $sformatf({"Measured core phase coverage exhausted %0d rounds/",
+                           "%0d attempts: core_quarters=%0d/%0d hits=%p"},
+                          rounds_run, attempts, core_bins.num(),
+                          CORE_PHASE_QUARTERS, quarter_hits))
         end
         ocp_publish_transfer_count();
     endtask
