@@ -102,8 +102,8 @@ void main(void) {
 
     for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
         usb_handle_bus_reset();
-        reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);
         intstat  = lsu_read_32(USB_DEV_INTSTAT);
+        reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);
 
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
