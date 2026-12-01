@@ -709,6 +709,8 @@ ${CALIPTRA_SS_ROOT}/src/lc_ctrl/rtl/lc_ctrl_state_transition.sv
 ${CALIPTRA_SS_ROOT}/src/lc_ctrl/rtl/lc_ctrl.sv
 ${CALIPTRA_SS_ROOT}/src/mcu/rtl/mcu_top.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/usb_compound_pkg.sv
+${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_pulse_synchronizer.sv
+${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_toggle_bus_synchronizer.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/generated/usb_ocp_recovery_reg_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/generated/usb_ocp_recovery_reg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/usb_ocp_recovery_pkg.sv
