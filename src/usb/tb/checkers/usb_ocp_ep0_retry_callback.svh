@@ -50,6 +50,14 @@ class usb_ocp_ep0_retry_callback extends svt_usb_protocol_callback;
       read_data_received = 0;
       read_wait = 1;
     end
+    // Keep the host's ACK and transfer state intact; corrupt the PID only
+    // at the DUT's receive boundary (USB 2.0 8.5.3.3).
+    if (control.final_ack_status && !drop && read_wait && !control.final_ack_armed &&
+        transfer == control.original && transaction == read_transaction &&
+        packet.get_pid_name_val() == svt_usb_packet::ACK) begin
+      control.final_ack_armed = 1;
+      uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_ARM).trigger();
+    end
     if (drop || control.original == null ||
         control.kind != usb_ocp_ep0_retry_control::WRITE_RETRY ||
         control.loss_applied || transfer != control.original || transaction == null)
@@ -116,7 +124,7 @@ class usb_ocp_ep0_retry_callback extends svt_usb_protocol_callback;
     int unsigned old_normal;
     int unsigned old_timeout;
     bit ok;
-    if (control.original == null || transfer != control.original ||
+    if (control.final_ack_status || control.original == null || transfer != control.original ||
         control.kind != usb_ocp_ep0_retry_control::READ_RETRY ||
         rand_point != svt_usb_types::PROTOCOL_GEN_20_TRANSACTION_HOST_RESPONSE)
       return;

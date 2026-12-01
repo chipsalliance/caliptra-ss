@@ -1,6 +1,4 @@
-//********************************************************************************
 // SPDX-License-Identifier: Apache-2.0
-//
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,7 +11,6 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-//********************************************************************************
 
 // Shared packet-memory ownership checks, supplementing native continuous USB
 // checking. Reuses the endpoint/RAL byte-lane utilities for bulk and periodic IO.
@@ -23,6 +20,10 @@ class usb_packet_buffer_seq extends usb_base_seq;
   localparam logic [31:0] BUFFER_SENTINEL = 32'heeee_eeee;
   localparam int unsigned PACKET_POINTER_BYTES = 64;
   localparam int unsigned GUARD_BYTES = 64;
+  localparam time PACKET_POLL_INTERVAL = 500ns;
+  localparam time PACKET_PROGRESS_INTERVAL = 500us;
+
+  typedef enum {USB_PACKET_GUARDED, USB_PACKET_PAYLOAD_ONLY, USB_PACKET_HOST_CHECKED} usb_packet_scope_e;
 
   // Construct reusable packet-memory operations through the factory.
   function new(string name = "usb_packet_buffer_seq");
@@ -34,45 +35,79 @@ class usb_packet_buffer_seq extends usb_base_seq;
     return ((bytes + PACKET_POINTER_BYTES - 1) / PACKET_POINTER_BYTES) * PACKET_POINTER_BYTES;
   endfunction
 
-  // Initialize complete packet allocations and guards; IN writes preserve tails.
-  task prepare_packet_buffer(logic [31:0] address, int unsigned capacity, int unsigned bytes, logic [7:0] base, bit in_direction);
-    capacity = packet_allocation_bytes(capacity);
-    check_buffer_clear_of_endpoint_list("Packet buffer and guards", address - GUARD_BYTES, capacity + 2 * GUARD_BYTES);
-    fill_endpoint_buffer(address - GUARD_BYTES, capacity + 2 * GUARD_BYTES, BUFFER_SENTINEL);
+  // Match the native bulk helpers' incrementing, packet-tagged byte pattern.
+  function logic [7:0] packet_pattern_byte(logic [7:0] base, int unsigned index,
+                                           int unsigned packet_bytes = 0, logic [7:0] stride = 0);
+    return base + index + (packet_bytes === 0 ? 0 : index / packet_bytes) * stride;
+  endfunction
+
+  // Prepare only the declared memory scope. Legacy payload-only buffers may abut;
+  // host-checked IN intentionally has no additional SRAM preservation assertions.
+  task prepare_packet_region(logic [31:0] address, int unsigned capacity, int unsigned bytes,
+                             logic [7:0] base, bit in_direction, usb_packet_scope_e check_scope,
+                             int unsigned packet_bytes = 0, logic [7:0] stride = 0, int unsigned stream_offset = 0);
+    if (bytes > capacity) `uvm_fatal("USB_PACKET_BUFFER", "Initialization exceeds packet buffer capacity")
+    if (check_scope === USB_PACKET_GUARDED) begin
+      capacity = packet_allocation_bytes(capacity);
+      check_buffer_clear_of_endpoint_list("Packet buffer and guards", address - GUARD_BYTES, capacity + 2 * GUARD_BYTES);
+      fill_endpoint_buffer(address - GUARD_BYTES, capacity + 2 * GUARD_BYTES, BUFFER_SENTINEL);
+    end else begin
+      check_buffer_clear_of_endpoint_list("Packet payload", address, capacity);
+      if (!in_direction) fill_endpoint_buffer(address, capacity, BUFFER_SENTINEL);
+    end
     if (in_direction) begin
       for (int unsigned offset = 0; offset < bytes; offset += 4) begin
         logic [31:0] word_value;
-        for (int unsigned lane = 0; lane < 4; lane++) word_value[8*lane +: 8] = base + offset + lane;
+        for (int unsigned lane = 0; lane < 4; lane++) begin
+          word_value[8*lane +: 8] = packet_pattern_byte(base, stream_offset + offset + lane, packet_bytes, stride);
+        end
         write_sram_bytes(USB_DEV0_SRAM, address + offset, word_value, bytes - offset);
       end
     end
   endtask
 
+  // Preserve the existing guarded helper interface and defaults for all consumers.
+  task prepare_packet_buffer(logic [31:0] address, int unsigned capacity, int unsigned bytes, logic [7:0] base, bit in_direction);
+    prepare_packet_region(address, capacity, bytes, base, in_direction, USB_PACKET_GUARDED);
+  endtask
+
   // Compare exact payload and guards; IN stays strict. Without a finer tail
   // contract, conservatively omit OUT nonpayload in its final pointer allocation.
-  task check_packet_buffer(logic [31:0] address, int unsigned capacity, int unsigned bytes,
-                           logic [7:0] base, bit in_direction, string label);
+  task check_packet_region(logic [31:0] address, int unsigned capacity, int unsigned bytes,
+                           logic [7:0] base, bit in_direction, string label, usb_packet_scope_e check_scope,
+                           int unsigned packet_bytes = 0, logic [7:0] stride = 0, int unsigned stream_offset = 0);
     logic [31:0] observed;
     logic [31:0] expected;
     logic [31:0] compare_mask;
     int unsigned receive_allocation;
     int unsigned unchecked_tail;
+    int first_offset;
+    int last_offset;
 
     if (bytes > capacity) `uvm_fatal("USB_PACKET_BUFFER", "Payload exceeds packet buffer capacity")
+    if (check_scope === USB_PACKET_HOST_CHECKED) begin
+      if (!in_direction) `uvm_fatal("USB_PACKET_BUFFER", "OUT payload cannot use host-only checking")
+      `uvm_info("USB_PACKET_BUFFER", {label, " IN bytes require native host completion; SRAM nonpayload is intentionally unasserted"}, UVM_LOW)
+      return;
+    end
     receive_allocation = packet_allocation_bytes(bytes);
-    unchecked_tail = in_direction ? 0 : receive_allocation - bytes;
-    capacity = packet_allocation_bytes(capacity);
-    `uvm_info("USB_PACKET_BUFFER", $sformatf("%s checking %s payload=%0d allocation=%0d unasserted_OUT_tail=%0d; both guards strict",
-      label, in_direction ? "IN" : "OUT", bytes, capacity, unchecked_tail), UVM_LOW)
-    for (int offset = -int'(GUARD_BYTES); offset < int'(capacity + GUARD_BYTES); offset += 4) begin
+    unchecked_tail = (!in_direction && check_scope === USB_PACKET_GUARDED) ? receive_allocation - bytes : 0;
+    if (check_scope === USB_PACKET_GUARDED) capacity = packet_allocation_bytes(capacity);
+    first_offset = check_scope === USB_PACKET_GUARDED ? -int'(GUARD_BYTES) : 0;
+    last_offset = check_scope === USB_PACKET_GUARDED ? int'(capacity + GUARD_BYTES) : int'(bytes);
+    `uvm_info("USB_PACKET_BUFFER", $sformatf("%s checking %s scope=%s payload=%0d allocation=%0d unasserted_OUT_tail=%0d",
+      label, in_direction ? "IN" : "OUT", check_scope.name(), bytes, capacity, unchecked_tail), UVM_LOW)
+    for (int offset = first_offset; offset < last_offset; offset += 4) begin
       expected = BUFFER_SENTINEL;
       compare_mask = '1;
       for (int lane = 0; lane < 4; lane++) begin
-        if (offset + lane >= 0 && offset + lane < int'(bytes)) expected[8*lane +: 8] = base + offset + lane;
+        if (offset + lane >= 0 && offset + lane < int'(bytes)) begin
+          expected[8*lane +: 8] = packet_pattern_byte(base, stream_offset + offset + lane, packet_bytes, stride);
+        end
       end
       // Guide 3.1 p10 and 5 p53 define RAM width/selectors, not receive-tail
       // preservation. Do not assume an 8-byte write boundary from bus width.
-      if (!in_direction && offset >= 0 && offset < int'(receive_allocation)) begin
+      if (check_scope === USB_PACKET_PAYLOAD_ONLY || (!in_direction && offset >= 0 && offset < int'(receive_allocation))) begin
         compare_mask = byte_lane_mask(bytes > offset ? bytes - offset : 0);
       end
       if (compare_mask === 32'b0) continue;
@@ -83,43 +118,84 @@ class usb_packet_buffer_seq extends usb_base_seq;
       end
     end
     `uvm_info("USB_PACKET_BUFFER", $sformatf("%s verified payload=%0d preserved_nonpayload=%0d guard_bytes=%0d unasserted_OUT_tail=%0d",
-      label, bytes, capacity - bytes - unchecked_tail, 2 * GUARD_BYTES, unchecked_tail), UVM_LOW)
+      label, bytes, check_scope === USB_PACKET_GUARDED ? capacity - bytes - unchecked_tail : 0,
+      check_scope === USB_PACKET_GUARDED ? 2 * GUARD_BYTES : 0, unchecked_tail), UVM_LOW)
   endtask
 
-  // Poll writeback using one bounded deadline, then compare the entire entry.
-  // Integration Guide 4.2.3 pp47-48: address advances by ceil(packet_bytes/64).
-  task check_packet_retired(usb_endpoint_cfg endpoint, usb_ep_entry_t armed, int unsigned bytes,
-                           time timeout, string label, int unsigned buffer_select = 0);
+  // Retain strict guards and the existing receive-tail exclusion by default.
+  task check_packet_buffer(logic [31:0] address, int unsigned capacity, int unsigned bytes,
+                           logic [7:0] base, bit in_direction, string label);
+    check_packet_region(address, capacity, bytes, base, in_direction, label, USB_PACKET_GUARDED);
+  endtask
+
+  // Derive exact writeback once for both ordinary and concurrently serviced buffers.
+  function usb_ep_entry_t retired_packet_entry(usb_ep_entry_t armed, int unsigned bytes);
+    usb_ep_entry_t expected;
+
+    if (bytes > armed.nbytes) `uvm_fatal("USB_PACKET_BUFFER", "Consumed bytes exceed armed NBytes")
+    expected = armed;
+    expected.active = 1'b0;
+    expected.nbytes -= bytes;
+    expected.buffer_offset += (bytes + PACKET_POINTER_BYTES - 1) / PACKET_POINTER_BYTES;
+    return expected;
+  endfunction
+
+  // All pending slots share an absolute deadline while the public base poll owns
+  // reads/progress. The outer guard prevents time-argument rounding extending it.
+  task check_packet_retired_until(usb_endpoint_cfg endpoint, usb_ep_entry_t armed, int unsigned bytes,
+                                 realtime deadline, string label, int unsigned buffer_select = 0);
     usb_ep_entry_t observed;
     usb_ep_entry_t expected;
     usb_ep_entry_t active_mask;
     logic [31:0] observed_word;
+    realtime remaining;
+    bit poll_completed;
 
-    expected = armed;
-    expected.active = 1'b0;
-    expected.nbytes -= bytes;
-    expected.buffer_offset += (bytes + 63) / 64;
+    expected = retired_packet_entry(armed, bytes);
     active_mask = '0;
     active_mask.active = 1'b1;
-    `uvm_info("USB_PACKET_BUFFER", $sformatf("Waiting for %s buffer=%0d bytes=%0d timeout=%0t",
-      label, buffer_select, bytes, timeout), UVM_LOW)
-    poll_csr_bits(
-      .label($sformatf("%s buffer %0d retirement", label, buffer_select)),
-      .register_handle(null),
-      .mask(active_mask),
-      .want_set(1'b0),
-      .timeout(timeout),
-      .final_value(observed_word),
-      .poll_interval(500ns),
-      .progress_interval(500us),
-      .endpoint(endpoint),
-      .buffer_select(buffer_select)
-    );
+    remaining = deadline - $realtime;
+    if (remaining <= 0) `uvm_fatal("USB_PACKET_BUFFER", {label, " retirement deadline already expired"})
+    poll_completed = 1'b0;
+    observed_word = 'x;
+    `uvm_info("USB_PACKET_BUFFER", $sformatf("Waiting for %s buffer=%0d bytes=%0d deadline=%0t",
+      label, buffer_select, bytes, deadline), UVM_LOW)
+    fork
+      begin
+        fork
+          begin
+            poll_csr_bits(
+              .label($sformatf("%s buffer %0d retirement", label, buffer_select)),
+              .register_handle(null),
+              .mask(active_mask),
+              .want_set(1'b0),
+              .timeout(time'(remaining)),
+              .final_value(observed_word),
+              .poll_interval(PACKET_POLL_INTERVAL),
+              .progress_interval(PACKET_PROGRESS_INTERVAL),
+              .endpoint(endpoint),
+              .buffer_select(buffer_select)
+            );
+            poll_completed = usb_time_ps($realtime) < usb_time_ps(deadline);
+          end
+          begin
+            #(remaining);
+          end
+        join_any
+        disable fork;
+      end
+    join
     observed = observed_word;
-    if (!(observed === expected)) begin
-      `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s writeback mismatch: observed=%s expected=%s",
+    if (!poll_completed || !(observed === expected)) begin
+      `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s writeback mismatch or deadline expired: observed=%s expected=%s",
         label, describe_entry(observed), describe_entry(expected)))
     end
     `uvm_info("USB_PACKET_BUFFER", $sformatf("%s buffer=%0d exact writeback verified", label, buffer_select), UVM_LOW)
+  endtask
+
+  // Preserve the relative-time API while using the shared exact retirement path.
+  task check_packet_retired(usb_endpoint_cfg endpoint, usb_ep_entry_t armed, int unsigned bytes,
+                           time timeout, string label, int unsigned buffer_select = 0);
+    check_packet_retired_until(endpoint, armed, bytes, $realtime + timeout, label, buffer_select);
   endtask
 endclass

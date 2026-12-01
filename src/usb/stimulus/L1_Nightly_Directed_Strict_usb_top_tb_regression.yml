@@ -27,6 +27,7 @@ contents:
         - ../tests/usb_ocp_ep0_retry.yml
         - ../tests/usb_ocp_ep0_retry_control.yml
         - ../tests/usb_ocp_ep0_retry_read.yml
+        - ../tests/usb_ocp_ep0_final_in_ack_status.yml
         - ../tests/usb_ocp_ep0_retry_write.yml
         - ../tests/usb_test_j.yml
         - ../tests/usb_test_k.yml

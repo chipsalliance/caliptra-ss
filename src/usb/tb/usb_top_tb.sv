@@ -31,7 +31,10 @@ module usb_top_tb;
   // --------------------------------------------------------------------------
   // Configuration and internal signals
   // --------------------------------------------------------------------------
-  localparam realtime USB_AXI_CLOCK_PERIOD = 2.5ns;
+  // PHY clk is fixed 60MHz, this is also the minimum for AXI clk
+  localparam realtime USB_PHY_CLOCK_HALF_PERIOD = 8.333ns;
+  // Baseline AXI clk, variations are randomized in generate_bus_clock
+  localparam realtime USB_AXI_FAST_CLOCK_PERIOD = 2.5ns;
 
   // Clock, reset, and global testbench control.
   logic bus_clk = 0;
@@ -48,6 +51,35 @@ module usb_top_tb;
   logic dut_utmi_termselect;
   logic [1:0] dut_utmi_opmode;
   logic [1:0] usb_dut_vip_xcvrselect;
+  localparam logic [7:0] USB_ACK_PID_BYTE = 8'hd2;
+  logic [7:0] dut_utmi_rxdata;
+  bit final_in_ack_armed = 0;
+
+  // USB 2.0 8.5.3.3: corrupt only the DUT's copy of the final IN ACK.
+  // The host VIP still sees its successful ACK and proceeds to OUT STATUS.
+  assign dut_utmi_rxdata = usb_20_mac_if.utmi_dut_mac_if.DataOut[7:0] ^
+    ((final_in_ack_armed && usb_20_mac_if.utmi_dut_mac_if.RXActive &&
+      usb_20_mac_if.utmi_dut_mac_if.RXValid) ? 8'h10 : 8'h00);
+
+  initial begin
+    uvm_event arm;
+    arm = uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_ARM);
+    arm.wait_trigger();
+    final_in_ack_armed = 1;
+  end
+
+  always @(posedge usb_20_mac_if.utmi_dut_mac_if.CLK) begin
+    if (final_in_ack_armed && usb_20_mac_if.utmi_dut_mac_if.RXActive &&
+        usb_20_mac_if.utmi_dut_mac_if.RXValid) begin
+      if (usb_20_mac_if.utmi_dut_mac_if.DataOut[7:0] !== USB_ACK_PID_BYTE ||
+          dut_utmi_rxdata !== (USB_ACK_PID_BYTE ^ 8'h10))
+        `uvm_fatal("OCP_FINAL_IN_ACK", "Selected DUT receive byte is not the corrupted host ACK")
+      uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_HIT).trigger();
+      final_in_ack_armed <= 0;
+      `uvm_info("OCP_FINAL_IN_ACK",
+        "DUT samples ACK PID c2 instead of host/VIP d2; PID complement invalid", UVM_NONE)
+    end
+  end
 
   // Device 0 packet-memory signals.
   logic [63:0] dev0_memory_read_data;
@@ -293,7 +325,7 @@ module usb_top_tb;
     // Device-mode VBus indication comes from SVT.
     .USB_VBus(usb_20_mac_if.utmi_dut_mac_if.VbusValid),
     .utmi_clk(usb_20_mac_if.utmi_dut_mac_if.CLK),
-    .utmi_rxdata(usb_20_mac_if.utmi_dut_mac_if.DataOut[7:0]),
+    .utmi_rxdata(dut_utmi_rxdata),
     .utmi_rxvalid(usb_20_mac_if.utmi_dut_mac_if.RXValid),
     .utmi_rxactive(usb_20_mac_if.utmi_dut_mac_if.RXActive),
     .utmi_rxerror(usb_20_mac_if.utmi_dut_mac_if.RXError),
@@ -332,10 +364,36 @@ module usb_top_tb;
   // --------------------------------------------------------------------------
   // Clock generation and static USB connectivity
   // --------------------------------------------------------------------------
-  // The AXI bus runs at 400 MHz. Keep a free-running reference for the VIP
-  // testbench clock; the modeled PHY owns the DUT's suspend-gated UTMI CLK.
-  always #(USB_AXI_CLOCK_PERIOD / 2.0) bus_clk = ~bus_clk;
-  always #8.333ns phy_clk = ~phy_clk;
+  // Select AXI frequency once; the modeled PHY owns the DUT's gated UTMI CLK.
+  initial begin : generate_bus_clock
+    int unsigned frequency_mhz;
+    realtime half_period;
+    realtime phase_offset;
+
+    // 1ns to separate clock edges when phases align.
+    phase_offset = 1ns;
+
+    case ($urandom_range(2, 0))
+      0: begin
+        frequency_mhz = 60;
+        half_period = USB_PHY_CLOCK_HALF_PERIOD;
+      end
+      1: begin
+        frequency_mhz = 400;
+        half_period = USB_AXI_FAST_CLOCK_PERIOD / 2.0;
+      end
+      2: begin
+        frequency_mhz = 800;
+        half_period = USB_AXI_FAST_CLOCK_PERIOD / 4.0;
+      end
+    endcase
+    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns",
+                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns), UVM_LOW)
+    #(phase_offset);
+    forever #(half_period) bus_clk = ~bus_clk;
+  end
+  // Fixed 60MHz reference for the VIP testbench clock.
+  always #(USB_PHY_CLOCK_HALF_PERIOD) phy_clk = ~phy_clk;
 
   // The compound wrapper exposes device-side UTMI controls. Host pull-downs,
   // 16-bit UTMI, serial mode, and optional low-power controls are unsupported.
