@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_hs_transfer_length_n256
+plusargs:
+  - '+UVM_TESTNAME=usb_double_buffer_bulk_test'
+  - '+usb_speed=HS'
+  - '+usb_bulk_mode=LENGTH_RANDOM'
+  - '+usb_bulk_length_random_iterations=256'
