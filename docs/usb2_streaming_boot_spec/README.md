@@ -335,10 +335,26 @@ Protocol-error encodings are:
 |---|---|
 | `0x00` | No error |
 | `0x01` | Unsupported command or host write to a read-only command |
-| `0x02` | Unsupported parameter; defined with no current USB RTL producer |
+| `0x02` | Unsupported `RECOVERY_CTRL` or supported `DEVICE_RESET` parameter |
 | `0x03` | OUT/write length, FIFO image overrun, or accepted OUT final byte-count error |
 | `0x04` | CRC error on DATA of a claimed USB recovery write |
 | `0xFF` | Invalid IN framing/length or firmware general error |
+
+Scalar parameter validation uses the same stored capability fields returned
+by `PROT_CAP` (OCP Recovery v1.1 Sections 9.1/9.2). CMS bounds are checked for
+memory-window image selection; local-image selection requires advertised
+local support. Device/management reset, forced recovery and flashless boot
+require their respective advertised capabilities. Reserved scalar encodings
+are rejected; interface mastering values `0x00`/`0x01` are not gated on
+interface-isolation support.
+
+An unsupported scalar parameter commits all three writable bytes before
+error `0x02` and persistent STATUS STALL are published. The final OUT-drain
+completion pulse cannot cancel this publication; abort retains priority.
+There is no rollback or suppression of scalar writes. Firmware still owns
+control-action execution policy. A wholly unsupported command instead reports
+`0x01` before accepting DATA, with no scalar commitment. This does not add
+parameter-error/STALL enforcement for FIFO CMS selectors.
 
 For a claimed recovery write, a failed DATA completion latches `0x04` only
 when the packet engine (PIE) reports `ERROR_DATA_CRC` (`0101`). This includes
@@ -449,7 +465,14 @@ Each EXT `INDIRECT_FIFO_STATUS_0` through `INDIRECT_FIFO_STATUS_4` read
 returns the live value for that individual access. Firmware treats separate
 status reads as independent samples, not an atomic multiword snapshot.
 The USB `INDIRECT_FIFO_STATUS` command retains its own coherent response
-snapshot; EXT reads do not capture or retain one.
+snapshot; EXT reads do not capture or retain one. USB word0 always uses live
+status and refreshes the snapshot for later words, even if an earlier read was
+interrupted and the CMS selector changed without RESET.
+
+`DEVICE_STATUS_1.HEARTBEAT` stores firmware EXT writes and supplies USB
+`DEVICE_STATUS` bytes 4-5. The USB command remains read-only. Firmware owns
+counter progression and advertised timing; this field adds no autonomous
+heartbeat counter.
 
 Non-32-bit EXT reads and writes are unsupported. `ahb_slv_sif` can present byte or
 halfword data, but the adapter drives all CPUif write bit-enables, so sub-word

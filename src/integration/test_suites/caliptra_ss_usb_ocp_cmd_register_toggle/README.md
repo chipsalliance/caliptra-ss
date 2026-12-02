@@ -45,11 +45,11 @@ profiles; the original capability profile is restored first.
   does not directly write it or claim its toggle closure. Existing error and
   clear-on-read scenarios remain separate.
 - Reserved recovery-reason bits are not toggled.
-- DEVICE_STATUS heartbeat is CPU-read-only in the register definition
-  (`third_party/usb2/systemrdl/usb_ocp_recovery_reg.rdl`, DEVICE_STATUS_1).
-  The current integration has no heartbeat producer. Complete DEVICE_STATUS
-  snapshots check that the heartbeat bytes remain unchanged while the mutable
-  status/reason fields change; no heartbeat toggle closure is claimed.
+- DEVICE_STATUS heartbeat is software-owned but excluded from this six-target
+  campaign. Complete DEVICE_STATUS snapshots require it to remain unchanged
+  while status/reason fields change. `caliptra_ss_usb_ocp_cmd_handling` checks
+  software writes, matching USB readback and continued USB read-only access;
+  no heartbeat toggle closure is claimed here.
 - Variable-length vendor payloads and their length fields are excluded; the
   campaign requires initial 7-byte DEVICE_STATUS and 4-byte HW_STATUS responses
   and advertised HW_STATUS support.
