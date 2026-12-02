@@ -475,6 +475,8 @@ class caliptra_ss_usb_ocp_fifo_flow_control_sequence
             null, get_full_name(), "poll_delay", poll_delay));
         void'(uvm_config_db#(int unsigned)::get(
             null, get_full_name(), "max_polls", max_polls));
+        // EMPTY polls wait on the firmware drain; stretch them at slow clocks.
+        max_polls = caliptra_ss_usb_scale_count(max_polls);
         void'(uvm_config_db#(int unsigned)::get(
             null, get_full_name(), "max_retries", max_retries));
         void'(uvm_config_db#(bit)::get(

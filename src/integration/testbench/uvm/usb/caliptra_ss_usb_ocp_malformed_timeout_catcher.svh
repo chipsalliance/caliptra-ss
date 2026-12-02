@@ -18,6 +18,7 @@
 class caliptra_ss_usb_ocp_malformed_timeout_catcher extends uvm_report_catcher;
     bit armed;
     int unsigned expected_timeouts;
+    string stimulus = "malformed OUT DATA";
 
     function new(string name = "ocp_malformed_timeout_catcher");
         super.new(name);
@@ -30,7 +31,7 @@ class caliptra_ss_usb_ocp_malformed_timeout_catcher extends uvm_report_catcher;
                           "tend_to_end_delay_check"})) begin
             expected_timeouts++;
             `uvm_info("OCP_ABORT_EXPECTED_NO_RESPONSE",
-                "Observed expected native no-response timeout for malformed OUT DATA.",
+                {"Observed expected native no-response timeout for ", stimulus, "."},
                 UVM_NONE)
             return CAUGHT;
         end

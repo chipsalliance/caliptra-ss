@@ -75,7 +75,7 @@ class caliptra_ss_usb_ocp_setup_debug_csr_sequence
                 csr.ocp_supersession_do_csr_access(setup_debug, write_access, write_data, read_data, response);
                 completed = 1;
             end
-            #(TRANSFER_TIMEOUT);
+            #(caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
         join_any
         disable bounded_bus;
         if (!completed || (response !== 2'b00))
@@ -198,7 +198,7 @@ class caliptra_ss_usb_ocp_setup_debug_csr_sequence
                                             "DEBUG_STALL", .expect_stall(1));
         transfers_issued++;
         mixed_checker.ocp_supersession_check_request(0, req, 0, 0, empty,
-                                                     TRANSFER_TIMEOUT, .expect_stall(1));
+                                                     caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT), .expect_stall(1));
         mixed_checker.ocp_supersession_check_window(1);
         if (!mixed_checker.last_window_valid)
             `uvm_fatal("SUPERSESSION_DEBUG_CSR", "No observed STALL for diagnostic window")

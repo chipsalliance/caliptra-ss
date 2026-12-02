@@ -89,6 +89,16 @@ class caliptra_ss_usb_ocp_arbiter_packet_callback
     protected bit setup_ack_trigger_active;
     protected bit setup_ack_trigger_seen;
     protected uvm_event setup_ack_observed;
+    // USB 2.0 8.4.3.1: SOF every 1.00 ms (FS) or 125 us (HS). Tracked
+    // independently of observation windows so raw-packet stimulus, which
+    // bypasses the VIP frame scheduler, can keep a transaction inside one
+    // (micro)frame instead of colliding with a scheduled SOF.
+    localparam time HS_SOF_INTERVAL = 125us;
+    localparam time FS_SOF_INTERVAL = 1ms;
+    localparam int unsigned SOF_INTERVAL_TOLERANCE_DIVISOR = 16;
+    protected int unsigned sof_count;
+    protected time last_sof_time;
+    protected time sof_interval_time;
 
     function new(
         string name = "caliptra_ss_usb_ocp_arbiter_packet_callback");
@@ -108,9 +118,60 @@ class caliptra_ss_usb_ocp_arbiter_packet_callback
         wait_timeouts = 0;
         explicit_aborts = 0;
         corrupted_packets = 0;
+        sof_count = 0;
+        last_sof_time = 0;
+        sof_interval_time = 0;
         reset_semantics();
         reset_packet_summaries();
     endfunction
+
+    protected function bit sof_delta_matches(
+        input time delta, input time nominal);
+        time tolerance;
+        tolerance = nominal / SOF_INTERVAL_TOLERANCE_DIVISOR;
+        return ((delta + tolerance) >= nominal) &&
+               (delta <= (nominal + tolerance));
+    endfunction
+
+    // Pauses (suspend, reset, SOF off) and speed changes never yield a
+    // nominal delta, so they keep the last known interval until two
+    // consecutive SOFs re-establish one.
+    protected function void note_sof();
+        time delta;
+        if (sof_count != 0) begin
+            delta = $time - last_sof_time;
+            if (sof_delta_matches(delta, HS_SOF_INTERVAL))
+                sof_interval_time = HS_SOF_INTERVAL;
+            else if (sof_delta_matches(delta, FS_SOF_INTERVAL))
+                sof_interval_time = FS_SOF_INTERVAL;
+        end
+        last_sof_time = $time;
+        sof_count++;
+    endfunction
+
+    // Zero until two consecutive SOFs establish a nominal interval.
+    function time sof_interval();
+        return sof_interval_time;
+    endfunction
+
+    function time time_since_sof();
+        return (sof_count == 0) ? 0 : ($time - last_sof_time);
+    endfunction
+
+    task wait_for_next_sof(input time timeout, output bit observed);
+        int unsigned start_count;
+        start_count = sof_count;
+        fork : next_sof_timeout
+            begin
+                wait (sof_count != start_count);
+            end
+            begin
+                #(timeout);
+            end
+        join_any
+        disable next_sof_timeout;
+        observed = (sof_count != start_count);
+    endtask
 
     protected function void reset_packet_summaries();
         pid_counts.delete();
@@ -667,6 +728,8 @@ class caliptra_ss_usb_ocp_arbiter_packet_callback
     virtual function void usb_20_tx_packet_ended(
         svt_usb_link_monitor link_mon,
         svt_usb_packet pkt);
+        if ((pkt != null) && (pkt.pid_name === svt_usb_packet::SOF))
+            note_sof();
         record_packet(PACKET_TX, pkt);
     endfunction
 

@@ -56,9 +56,15 @@ class caliptra_ss_usb_hs_dev_vbus_absent_boot_test extends caliptra_ss_usb_base_
     // bring-up") rather than silently degenerating into the ordinary
     // always-VBus-present scenario that every other test already covers.
     //
+    // The timings above were measured at the 400 MHz reference core clock.
+    // Firmware boot stretches at slower cptra_ss_clk_i frequencies, so
+    // build_phase multiplies this value by caliptra_ss_usb_clk_time_scale()
+    // (e.g. 1000 us at 60 MHz); it is never shortened.
+    //
     // NOTE: keep in sync with vbus_attach_delay_us in
     // caliptra_ss_usb_hs_dev_vbus_absent_boot_sequence.svh, which uses it to
-    // size its negative window and its attach timeout.
+    // size its negative window and its attach timeout and applies the same
+    // scaling.
     localparam real VBUS_ATTACH_DELAY_PS = 150000000.0;  // 150 us
 
     function new(string name = "caliptra_ss_usb_hs_dev_vbus_absent_boot_test",
@@ -67,8 +73,13 @@ class caliptra_ss_usb_hs_dev_vbus_absent_boot_test extends caliptra_ss_usb_base_
     endfunction
 
     virtual function void build_phase(uvm_phase phase);
+        real vbus_attach_delay_ps;
+
         `uvm_info("build_phase", "Entered...", UVM_LOW)
         super.build_phase(phase);
+
+        // super.build_phase() has recorded the running core clock frequency.
+        vbus_attach_delay_ps = VBUS_ATTACH_DELAY_PS * caliptra_ss_usb_clk_time_scale();
 
         // HS: leave high_speed_capable at its default so the VIP performs the
         // chirp handshake. The firmware asserts DEVCMDSTAT.SPEED == HS after
@@ -80,15 +91,19 @@ class caliptra_ss_usb_hs_dev_vbus_absent_boot_test extends caliptra_ss_usb_base_
         // model. Leaving dev_cfg at 20 us would have the device PHY attach
         // while the host has not yet powered up, which is not a state a real
         // link can be in.
-        cfg.host_cfg.poweron_auto_attach_delay = VBUS_ATTACH_DELAY_PS;
-        cfg.dev_cfg.poweron_auto_attach_delay  = VBUS_ATTACH_DELAY_PS;
+        cfg.host_cfg.poweron_auto_attach_delay = vbus_attach_delay_ps;
+        cfg.dev_cfg.poweron_auto_attach_delay  = vbus_attach_delay_ps;
 
         `uvm_info("build_phase",
             $sformatf({"VBus-absent-at-boot: deferred VIP auto-attach to ",
                        "%0.1f us on host_cfg and dev_cfg (shared_cfg default ",
-                       "is 20 us). Firmware reaches HUB_CONNECT at 55-70 us, ",
-                       "so it brings the hub up with no VBus present."},
-                      VBUS_ATTACH_DELAY_PS / 1000000.0),
+                       "is 20 us; %0.1f us at 400 MHz, scaled x%0.3f for the ",
+                       "running core clock). Firmware reaches HUB_CONNECT at ",
+                       "55-70 us at 400 MHz, so it brings the hub up with no ",
+                       "VBus present."},
+                      vbus_attach_delay_ps / 1000000.0,
+                      VBUS_ATTACH_DELAY_PS / 1000000.0,
+                      caliptra_ss_usb_clk_time_scale()),
             UVM_LOW)
 
         uvm_config_db#(uvm_object_wrapper)::set(this,

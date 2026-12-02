@@ -114,7 +114,9 @@ nothing shared needed modifying for this test.
 1. Start SOF, wait for the link to reach `ENABLED` (bounded). The link can only
    come up through the `hub_enable_q = '0'` leg of `usb_dev_connect`, so this
    wait is already the first functional check.
-2. `#20us` settle so the firmware can service `DRES_C` and re-prime EP0.
+2. `#20us` settle so the firmware can service `DRES_C` and re-prime EP0. The
+   20 us is sized for a 400 MHz core clock and stretched by 400/f below
+   400 MHz (`caliptra_ss_usb_scale_time()`), since the firmware runs slower.
 3. `GET_DESCRIPTOR(DEVICE, 18)` @0, checked as **`dev0`**. If the hub had
    answered the bytes would be its class-0x09 descriptor and this check fails -
    this is the discriminator for the whole test.

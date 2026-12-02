@@ -69,6 +69,13 @@ The distribution is bimodal, not noisy:
 cluster B. For reference the first bus reset in the normal flow lands at
 233-247 us, so there is ample slack before anything times out.
 
+These numbers were measured at the 400 MHz reference core clock. USB tests run
+at a randomly selected `cptra_ss_clk_i` frequency (see the `[CLK_FREQ]` banner
+in `sim.log`), and firmware boot stretches below 400 MHz. The test class
+therefore multiplies the 150 us by `caliptra_ss_usb_clk_time_scale()` (1000 us
+at 60 MHz), and the sequence scales its negative window, attach time and
+post-reset settle the same way. Nothing is shortened above 400 MHz.
+
 ## What is checked
 
 ### Firmware (`caliptra_ss_usb_hs_dev_vbus_absent_boot.c`)

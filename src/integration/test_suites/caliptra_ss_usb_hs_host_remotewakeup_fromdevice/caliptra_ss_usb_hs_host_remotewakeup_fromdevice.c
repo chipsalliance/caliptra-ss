@@ -35,8 +35,13 @@
 #include "mcu_isr.h"
 
 // Safety ceiling on the DEVCMDSTAT polling loop, not a dwell: a healthy run
-// leaves through the grace window at ~61000 polls. ~131 ns per poll measured.
+// ends on the host's STOP command (usb_host_stop_requested), sent once the
+// sequence is done. ~131 ns per poll was measured at 400 MHz, but
+// caliptra_ss_top_tb runs USB tests at up to 1000 MHz, where bus events land
+// at higher poll counts; USB_DWELL_CEILING_SCALE keeps the ceiling above the
+// grace-window exit there.
 #define USB_POLL_TIMEOUT 80000
+#define USB_POLL_CEILING (USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE)
 
 // Polls to stay suspended before asking for the wakeup. Must not pre-empt the
 // SuspendM falling edge the checker scores as CHK_SUSPEND_SEEN.
@@ -53,10 +58,12 @@
 // Polls to wait after a wakeup command before judging whether it took effect.
 #define USB_WAKEUP_VERIFY_POLLS 2000
 
-// Grace window kept running after the resume so the sequence's post-resume
-// GET_DESCRIPTOR(DEVICE) still finds EP0 served. ~5.2 ms at ~131 ns per poll;
-// must stay longer than POST_RESUME_SETTLE in the sequence. If that transfer
-// ever times out, raise this before suspecting the DUT.
+// Fallback grace window after the resume, used only if no STOP arrives: EP0
+// stays served for USB_POST_RESUME_GRACE_POLLS * USB_DWELL_CEILING_SCALE polls,
+// which must cover the sequence's post-resume GET_DESCRIPTOR(DEVICE), ~4.1 ms
+// of bus time after the resume at any core clock. Unscaled, 40000 polls could
+// fall short of that at 1000 MHz. If that transfer ever times out, raise this
+// before suspecting the DUT.
 #define USB_POST_RESUME_GRACE_POLLS 40000
 
 
@@ -86,6 +93,7 @@ void main(void) {
     int      wakeup_requested   = 0;
     int      wakeup_ignored     = 0;
     int      resume_seen        = 0;
+    bool     host_stop_seen     = false;
 
     VPRINTF(LOW, "MCU: hs_host_remotewakeup_fromdevice test\n");
     boot_mcu();
@@ -115,7 +123,9 @@ void main(void) {
     // there is no suspended state to wake from.
     usb_allow_clock_stop();
 
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    // Ends on the host's STOP once its sequence is done; the grace window and
+    // USB_POLL_CEILING are only fallbacks (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0; poll_count < USB_POLL_CEILING && !host_stop_seen; poll_count++) {
         usb_handle_bus_reset();
         reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);
 
@@ -219,25 +229,39 @@ void main(void) {
             }
         }
 
-        // Observation complete. Keep serving EP0 for a bounded grace window so
-        // the sequence's post-resume control transfer can finish, then stop.
-        // The simulation cannot end early: the test holds a run_phase objection
-        // until csr_write_mpmc_halt() is reached below.
+        // Observation complete. Keep serving EP0 until the host's STOP so the
+        // sequence's post-resume control transfer can finish; the grace window
+        // ends the loop only if no STOP arrives. The simulation cannot end
+        // early: the test holds a run_phase objection until
+        // csr_write_mpmc_halt() is reached below.
         if ((resume_seen && wakeup_requested) || wakeup_ignored) {
-            if (++grace_polls >= USB_POST_RESUME_GRACE_POLLS) {
+            if (++grace_polls >= USB_POST_RESUME_GRACE_POLLS * USB_DWELL_CEILING_SCALE) {
                 VPRINTF(LOW, "MCU: post-resume grace window complete at poll %d; ending poll loop\n",
                         poll_count);
                 break;
             }
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished. Skipped from suspend entry until the
+        // resume (or until the wakeup is abandoned): the extra MCI read would
+        // stretch USB_WAKEUP_ARM_DELAY_POLLS and USB_WAKEUP_VERIFY_POLLS, which
+        // were measured without it. A passing run's STOP comes after the
+        // post-resume transfer.
+        if (!host_stop_seen && (!suspend_seen || resume_seen || wakeup_ignored))
+            host_stop_seen = usb_host_stop_requested();
     }
 
+    // The grace-window exit reports itself above.
+    if (host_stop_seen || poll_count >= USB_POLL_CEILING)
+        usb_report_poll_loop_exit(host_stop_seen, poll_count, USB_POLL_CEILING);
+
     if (!suspend_seen)
-        VPRINTF(LOW, "MCU: ERROR poll ceiling reached without entering suspend\n");
+        VPRINTF(LOW, "MCU: ERROR poll loop ended without entering suspend\n");
     else if (!wakeup_requested)
-        VPRINTF(LOW, "MCU: ERROR poll ceiling reached without arming remote wakeup\n");
+        VPRINTF(LOW, "MCU: ERROR poll loop ended without arming remote wakeup\n");
     else if (!resume_seen)
-        VPRINTF(LOW, "MCU: ERROR poll ceiling reached without observing resume\n");
+        VPRINTF(LOW, "MCU: ERROR poll loop ended without observing resume\n");
     else
         VPRINTF(LOW, "MCU: suspend at poll %d, resume at poll %d (wakeup attempts %d)\n",
                 suspend_entry_poll, resume_poll, wakeup_attempts);

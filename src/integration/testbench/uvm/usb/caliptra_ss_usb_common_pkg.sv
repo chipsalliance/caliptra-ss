@@ -63,4 +63,39 @@ function automatic bit caliptra_ss_usb_xfer_successful(
            (transfer.results_status == (1 << 5));
 endfunction
 
+// -----------------------------------------------------------------------------
+// Core clock frequency scaling
+//
+// caliptra_ss_top_tb runs USB tests at a randomly selected cptra_ss_clk_i
+// frequency (see the "[CLK_FREQ]" banner in sim.log). The firmware and the
+// testbench timeouts that wait on firmware progress were sized at
+// CALIPTRA_SS_USB_CLK_REF_MHZ. caliptra_ss_usb_base_test records the running
+// frequency in build_phase; wrap such timeouts in caliptra_ss_usb_scale_time()
+// so they stretch at slower clocks. They are never shortened. The argument
+// and result use the caller's time unit, e.g. #(caliptra_ss_usb_scale_time(100us)).
+// For poll loops bounded by a poll count, scale the count with
+// caliptra_ss_usb_scale_count() so the whole window (polls plus transfers)
+// stretches, not just the delay between polls.
+// -----------------------------------------------------------------------------
+localparam int unsigned CALIPTRA_SS_USB_CLK_REF_MHZ = 400;
+
+// 0 until caliptra_ss_usb_base_test::build_phase sets it.
+int unsigned caliptra_ss_usb_core_clk_freq_mhz = 0;
+
+function automatic real caliptra_ss_usb_clk_time_scale();
+    if ((caliptra_ss_usb_core_clk_freq_mhz == 0) ||
+        (caliptra_ss_usb_core_clk_freq_mhz >= CALIPTRA_SS_USB_CLK_REF_MHZ)) begin
+        return 1.0;
+    end
+    return real'(CALIPTRA_SS_USB_CLK_REF_MHZ) / real'(caliptra_ss_usb_core_clk_freq_mhz);
+endfunction
+
+function automatic time caliptra_ss_usb_scale_time(input time t);
+    return time'(real'(t) * caliptra_ss_usb_clk_time_scale());
+endfunction
+
+function automatic int unsigned caliptra_ss_usb_scale_count(input int unsigned n);
+    return int'($ceil(real'(n) * caliptra_ss_usb_clk_time_scale()));
+endfunction
+
 endpackage

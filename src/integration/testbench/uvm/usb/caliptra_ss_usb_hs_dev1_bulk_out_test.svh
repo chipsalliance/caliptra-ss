@@ -32,6 +32,10 @@ class caliptra_ss_usb_hs_dev1_bulk_out_test extends caliptra_ss_usb_base_test;
         `uvm_info("build_phase", "Entered...", UVM_LOW)
         super.build_phase(phase);
 
+        // The firmware keeps polling after the host traffic ends; send it
+        // the MCU STOP command when the sequence is done (see base test).
+        stop_mcu_after_sequence = 1'b1;
+
         // HS device mode: leave high_speed_capable=1 (default).
         // EP1: BULK OUT at HS, 512-byte max packet.
         // allow_aligned_transfer_without_zero_length=1: the NXP IP_3516 firmware

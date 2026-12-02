@@ -30,6 +30,13 @@
 //   the MCU firmware asserts halt or a timeout expires (test fails on timeout).
 //   This prevents outstanding AXI transactions from the MCU causing assertion
 //   failures in the AXI interconnect after the UVM environment tears down.
+// - Records the core clock frequency (cptra_ss_clk_i). caliptra_ss_top_tb
+//   picks it at random for every USB test (see the "[CLK_FREQ]" banner at the
+//   top of sim.log; +CALIPTRA_SS_CLK_FREQ=<MHz> overrides it). Firmware runs
+//   slower on a slower clock, so firmware-dependent time limits sized at
+//   400 MHz (the MCU halt timeout and +UVM_TIMEOUT) are stretched by
+//   caliptra_ss_usb_clk_time_scale() = 400 / MHz below 400 MHz. They are never
+//   shortened. Wrap other such timeouts in caliptra_ss_usb_scale_time().
 //
 // MCU HALT TIMEOUT SIZING (@ ~25 ns per poll iteration on a 400 MHz MCU):
 //   The default timeout is 100 ms (100_000_000 ns) which safely covers all
@@ -83,6 +90,12 @@ class caliptra_ss_usb_base_test extends uvm_test;
     // raised and the task spawned exactly once.
     bit mcu_halt_monitor_started = 1'b0;
 
+    // Set in build_phase by tests whose firmware keeps polling after the host
+    // traffic ends, until an iteration ceiling (USB_DWELL_CEILING_SCALE in
+    // usb.h). mcu_halt_monitor_task() then sends the MCU STOP command when the
+    // UVM sequences finish, so the firmware leaves its loop at once.
+    bit stop_mcu_after_sequence = 1'b0;
+
     extern virtual function void build_phase(uvm_phase phase);
     extern virtual function void end_of_elaboration_phase(uvm_phase phase);
     extern virtual function void start_of_simulation_phase(uvm_phase phase);
@@ -97,6 +110,10 @@ class caliptra_ss_usb_base_test extends uvm_test;
     // of whether a derived test calls super.run_phase() or not.
     extern virtual task          mcu_halt_monitor_task(uvm_phase phase);
 
+    // Sends the MCU STOP command for stop_mcu_after_sequence. Returns on the
+    // firmware acknowledgement, on MCU halt, or after a bounded wait.
+    extern virtual task          send_mcu_stop_after_sequence();
+
     // -------------------------------------------------------------------------
     // get_mcu_halt_timeout
     //
@@ -104,6 +121,8 @@ class caliptra_ss_usb_base_test extends uvm_test;
     // to wait for cptra_ss_mcu_halt_status_o after the UVM sequences complete.
     //
     // The default of 100 ms covers the heaviest USB test firmware poll budgets.
+    // The value is for a 400 MHz core clock; mcu_halt_monitor_task() stretches
+    // it with caliptra_ss_usb_scale_time() when the clock is slower.
     // Override in a derived test to use a tighter guard where appropriate:
     //
     //   virtual function time get_mcu_halt_timeout();
@@ -144,6 +163,28 @@ function void caliptra_ss_usb_base_test::build_phase(uvm_phase phase);
             this, "", "bfm_services_if", bfm_if))
         `uvm_fatal("build_phase",
             "Failed to get bfm_services_if from uvm_config_db. Ensure the TB top sets it.")
+
+    // Record the core clock frequency and stretch +UVM_TIMEOUT (already
+    // applied by uvm_root::build_phase, which runs first) at slower clocks.
+    caliptra_ss_usb_common_pkg::caliptra_ss_usb_core_clk_freq_mhz = bfm_if.core_clk_freq_mhz;
+    begin : scale_clk_dependent_timeouts
+        string timeout_args[$];
+        time   uvm_timeout;
+        string uvm_timeout_msg = "";
+
+        if ((caliptra_ss_usb_clk_time_scale() > 1.0) &&
+            (uvm_cmdline_processor::get_inst().get_arg_values("+UVM_TIMEOUT=", timeout_args) > 0) &&
+            ($sscanf(timeout_args[0], "%d", uvm_timeout) == 1)) begin
+            uvm_root::get().set_timeout(caliptra_ss_usb_scale_time(uvm_timeout), 1);
+            uvm_timeout_msg = $sformatf(", +UVM_TIMEOUT %0d -> %0d",
+                                        uvm_timeout, caliptra_ss_usb_scale_time(uvm_timeout));
+        end
+        `uvm_info("CLK_FREQ",
+            $sformatf("cptra_ss_clk_i = %0d MHz: firmware-dependent timeouts scaled x%0.3f (MCU halt timeout %0t%s)",
+                      bfm_if.core_clk_freq_mhz, caliptra_ss_usb_clk_time_scale(),
+                      caliptra_ss_usb_scale_time(get_mcu_halt_timeout()), uvm_timeout_msg),
+            UVM_NONE)
+    end : scale_clk_dependent_timeouts
 
     // Construct the data-check API implementation. Its constructor publishes
     // itself into the config_db as ("uvm_test_top", "usb_data_check_api"),
@@ -213,7 +254,8 @@ function void caliptra_ss_usb_base_test::phase_ready_to_end(uvm_phase phase);
     mcu_halt_monitor_started = 1'b1;
     phase.raise_objection(this, "MCU halt monitor: waiting for MCU to halt");
     `uvm_info("phase_ready_to_end",
-        $sformatf("MCU halt objection raised. Timeout = %0t.", get_mcu_halt_timeout()),
+        $sformatf("MCU halt objection raised. Timeout = %0t.",
+                  caliptra_ss_usb_scale_time(get_mcu_halt_timeout())),
         UVM_LOW)
     fork
         mcu_halt_monitor_task(phase);
@@ -227,13 +269,16 @@ endfunction
 // the simulation does not hang.
 // -----------------------------------------------------------------------------
 task caliptra_ss_usb_base_test::mcu_halt_monitor_task(uvm_phase phase);
-    automatic time mcu_timeout = get_mcu_halt_timeout();
+    automatic time mcu_timeout = caliptra_ss_usb_scale_time(get_mcu_halt_timeout());
     automatic time start_time  = $time;
 
     `uvm_info("phase_ready_to_end",
         $sformatf("MCU halt monitor started (timeout = %0t, started at %0t).",
                   mcu_timeout, start_time),
         UVM_LOW)
+
+    if (stop_mcu_after_sequence && (bfm_if.mcu_halt_status !== 1'b1))
+        send_mcu_stop_after_sequence();
 
     fork
         begin : WAIT_MCU_HALT
@@ -267,6 +312,72 @@ task caliptra_ss_usb_base_test::mcu_halt_monitor_task(uvm_phase phase);
     join_any
 
     phase.drop_objection(this, "MCU halt detected (or timeout expired)");
+endtask
+
+// -----------------------------------------------------------------------------
+// send_mcu_stop_after_sequence: drives the MCU STOP command
+// (caliptra_ss_usb_legacy_ep0_observer_if::MCU_COMMAND_STOP, the same opcode
+// as USB_LEGACY_EP0_COMMAND_STOP in usb.h) on the MCI generic input wires and
+// holds it until the firmware acknowledges it. The firmware checks for the
+// command once per poll-loop iteration (usb_host_stop_requested()). Firmware
+// that has already left its loop never acknowledges, so the wait also ends on
+// MCU halt or after a bounded time. None of these outcomes is an error: the
+// halt monitor that runs next still decides whether the MCU halts in time.
+// -----------------------------------------------------------------------------
+task caliptra_ss_usb_base_test::send_mcu_stop_after_sequence();
+    virtual caliptra_ss_usb_legacy_ep0_observer_if observer_vif;
+    logic [15:0] stop_generation;
+    time         ack_bound;
+    bit          acknowledged;
+    bit          halted;
+
+    if (!uvm_config_db#(
+            virtual caliptra_ss_usb_legacy_ep0_observer_if)::get(
+                null, "uvm_test_top.env",
+                "usb_legacy_ep0_observer_if", observer_vif)) begin
+        `uvm_fatal("MCU_STOP", "MCU observer interface not found")
+    end
+
+    // 200 us covers many poll iterations at 400 MHz; scaled at slower clocks.
+    ack_bound       = caliptra_ss_usb_scale_time(200us);
+    stop_generation = observer_vif.last_mcu_command_generation + 16'd1;
+    acknowledged    = 1'b0;
+    halted          = 1'b0;
+    // The outer fork keeps disable fork from reaching any other process.
+    fork
+        begin
+            fork
+                observer_vif.issue_mcu_command_bounded(
+                    observer_vif.MCU_COMMAND_STOP, stop_generation, 4'h0,
+                    ack_bound, acknowledged);
+                begin
+                    wait (bfm_if.mcu_halt_status === 1'b1);
+                    halted = 1'b1;
+                end
+            join_any
+            disable fork;
+        end
+    join
+    // Release the command wires: issue_mcu_command_bounded() does this itself
+    // only when it is not cut short by the halt branch.
+    observer_vif.host_mcu_command_active = 1'b0;
+    observer_vif.host_mcu_command        = '0;
+
+    if (acknowledged) begin
+        `uvm_info("MCU_STOP",
+            $sformatf("MCU acknowledged STOP (generation %0d) at %0t.",
+                      stop_generation, $time), UVM_LOW)
+    end
+    else if (halted) begin
+        `uvm_info("MCU_STOP",
+            "MCU halted before acknowledging STOP: its poll loop had already ended.",
+            UVM_LOW)
+    end
+    else begin
+        `uvm_info("MCU_STOP",
+            $sformatf("No STOP acknowledgement within %0t; waiting for MCU halt.",
+                      ack_bound), UVM_LOW)
+    end
 endtask
 
 // -----------------------------------------------------------------------------

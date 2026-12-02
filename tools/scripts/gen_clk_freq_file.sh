@@ -25,8 +25,10 @@ save_frequency() {
         return 1
     fi
 
-    # Define the array of supported frequencies
-    frequencies=(333 400 500 1000)
+    # Supported frequencies (MHz). 60 MHz is only valid without I3C (I3C needs
+    # >= 333 MHz), so it is accepted when requested but never picked at random.
+    frequencies=(60 333 400 500 1000)
+    random_frequencies=(333 400 500 1000)
 
     # If $2 is provided, validate it; otherwise, select a random frequency
     if [ -n "$2" ]; then
@@ -39,8 +41,8 @@ save_frequency() {
         selected_frequency=$input_frequency
     else
         # Randomly select an index from the array
-        random_index=$((RANDOM % ${#frequencies[@]}))
-        selected_frequency=${frequencies[$random_index]}
+        random_index=$((RANDOM % ${#random_frequencies[@]}))
+        selected_frequency=${random_frequencies[$random_index]}
     fi
 
     # Save the selected frequency to the specified file

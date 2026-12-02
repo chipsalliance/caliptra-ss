@@ -36,6 +36,11 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_test extends caliptra_ss_u
     virtual function void build_phase(uvm_phase phase);
         super.build_phase(phase);
 
+        // The firmware keeps serving EP0 after the post-resume transfer; send
+        // it the MCU STOP command when the sequence is done (see base test).
+        // Its iteration-counted grace window is only a fallback.
+        stop_mcu_after_sequence = 1'b1;
+
         // tinactivity is deliberately NOT overridden. It must stay at its
         // shared default or the VIP link never declares SUSPENDED and
         // clear_suspend is discarded silently. The firmware side matches by

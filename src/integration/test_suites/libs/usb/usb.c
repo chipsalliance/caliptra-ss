@@ -786,9 +786,47 @@ uint32_t usb_legacy_ep0_get_bus_reset_count(void)
     return usb_bus_reset_count;
 }
 
+// -------------------------------------------------------------------------
+// Host STOP handshake for dwell loops. Same decode and ack as
+// usb_err_host_stop_seen() in usb_err_inject_fw_common.h: the command is
+// magic[31:24] | opcode[23:20] | delta[19:16] | generation[15:0], and the
+// ack echoes it with ACK_MAGIC substituted for MAGIC.
+// -------------------------------------------------------------------------
+bool usb_host_stop_requested(void)
+{
+    uint32_t command = lsu_read_32(SOC_MCI_TOP_MCI_REG_GENERIC_INPUT_WIRES_1);
+
+    if ((command >> USB_LEGACY_EP0_COMMAND_MAGIC_SHIFT) !=
+            USB_LEGACY_EP0_COMMAND_MAGIC)
+        return false;
+    if (((command >> USB_LEGACY_EP0_COMMAND_OPCODE_SHIFT) &
+            USB_LEGACY_EP0_COMMAND_NIBBLE_MASK) != USB_LEGACY_EP0_COMMAND_STOP)
+        return false;
+
+    lsu_write_32(SOC_MCI_TOP_MCI_REG_GENERIC_OUTPUT_WIRES_1,
+        ((uint32_t)USB_LEGACY_EP0_COMMAND_ACK_MAGIC <<
+         USB_LEGACY_EP0_COMMAND_MAGIC_SHIFT) | (command & 0x00FFFFFFu));
+    return true;
+}
+
+void usb_report_poll_loop_exit(bool host_stop_seen, uint32_t poll_count,
+                               uint32_t ceiling)
+{
+    if (poll_count < ceiling)
+        VPRINTF(LOW, "MCU: host STOP received after %d poll iterations\n",
+                poll_count);
+    else
+        VPRINTF(LOW,
+            "MCU: poll loop reached its %d-iteration ceiling (host STOP %s)\n",
+            ceiling, host_stop_seen ? "received" : "not received");
+}
+
 void usb_set_device_address(uint8_t addr) {
     usb_dev_addr_shadow = (uint8_t)(addr & DEV0_CSR_DEVCMDSTAT_DEV_ADDR_MASK);
     uint32_t cmd = lsu_read_32(USB_DEV_DEVCMDSTAT);
+    // Do not echo the W1C SETUP bit back: usb_handle_control_transfer() calls
+    // this mid-request and its final usb_clear_setup_bit() is the only release.
+    cmd &= ~DEV0_CSR_DEVCMDSTAT_SETUP_MASK;
     usb_devcmdstat_write(cmd);
 }
 
@@ -1036,9 +1074,12 @@ uint32_t usb_event_loop(uint32_t max_iters, uint32_t expected_transfers) {
 //   - Standard/Device GET_STATUS / SET_FEATURE / CLEAR_FEATURE: legacy
 //     self-powered + DEVICE_REMOTE_WAKEUP shadow behaviour.
 //   - Class requests: dispatched to the usb_handle_class_request hook (OCP).
-// Current payload and both EP0 descriptors must be ready before the first
-// SETUP-clearing DEVCMDSTAT write, including helper RMWs; the final explicit
-// usb_clear_setup_bit() call is not a unique release operation.
+// Current payload and both EP0 descriptors must be ready before SETUP is
+// released. The final usb_clear_setup_bit() is the only release: DEVCMDSTAT
+// RMWs made while handling the request mask the W1C SETUP bit. A second SETUP
+// W1C after an earlier release can erase the NEXT request's SETUP when the
+// host sends it before that write lands (slow firmware, e.g. a 60 MHz core
+// clock), and that request is then never dispatched.
 // Returns true if handled without stall, false otherwise.
 // -------------------------------------------------------------------------
 bool usb_handle_control_transfer(void) {
@@ -1102,6 +1143,8 @@ bool usb_handle_control_transfer(void) {
                         uint32_t cmd = lsu_read_32(USB_DEV_DEVCMDSTAT);
                         cmd |=  DEV0_CSR_DEVCMDSTAT_INTONNAK_CO_MASK;
                         cmd &= ~DEV0_CSR_DEVCMDSTAT_INTONNAK_CI_MASK;
+                        // Keep SETUP held; see the release rule above.
+                        cmd &= ~DEV0_CSR_DEVCMDSTAT_SETUP_MASK;
                         usb_devcmdstat_write(cmd);
                         handled = true;
                     } else {
@@ -1281,8 +1324,8 @@ bool usb_handle_control_transfer(void) {
         usb_ep0_stall();
     }
 
-    // Both descriptors and payload must precede any SETUP-clearing helper RMW.
-    // This explicit clear may follow an earlier release; do not delay it.
+    // The single SETUP release: payload and both EP0 descriptors are ready,
+    // and no DEVCMDSTAT write follows it in this handler. Do not delay it.
     usb_clear_setup_bit();
 
     // Post-handler diagnostic logging. Outside the critical timing window

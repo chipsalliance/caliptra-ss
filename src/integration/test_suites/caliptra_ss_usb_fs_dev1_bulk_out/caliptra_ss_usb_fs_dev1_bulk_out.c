@@ -39,7 +39,13 @@
 #include "stdint.h"
 #include "veer-csr.h"
 
-#define USB_POLL_TIMEOUT              4000
+// Fallback ceiling (times USB_DWELL_CEILING_SCALE) for the event loop, which
+// normally ends on the host's STOP once the bulk OUT data has been checked.
+// The old value, 4000, was copied from the high-speed twin and is far too short
+// at full speed behind the hub: at 400 MHz the 4000 iterations (~164 ns each)
+// ran out at ~742 us while the host was still enumerating (past 3.1 ms), and at
+// 1000 MHz they ran out at ~291 us, before the device's first SETUP.
+#define USB_POLL_TIMEOUT              40000
 // EP1 OUT buffer placed after EP0 buffers in USB SRAM (EP0 uses 0x000-0x1FF).
 #define USB_SRAM_EP1_OUT_BUF_OFFSET   0x200u
 // 2048 bytes = 512 x 4-byte words (HS bulk, 4 x 512-byte packets).
@@ -77,6 +83,7 @@ static uint32_t usb_ep1_out_read(void) {
 void main(void) {
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     uint32_t transfers_handled = 0;
     bool     ep1_armed         = false;
     bool     bulk_done         = false;
@@ -100,7 +107,13 @@ void main(void) {
 
     VPRINTF(LOW, "MCU: Caliptra ready, entering USB event loop\n");
 
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    // Ends on the host's STOP once its sequence is done and the bulk OUT data
+    // has been checked; the stretched iteration count is only a fallback (see
+    // USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE &&
+         !(host_stop_seen && bulk_done);
+         poll_count++) {
 
 
         usb_handle_bus_reset();
@@ -192,7 +205,14 @@ void main(void) {
                     (int)ep1_armed);
 
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     if (!bulk_done)
         VPRINTF(LOW, "MCU: USB HS device bulk OUT - TIMEOUT\n");

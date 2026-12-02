@@ -65,6 +65,7 @@ static uint32_t total_errors = 0;
 void main(void) {
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
 
     VPRINTF(LOW, "=================\nMCU: USB HS dev1 unsupported-endpoint test\n=================\n\n");
 
@@ -77,7 +78,11 @@ void main(void) {
 
     VPRINTF(LOW, "MCU: Caliptra ready, entering USB event loop\n");
 
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    // Ends on the host's STOP once its sequence is done; the stretched
+    // iteration count is only a fallback (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
+         poll_count++) {
 
         usb_handle_bus_reset();
         // USB_DEV_* resolve to the USBDC1 aperture because the suite builds
@@ -117,7 +122,14 @@ void main(void) {
                     lsu_read_32(USB_DEV_DEVCMDSTAT),
                     lsu_read_32(USB_DEV_INTSTAT));
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     if (total_errors != 0) {
         VPRINTF(LOW, "MCU: USB HS dev1 unsupported-endpoint test - %d error(s)\n", total_errors);

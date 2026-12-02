@@ -200,9 +200,13 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         bit submission_started;
         bit [7:0] request_payload[$], response_payload[$];
         caliptra_ss_usb_ocp_xfer_result_e request_result;
-        // The completion-event watchdog is 2 ms. This outer infrastructure
-        // guard also covers sequencer acquisition and item_done stalls.
-        localparam time REQUEST_BOUND = 2100us;
+        // This outer infrastructure guard also covers sequencer acquisition
+        // and item_done stalls. It scales with the core clock because a
+        // request can stay NAKed while firmware works: the retried push in
+        // caliptra_ss_usb_ocp_fifo_ring_sequence waits ~1.76 ms at 400 MHz
+        // for firmware to drain the FIFO.
+        time request_bound;
+        request_bound = caliptra_ss_usb_scale_time(2100us);
         req = svt_usb_transfer::type_id::create({label, "_req"});
         request_payload = payload_bytes;
         completed = 1'b0;
@@ -215,7 +219,7 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
                 completed = 1'b1;
             end
             begin
-                #(REQUEST_BOUND);
+                #(request_bound);
             end
         join_any
         if (!completed) begin
@@ -511,9 +515,11 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         output bit reached_target,
         ref bit [7:0] last_response[$],
         input string label);
+        int unsigned scaled_polls;
 
         reached_target = 1'b0;
-        for (int unsigned poll = 0; poll < max_polls; poll++) begin
+        scaled_polls = caliptra_ss_usb_scale_count(max_polls);
+        for (int unsigned poll = 0; poll < scaled_polls; poll++) begin
             ocp_do_read_and_check_device_status(
                 last_response, $sformatf("%s_%0d", label, poll));
             if ((last_response.size() >=
@@ -534,9 +540,11 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         ref bit [7:0] last_response[$],
         input string label);
         caliptra_ss_usb_ocp_xfer_result_e ignored_result;
+        int unsigned scaled_polls;
 
         reached_target = 1'b0;
-        for (int unsigned poll = 0; poll < max_polls; poll++) begin
+        scaled_polls = caliptra_ss_usb_scale_count(max_polls);
+        for (int unsigned poll = 0; poll < scaled_polls; poll++) begin
             ocp_do_read(OCP_CMD_RECOVERY_STATUS, last_response, ignored_result,
                      $sformatf("%s_%0d", label, poll));
             if ((last_response.size() ==
@@ -825,9 +833,11 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         bit [7:0] device_status[$];
         bit [7:0] recovery_status[$];
         bit       reached;
+        int unsigned scaled_polls;
 
         reached = 1'b0;
-        for (int unsigned poll = 0; poll < max_polls; poll++) begin
+        scaled_polls = caliptra_ss_usb_scale_count(max_polls);
+        for (int unsigned poll = 0; poll < scaled_polls; poll++) begin
             ocp_do_read(
                 OCP_CMD_DEVICE_STATUS,
                 device_status, ignored_result,
@@ -857,7 +867,8 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
 
         if (!reached) begin
             `uvm_error("OCP_FW_STATUS",
-                "Firmware did not publish Recovery Mode/Awaiting Image status within the bounded interval.")
+                $sformatf("Firmware did not publish Recovery Mode/Awaiting Image status within the bounded interval (%0d polls).",
+                          scaled_polls))
         end else begin
             `uvm_info("OCP_FW_STATUS",
                 "Firmware-published Recovery Mode/Awaiting Image status observed through USB.",
@@ -1340,8 +1351,10 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         bit [7:0] empty_q[$];
         bit [7:0] dev_status[$];
         int poll_iter;
+        int unsigned max_polls;
 
         poll_iter = 0;
+        max_polls = caliptra_ss_usb_scale_count(16);
         recovery_pending_seen = 1'b0;
         forever begin
             empty_q.delete();
@@ -1367,9 +1380,10 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
                 break;
             end
             poll_iter++;
-            if (poll_iter > 16) begin
+            if (poll_iter > max_polls) begin
                 `uvm_error("OCPREC",
-                    $sformatf("DEVICE_STATUS did not reach 0x04 RECOVERY_PENDING within 16 polls. last dev_status[0]=0x%02h time=%0t",
+                    $sformatf("DEVICE_STATUS did not reach 0x04 RECOVERY_PENDING within %0d polls. last dev_status[0]=0x%02h time=%0t",
+                              max_polls,
                               dev_status.size() > 0 ? dev_status[0] : 8'h00,
                               $time))
                 break;
@@ -1386,7 +1400,7 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
 
         sem_vif.wait_for_fw_state_bounded(
             OCP_FW_STATE_RECOVERY_PENDING,
-            200,
+            caliptra_ss_usb_scale_count(200),
             1us,
             firmware_pending_seen);
         if (!firmware_pending_seen) begin
@@ -1472,7 +1486,7 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         bit found;
 
         sem_vif.wait_for_fw_state_generation_bounded(
-            state, generation, timeout, found);
+            state, generation, caliptra_ss_usb_scale_time(timeout), found);
         if (!found) begin
             if ((sem_vif.get_fw_state() === sem_vif.FW_STATE_COMMAND_ERROR) &&
                 (sem_vif.get_fw_generation() === generation)) begin
@@ -1574,7 +1588,7 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         int unsigned max_polls;
 
         activated = 1'b0;
-        max_polls = timeout / poll_delay;
+        max_polls = caliptra_ss_usb_scale_count(timeout / poll_delay);
         for (int unsigned poll = 0; poll < max_polls; poll++) begin
             if ((sem_vif.recovery_image_activated === 1'b1) ||
                 sem_vif.recovery_image_activated_seen) begin
@@ -1912,7 +1926,8 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
             `uvm_fatal("OCP_BASE",
                 $sformatf("%s could not obtain the MCU AXI observer.", label))
         end
-        observer_vif.wait_for_mcu_axi_idle(timeout, idle);
+        observer_vif.wait_for_mcu_axi_idle(
+            caliptra_ss_usb_scale_time(timeout), idle);
         if (!idle) begin
             `uvm_error("OCP_BASE",
                 $sformatf("%s MCU AXI did not reach an idle interval.", label))

@@ -63,6 +63,7 @@ void main (void) {
     uint32_t reg_data;
     uint32_t intstat;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     uint32_t transfers_handled = 0;
 
 
@@ -108,7 +109,12 @@ void main (void) {
     // boot_usb_core_hub() enables DEV_INT|EP0OUT|EP0IN in INTEN, and usb.c
     // only clears EP0IN, so gating solely on DEVCMDSTAT.SETUP would leave
     // EP0OUT/DEV_INT permanently asserting dev1_usb_irq.
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    //
+    // Ends on the host's STOP once its sequence is done; the stretched
+    // iteration count is only a fallback (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
+         poll_count++) {
 
         // Direct DEVCMDSTAT poll for bus reset (fallback path; DEV_INT is
         // also cleared below when observed in INTSTAT).
@@ -159,7 +165,14 @@ void main (void) {
             VPRINTF(LOW, "MCU: [poll %d] DEVCMDSTAT=0x%x INTSTAT=0x%x EP0OUT=0x%x EP0IN=0x%x transfers=%d\n",
                     poll_count, diag_cmd, diag_int, ep0_out, ep0_in_diag, transfers_handled);
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     // Report final state
     reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);

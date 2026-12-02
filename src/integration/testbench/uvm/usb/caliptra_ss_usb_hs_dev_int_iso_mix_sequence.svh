@@ -76,6 +76,15 @@ class caliptra_ss_usb_hs_dev_int_iso_mix_sequence extends caliptra_ss_usb_base_s
     localparam int N_LOOPS           = 2;
     localparam int LOOP_PATTERN_STEP = 37;
 
+    // After arming EP2 IN, the firmware keeps the ISO round open for a fixed
+    // number of poll iterations and only then re-arms the ISO OUT entry. At
+    // 400 MHz that happens ~0.9 ms after the ISO OUT token; this bound adds
+    // margin and is scaled with the core clock (see run_iso_round()).
+    localparam time ISO_OUT_REARM_TIME = 1500us;
+
+    // Earliest time the next ISO OUT token may be sent.
+    protected time iso_out_ready_time;
+
     // endpoint_cfg[] array indices.
     localparam int ISO_IN_ANCHOR     = 1;
     localparam int ISO_OUT_ANCHOR    = 2;
@@ -191,6 +200,12 @@ class caliptra_ss_usb_hs_dev_int_iso_mix_sequence extends caliptra_ss_usb_base_s
         for (int unsigned i = 0; i < ISO_BYTES; i++)
             iso_data[i] = 8'((i + loop_idx * LOOP_PATTERN_STEP) % 256);
 
+        // ISO OUT is not retried, so hold it until the firmware has closed the
+        // previous ISO round and re-armed the OUT entry. That window is a
+        // firmware poll count, so it stretches at slower core clocks.
+        if ($time < iso_out_ready_time)
+            #(iso_out_ready_time - $time);
+
         do_data_xfer(
             .agent_h         (host_agent_h),
             .usb_cfg         (usb_cfg),
@@ -204,10 +219,13 @@ class caliptra_ss_usb_hs_dev_int_iso_mix_sequence extends caliptra_ss_usb_base_s
             .obj_name        ("iso_out_req"),
             .payload_data    (iso_data),
             .single_isoc_txn (1));
+        iso_out_ready_time = $time + caliptra_ss_usb_scale_time(ISO_OUT_REARM_TIME);
 
         // Firmware verifies the OUT payload, fills the IN SRAM and arms both
-        // IN buffer entries. 100 us covers the 1024-byte check plus the fill.
-        #100us;
+        // IN buffer entries. 100 us covers the 1024-byte check plus the fill
+        // at 400 MHz. ISO IN is not retried, so the wait stretches with the
+        // firmware at slower core clocks.
+        #(caliptra_ss_usb_scale_time(100us));
 
         `uvm_info("USB_HS_INT_ISO_MIX_SEQ",
             "ISO IN token 0 (512 B, BUF0)...", UVM_LOW)

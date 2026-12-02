@@ -86,6 +86,7 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_sequence extends caliptra_
     localparam realtime REMOTE_WAKEUP_POLL_STEP = 100ns;
 
     // Ceiling for UTMI SuspendM to rise again. NOT "the resume finished".
+    // Applied through caliptra_ss_usb_scale_time(); see DEV_K_WAIT_MAX_US.
     localparam realtime RESUME_WAIT_MAX = 500us;
 
     // svt_usb_configuration::tdrsmdn is deliberately NOT touched, here or in
@@ -101,9 +102,13 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_sequence extends caliptra_
     // DUT is in SW_WAKEUP_3 and SOF is supplying frame EOPs.
     //
     // Sizing: SOF restarts at ~4570 us, so the transfer is issued at ~5570 us,
-    // inside the firmware grace window that closes at ~7178 us. Do not raise it
-    // much past 2 ms or the GetDescriptor lands after the firmware has stopped
-    // polling and fails for an unrelated reason.
+    // ~4.1 ms after the resume. The firmware keeps serving EP0 until the MCU
+    // STOP sent once this sequence ends. Its iteration-counted grace window is
+    // only a fallback, but it still ends the loop if it expires first, and it
+    // is shortest at the fastest core clock. Do not raise this much past 2 ms
+    // without re-checking USB_POST_RESUME_GRACE_POLLS at 1000 MHz, or the
+    // GetDescriptor lands after the firmware has stopped polling and fails for
+    // an unrelated reason.
     localparam realtime POST_RESUME_SETTLE = 1ms;
 
     // Ceiling for the DUT to stop driving its own resume K, polled before the
@@ -120,6 +125,12 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_sequence extends caliptra_
 
     // Ceiling for the DEVICE to start driving resume K after the firmware
     // request, polled in ENABLED_POLL_STEP units by the main flow.
+    // Sized at 400 MHz and scaled with caliptra_ss_usb_scale_count() in body():
+    // the K follows a firmware poll-count arm delay (suspend to K was 165 us at
+    // 500 MHz, ~1230 us expected at 60 MHz). SUSPEND_DWELL is not scaled:
+    // suspend entry took 404 us after SOF-off at 400 MHz and 394 us at 500 MHz.
+    // K_END_WAIT_MAX_US is not scaled either: it bounds the DUT's own K duration
+    // (TDRSMUP, at most 15 ms per USB 2.0 section 7.1.7.7), not firmware progress.
     localparam int unsigned DEV_K_WAIT_MAX_US = 655;
 
     // Bound on the forked responder's clear-suspend submission RETURNING. This
@@ -209,6 +220,12 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_sequence extends caliptra_
         uvm_event dut_wakeup_k_ev;
         uvm_event obs_window_ev;
         uvm_event arm_ev;
+
+        // The device K follows a firmware request issued after a poll-count arm
+        // delay, so its ceiling stretches at slower core clocks.
+        int unsigned dev_k_wait_max_us;
+
+        dev_k_wait_max_us = caliptra_ss_usb_scale_count(DEV_K_WAIT_MAX_US);
 
         dut_suspend_ev  = uvm_event_pool::get_global(DUT_SUSPEND_EVENT);
         dut_resume_ev   = uvm_event_pool::get_global(DUT_RESUME_EVENT);
@@ -404,7 +421,7 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_sequence extends caliptra_
         begin: OBSERVE_CLEAR_SUSPEND
             int unsigned waited_us = 0;
 
-            while (!device_k_seen && waited_us < DEV_K_WAIT_MAX_US) begin
+            while (!device_k_seen && waited_us < dev_k_wait_max_us) begin
                 #ENABLED_POLL_STEP;
                 waited_us++;
             end
@@ -429,7 +446,7 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_sequence extends caliptra_
         if (!device_k_seen) begin
             `uvm_error(MSG_ID,
                 $sformatf("Device-initiated remote wakeup FAILED at the device half: the DUT never drove resume K within %0d us, so usbreg_remotewakeup was never acted on. Check, in order: that SET_FEATURE(DEVICE_REMOTE_WAKEUP) reached the HUB at address 1 (step 2b - without it ep0_remote_wake_enabled(0) gates the request off); that the firmware called usb_allow_clock_stop(); and that DEVCMDSTAT.DSUS was set when the wakeup write was issued. No host resume was driven, on purpose.",
-                          DEV_K_WAIT_MAX_US))
+                          dev_k_wait_max_us))
         end
         else if (!clear_suspend_returned) begin
             // INFORMATIONAL, not an error. A discarded clear-suspend returns in
@@ -517,7 +534,7 @@ class caliptra_ss_usb_hs_host_remotewakeup_fromdevice_sequence extends caliptra_
                     disable RESUME_WAIT_TIMEOUT;
                 end
                 begin: RESUME_WAIT_TIMEOUT
-                    #RESUME_WAIT_MAX;
+                    #(caliptra_ss_usb_scale_time(RESUME_WAIT_MAX));
                     `uvm_info(MSG_ID,
                         "Resume wait ceiling reached without the DUT leaving suspend; continuing. The checker reports this as CHK_RESUME_SEEN.",
                         UVM_LOW)

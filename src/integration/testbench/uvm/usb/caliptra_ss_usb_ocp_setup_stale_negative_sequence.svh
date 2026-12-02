@@ -37,12 +37,12 @@ class caliptra_ss_usb_ocp_setup_stale_negative_sequence
         ocp_setup_arm_scenario(4);
         ocp_setup_do_request_and_check_result(old_req, 1, svt_usb_transfer::SETUP_STAGE, "STALE_ORIGINAL");
         ocp_setup_check_legacy_notification(0);
-        mixed_checker.ocp_supersession_wait_evidence(0, 0, TRANSFER_TIMEOUT);
+        mixed_checker.ocp_supersession_wait_evidence(0, 0, caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
         publication_gate.ocp_stale_configure_gate(ocp_req, scenario_generation);
         fork
             ocp_setup_do_request_and_check_result(ocp_req, 0, svt_usb_transfer::SETUP_STAGE, "STALE_OCP_BYPASS");
             begin
-                mixed_checker.ocp_supersession_wait_evidence(1, 0, TRANSFER_TIMEOUT);
+                mixed_checker.ocp_supersession_wait_evidence(1, 0, caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
                 // Publish the obsolete firmware response only after the new
                 // OCP SETUP is externally ACKed. No SRAM inspection is used.
                 ocp_setup_issue_mcu_command(CMD_STALE);

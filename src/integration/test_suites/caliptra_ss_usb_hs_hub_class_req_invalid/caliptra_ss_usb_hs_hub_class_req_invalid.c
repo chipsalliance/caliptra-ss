@@ -27,9 +27,10 @@
 //  has ep0_request bits 5:4 set, so without this patch the EP0_REQUEST[5:4]
 //  toggle bins of usb_app_hw_hub are unreachable from the bus.
 //
-//  USB_POLL_TIMEOUT is 10000, twice the parent's 5000: the host sequence is
-//  the parent's nine control transfers plus about 22 more, all EP0 with at
-//  most a 4-byte data stage.
+//  USB_POLL_TIMEOUT is 4000, a fallback ceiling (times USB_DWELL_CEILING_SCALE)
+//  for a loop that normally ends on the host's STOP. The host sequence is the
+//  parent's nine control transfers plus about 22 more, all EP0 with at most a
+//  4-byte data stage.
 
 
 #include "soc_address_map.h"
@@ -167,6 +168,7 @@ void main (void) {
 
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     uint32_t transfers_handled = 0;
     uint32_t usb_events;
 
@@ -207,7 +209,12 @@ void main (void) {
 
 
     // --- Main USB event loop: poll for SETUP packets ---
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    //
+    // Ends on the host's STOP once its sequence is done; the stretched
+    // iteration count is only a fallback (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
+         poll_count++) {
 
         // Direct DEVCMDSTAT poll for bus reset (fallback - INTSTAT may not report DEV_INT)
         usb_handle_bus_reset();
@@ -247,7 +254,14 @@ void main (void) {
             VPRINTF(LOW, "MCU: [poll %d] DEVCMDSTAT=0x%x INTSTAT=0x%x EP0OUT=0x%x EP0IN=0x%x transfers=%d intr_cnt=%d\n",
                     poll_count, diag_cmd, diag_int, ep0_out, ep0_in_diag, transfers_handled, intr_count);
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     // Report final state
     reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);

@@ -36,6 +36,11 @@ class caliptra_ss_usb_fs_host_remotewakeup_fromdevice_test extends caliptra_ss_u
     virtual function void build_phase(uvm_phase phase);
         super.build_phase(phase);
 
+        // The firmware keeps serving EP0 after the post-resume transfer; send
+        // it the MCU STOP command when the sequence is done (see base test).
+        // Its iteration-counted grace window is only a fallback.
+        stop_mcu_after_sequence = 1'b1;
+
         // FS conversion block, same as the FS global_suspend_L2 test. Puts the
         // VIP into FS-only mode and re-stamps the default endpoints to FS so
         // cfg.is_valid() passes. The widened FS-link timing knobs keep the link

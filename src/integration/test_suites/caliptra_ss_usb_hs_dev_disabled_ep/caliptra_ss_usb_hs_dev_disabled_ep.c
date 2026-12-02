@@ -155,6 +155,7 @@ static void usb_ep4_out_disable(void) {
 void main(void) {
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     bool     ep4_disabled = false;
 
     VPRINTF(LOW, "=================\nMCU: USB HS disabled-endpoint test\n=================\n\n");
@@ -168,7 +169,11 @@ void main(void) {
 
     VPRINTF(LOW, "MCU: Caliptra ready, entering USB event loop\n");
 
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    // Ends on the host's STOP once its sequence is done; the stretched
+    // iteration count is only a fallback (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
+         poll_count++) {
 
         usb_handle_bus_reset();
         reg_data = lsu_read_32(SOC_USB_COMBO_DEV0_CSR_INTSTAT);
@@ -236,7 +241,14 @@ void main(void) {
                     (int)ep4_disabled,
                     lsu_read_32(USB_DMA_BASE_ADDR + USB_EP_LIST_EP4_OUT_OFFSET));
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     // Final state check: the descriptor must still read back as disabled and
     // not armed. The hardware has no path to clear the D bit, so anything else

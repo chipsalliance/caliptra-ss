@@ -25,7 +25,7 @@
 //  decoded entirely in the hub EP0 hardware (SETUP-match table in
 //  usb_ep0_hub_descr.m.vhdl plus usb_ep0_handler.m.vhdl). No MCU firmware
 //  involvement is needed for any of them, so the poll loop below just keeps
-//  USBDC0 responsive and then runs out its timeout.
+//  USBDC0 responsive until the host's STOP.
 //
 //  THE ONE THING THIS FIRMWARE DOES DO is the SETUP-table patch described
 //  below. See the host sequence file
@@ -165,6 +165,7 @@ void main (void) {
 
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     uint32_t transfers_handled = 0;
     uint32_t usb_events;
 
@@ -217,7 +218,12 @@ void main (void) {
 
 
     // --- Main USB event loop: poll for SETUP packets ---
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    //
+    // Ends on the host's STOP once its sequence is done; the stretched
+    // iteration count is only a fallback (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
+         poll_count++) {
 
         // Direct DEVCMDSTAT poll for bus reset (fallback - INTSTAT may not report DEV_INT)
         usb_handle_bus_reset();
@@ -274,7 +280,13 @@ void main (void) {
         // the loop stays tight and USB events are picked up within ~1us of the
         // interrupt being taken.
 
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     // Report final state
     reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);

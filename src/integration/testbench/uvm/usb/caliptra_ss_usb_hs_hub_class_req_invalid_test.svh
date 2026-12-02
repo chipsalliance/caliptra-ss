@@ -47,6 +47,10 @@ class caliptra_ss_usb_hs_hub_class_req_invalid_test extends caliptra_ss_usb_base
         `uvm_info("build_phase", "Entered...", UVM_LOW)
         super.build_phase(phase);
 
+        // The firmware keeps polling after the host traffic ends; send it
+        // the MCU STOP command when the sequence is done (see base test).
+        stop_mcu_after_sequence = 1'b1;
+
         // HS mode: leave high_speed_capable at its default so the VIP chirps.
         cfg.host_cfg.speed = svt_usb_types::HS;
         cfg.dev_cfg.speed  = svt_usb_types::HS;

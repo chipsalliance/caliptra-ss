@@ -196,16 +196,31 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
     // post-enumeration register writes (usb_allow_clock_stop, LPM_SUP check)
     // before the LPM token arrives. Unlike the settle above this one is
     // waiting on the MCU polling loop, which the host cannot observe, so it
-    // stays a fixed delay - but 50 us is the same order as the enumeration
+    // stays a blind delay - but 50 us is the same order as the enumeration
     // settle used elsewhere and is ample for the handful of register writes
-    // involved.
+    // involved. Sized at 400 MHz; applied through caliptra_ss_usb_scale_time()
+    // so it stretches with the firmware at slower core clocks.
     localparam realtime PRE_LPM_SETTLE = 50us;
+
+    // Timeout ceiling, not a dwell: the step 3a wait ends on the next host
+    // SOF, which is at most one 1 ms full-speed frame away. Two frames.
+    localparam realtime SOF_ALIGN_TIMEOUT = 2ms;
 
     // Timeout ceiling, not a dwell: the wait ends on usb_dut_suspend_seen. L1
     // entry latency is microseconds, not milliseconds, because it is driven by
     // a packet rather than by a 3 ms idle timer - so this ceiling is far larger
     // than the expected value and only bounds the failing case.
     localparam realtime L1_DWELL_MAX = 500us;
+
+    // Hold in L1 between step 6 and the step 7 exit. Sized at 400 MHz;
+    // applied through caliptra_ss_usb_scale_time() because on the host-driven
+    // leg the firmware must see and acknowledge the L1-entry DSUS_C before the
+    // exit sets it again: DSUS_C is one write-1-to-clear flag for both
+    // transitions, so an exit that lands first is cleared together with the
+    // entry and the firmware then waits for an exit event that never comes.
+    // Measured at 60 MHz: the firmware finished handling the entry 20 us after
+    // SuspendM fell, so an unscaled 10 us hold lost the exit.
+    localparam realtime PRE_EXIT_HOLD = 10us;
 
     // Timeout ceiling for the DUT leaving L1 after the exit is driven.
     //
@@ -245,6 +260,8 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
     //
     // Dominated by the MCU polling loop that notices LPM_SUS and issues the
     // doorbell write, not by any bus timer, so it is deliberately generous.
+    // Sized at 400 MHz; applied through caliptra_ss_usb_scale_count() so it
+    // stretches with the firmware at slower core clocks.
     //
     // Expressed in whole microseconds because step 7 polls the responder's
     // done-flag rather than re-waiting on the one-shot event (a second
@@ -516,7 +533,39 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
         enumerate_hub_and_usbdc0(host_agent_h, usb_cfg, "_lpm_l1");
         `uvm_info("USB_LPM_L1_SEQ", "Enumeration complete.", UVM_LOW)
 
-        #PRE_LPM_SETTLE;
+        #(caliptra_ss_usb_scale_time(PRE_LPM_SETTLE));
+
+        // Step 3a: start the L1 stimulus at the beginning of a frame.
+        //
+        // The LPM transaction is a protocol-service transaction, so the VIP
+        // frame scheduler issues it only if it fits in the rest of the current
+        // frame; otherwise it holds it for the next one. SOF generation is
+        // turned off just before the LPM (below - the file header and the
+        // step 5 comment predate that and still say SOF stays on), so the next
+        // frame never starts and a held LPM is never sent: no L1 entry, the
+        // idle bus drops into L2 suspend instead, and the test fails on the
+        // wrong event. Which case happens depends only on where in the frame
+        // PRE_LPM_SETTLE expires, and that moves with the enumeration end time
+        // and so with the core clock. The HS twin of this sequence hit it at
+        // 60 MHz (LPM queued about 9 us before a microframe boundary, never
+        // sent). Waiting for the next SOF gives the LPM a whole frame. The
+        // wait is at most one 1 ms frame, inside the firmware's
+        // USB_POLL_TIMEOUT polling budget at every core clock.
+        begin
+            bit      sof_seen;
+            realtime sof_time;
+            caliptra_ss_usb_sof_observer_callback::wait_for_next_host_sof(
+                host_agent_h.link_mon, SOF_ALIGN_TIMEOUT, sof_seen, sof_time);
+            if (sof_seen)
+                `uvm_info("USB_LPM_L1_SEQ",
+                    $sformatf("Aligned the L1 stimulus to the host SOF that ended at %0t.",
+                              sof_time),
+                    UVM_LOW)
+            else
+                `uvm_warning("USB_LPM_L1_SEQ",
+                    $sformatf("No host SOF seen within %0t of the settle; sending the L1 stimulus unaligned. SOF generation was started at step 1, so check the host link state if the LPM token never reaches the bus.",
+                              SOF_ALIGN_TIMEOUT))
+        end
 
         // Step 4: arm the DUT-side checker. Earliest point at which a SuspendM
         // change is attributable to this stimulus - before this, SuspendM
@@ -723,7 +772,7 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
             end
         join_any
 
-        #10us;
+        #(caliptra_ss_usb_scale_time(PRE_EXIT_HOLD));
 
         // Step 7: exit L1.
         if (dev_driven_exit) begin
@@ -771,7 +820,8 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
                 int unsigned waited_us = 0;
 
                 // Phase 1: did the device ask at all?
-                while (!device_k_seen && waited_us < DEV_K_WAIT_MAX_US) begin
+                while (!device_k_seen
+                       && waited_us < caliptra_ss_usb_scale_count(DEV_K_WAIT_MAX_US)) begin
                     #1us; waited_us++;
                 end
 
@@ -793,7 +843,7 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
                 // move the DUT out of L1 and make the run look healthy.
                 `uvm_error("USB_LPM_L1_SEQ",
                     $sformatf("Device-initiated L1 exit FAILED at the device half: the DUT never drove resume K within %0d us of L1 entry, so usbreg_lpmremotewakeup was never acted on. Check, in order: that +usb_device_wakeup_check is on (without it this can never pass); that the firmware was built with USB_LPM_DEVICE_INITIATED_EXIT=1; that DEVCMDSTAT.LPM_SUS and LPM_REWP were both set when the doorbell write was issued, since the write is only decoded in that state and is not latched; and that LPM_BREMOTEWAKE was 1 in the LPM token. No host resume was driven, on purpose.",
-                              DEV_K_WAIT_MAX_US))
+                              caliptra_ss_usb_scale_count(DEV_K_WAIT_MAX_US)))
             end else if (!host_takeover_done) begin
                 // The device asked and the responder started, but the link
                 // service sequence had not returned within the grace window.

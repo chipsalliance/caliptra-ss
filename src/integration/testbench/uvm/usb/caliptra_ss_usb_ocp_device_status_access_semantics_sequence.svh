@@ -90,7 +90,8 @@ class caliptra_ss_usb_ocp_device_status_access_semantics_sequence
 
         bit found;
         sem_vif.wait_for_fw_state_bounded(
-            target_state, SEM_MAX_POLLS, SEM_POLL_PERIOD, found);
+            target_state, caliptra_ss_usb_scale_count(SEM_MAX_POLLS),
+            SEM_POLL_PERIOD, found);
         if (!found) begin
             `uvm_fatal("DS_SEM_SEQ",
                 $sformatf("%s: firmware state 0x%02h not observed within timeout.",
@@ -106,7 +107,7 @@ class caliptra_ss_usb_ocp_device_status_access_semantics_sequence
         bit found;
         sem_vif.wait_for_fw_state_data_bounded(
             target_state, target_data,
-            SEM_MAX_POLLS, SEM_POLL_PERIOD, found);
+            caliptra_ss_usb_scale_count(SEM_MAX_POLLS), SEM_POLL_PERIOD, found);
         if (!found) begin
             `uvm_fatal("DS_SEM_SEQ",
                 $sformatf("%s: firmware state/data 0x%02h/0x%02h not observed within timeout.",

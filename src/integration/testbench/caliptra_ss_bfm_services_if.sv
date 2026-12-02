@@ -42,6 +42,11 @@ interface caliptra_ss_bfm_services_if (
     // outstanding AXI transactions remain when the UVM run_phase ends.
     logic mcu_halt_status;
 
+    // core_clk_freq_mhz: frequency (MHz) of core_clk / cptra_ss_clk_i, set by
+    // caliptra_ss_top_tb at time 0 (0 until then) and on an LCC clock switch.
+    // The USB UVM base test uses it to scale firmware-dependent timeouts.
+    int unsigned core_clk_freq_mhz;
+
     // Define modports
     modport bfm (
         output end_test_success,

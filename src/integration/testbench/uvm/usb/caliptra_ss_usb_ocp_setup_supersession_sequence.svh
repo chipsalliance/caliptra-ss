@@ -49,7 +49,7 @@ class caliptra_ss_usb_ocp_setup_supersession_sequence
                     ocp_setup_check_and_release_legacy(0);
             end
         join
-        mixed_checker.ocp_supersession_wait_evidence(0, 0, TRANSFER_TIMEOUT);
+        mixed_checker.ocp_supersession_wait_evidence(0, 0, caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
         if (!original_ocp && (completed_stage == svt_usb_transfer::SETUP_STAGE))
             ocp_setup_check_legacy_notification(0);
         if (original_ocp) transfers_issued++;

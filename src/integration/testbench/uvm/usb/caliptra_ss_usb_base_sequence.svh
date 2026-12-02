@@ -390,9 +390,16 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
     // removes that false failure while keeping the guard meaningful: a
     // transfer the VIP will never complete is still never going to complete
     // at 10 ms, which is the only case this timeout exists to report.
+    //
+    // The timeout stretches at core clocks below
+    // CALIPTRA_SS_USB_CLK_REF_MHZ (caliptra_ss_usb_scale_count): a transfer
+    // can stay NAKed for as long as firmware takes to service it.
     // -------------------------------------------------------------------
     task wait_xfer_done(svt_usb_agent agent_h, string label,
                         int unsigned timeout_us = 10000);
+        int unsigned scaled_timeout_us;
+
+        scaled_timeout_us = caliptra_ss_usb_scale_count(timeout_us);
         xfer_wait_timed_out = 1'b0;
         fork
             begin: WAIT_XFER
@@ -400,7 +407,7 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
                 disable XFER_TIMEOUT;
             end
             begin: XFER_TIMEOUT
-                #(timeout_us * 1us);
+                #(scaled_timeout_us * 1us);
                 xfer_wait_timed_out = 1'b1;
                 disable WAIT_XFER;
             end
@@ -417,7 +424,7 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
                            "the link went SUSPENDED - cfg.host_cfg.tinactivity ",
                            "must stay longer than the largest idle gap in the ",
                            "active phase of the test."},
-                          label, timeout_us))
+                          label, scaled_timeout_us))
             return;
         end
 
@@ -636,14 +643,21 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
     // Callers that must skip the rest of their body when the link never came
     // up should test link_wait_timed_out after the call - it is set to 1 only
     // when this task gave up, and cleared at every entry.
+    //
+    // The timeout stretches at core clocks below
+    // CALIPTRA_SS_USB_CLK_REF_MHZ (caliptra_ss_usb_scale_count): link-up waits
+    // on firmware hub bring-up, which is slower at slower clocks.
     // -------------------------------------------------------------------
     task wait_for_link_enabled(svt_usb_status shared_status,
                                string       label      = "link",
                                int unsigned timeout_us = 3000);
+        int unsigned scaled_timeout_us;
+
+        scaled_timeout_us = caliptra_ss_usb_scale_count(timeout_us);
         link_wait_timed_out = 1'b0;
         `uvm_info("USB_BASE_SEQ",
             $sformatf("Waiting for %s ENABLED (current=%p, timeout=%0d us)...",
-                      label, shared_status.link_usb_20_state, timeout_us), UVM_MEDIUM)
+                      label, shared_status.link_usb_20_state, scaled_timeout_us), UVM_MEDIUM)
         fork
             begin: WAIT_EN
                 wait (shared_status.link_usb_20_state == svt_usb_types::ENABLED);
@@ -658,7 +672,7 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
                 end
             end
             begin: LINK_TIMEOUT
-                #(timeout_us * 1us);
+                #(scaled_timeout_us * 1us);
                 link_wait_timed_out = 1'b1;
                 disable REPORT_LINK;
                 disable WAIT_EN;
@@ -671,7 +685,7 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
                            "(last state [%p]). The device did not connect - ",
                            "check hub bring-up (HUB_EN / HUB_CONNECT) and the ",
                            "device bring-up in firmware."},
-                          label, timeout_us, shared_status.link_usb_20_state))
+                          label, scaled_timeout_us, shared_status.link_usb_20_state))
             return;
         end
 
@@ -976,7 +990,10 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
             .no_queue_and_hold    (no_queue_and_hold),
             .dev_anchor_idx       (dev_anchor_idx));
         wait_xfer_done(.agent_h(host_agent_h), .label({"ClearFeature_C_PORT_RESET", p, suffix}));
-        #10us;
+        // Reset recovery interval (USB 2.0 TRSTRCY, compressed from 10 ms).
+        // Device firmware re-initializes EP0 after the bus reset, so stretch
+        // the interval at slower core clocks.
+        #(caliptra_ss_usb_scale_time(10us));
 
         `uvm_info("USB_BASE_SEQ",
             $sformatf("Step B: hub downstream port %0d brought up.", port_num), UVM_MEDIUM)

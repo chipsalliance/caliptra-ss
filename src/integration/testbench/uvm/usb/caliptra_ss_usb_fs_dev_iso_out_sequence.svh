@@ -150,8 +150,11 @@ class caliptra_ss_usb_fs_dev_iso_out_sequence extends caliptra_ss_usb_base_seque
                     .payload_data    (iso_data_h0),
                     .single_isoc_txn (1));
 
-                // One microframe gap before the second 512-byte OUT token.
-                #125us;
+                // Gap before the second 512-byte OUT token. Firmware re-arms
+                // EP2 OUT for one token at a time and ISO OUT is not retried,
+                // so the gap covers that re-arm: sized at 400 MHz, it stretches
+                // with the firmware at slower core clocks.
+                #(caliptra_ss_usb_scale_time(125us));
 
                 // ISO OUT token 1 (bytes 512-1023).
                 do_data_xfer(
@@ -171,9 +174,11 @@ class caliptra_ss_usb_fs_dev_iso_out_sequence extends caliptra_ss_usb_base_seque
 
             // ----------------------------------------------------------------
             // Step 6: Allow firmware time to verify OUT data and arm EP2 IN.
-            // 100 us covers OUT data check (~48 us) + SRAM fill + EP list write.
+            // 100 us covers OUT data check (~48 us) + SRAM fill + EP list write
+            // at 400 MHz. ISO IN is not retried, so the wait stretches with the
+            // firmware at slower core clocks.
             // ----------------------------------------------------------------
-            #100us;
+            #(caliptra_ss_usb_scale_time(100us));
 
             // ----------------------------------------------------------------
             // Step 7a: ISO IN token 0 (Buffer 0, 512 bytes).

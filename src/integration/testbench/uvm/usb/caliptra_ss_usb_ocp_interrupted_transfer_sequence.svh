@@ -664,6 +664,7 @@ class caliptra_ss_usb_ocp_interrupted_transfer_sequence
         if (!agent_capabilities[OCP_CAP_INDIRECT_FIFO])
             `uvm_fatal("OCP_ABORT_CAPS", "FIFO abort test requires advertised FIFO support.")
         p_sequencer.usb_20_pkt_sequencer.reconfigure(usb_cfg);
+        raw_token_frame_guard = 1'b1;
         raw_response_callback =
             caliptra_ss_usb_ocp_raw_response_callback::type_id::create(
                 "raw_response_callback");

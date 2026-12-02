@@ -108,7 +108,8 @@
 // At FS the test build_phase also widens tend_to_end_delay_fs to 2 ms (part of
 // the standard FS conversion block), which reduces how often family 2 re-fires
 // compared to HS, but it does not remove it: the probe response never arrives,
-// so the timer still expires. The catcher is therefore kept as is.
+// so the timer still expires, 2 ms after the probe DATA packet. The catcher is
+// therefore kept as is, and the drain holds it armed until that expiry.
 //
 // Demote both to UVM_INFO so the intended behavior does not fail the run, while
 // keeping the evidence of silence visible in the log.
@@ -205,6 +206,7 @@ class caliptra_ss_usb_fs_dev_unsupported_ep_sequence extends caliptra_ss_usb_bas
         bit [7:0]             probe_data[];
         bit                   xfer_returned;
         int unsigned          hs_count;
+        realtime              e2e_expiry;
 
         caliptra_ss_usb_handshake_counter_callback         pkt_cb;
         caliptra_ss_usb_fs_unsupported_ep_timeout_catcher  to_catcher;
@@ -385,6 +387,25 @@ class caliptra_ss_usb_fs_dev_unsupported_ep_sequence extends caliptra_ss_usb_bas
         // Drain. The catcher stays armed across this delay so the VIP's late
         // device_timeout for the aborted probe transfer cannot fail the run.
         #200us;
+
+        // The host link's end-to-end delay timer for the probe expires
+        // tend_to_end_delay_fs (2 ms, set by the test) after the probe DATA
+        // packet, which is later than the silence window plus the drain
+        // above. Keep the catcher armed until it has fired. Otherwise the run
+        // only passes if the MCU halts first, and the firmware's fixed-count
+        // poll loop takes longer at slower cptra_ss_clk_i frequencies.
+        if (caliptra_ss_usb_handshake_counter_callback::probe_data_observed()) begin
+            // tend_to_end_delay_fs is in ps.
+            e2e_expiry = caliptra_ss_usb_handshake_counter_callback::get_probe_data_end_time() +
+                         (usb_cfg.tend_to_end_delay_fs / 1.0e6) * 1us + 10us;
+            if ($realtime < e2e_expiry) begin
+                `uvm_info("USB_FS_UNSUPPORTED_EP_SEQ",
+                          $sformatf("Holding the timeout catcher until %0t, past the host link end-to-end delay timer for the probe (tend_to_end_delay_fs = %0.1f us).",
+                                    e2e_expiry, usb_cfg.tend_to_end_delay_fs / 1.0e6),
+                          UVM_LOW)
+                #(e2e_expiry - $realtime);
+            end
+        end
 
         // The probe has drained: remove the catcher so that every later report
         // (in particular the base test's MCU-halt watchdog error) is seen at

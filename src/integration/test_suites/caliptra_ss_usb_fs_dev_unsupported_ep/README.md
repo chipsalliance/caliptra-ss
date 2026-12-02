@@ -29,7 +29,11 @@ physical endpoint, and it is also the largest value the RTL `t_ep.EPNB`
   ACK/NAK/STALL packets inside that window. The count must be 0.
 - The VIP transfer-level device-response timeout is expected and is demoted to
   UVM_INFO by an inline `uvm_report_catcher`; it is deliberately not the
-  verdict, because a timeout is also what a broken testbench looks like.
+  verdict, because a timeout is also what a broken testbench looks like. The
+  host link's end-to-end delay check (`tend_to_end_delay_fs`, widened to 2 ms)
+  also fires 2 ms after the probe DATA packet, so the catcher stays armed until
+  that has happened. Before this, the run passed only if the MCU halted first,
+  which it no longer does at slow core clocks (e.g. 60 MHz).
 - There is no positive control phase: the ACKed control transfers of the
   preceding enumeration already prove the link and the counting path are alive.
 - Firmware is minimal. An unsupported endpoint has no descriptor slot to

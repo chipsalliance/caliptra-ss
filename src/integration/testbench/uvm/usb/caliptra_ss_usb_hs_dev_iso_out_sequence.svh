@@ -132,9 +132,11 @@ class caliptra_ss_usb_hs_dev_iso_out_sequence extends caliptra_ss_usb_base_seque
 
             // ----------------------------------------------------------------
             // Step 6: Allow firmware time to verify OUT data and arm EP2 IN.
-            // 100 us covers OUT data check (~48 us) + SRAM fill + EP list write.
+            // 100 us covers OUT data check (~48 us) + SRAM fill + EP list write
+            // at 400 MHz. ISO IN is not retried, so the wait stretches with the
+            // firmware at slower core clocks.
             // ----------------------------------------------------------------
-            #100us;
+            #(caliptra_ss_usb_scale_time(100us));
 
             // ----------------------------------------------------------------
             // Step 7a: ISO IN token 0 (Buffer 0, 512 bytes).

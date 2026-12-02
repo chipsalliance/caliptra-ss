@@ -119,6 +119,12 @@
 // roughly 6 FS frames. The minimum is set to 4, leaving margin for the partial
 // frame at each end of the window plus startup jitter, while still being a
 // meaningful check (the previous, broken window would have yielded 3).
+//
+// The count loop stops as soon as FRAME_INT_MIN_COUNT events are seen and runs
+// at most FRAME_INT_POLL_WINDOW * USB_DWELL_CEILING_SCALE iterations. The
+// measurements above are for the 400 MHz the firmware is built for; the
+// testbench may run the core at up to 1000 MHz, where 120000 iterations span
+// only ~2.5 ms, too few FS frames for the minimum.
 #define FRAME_INT_POLL_WINDOW         120000u
 
 // Minimum number of FRAME_INT events required to declare the test PASSED.
@@ -537,10 +543,15 @@ void main(void) {
     //   3. At least FRAME_INT_MIN_COUNT events are observed in the poll window.
     //   4. Disabling FRAME_INT_EN stops new events from appearing.
     //
-    // Poll window: FRAME_INT_POLL_WINDOW iterations, about 6.3 ms at the
-    // measured 52.6 ns per iteration, so roughly 6 FS frames are expected.
-    // See the FRAME_INT_POLL_WINDOW definition for how both numbers were
-    // measured and why the previous HS-derived values could never pass.
+    // Poll window: counting stops once FRAME_INT_MIN_COUNT events are seen
+    // (~4 ms of FS frames), bounded by FRAME_INT_POLL_WINDOW *
+    // USB_DWELL_CEILING_SCALE iterations (~19 ms at the 52.6 ns per iteration
+    // measured at 400 MHz, ~7.6 ms at 1000 MHz). See the FRAME_INT_POLL_WINDOW
+    // definition for how the numbers were measured and why the previous
+    // HS-derived values could never pass. The firmware cannot tell the core
+    // clock, so this checks that FRAME_INT keeps firing rather than its exact
+    // rate: at 400 MHz the ceiling accepts a rate up to 3x lower than the old
+    // fixed window did.
     // =========================================================================
     VPRINTF(LOW, "\n--- FRAME_INT test phase ---\n");
 
@@ -566,7 +577,10 @@ void main(void) {
         uint32_t frame_int_count = 0u;
         uint32_t fi;
 
-        for (fi = 0; fi < FRAME_INT_POLL_WINDOW; fi++) {
+        for (fi = 0;
+             fi < FRAME_INT_POLL_WINDOW * USB_DWELL_CEILING_SCALE &&
+             frame_int_count < FRAME_INT_MIN_COUNT;
+             fi++) {
             // Each SOF takes the USB interrupt; the ISR acknowledges INTSTAT
             // and records FRAME_INT in the event vector. Consume the record
             // here so the next SOF is counted as a separate event.
@@ -576,8 +590,9 @@ void main(void) {
 
         }
 
-        VPRINTF(LOW, "MCU: FRAME_INT count = %d (window=%d iters, min=%d)\n",
-                frame_int_count, FRAME_INT_POLL_WINDOW, FRAME_INT_MIN_COUNT);
+        VPRINTF(LOW, "MCU: FRAME_INT count = %d after %d iters (ceiling=%d iters, min=%d)\n",
+                frame_int_count, fi, FRAME_INT_POLL_WINDOW * USB_DWELL_CEILING_SCALE,
+                FRAME_INT_MIN_COUNT);
 
         // Step 3: Check result.
         if (frame_int_count >= FRAME_INT_MIN_COUNT)

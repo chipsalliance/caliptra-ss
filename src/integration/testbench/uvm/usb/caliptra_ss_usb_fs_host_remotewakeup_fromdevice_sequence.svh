@@ -68,12 +68,18 @@ class caliptra_ss_usb_fs_host_remotewakeup_fromdevice_sequence extends caliptra_
 
     // Ceiling for the device to START signalling wakeup. Exceeding it is not an
     // error here; CHK_DEVICE_WAKEUP_K owns that verdict.
+    // Sized at 400 MHz. The device K follows a firmware request issued after a
+    // poll-count arm delay, so this ceiling and RESUME_WAIT_MAX are applied
+    // through caliptra_ss_usb_scale_time() and stretch at slower core clocks
+    // (suspend to K: 180 us at 400 MHz, 1239 us at 60 MHz). SUSPEND_DWELL is
+    // not scaled: suspend entry took 1197 us after SOF-off at both clocks.
     localparam realtime REMOTE_WAKEUP_WAIT_MAX = 500us;
 
     // Sampling step for the VIP status bit; must stay far below the ~3.07 ms K.
     localparam realtime REMOTE_WAKEUP_POLL_STEP = 100ns;
 
     // Ceiling for UTMI SuspendM to rise again. NOT "the resume finished".
+    // Scaled at the wait; see REMOTE_WAKEUP_WAIT_MAX.
     localparam realtime RESUME_WAIT_MAX = 500us;
 
     // Settling time after the host EOP. FS has no DEVICE_K_REMAINDER, so the
@@ -310,7 +316,7 @@ class caliptra_ss_usb_fs_host_remotewakeup_fromdevice_sequence extends caliptra_
                     disable WAKEUP_K_TIMEOUT;
                 end
                 begin: WAKEUP_K_TIMEOUT
-                    #REMOTE_WAKEUP_WAIT_MAX;
+                    #(caliptra_ss_usb_scale_time(REMOTE_WAKEUP_WAIT_MAX));
                     `uvm_info(MSG_ID,
                         "Device-wakeup-K ceiling reached without the DUT driving resume K; continuing so the observation window still closes. The checker reports this as CHK_DEVICE_WAKEUP_K.",
                         UVM_LOW)
@@ -390,7 +396,7 @@ class caliptra_ss_usb_fs_host_remotewakeup_fromdevice_sequence extends caliptra_
                     disable RESUME_WAIT_TIMEOUT;
                 end
                 begin: RESUME_WAIT_TIMEOUT
-                    #RESUME_WAIT_MAX;
+                    #(caliptra_ss_usb_scale_time(RESUME_WAIT_MAX));
                     `uvm_info(MSG_ID,
                         "Resume wait ceiling reached without the DUT leaving suspend; continuing. The checker reports this as CHK_RESUME_SEEN.",
                         UVM_LOW)

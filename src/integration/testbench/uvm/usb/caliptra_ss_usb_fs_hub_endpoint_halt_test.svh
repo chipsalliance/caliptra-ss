@@ -57,6 +57,10 @@ class caliptra_ss_usb_fs_hub_endpoint_halt_test extends caliptra_ss_usb_base_tes
         `uvm_info("build_phase", "Entered...", UVM_LOW)
         super.build_phase(phase);
 
+        // The firmware keeps polling after the host traffic ends; send it
+        // the MCU STOP command when the sequence is done (see base test).
+        stop_mcu_after_sequence = 1'b1;
+
         // ---------------------------------------------------------------------
         // Full-speed conversion. high_speed_capable = 0 stops the host VIP from
         // driving the HS chirp handshake, so the link negotiates and stays at

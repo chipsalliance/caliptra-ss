@@ -831,6 +831,18 @@ Both of these are required and are set in the test `.yml`:
 The image must **not** be built with `-DUSB_DEV_SEL=1`; it targets both
 controllers at runtime through `usb_select_device()`.
 
+### Core clock frequency
+
+`caliptra_ss_top_tb` normally runs USB tests at a random `cptra_ss_clk_i`
+frequency (see the `[CLK_FREQ]` banner at the top of `sim.log`). This test is
+pinned to 400 MHz with `+CALIPTRA_SS_CLK_FREQ=400` in the `.yml`. The firmware
+converts its microsecond budgets (`USB_TEST_RUN_BUDGET_US`,
+`DEV0_DISCONNECT_HOLD_US`, `POST_PASS_GRACE_US`) to MCU cycles with
+`MCU_CYCLES_PER_US = CALIPTRA_SS_CLK_FREQ`, the frequency the image was built
+for in the pre-exec. At any other running frequency those budgets would be
+wrong in simulated time. Keep the plusarg equal to the pre-exec
+`CALIPTRA_SS_CLK_FREQ`.
+
 ## Run
 
 ```sh

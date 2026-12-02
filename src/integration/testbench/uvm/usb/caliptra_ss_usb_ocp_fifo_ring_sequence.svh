@@ -157,6 +157,7 @@ class caliptra_ss_usb_ocp_fifo_ring_sequence
         int unsigned nak_before_overflow;
         int unsigned nak_after_overflow;
         bit empty_reached;
+        int unsigned max_empty_polls;
 
         ocp_do_initialize_and_check_transport();
         ocp_do_recovery_ctrl_write(
@@ -266,8 +267,10 @@ class caliptra_ss_usb_ocp_fifo_ring_sequence
         end
 
         empty_reached = 1'b0;
+        max_empty_polls =
+            caliptra_ss_usb_scale_count(OCP_FIFO_RING_MAX_EMPTY_POLLS);
         for (int unsigned poll = 0;
-             poll < OCP_FIFO_RING_MAX_EMPTY_POLLS; poll++) begin
+             poll < max_empty_polls; poll++) begin
             ocp_fifo_do_read_and_check_ring_status(
                 status,
                 $sformatf("OCP_FIFO_RING_EMPTY_POLL_%0d", poll));
@@ -282,7 +285,7 @@ class caliptra_ss_usb_ocp_fifo_ring_sequence
         if (!empty_reached) begin
             `uvm_fatal("OCP_FIFO_RING",
                 $sformatf("FIFO did not reach EMPTY within %0d polls after firmware drain.",
-                          OCP_FIFO_RING_MAX_EMPTY_POLLS))
+                          max_empty_polls))
         end
         if (!status.empty || status.full ||
             (status.write_index !== status.read_index) ||

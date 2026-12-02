@@ -162,8 +162,13 @@ void main(void) {
         // Read DEVCMDSTAT before the W1C write - the W1C on DEV_INT also
         // clears the change-detect bits (DRES_C, DSUS_C, DCON_C) in
         // DEVCMDSTAT, so reg_data must be sampled first.
+        // reg_data predates the INTSTAT read, so a bus reset or SETUP that
+        // lands between the two reads raises DEV_INT/EP0OUT without showing
+        // in reg_data. Every DRES_C/SETUP decision in this file therefore ORs
+        // in a fresh DEVCMDSTAT read before the W1C clears the event unseen.
+        // The window scales with the core clock (cptra_ss_clk_i).
         if (intstat & DEV0_CSR_INTSTAT_DEV_INT_MASK) {
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
                 usb_handle_bus_reset();
             }
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_DEV_INT_MASK);
@@ -172,7 +177,7 @@ void main(void) {
         // EP0 OUT: SETUP or status-phase OUT token.
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
                 if (usb_handle_control_transfer()) {
                     xfer_count++;
                     VPRINTF(LOW, "MCU: enumeration transfer %d of %d\n",
@@ -231,7 +236,7 @@ void main(void) {
         // Service EP0 on every pass (VIP may send SETUP packets while waiting).
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
                 usb_handle_control_transfer();
             }
         }
@@ -328,7 +333,7 @@ void main(void) {
         intstat  = lsu_read_32(USB_DEV_INTSTAT);
 
         if (intstat & DEV0_CSR_INTSTAT_DEV_INT_MASK) {
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
                 usb_handle_bus_reset();
             }
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_DEV_INT_MASK);
@@ -336,7 +341,7 @@ void main(void) {
 
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
                 if (usb_handle_control_transfer()) {
                     xfer_count++;
                     VPRINTF(LOW, "MCU: re-enumeration transfer %d of %d\n",
@@ -384,7 +389,7 @@ void main(void) {
         intstat  = lsu_read_32(USB_DEV_INTSTAT);
 
         if (intstat & DEV0_CSR_INTSTAT_DEV_INT_MASK) {
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
                 usb_handle_bus_reset();
             }
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_DEV_INT_MASK);
@@ -392,7 +397,7 @@ void main(void) {
 
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
                 // Any SETUP, counted or not, restarts the quiet timer.
                 last_setup_poll = poll_count;
                 if (usb_handle_control_transfer()) {

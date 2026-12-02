@@ -250,8 +250,10 @@ class caliptra_ss_usb_fs_dev_int_iso_mix_sequence extends caliptra_ss_usb_base_s
         // Gap before the second OUT token so firmware can re-arm EP2 OUT for
         // it: hardware clears Active after each token, and NBytes is armed to
         // one token at a time (a short-packet arm of the full 1024 B would
-        // terminate the endpoint after the first token).
-        #125us;
+        // terminate the endpoint after the first token). Sized at 400 MHz;
+        // ISO OUT is not retried, so the gap stretches with the firmware at
+        // slower core clocks.
+        #(caliptra_ss_usb_scale_time(125us));
 
         // ISO OUT token 1 (bytes 512-1023).
         do_data_xfer(
@@ -270,8 +272,10 @@ class caliptra_ss_usb_fs_dev_int_iso_mix_sequence extends caliptra_ss_usb_base_s
             .timeout_us      (XFER_TIMEOUT_US));
 
         // Firmware verifies the accumulated 1024-byte OUT payload, fills the
-        // IN SRAM and arms both IN buffer entries.
-        #100us;
+        // IN SRAM and arms both IN buffer entries. Sized at 400 MHz; ISO IN is
+        // not retried, so the wait stretches with the firmware at slower core
+        // clocks.
+        #(caliptra_ss_usb_scale_time(100us));
 
         `uvm_info("USB_FS_INT_ISO_MIX_SEQ",
             "ISO IN token 0 (512 B, BUF0)...", UVM_LOW)

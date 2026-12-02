@@ -471,6 +471,7 @@ class caliptra_ss_usb_ocp_fifo_local_behavior_sequence
         if (write_chunk_bytes <= 4)
             `uvm_fatal("OCP_LOCAL_CAPS", "Runtime limits cannot establish short/remainder test preconditions.")
         p_sequencer.usb_20_pkt_sequencer.reconfigure(usb_cfg);
+        raw_token_frame_guard = 1'b1;
         raw_response_callback =
             caliptra_ss_usb_ocp_raw_response_callback::type_id::create(
                 "raw_response_callback");

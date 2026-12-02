@@ -22,13 +22,19 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
 
     localparam time PACKET_RESPONSE_BOUND = 5us;
     localparam int unsigned PROBE_REPETITIONS = 2;
+    // A raw token starts only with at least 1/8 (micro)frame left: 15.6 us
+    // at HS, 125 us at FS, enough for token, max-size DATA and handshake.
+    localparam int unsigned SOF_GUARD_DIVISOR = 8;
     // USB 2.0 Section 9.4.1, Table 9-6.
     localparam bit [7:0] CLEAR_FEATURE_REQUEST = 8'h01;
     localparam bit [15:0] ENDPOINT_HALT_FEATURE = 16'h0000;
     protected caliptra_ss_usb_ocp_raw_response_callback raw_response_callback;
+    // Opt-in per sequence: defer raw tokens that would overlap the next SOF.
+    protected bit raw_token_frame_guard;
 
     function new(string name = "caliptra_ss_usb_ocp_persistent_stall_sequence");
         super.new(name);
+        raw_token_frame_guard = 1'b0;
     endfunction
 
     protected task ocp_stall_do_setup_and_check_ack(
@@ -97,6 +103,26 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         `uvm_fatal(report_id, {label, ": no packet reply within its bound."})
     endtask
 
+    // Raw packets bypass the VIP frame scheduler, so a raw transaction that
+    // straddles a (micro)frame boundary forces the VIP to send its SOF late.
+    // Where the core clock shifts MCU handshake timing, that boundary can
+    // land anywhere; wait for the next SOF instead of starting too late.
+    protected task ocp_stall_wait_for_frame_room();
+        time interval, since;
+        bit observed;
+        if (!raw_token_frame_guard) return;
+        interval = checker.packet_callback.sof_interval();
+        if (interval == 0) return;
+        since = checker.packet_callback.time_since_sof();
+        // Two silent intervals: SOF generation is off (suspend/reset).
+        if (since >= 2 * interval) return;
+        if ((since + (interval / SOF_GUARD_DIVISOR)) < interval) return;
+        `uvm_info("OCP_SOF_GUARD", $sformatf(
+            "Raw token deferred to next SOF: %0t since SOF, interval %0t.",
+            since, interval), UVM_HIGH)
+        checker.packet_callback.wait_for_next_sof(2 * interval, observed);
+    endtask
+
     protected task ocp_stall_do_transmit_packet_and_check_completion(
         input svt_usb_packet::pid_name_enum pid,
         ref bit [7:0] payload[$], input bit corrupt_crc = 1'b0,
@@ -105,6 +131,10 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         input int truncation_bit_offset = 0);
         caliptra_ss_usb_ocp_directed_packet_sequence packet_sequence;
         bit transmitted;
+        // Guard only transaction starts, outside the per-packet bound.
+        if (pid inside {svt_usb_packet::SETUP, svt_usb_packet::OUT,
+                        svt_usb_packet::IN, svt_usb_packet::PING})
+            ocp_stall_wait_for_frame_room();
         packet_sequence =
             caliptra_ss_usb_ocp_directed_packet_sequence::type_id::create(
                 "packet_sequence");
@@ -140,11 +170,15 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         logic [15:0] generation;
         bit observed;
         int unsigned expected_packets;
+        int unsigned first_record;
 
         void'(stall_model.require_stalled(label));
         ocp_arb_open_observation_window(generation);
         checker.expect_packet_only_window();
         raw_response_callback.enabled = 1'b1;
+        // Guard before the baseline so a guard-awaited SOF is not counted.
+        ocp_stall_wait_for_frame_room();
+        first_record = checker.packet_callback.packet_count();
         ocp_stall_do_transmit_packet_and_check_completion(pid, payload);
         expected_packets = 2;
         if (pid == svt_usb_packet::OUT) begin
@@ -153,7 +187,7 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
             expected_packets++;
         end
         checker.packet_callback.wait_for_packet_count(
-            expected_packets, PACKET_RESPONSE_BOUND, observed);
+            first_record + expected_packets, PACKET_RESPONSE_BOUND, observed);
         if (!observed)
             `uvm_error("OCP_STALL", {label, ": response observation timed out."})
         // Snapshot collection keeps observation active after the first
@@ -180,6 +214,7 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         bit [7:0] setup_bytes[$];
         bit [7:0] empty_payload[$];
         bit [15:0] interface_index;
+        caliptra_ss_usb_ocp_malformed_timeout_catcher timeout_catcher;
 
         interface_index = 16'(ocp_get_iface_num());
         // OCP Section 8.5.1 read PROT_CAP SETUP; only the token CRC is bad.
@@ -190,9 +225,18 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         ocp_arb_open_observation_window(generation);
         checker.expect_packet_only_window();
         raw_response_callback.enabled = 1'b1;
+        // USB 2.0 8.7.1/8.7.2: the device ignores the corrupt token, so DATA0
+        // gets no handshake and the host turn-around timer may expire. The
+        // VIP does not report that expiry consistently; accept at most one.
+        timeout_catcher = new();
+        timeout_catcher.stimulus = "corrupt-CRC5 SETUP";
+        uvm_report_cb::add(host_agent_h.link, timeout_catcher);
+        timeout_catcher.armed = 1'b1;
         ocp_stall_do_transmit_packet_and_check_completion(svt_usb_packet::SETUP, empty_payload, 1'b1);
         ocp_stall_do_transmit_packet_and_check_completion(svt_usb_packet::DATA0, setup_bytes);
         #(PACKET_RESPONSE_BOUND);
+        timeout_catcher.armed = 1'b0;
+        uvm_report_cb::delete(host_agent_h.link, timeout_catcher);
         ocp_arb_check_and_close_observation_window(generation, 4'h0);
         raw_response_callback.enabled = 1'b0;
         if (!checker.packet_callback.ocp_check_no_device_response())
@@ -257,6 +301,7 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         bit [7:0] rc_after[$], fc_after[$], fs_after[$];
         ocp_stall_do_initialize_and_check_transport();
         p_sequencer.usb_20_pkt_sequencer.reconfigure(usb_cfg);
+        raw_token_frame_guard = 1'b1;
         raw_response_callback =
             caliptra_ss_usb_ocp_raw_response_callback::type_id::create(
                 "raw_response_callback");

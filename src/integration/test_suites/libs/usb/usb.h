@@ -362,6 +362,13 @@ static inline uint32_t usb_event_vector_take(volatile uint32_t *event_vector) {
 #define USB_LEGACY_EP0_COMMAND_NIBBLE_MASK       0xFu
 #define USB_LEGACY_EP0_COMMAND_GENERATION_MASK   0xFFFFu
 
+// Ceiling multiplier for device-test dwell loops that end on the host's STOP
+// command (usb_host_stop_requested). Their iteration counts were sized for the
+// 400 MHz firmware build, but caliptra_ss_top_tb runs USB tests at up to
+// 1000 MHz, where the same count covers 0.4x the time. STOP is the normal
+// exit, so the stretched ceiling only matters when no STOP arrives.
+#define USB_DWELL_CEILING_SCALE                  3u
+
 typedef enum {
     USB_LEGACY_EP0_SNAPSHOT_BASELINE = 1u,
     USB_LEGACY_EP0_SNAPSHOT_POST     = 2u
@@ -816,6 +823,17 @@ void usb_legacy_ep0_capture_snapshot(
 
 uint32_t usb_legacy_ep0_get_setup_dispatch_count(void);
 uint32_t usb_legacy_ep0_get_bus_reset_count(void);
+
+// Returns true once the host has sent STOP (USB_LEGACY_EP0_COMMAND_STOP on
+// GENERIC_INPUT_WIRES_1) and acknowledges it on GENERIC_OUTPUT_WIRES_1. The
+// host holds the command until it sees the ack, so a once-per-iteration poll
+// cannot miss it. Used by dwell loops to end when the host sequence is done.
+bool usb_host_stop_requested(void);
+
+// Logs how a STOP-terminated poll loop ended. Informational only; it never
+// decides the test verdict.
+void usb_report_poll_loop_exit(bool host_stop_seen, uint32_t poll_count,
+                               uint32_t ceiling);
 
 #endif // USB_DRV_H
 

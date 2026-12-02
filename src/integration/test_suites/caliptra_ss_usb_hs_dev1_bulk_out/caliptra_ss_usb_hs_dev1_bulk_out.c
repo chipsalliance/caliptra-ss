@@ -77,6 +77,7 @@ static uint32_t usb_ep1_out_read(void) {
 void main(void) {
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     uint32_t transfers_handled = 0;
     bool     ep1_armed         = false;
     bool     bulk_done         = false;
@@ -100,7 +101,13 @@ void main(void) {
 
     VPRINTF(LOW, "MCU: Caliptra ready, entering USB event loop\n");
 
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    // Ends on the host's STOP once its sequence is done and the bulk OUT data
+    // has been checked; the stretched iteration count is only a fallback (see
+    // USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE &&
+         !(host_stop_seen && bulk_done);
+         poll_count++) {
 
 
         usb_handle_bus_reset();
@@ -192,7 +199,14 @@ void main(void) {
                     (int)ep1_armed);
 
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     if (!bulk_done)
         VPRINTF(LOW, "MCU: USB HS device bulk OUT - TIMEOUT\n");

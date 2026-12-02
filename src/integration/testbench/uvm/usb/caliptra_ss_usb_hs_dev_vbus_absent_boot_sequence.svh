@@ -182,6 +182,15 @@ class caliptra_ss_usb_hs_dev_vbus_absent_boot_sequence
         shared_status = resolve_shared_status();
         usb_cfg       = resolve_usb_cfg();
 
+        // The windows above were sized from firmware timings at the 400 MHz
+        // reference core clock. Stretch them by the same factor the test
+        // class applies to the VBus attach delay, so the negative window still
+        // covers HUB_CONNECT and still closes before the attach at slower
+        // cptra_ss_clk_i frequencies.
+        negative_window_us   = caliptra_ss_usb_scale_count(negative_window_us);
+        vbus_attach_delay_us = caliptra_ss_usb_scale_count(vbus_attach_delay_us);
+        post_reset_settle_us = caliptra_ss_usb_scale_count(post_reset_settle_us);
+
         // -----------------------------------------------------------------
         // Step 1 + 2: Stay off the bus and assert the DUT does too.
         //
@@ -269,7 +278,7 @@ class caliptra_ss_usb_hs_dev_vbus_absent_boot_sequence
         // the run phase is still active, so a FAIL is turned into a
         // UVM_ERROR by caliptra_ss_mcu_console_fail_checker rather than
         // being lost at teardown.
-        #50us;
+        #(caliptra_ss_usb_scale_time(50us));
 
         `uvm_info("USB_VBUS_ABSENT_SEQ",
             {"VBus-absent-at-boot sequence complete: the hub stayed off the ",

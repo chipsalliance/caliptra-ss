@@ -22,6 +22,10 @@ class caliptra_ss_usb_ocp_setup_base_sequence
     `uvm_object_utils(caliptra_ss_usb_ocp_setup_base_sequence)
     `uvm_declare_p_sequencer(svt_usb_virtual_sequencer)
 
+    // Sized for a 400 MHz core clock. Liveness waits on firmware- or
+    // core-clock-paced progress apply it through caliptra_ss_usb_scale_time()
+    // (stretched below 400 MHz, never shortened); wire-paced report windows
+    // use it unscaled.
     localparam time TRANSFER_TIMEOUT = 20us;
     localparam time CHARACTERIZATION_TIMEOUT = 100us;
     localparam logic [3:0] CMD_ARM = 4'hA, CMD_RELEASE = 4'hB;
@@ -115,7 +119,8 @@ class caliptra_ss_usb_ocp_setup_base_sequence
             `uvm_fatal("SETUP_SUPERSESSION", "Firmware command generation exhausted")
         command_generation++;
         observer_vif.issue_mcu_command_bounded(
-            opcode, command_generation, argument, TRANSFER_TIMEOUT, acknowledged);
+            opcode, command_generation, argument,
+            caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT), acknowledged);
         if (!acknowledged)
             `uvm_fatal("SETUP_SUPERSESSION", $sformatf(
                 "MCU command op=%h gen=%0d timed out", opcode, command_generation))
@@ -131,7 +136,7 @@ class caliptra_ss_usb_ocp_setup_base_sequence
                 wait (observer_vif.fw_snapshot_header === expected);
                 found = 1;
             end
-            #(TRANSFER_TIMEOUT);
+            #(caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
         join_any
         disable bounded_state;
         if (!found)
@@ -171,7 +176,8 @@ class caliptra_ss_usb_ocp_setup_base_sequence
 
     protected task ocp_setup_check_legacy_notification(input int wire_index);
         ocp_setup_check_mcu_state(STATE_HELD);
-        mixed_checker.ocp_supersession_wait_evidence(wire_index, 0, TRANSFER_TIMEOUT);
+        mixed_checker.ocp_supersession_wait_evidence(
+            wire_index, 0, caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
         legacy_notifications++;
         ocp_setup_check_service_counts();
         mixed_checker.ocp_supersession_check_notification(wire_index, scenario_generation);
@@ -181,7 +187,8 @@ class caliptra_ss_usb_ocp_setup_base_sequence
         input int wire_index,
         input bit expose = 0);
         ocp_setup_check_legacy_notification(wire_index);
-        mixed_checker.ocp_supersession_wait_evidence(wire_index, 1, TRANSFER_TIMEOUT);
+        mixed_checker.ocp_supersession_wait_evidence(
+            wire_index, 1, caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
         mixed_checker.ocp_supersession_check_release(wire_index, expose);
         ocp_setup_issue_mcu_command(expose ? CMD_EXPOSE : CMD_RELEASE);
         ocp_setup_check_mcu_state(STATE_RELEASED);
@@ -258,7 +265,7 @@ class caliptra_ss_usb_ocp_setup_base_sequence
                 join
                 bounded = 1;
             end
-            #(TRANSFER_TIMEOUT);
+            #(caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
         join_any
         disable bounded_request;
         if (!bounded || !retired) begin
@@ -296,7 +303,7 @@ class caliptra_ss_usb_ocp_setup_base_sequence
                 expected.push_back(stale ? old_bytes[i] : new_bytes[i]);
         end
         mixed_checker.ocp_supersession_check_request(index, req, complete, data_completed,
-            expected, TRANSFER_TIMEOUT);
+            expected, caliptra_ss_usb_scale_time(TRANSFER_TIMEOUT));
     endtask
 
     protected function void ocp_setup_publish_transfer_count();

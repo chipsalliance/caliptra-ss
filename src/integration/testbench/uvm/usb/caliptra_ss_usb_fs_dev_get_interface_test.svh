@@ -42,6 +42,10 @@ class caliptra_ss_usb_fs_dev_get_interface_test extends caliptra_ss_usb_base_tes
         `uvm_info("build_phase", "Entered...", UVM_LOW)
         super.build_phase(phase);
 
+        // The firmware keeps polling after the host traffic ends; send it
+        // the MCU STOP command when the sequence is done (see base test).
+        stop_mcu_after_sequence = 1'b1;
+
         // ---------------------------------------------------------------
         // FS conversion block. Puts the VIP into FS-only mode and re-stamps
         // the default endpoints to FS so cfg.is_valid() passes (see

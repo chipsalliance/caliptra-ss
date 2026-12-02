@@ -29,16 +29,19 @@
 #include "stdint.h"
 #include "veer-csr.h"
 
-// Duration of the DEVCMDSTAT polling loop. This is an unconditional dwell, not
-// a ceiling: there is no MCU-visible event marking the end of the host-side
-// stimulus, so the loop simply has to outlast it.
+// Fallback ceiling for the DEVCMDSTAT polling loop. There is no MCU-visible USB
+// event marking the end of the host-side stimulus, so the host signals it with
+// a STOP command over the MCI generic wires once its sequence is done, and the
+// loop ends on that (usb_host_stop_requested). The loop therefore outlasts the
+// stimulus at any core clock; USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE
+// iterations only bound it if no STOP arrives.
 //
-// Sizing. The host sequence drives suspend at ~806 us, the DUT suspends at
-// ~1084 us and resumes at ~1138 us, and the sequence closes the checker
-// observation window at ~1860 us. At the measured ~114 ns per iteration, 18000
-// iterations is ~2.05 ms of coverage from the loop start at ~234 us, which
-// covers the whole stimulus. Keeping it tight matters for wall time: nothing in
-// the testbench can finish the simulation while the MCU is still running,
+// Timeline for reference. The host sequence drives suspend at ~806 us, the DUT
+// suspends at ~1084 us and resumes at ~1138 us, and the sequence closes the
+// checker observation window at ~1860 us. At ~114 ns per iteration (measured
+// at 400 MHz), 14000 iterations span ~1.6 ms from the loop start at ~234 us.
+// Ending on STOP rather than a long fixed count matters for wall time: nothing
+// in the testbench can finish the simulation while the MCU is still running,
 // because caliptra_ss_usb_base_test holds a run_phase objection until
 // cptra_ss_mcu_halt_status_o asserts, and that only happens when this function
 // reaches csr_write_mpmc_halt().
@@ -83,6 +86,7 @@ volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
 void main(void) {
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     uint32_t intstat;
     uint32_t suspend_seen = 0;
 
@@ -120,7 +124,11 @@ void main(void) {
     // here keeps the change local to this test.
     usb_allow_clock_stop();
 
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    // Ends on the host's STOP once its sequence is done; the stretched
+    // iteration count is only a fallback (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
+         poll_count++) {
         // Periodic progress trace. A loop that runs its whole ceiling with zero
         // observations is otherwise undebuggable from the console: the earlier
         // "0 of 2 DSUS_C events" failure gave no indication of what the device
@@ -151,7 +159,15 @@ void main(void) {
             suspend_seen++;
             VPRINTF(LOW, "MCU: Suspend change event %d DEVCMDSTAT=0x%x\n", suspend_seen, reg_data);
         }
+
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
+
     // Diagnostic, not a verdict. Zero is the expected value on this IP - see the
     // note on DSUS_C observability at the top of this file. The word FAIL must
     // not appear on this line: caliptra_ss_top_tb's MCU_CONSOLE_FAIL_CHK turns

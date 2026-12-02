@@ -231,14 +231,85 @@ module caliptra_ss_top_tb
     logic lcc_clock_switch_req;
     int lcc_clock_selection;
 
-    // -- Read clock frequency from file and set the clock accordingly using a case statement
+    // -------------------------------------------------------------------------
+    // Core clock frequency (core_clk -> cptra_ss_clk_i)
+    //
+    // cptra_ss_clk_i is the primary clock of the whole subsystem (MCU, MCI,
+    // Caliptra core, fuse ctrl/LCC, I3C, AXI fabric, USB controller). The USB
+    // UTMI/ULPI clocks are separate and stay at 60 MHz.
+    //
+    // The frequency is resolved once at time 0, in priority order:
+    //   1. +CALIPTRA_SS_CLK_FREQ=<MHz> forces it for any test (debug/reproduce).
+    //      It must be one of CORE_CLK_FREQS_MHZ, otherwise the sim stops.
+    //   2. USB tests (+UVM_TESTNAME=caliptra_ss_usb_*, or a +cptra_ss_sv_test=
+    //      name containing "USB") pick one of CORE_CLK_FREQS_MHZ at random.
+    //      The pick hashes the sim seed (+ntb_random_seed) with the test name,
+    //      so it is reproducible per (test, seed) and still differs between
+    //      tests that share the same yml seed.
+    //   3. All other tests (I3C needs >= 333 MHz) use caliptra_ss_clk_freq.cfg.
+    // caliptra_ss_clk_freq.cfg is written by the pre-exec firmware build
+    // (CALIPTRA_SS_CLK_FREQ=<MHz>), so it always holds the frequency the
+    // firmware was built for. The time-0 banner (grep "[CLK_FREQ]") prints the
+    // selected frequency. An LCC clock switch request still overrides the
+    // frequency at run time.
+    // -------------------------------------------------------------------------
+    localparam int CORE_CLK_FREQS_MHZ [5] = '{60, 333, 400, 500, 1000};
+
+    int    core_clk_freq_mhz;     // Frequency resolved at time 0; 0 until then
+    string core_clk_freq_source;  // "PLUSARG", "RANDOM" or "CFG"
+
+    // Half period of core_clk for a supported frequency, 0 otherwise.
+    function automatic realtime core_clk_half_period(int mhz);
+        case (mhz)
+            60:      return 8.333ns;  // ~60 MHz   -> ~16.666 ns period
+            333:     return 1.501ns;  // ~333 MHz  -> ~3.002 ns period
+            400:     return 1.25ns;   // 400 MHz   -> 2.5 ns period
+            500:     return 1.0ns;    // 500 MHz   -> 2.0 ns period
+            1000:    return 0.5ns;    // 1000 MHz  -> 1.0 ns period
+            default: return 0;
+        endcase
+    endfunction
+
+    // Seeded FNV-1a hash of the test name with a murmur3 fmix32 finalizer, so
+    // that consecutive seeds and similar test names spread evenly.
+    function automatic int unsigned core_clk_freq_hash(string name, int unsigned seed);
+        int unsigned h;
+        h = 32'h811C_9DC5 ^ seed;
+        for (int i = 0; i < name.len(); i++)
+            h = (h ^ (32'(name[i]) & 32'hFF)) * 32'h0100_0193;
+        h = (h ^ (h >> 16)) * 32'h85EB_CA6B;
+        h = (h ^ (h >> 13)) * 32'hC2B2_AE35;
+        return h ^ (h >> 16);
+    endfunction
+
+    function automatic bit core_clk_str_contains(string s, string sub);
+        for (int i = 0; i + sub.len() <= s.len(); i++)
+            if (s.substr(i, i + sub.len() - 1) == sub) return 1'b1;
+        return 1'b0;
+    endfunction
+
+    // Supported frequencies as "60/333/400/500/1000" for log messages.
+    function automatic string core_clk_freq_pool_str();
+        string s = "";
+        foreach (CORE_CLK_FREQS_MHZ[i])
+            s = {s, (i == 0) ? "" : "/", $sformatf("%0d", CORE_CLK_FREQS_MHZ[i])};
+        return s;
+    endfunction
+
     initial begin
+        integer      file;
+        integer      status;
+        int          cfg_frequency;
+        int          frequency;
+        realtime     half_period;
+        int unsigned seed;
+        bit          seed_given;
+        string       uvm_test_name;
+        string       sv_test_name;
+        string       test_name;
+        bit          is_usb_test;
 
-        integer file;
-        integer status;
-        int frequency;
-
-        // Open the file to read the clock frequency
+        // Frequency the firmware was built for
         file = $fopen("caliptra_ss_clk_freq.cfg", "r");
         if (file == 0) begin
             $display("Error: Unable to open file caliptra_ss_clk_freq.cfg");
@@ -246,7 +317,7 @@ module caliptra_ss_top_tb
         end
 
         // Read the frequency from the file
-        status = $fscanf(file, "%d", frequency);
+        status = $fscanf(file, "%d", cfg_frequency);
         $fclose(file);
 
         if (status != 1) begin
@@ -254,23 +325,83 @@ module caliptra_ss_top_tb
             $finish;
         end
 
-        core_clk = 0;
-        // Use a case statement to set the clock period based on the frequency
-        forever begin
-            if (lcc_clock_switch_req) begin
-                frequency = lcc_clock_selection;
+        if ($value$plusargs("UVM_TESTNAME=%s", uvm_test_name)) begin
+            test_name   = uvm_test_name;
+            is_usb_test = (uvm_test_name.substr(0, 15) == "caliptra_ss_usb_");
+        end
+        else if ($value$plusargs("cptra_ss_sv_test=%s", sv_test_name)) begin
+            test_name   = sv_test_name;
+            is_usb_test = core_clk_str_contains(sv_test_name.toupper(), "USB");
+        end
+        seed_given = $value$plusargs("ntb_random_seed=%d", seed);
+
+        if ($value$plusargs("CALIPTRA_SS_CLK_FREQ=%d", frequency)) begin
+            core_clk_freq_source = "PLUSARG";
+            if (core_clk_half_period(frequency) == 0) begin
+                $display("[CLK_FREQ] Error: +CALIPTRA_SS_CLK_FREQ=%0d is not supported. Supported frequencies (MHz): %s",
+                         frequency, core_clk_freq_pool_str());
+                $finish;
             end
-            case (frequency)
-                333: core_clk = #(1.501ns) ~core_clk; // 333MHz -> ~3.003s period, ~1.501.ns half-period
-                400: core_clk = #(1.25ns) ~core_clk;  // 400MHz -> 2.5ns period, 1.25ns half-period
-                500: core_clk = #(1.0ns) ~core_clk;   // 500MHz -> 2.0ns period, 1.0ns half-period
-                1000: core_clk = #(0.5ns) ~core_clk;   // 1000MHz -> 1.0ns period, 0.5ns half-period
-                default: begin
+        end
+        else if (is_usb_test) begin
+            core_clk_freq_source = "RANDOM";
+            if (!seed_given) seed = $urandom;
+            frequency = CORE_CLK_FREQS_MHZ[core_clk_freq_hash(test_name, seed) % $size(CORE_CLK_FREQS_MHZ)];
+        end
+        else begin
+            core_clk_freq_source = "CFG";
+            frequency = cfg_frequency;
+        end
+
+        half_period = core_clk_half_period(frequency);
+        if (half_period == 0) begin
+            $display("Error: Unsupported frequency value %d in file", frequency);
+            $finish;
+        end
+        core_clk_freq_mhz = frequency;
+        i_caliptra_ss_bfm_services_if.core_clk_freq_mhz = frequency;
+
+        $display("[CLK_FREQ]  cptra_ss_clk_i  : %0d MHz (period %0.3f ns)", frequency, 2.0 * half_period / 1.0ns);
+
+        core_clk = 0;
+        forever begin
+            if (lcc_clock_switch_req && (lcc_clock_selection != frequency)) begin
+                frequency   = lcc_clock_selection;
+                half_period = core_clk_half_period(frequency);
+                if (half_period == 0) begin
                     $display("Error: Unsupported frequency value %d in file", frequency);
                     $finish;
                 end
-            endcase
+                i_caliptra_ss_bfm_services_if.core_clk_freq_mhz = frequency;
+                $display("[CLK_FREQ] %0t: LCC clock switch -> cptra_ss_clk_i = %0d MHz", $time, frequency);
+            end
+            core_clk = #(half_period) ~core_clk;
         end
+    end
+
+`ifndef VERILATOR
+    // caliptra_top_tb_services stops the sim after +CLP_MAX_CYCLES core_clk
+    // cycles (default 20M), a budget sized for 400 MHz. When this TB selects a
+    // faster clock (override or USB randomization), stretch it so it covers the
+    // same simulated time. It is never reduced.
+    initial begin
+        wait (core_clk_freq_mhz != 0);
+        #1ns; // tb_services_i applies +CLP_MAX_CYCLES (or its default) at time 0
+        if ((core_clk_freq_source != "CFG") && (core_clk_freq_mhz > 400)) begin
+            longint scaled_max_cycles;
+            scaled_max_cycles = (longint'(tb_services_i.MAX_CYCLES) * core_clk_freq_mhz + 399) / 400;
+            if (scaled_max_cycles > 32'h7FFF_FFFF) scaled_max_cycles = 32'h7FFF_FFFF;
+            $display("[CLK_FREQ] CLP_MAX_CYCLES watchdog scaled for %0d MHz: %0d -> %0d cycles",
+                     core_clk_freq_mhz, tb_services_i.MAX_CYCLES, scaled_max_cycles);
+            tb_services_i.MAX_CYCLES = int'(scaled_max_cycles);
+        end
+    end
+`endif
+
+    final begin
+        if (core_clk_freq_mhz != 0)
+            $display("[CLK_FREQ] Test ran with cptra_ss_clk_i = %0d MHz (source %s)",
+                     core_clk_freq_mhz, core_clk_freq_source);
     end
 
 
@@ -1923,6 +2054,9 @@ module caliptra_ss_top_tb
     initial begin
         string uvm_test_name;
         if ($value$plusargs("UVM_TESTNAME=%s", uvm_test_name)) begin
+            // The USB base test scales its timeouts by the core clock
+            // frequency; make sure it is resolved before build_phase.
+            wait (i_caliptra_ss_bfm_services_if.core_clk_freq_mhz != 0);
             run_test();
         end
     end

@@ -25,6 +25,12 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
     localparam bit [7:0] IDENTIFICATION_ENABLE_TOKEN = 8'hA3;
     localparam bit [7:0] IDENTIFICATION_DISABLE_TOKEN = 8'hA4;
     localparam bit [7:0] VENDOR_DISABLE_TOKEN = 8'hA5;
+    // PROT_CAP reads allowed for firmware to apply a VENDOR policy token. The
+    // firmware applies it between OCP transfers at its own pace, so the count
+    // is sized at CALIPTRA_SS_USB_CLK_REF_MHZ and scaled with
+    // caliptra_ss_usb_scale_count() at the use sites; at 60 MHz the unscaled
+    // window ran out before the firmware had serviced the token.
+    localparam int unsigned POLICY_POLL_LIMIT = 100;
     localparam bit [OCP_SPEC_MIN_LEN_DEVICE_ID*8-1:0]
         EXPECTED_DEVICE_ID =
             192'h0000000000001F1E1D1C1B1A191817161514131211100002;
@@ -167,7 +173,7 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
                 OCP_CMD_VENDOR, payload, ignored_result,
                 "OCP_CMD_002_DEVICE_ID_DISABLE");
             identification_disabled = 1'b0;
-            repeat (100) begin
+            repeat (caliptra_ss_usb_scale_count(POLICY_POLL_LIMIT)) begin
                 ocp_do_read(
                     OCP_CMD_PROT_CAP, prot_cap_response, ignored_result,
                     "OCP_CMD_002_DEVICE_ID_DISABLE_POLL");
@@ -200,7 +206,7 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
                 OCP_CMD_VENDOR, payload, ignored_result,
                 "OCP_CMD_002_DEVICE_ID_ENABLE");
             identification_enabled = 1'b0;
-            repeat (100) begin
+            repeat (caliptra_ss_usb_scale_count(POLICY_POLL_LIMIT)) begin
                 ocp_do_read(
                     OCP_CMD_PROT_CAP, prot_cap_response, ignored_result,
                     "OCP_CMD_002_DEVICE_ID_ENABLE_POLL");
@@ -233,7 +239,7 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
             payload = '{VENDOR_DISABLE_TOKEN};
             ocp_do_write(OCP_CMD_VENDOR, payload, ignored_result, "OCP_CMD_009_VENDOR_DISABLE");
             vendor_disabled = 1'b0;
-            repeat (100) begin
+            repeat (caliptra_ss_usb_scale_count(POLICY_POLL_LIMIT)) begin
                 ocp_do_read_and_check_prot_cap(
                     updated_agent_caps,
                     unused_cms_count,

@@ -55,7 +55,10 @@ Firmware (`caliptra_ss_usb_fs_host_remotewakeup_fromdevice.c`):
    first `DSUS_C` with `DSUS` set, record the suspend; after
    `USB_WAKEUP_ARM_DELAY_POLLS` more polls call `usb_request_remote_wakeup()`.
    On the `DSUS_C` edge with `DSUS` clear, record the resume.
-6. Keep serving EP0 for `USB_POST_RESUME_GRACE_POLLS`, then halt.
+6. Keep serving EP0 until the host's MCU STOP command (`usb_host_stop_requested()`),
+   which the test sends once the sequence, post-resume `GET_DESCRIPTOR`
+   included, is done; then halt. `USB_POST_RESUME_GRACE_POLLS` and the loop
+   ceiling only end a run that gets no STOP.
 
 Sequence (`caliptra_ss_usb_fs_host_remotewakeup_fromdevice_sequence.svh`):
 
@@ -161,6 +164,17 @@ write (and masks off SETUP / DCON_C / DRES_C so pending events are not lost).
   has only about 490 us of margin and must not be reduced. Against a
   `G_SIM_CHIRP_TIMERS=0` build the spec value is 3.072 ms and the ceiling must
   be raised first.
+- Core-clock dependency: the device K follows a firmware request issued after
+  `USB_WAKEUP_ARM_DELAY_POLLS` poll iterations, so its latency scales with
+  `cptra_ss_clk_i` (suspend to K: 180 us at 400 MHz, 1239 us at 60 MHz). The
+  sequence therefore applies `REMOTE_WAKEUP_WAIT_MAX` and `RESUME_WAIT_MAX`
+  through `caliptra_ss_usb_scale_time()`, which stretches them below 400 MHz.
+  `SUSPEND_DWELL` is not scaled: the suspend-entry latency after SOF-off was
+  identical at 400 and 60 MHz. The firmware's iteration-counted fallbacks (the
+  post-resume grace window and the poll-loop ceiling) shrink in time at faster
+  clocks; unscaled, the grace window would end before the post-resume transfer
+  at 1000 MHz, so both are stretched by `USB_DWELL_CEILING_SCALE` and the loop
+  normally ends on the host STOP instead (step 6).
 - `tinactivity` is a correctness constraint here, not a performance knob. The
   VIP only reports `device_remote_wakeup_in_progress` if its own link is already
   SUSPENDED when the upstream K arrives, so `cfg.host_cfg.tinactivity` must

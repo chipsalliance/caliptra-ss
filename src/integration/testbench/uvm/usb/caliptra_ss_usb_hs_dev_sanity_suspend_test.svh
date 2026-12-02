@@ -21,6 +21,10 @@ class caliptra_ss_usb_hs_dev_sanity_suspend_test extends caliptra_ss_usb_base_te
     virtual function void build_phase(uvm_phase phase);
         super.build_phase(phase);
 
+        // The firmware keeps polling after the host traffic ends; send it
+        // the MCU STOP command when the sequence is done (see base test).
+        stop_mcu_after_sequence = 1'b1;
+
         uvm_config_db#(uvm_object_wrapper)::set(this,
             "env.host_agent.virt_sequencer.main_phase", "default_sequence",
             caliptra_ss_usb_hs_dev_sanity_suspend_sequence::type_id::get());

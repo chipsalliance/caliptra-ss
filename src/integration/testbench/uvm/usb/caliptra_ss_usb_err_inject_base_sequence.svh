@@ -152,6 +152,11 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
     // test. Same guard style as caliptra_ss_usb_ocp_persistent_stall_sequence.
     localparam realtime INJECT_RESPONSE_BOUND = 200us;
 
+    // Timeout ceiling, not a dwell: the wait before a recovery transfer ends
+    // on the next host SOF, which is at most one 125 us HS microframe away.
+    // Two microframes.
+    localparam realtime POST_ERROR_SOF_TIMEOUT = 250us;
+
     // Opcode and ack timeout for the MCU STOP handshake called at the end of
     // every error-injection body. The opcode must match MCU_COMMAND_STOP in
     // caliptra_ss_usb_legacy_ep0_observer_if and USB_LEGACY_EP0_COMMAND_STOP
@@ -165,6 +170,10 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
     // so a waveform or log can be lined up against the three-leg structure
     // (clean, corrupted, clean).
     protected string inject_on_label = "";
+
+    // Set by inject_error_packet(). The next do_clean_reference_xfer() then
+    // waits for a host SOF before it starts; see the note in that task.
+    protected bit sof_wait_before_next_clean_xfer = 1'b0;
 
     function new(string name = "caliptra_ss_usb_err_inject_base_sequence");
         super.new(name);
@@ -224,9 +233,43 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
                                            string                msg_id);
         svt_usb_transfer req;
         bit [7:0]        data[];
+        bit              sof_seen;
+        realtime         sof_time;
 
         data = new[HS_BULK_MAX_PACKET];
         foreach (data[i]) data[i] = i[7:0];
+
+        // A RECOVERY TRANSFER STARTS IN A NEW MICROFRAME
+        //
+        // After a token the device has to ignore (bad CRC5 or PID check
+        // field), USB 2.0 8.4.6 keeps the device silent only until the next
+        // token it decodes correctly, so its ACK to the following clean
+        // transfer is correct. The host VIP's unexpected_response_check, which
+        // cites 8.4.6, still flagged that ACK when no SOF was sent between the
+        // corrupted token and the clean transfer (token_crc and pid_check at
+        // 60 MHz). A pid_check run at 60 MHz with an SOF in that gap did not
+        // get the error. Whether an SOF fell inside ERROR_SETTLE_DELAY
+        // depended only on where in the 125 us microframe the injection
+        // landed, which moves with the core clock and the firmware timing.
+        // Waiting for the next SOF starts every recovery transfer in a new
+        // microframe. It is done after every injection, not only token ones,
+        // because it costs at most one microframe. The wait comes after
+        // ERROR_SETTLE_DELAY, so it only adds time for the firmware and the
+        // PIE to handle the injected error.
+        if (sof_wait_before_next_clean_xfer) begin
+            caliptra_ss_usb_sof_observer_callback::wait_for_next_host_sof(
+                host_agent_h.link_mon, POST_ERROR_SOF_TIMEOUT, sof_seen, sof_time);
+            if (sof_seen)
+                `uvm_info(msg_id,
+                    $sformatf("%s: starting after the host SOF that ended at %0t, so the recovery transfer is in a new microframe.",
+                              label, sof_time),
+                    UVM_LOW)
+            else
+                `uvm_warning(msg_id,
+                    $sformatf("%s: no host SOF seen within %0t; starting the recovery transfer unaligned. err_inject_bringup() starts SOF generation, so check the host link.",
+                              label, POST_ERROR_SOF_TIMEOUT))
+            sof_wait_before_next_clean_xfer = 1'b0;
+        end
 
         `uvm_info(msg_id,
             $sformatf("%s: clean reference BULK OUT of %0d bytes to addr %0d EP%0d.",
@@ -416,6 +459,10 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
         end
 
         #ERROR_SETTLE_DELAY;
+
+        // The recovery transfer that follows has to start in a new
+        // microframe; see do_clean_reference_xfer().
+        sof_wait_before_next_clean_xfer = 1'b1;
     endtask
 
     // -------------------------------------------------------------------------

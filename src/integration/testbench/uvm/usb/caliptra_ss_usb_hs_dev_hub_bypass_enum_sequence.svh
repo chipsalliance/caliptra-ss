@@ -96,6 +96,9 @@ class caliptra_ss_usb_hs_dev_hub_bypass_enum_sequence
 
     // Post-link settling delay before the first SETUP. Same 20 us the other HS
     // sequences use; it covers the firmware DRES_C service plus EP0 re-prime.
+    // Sized at 400 MHz; applied through caliptra_ss_usb_scale_time() so it
+    // stretches with the firmware at slower core clocks (a SETUP that lands
+    // before the EP0 re-prime is lost and the data stage NAKs to abort).
     localparam time SETTLE_DELAY = 20us;
 
     // Tail delay before dropping the objection. wait_xfer_done() only proves
@@ -152,7 +155,7 @@ class caliptra_ss_usb_hs_dev_hub_bypass_enum_sequence
             return;
         end
 
-        #SETTLE_DELAY;
+        #(caliptra_ss_usb_scale_time(SETTLE_DELAY));
 
         // -----------------------------------------------------------------
         // Step 2: GET_DESCRIPTOR(DEVICE) at the default address 0.

@@ -91,7 +91,8 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
 
         bit found;
         sem_vif.wait_for_fw_state_bounded(
-            target_state, SEM_MAX_POLLS, SEM_POLL_PERIOD, found);
+            target_state, caliptra_ss_usb_scale_count(SEM_MAX_POLLS),
+            SEM_POLL_PERIOD, found);
         if (!found) begin
             `uvm_fatal("RA_SEM_SEQ",
                 $sformatf("%s: firmware state 0x%02h not observed within timeout.",
@@ -101,9 +102,11 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
 
     protected virtual task ocp_ra_poll_fw_post_ra_nonzero();
         bit found;
+        int unsigned max_polls;
 
         found = 1'b0;
-        for (int unsigned i = 0; i < SEM_MAX_POLLS; i++) begin
+        max_polls = caliptra_ss_usb_scale_count(SEM_MAX_POLLS);
+        for (int unsigned i = 0; i < max_polls; i++) begin
             if ((sem_vif.get_fw_state() ===
                     RA_SEM_STATE_FW_NONZERO_AFTER_RA) ||
                 (sem_vif.get_fw_state() ===

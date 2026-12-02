@@ -32,7 +32,7 @@
 //  the halt round trip.
 //
 //  The host sequence is control transfer only, so no traffic ever reaches the
-//  MCU for this scenario and the poll loop below simply runs out its timeout.
+//  MCU for this scenario and the poll loop below runs until the host's STOP.
 //
 //  Full-speed deltas against caliptra_ss_usb_hs_hub_endpoint_halt.c:
 //    - boot_usb_core_fs() instead of boot_usb_core_hub(). It sets
@@ -79,6 +79,7 @@ void main (void) {
 
     uint32_t reg_data;
     uint32_t poll_count;
+    bool     host_stop_seen = false;
     uint32_t transfers_handled = 0;
     uint32_t usb_events;
 
@@ -127,7 +128,12 @@ void main (void) {
 
 
     // --- Main USB event loop: poll for SETUP packets ---
-    for (poll_count = 0; poll_count < USB_POLL_TIMEOUT; poll_count++) {
+    //
+    // Ends on the host's STOP once its sequence is done; the stretched
+    // iteration count is only a fallback (see USB_DWELL_CEILING_SCALE).
+    for (poll_count = 0;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
+         poll_count++) {
 
         // Direct DEVCMDSTAT poll for bus reset (fallback - INTSTAT may not report DEV_INT)
         usb_handle_bus_reset();
@@ -188,7 +194,13 @@ void main (void) {
         // the loop stays tight and USB events are picked up within ~1us of the
         // interrupt being taken.
 
+        // Checked last so this iteration has already serviced any event
+        // pending when the host finished.
+        if (!host_stop_seen)
+            host_stop_seen = usb_host_stop_requested();
     }
+    usb_report_poll_loop_exit(host_stop_seen, poll_count,
+                              USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE);
 
     // Report final state
     reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);
