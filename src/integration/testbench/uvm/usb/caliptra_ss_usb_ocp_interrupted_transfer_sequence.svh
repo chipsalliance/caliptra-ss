@@ -644,7 +644,11 @@ class caliptra_ss_usb_ocp_interrupted_transfer_sequence
         raw_response_callback.enabled = 1'b0;
         ocp_stall_do_read_and_check_no_stall(
             OCP_CMD_PROT_CAP, response, "MALFORMED_CONTINUATION");
-        ocp_stall_do_read_and_check_device_status("MALFORMED_NO_PROTOCOL_ERROR");
+        // OCP Recovery 1.1 9.2 allows optional CRC diagnostics for corrupt
+        // DATA. USB silence/nonacceptance is checked independently above.
+        ocp_stall_do_read_and_check_device_status(
+            "MALFORMED_PROTOCOL_ERROR", 1'b1);
+        ocp_stall_do_read_and_check_device_status("MALFORMED_PROTOCOL_ERROR_CLEAR");
         ocp_abort_do_check_preservation_and_drain(
             committed, before_status, 1'b0, "MALFORMED_PRESERVES_COMMITTED", 1'b1);
     endtask

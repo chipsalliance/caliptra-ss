@@ -247,20 +247,36 @@ class usb_ocp_scoreboard extends uvm_component;
       ocp_check_bytes(c.data,c.expected,"standard control response");
     if (c.setup[1] === 6 && c.setup[0][6:5] === 0) begin
       if (c.setup[3] == 1) begin
-        if (c.data.size() != 18 || c.data[0] !== 18 || c.data[1] !== 1 ||
-            c.data[7] !== 64 || c.data[17] !== 1)
-          `uvm_fatal("OCP_DESCRIPTOR", "Device descriptor malformed")
-        if (device == 0 && c.data[4] !== 9)
-          `uvm_fatal("OCP_DESCRIPTOR", "Upstream device is not a hub")
-        if (device == 0 && (!model.hub_identity_programmed ||
-            model.ocp_get_le32(c.data,8) !== model.hub_identity_expected))
-          `uvm_fatal("OCP_DESCRIPTOR", "Hub identity differs from accepted AXI descriptor programming")
-        model.device_identity[device] = model.ocp_get_le32(c.data,8);
-        foreach (model.device_descriptor_seen[i])
-          if (i != device && model.device_descriptor_seen[i] &&
-              model.device_identity[i] === model.device_identity[device])
-            `uvm_fatal("OCP_DESCRIPTOR", "Hub/dev0/dev1 identities are not unique")
-        model.device_descriptor_seen[device] = 1;
+        // Initial8-byte discovery has no VID/PID/configuration-count fields.
+        // The later full descriptor still supplies all existing identity checks.
+        if (c.ocp_get_length() === 8) begin
+          if (c.data.size() !== 8 || c.data[0] !== 18 || c.data[1] !== 1 ||
+              !((c.data[7] inside {8,16,32,64}) === 1'b1))
+            `uvm_fatal("OCP_DESCRIPTOR", "Initial EP0 device descriptor prefix malformed")
+          if (!model.full_speed && c.data[7] !== 64)
+            `uvm_fatal("OCP_DESCRIPTOR", "High-speed EP0 discovery requires MPS64")
+          if (device == 0 && c.data[4] !== 9)
+            `uvm_fatal("OCP_DESCRIPTOR", "Upstream discovery prefix is not a hub")
+          `uvm_info("OCP_DESCRIPTOR", $sformatf("Observed initial EP0 discovery: slot=%0d MPS=%0d; full identity pending",
+            device,c.data[7]), UVM_LOW)
+        end else begin
+          if (c.data.size() !== 18 || c.data[0] !== 18 || c.data[1] !== 1 ||
+              !((c.data[7] inside {8,16,32,64}) === 1'b1) || c.data[17] !== 1)
+            `uvm_fatal("OCP_DESCRIPTOR", "Device descriptor malformed")
+          if (!model.full_speed && c.data[7] !== 64)
+            `uvm_fatal("OCP_DESCRIPTOR", "High-speed device descriptor requires EP0 MPS64")
+          if (device == 0 && c.data[4] !== 9)
+            `uvm_fatal("OCP_DESCRIPTOR", "Upstream device is not a hub")
+          if (device == 0 && (!model.hub_identity_programmed ||
+              model.ocp_get_le32(c.data,8) !== model.hub_identity_expected))
+            `uvm_fatal("OCP_DESCRIPTOR", "Hub identity differs from accepted AXI descriptor programming")
+          model.device_identity[device] = model.ocp_get_le32(c.data,8);
+          foreach (model.device_descriptor_seen[i])
+            if (i != device && model.device_descriptor_seen[i] &&
+                model.device_identity[i] === model.device_identity[device])
+              `uvm_fatal("OCP_DESCRIPTOR", "Hub/dev0/dev1 identities are not unique")
+          model.device_descriptor_seen[device] = 1;
+        end
       end
       if (c.setup[3] == 2 && c.data.size() > 9) begin
         if (c.data[0] !== 9 || c.data[1] !== 2 ||
@@ -302,16 +318,23 @@ class usb_ocp_scoreboard extends uvm_component;
         end
         OCP_CMD_INDIRECT_FIFO_STATUS: ocp_check_fifo_status(c.data);
         OCP_CMD_DEVICE_STATUS: begin
+          bit owned_stall_error;
+          bit owned_protocol_error;
+          owned_stall_error = model.stall_model != null && model.stall_model.ocp_check_status_owned(c);
+          owned_protocol_error = model.error_model != null && model.error_model.ocp_check_status_owned(c);
           if (c.data.size() != OCP_SPEC_MIN_LEN_DEVICE_STATUS ||
-              (model.stall_model == null && c.data[1] !== OCP_PROTOCOL_ERROR_NONE) ||
+              (model.stall_model == null && model.error_model == null &&
+               c.data[1] !== OCP_PROTOCOL_ERROR_NONE) ||
               c.data[6] !== 0)
             `uvm_fatal("OCP_STATUS", "Malformed DEVICE_STATUS or protocol error")
-          if (model.stall_model != null && model.stall_model.ocp_check_status_owned(c))
+          if (owned_stall_error)
             model.stall_model.ocp_check_status(c);
+          else if (owned_protocol_error)
+            model.error_model.ocp_check_status(c);
           else if (c.data[1] !== OCP_PROTOCOL_ERROR_NONE)
             `uvm_fatal("OCP_STATUS", "Unexpected DEVICE_STATUS protocol error")
           ocp_check_status_version(c,{c.data[3],c.data[2],c.data[1],c.data[0]},
-            model.stall_model != null && model.stall_model.ocp_check_status_owned(c));
+            owned_stall_error || owned_protocol_error);
           if (c.data[OCP_OFF_DS_STATUS] === OCP_DEVICE_STATUS_RECOVERY_MODE)
             model.recovery_mode_seen = 1;
           if (c.data[0] === OCP_DEVICE_STATUS_RECOVERY_PENDING) model.pending_seen = 1;
@@ -530,6 +553,14 @@ class usb_ocp_scoreboard extends uvm_component;
     end
     allowed_results = 0;
     if (!item.setup[0][7]) allowed_results[5] = 1;
+    if (model.error_model != null &&
+        model.error_model.ocp_check_terminal_transfer(item)) begin
+      c = model.control[1];
+      if (!model.error_model.ocp_check_owner(1,c) || !c.active || c.status_acked)
+        `uvm_fatal("OCP_ERROR_OWNER", "Terminal error lost its registered live control")
+      c.active = 0;
+      return;
+    end
     if (model.stall_model != null &&
         model.stall_model.ocp_check_terminal_transfer(item)) begin
       // A matched terminal STALL ends this operation without STATUS success.
@@ -627,6 +658,8 @@ class usb_ocp_scoreboard extends uvm_component;
     end
     if (model.stall_model != null)
       model.stall_model.ocp_capture_crosscheck(device,c,item.order);
+    if (model.error_model != null)
+      model.error_model.ocp_capture_crosscheck(device,c,item);
   endfunction
 
   // Row-owned passive extensions see the same immutable snapshots and the
@@ -699,6 +732,8 @@ class usb_ocp_scoreboard extends uvm_component;
         ocp_check_control(device);
         if (model.stall_model != null)
           model.stall_model.ocp_capture_control(device,model.control[device],model.control[1],item.order);
+        if (model.error_model != null)
+          model.error_model.ocp_capture_control(device,model.control[device]);
         if (reset_model != null) reset_model.ocp_capture_control(device);
       end
       ocp_check_event_after(item);
@@ -775,6 +810,8 @@ class usb_ocp_scoreboard extends uvm_component;
     if (l2_model != null) l2_model.ocp_check_complete();
     if (reset_model != null) reset_model.ocp_check_complete();
     if (model.stall_model != null) model.stall_model.ocp_check_complete();
+    if (model.error_model != null && model.error_model.armed)
+      model.error_model.ocp_check_complete();
     if ($test$plusargs("usb_ocp_control_zlp_canary")) begin
       if (model.control_data_stage_errors != 1)
         `uvm_fatal("OCP_CONTROL_DATA_CANARY", $sformatf(

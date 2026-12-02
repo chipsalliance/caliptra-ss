@@ -173,7 +173,8 @@ class caliptra_ss_usb_ocp_stall_base_sequence
         end
     endtask
 
-    protected task ocp_stall_do_read_and_check_device_status(input string label);
+    protected task ocp_stall_do_read_and_check_device_status(
+        input string label, input bit allow_optional_crc = 1'b0);
         bit [7:0] status_bytes[$];
         logic [15:0] generation;
         ocp_arb_open_observation_window(generation);
@@ -184,7 +185,7 @@ class caliptra_ss_usb_ocp_stall_base_sequence
             `uvm_fatal("OCP_STALL", {label, ": status code not returned."})
         end
         void'(stall_model.check_status_code(
-            status_bytes[OCP_OFF_DS_PROT_ERROR], label));
+            status_bytes[OCP_OFF_DS_PROT_ERROR], label, allow_optional_crc));
     endtask
 
     protected function bit ocp_stall_check_snapshot_length(

@@ -19,6 +19,10 @@ interface caliptra_ss_usb_legacy_ep0_observer_if (
     input  logic        clk,
     input  logic        utmi_clk,
     input  logic [1:0]  utmi_line_state,
+    input  logic        utmi_rxactive,
+    input  logic        utmi_rxvalid,
+    input  logic        utmi_rxerror,
+    input  logic [7:0]  utmi_rxdata,
     input  logic        mem_cs,
     input  logic        mem_web_out,
     input  logic [8:0]  mem_word_addr,
@@ -40,8 +44,20 @@ interface caliptra_ss_usb_legacy_ep0_observer_if (
     output logic        host_mcu_command_active
 );
 
+    timeunit 1ps;
+    timeprecision 1ps;
+
     localparam int unsigned SNAPSHOT_FIELD_COUNT = 18;
     localparam logic [31:0] SNAPSHOT_VERSION = 32'd1;
+    localparam int unsigned CLOCK_PHASE_QUARTERS = 4;
+    // USB 2.0 8.3.1, 8.4.1 and 8.5.3: PID + token/CRC5 or
+    // PID + eight SETUP bytes + CRC16, as presented by the 8-bit UTMI.
+    localparam logic [7:0] USB_PID_SETUP = 8'h2D,
+                           USB_PID_DATA0 = 8'hC3,
+                           USB_PID_SOF = 8'hA5;
+    localparam int unsigned USB_TOKEN_BYTES = 3,
+                           USB_SETUP_BYTES = 8,
+                           USB_SETUP_PACKET_BYTES = 11;
 
     localparam int unsigned SNAPSHOT_FIELD_PUBLISH_SEQUENCE = 0;
     localparam int unsigned SNAPSHOT_FIELD_SETUP_WORD0      = 1;
@@ -99,11 +115,35 @@ interface caliptra_ss_usb_legacy_ep0_observer_if (
     logic [1:0]  snapshot_state;
     int unsigned mcu_axi_writes_outstanding;
     int unsigned mcu_axi_reads_outstanding;
-    realtime core_clock_reference;
-    realtime core_clock_period;
-    realtime utmi_clock_reference;
+    realtime core_clock_edge;
+    bit core_clock_seen;
+    realtime utmi_clock_edge;
     realtime utmi_clock_period;
+    bit utmi_clock_seen;
+    bit setup_phase_active;
+    bit setup_phase_pending;
+    bit setup_phase_valid;
+    bit setup_phase_error;
+    logic [15:0] setup_phase_generation;
+    logic [6:0] setup_phase_address;
+    logic [63:0] setup_phase_expected_data;
+    int unsigned setup_phase_count;
+    realtime setup_completion_time;
+    realtime setup_core_phase;
+    realtime setup_core_period;
+    realtime setup_utmi_period;
+    int unsigned setup_core_quarter;
+    bit rx_packet_active;
+    bit rx_packet_error;
+    bit rx_setup_token;
+    int unsigned rx_packet_bytes;
+    logic [7:0] rx_packet[USB_SETUP_PACKET_BYTES];
     realtime se0_start_time;
+
+    clocking phase_rx_cb @(posedge utmi_clk);
+        default input #1step;
+        input utmi_rxactive, utmi_rxvalid, utmi_rxerror, utmi_rxdata;
+    endclocking
 
     function automatic logic [31:0] make_header(
         input logic [7:0]  magic,
@@ -131,11 +171,16 @@ interface caliptra_ss_usb_legacy_ep0_observer_if (
 
     // The SRAM write-enable is active low.
     always @(posedge clk) begin
-        if (core_clock_reference == 0.0) begin
-            core_clock_reference = $realtime;
-        end else if (core_clock_period == 0.0) begin
-            core_clock_period = $realtime - core_clock_reference;
+        if (setup_phase_pending && core_clock_seen) begin
+            // Both edges are observed, not extrapolated from an initial period.
+            // A coincident event belongs to phase zero regardless of process order.
+            setup_phase_valid = measure_clock_phase(
+                setup_completion_time, core_clock_edge, $realtime,
+                setup_core_phase, setup_core_period, setup_core_quarter);
+            setup_phase_pending = 1'b0;
         end
+        core_clock_edge = $realtime;
+        core_clock_seen = 1'b1;
 
         if (observation_active && mem_cs && !mem_web_out) begin
             usb_sram_write_t write_item;
@@ -174,11 +219,67 @@ interface caliptra_ss_usb_legacy_ep0_observer_if (
         endcase
     end
 
-    always @(posedge utmi_clk) begin
-        if (utmi_clock_reference == 0.0) begin
-            utmi_clock_reference = $realtime;
-        end else if (utmi_clock_period == 0.0) begin
-            utmi_clock_period = $realtime - utmi_clock_reference;
+    always @(phase_rx_cb) begin
+        if (utmi_clock_seen)
+            utmi_clock_period = $realtime - utmi_clock_edge;
+        utmi_clock_edge = $realtime;
+        utmi_clock_seen = 1'b1;
+
+        if (setup_phase_active) begin
+            if (phase_rx_cb.utmi_rxactive === 1'b1) begin
+                if (!rx_packet_active) begin
+                    rx_packet_bytes = 0;
+                    rx_packet_error = 1'b0;
+                end
+                rx_packet_active = 1'b1;
+                if (phase_rx_cb.utmi_rxerror !== 1'b0)
+                    rx_packet_error = 1'b1;
+                if (phase_rx_cb.utmi_rxvalid === 1'b1) begin
+                    if (rx_packet_bytes < USB_SETUP_PACKET_BYTES)
+                        rx_packet[rx_packet_bytes] = phase_rx_cb.utmi_rxdata;
+                    if (rx_packet_bytes <= USB_SETUP_PACKET_BYTES)
+                        rx_packet_bytes++;
+                end else if (phase_rx_cb.utmi_rxvalid !== 1'b0) begin
+                    rx_packet_error = 1'b1;
+                end
+            end else if (phase_rx_cb.utmi_rxactive === 1'b0) begin
+                if (rx_packet_active) begin
+                    logic [63:0] setup_data;
+                    rx_packet_error |= (phase_rx_cb.utmi_rxerror !== 1'b0);
+                    if (!rx_packet_error && rx_setup_token &&
+                        (rx_packet_bytes == USB_SETUP_PACKET_BYTES) &&
+                        (rx_packet[0] === USB_PID_DATA0)) begin
+                        setup_phase_count++;
+                        setup_data = '0;
+                        for (int unsigned i = 0; i < USB_SETUP_BYTES; i++)
+                            setup_data[i * 8 +: 8] = rx_packet[i + 1];
+                        if (setup_data !== setup_phase_expected_data)
+                            setup_phase_error = 1'b1;
+                        if (setup_phase_count == 1) begin
+                            // Public receive boundary: the first UTMI rising
+                            // sample with RXActive low after the SETUP DATA0.
+                            setup_completion_time = $realtime;
+                            setup_utmi_period = utmi_clock_period;
+                            setup_phase_pending = 1'b1;
+                        end
+                    end
+                    if (!rx_packet_error &&
+                        (rx_packet_bytes == USB_TOKEN_BYTES) &&
+                        (rx_packet[0] === USB_PID_SETUP)) begin
+                        rx_setup_token =
+                            (rx_packet[1][6:0] === setup_phase_address) &&
+                            ({rx_packet[2][2:0], rx_packet[1][7]} === 4'd0);
+                    end else if ((rx_packet_bytes == 0) ||
+                                 (rx_packet[0] !== USB_PID_SOF)) begin
+                        rx_setup_token = 1'b0;
+                    end
+                    rx_packet_active = 1'b0;
+                end
+            end else begin
+                setup_phase_error = 1'b1;
+                rx_setup_token = 1'b0;
+                rx_packet_active = 1'b0;
+            end
         end
     end
 
@@ -190,10 +291,17 @@ interface caliptra_ss_usb_legacy_ep0_observer_if (
         snapshot_state = '0;
         mcu_axi_writes_outstanding = 0;
         mcu_axi_reads_outstanding = 0;
-        core_clock_reference = 0.0;
-        core_clock_period = 0.0;
-        utmi_clock_reference = 0.0;
+        core_clock_edge = 0.0;
+        core_clock_seen = 1'b0;
+        utmi_clock_edge = 0.0;
         utmi_clock_period = 0.0;
+        utmi_clock_seen = 1'b0;
+        setup_phase_active = 1'b0;
+        setup_phase_pending = 1'b0;
+        setup_phase_valid = 1'b0;
+        setup_phase_error = 1'b0;
+        rx_packet_active = 1'b0;
+        rx_setup_token = 1'b0;
         se0_start_time = 0.0;
         host_snapshot_ack = '0;
         host_mcu_command = '0;
@@ -423,36 +531,63 @@ interface caliptra_ss_usb_legacy_ep0_observer_if (
         disable mcu_axi_idle_timeout;
     endtask
 
-    function automatic bit get_setup_clock_phases(
-        input realtime setup_time,
-        output time utmi_phase,
-        output time core_phase,
-        output time utmi_period,
-        output time core_period);
+    function automatic bit measure_clock_phase(
+        input realtime event_time,
+        input realtime left_edge,
+        input realtime right_edge,
+        output realtime phase,
+        output realtime period,
+        output int unsigned quarter);
 
-        time utmi_elapsed;
-        time core_elapsed;
-        time utmi_period_time;
-        time core_period_time;
-
-        if ((utmi_clock_period == 0.0) || (core_clock_period == 0.0) ||
-            (setup_time < utmi_clock_reference) ||
-            (setup_time < core_clock_reference)) begin
-            utmi_phase = 0;
-            core_phase = 0;
-            utmi_period = 0;
-            core_period = 0;
+        phase = 0.0;
+        period = 0.0;
+        quarter = 0;
+        if ((right_edge <= left_edge) || (event_time < left_edge) ||
+            (event_time > right_edge))
             return 1'b0;
-        end
-        utmi_elapsed = time'(setup_time - utmi_clock_reference);
-        core_elapsed = time'(setup_time - core_clock_reference);
-        utmi_period_time = time'(utmi_clock_period);
-        core_period_time = time'(core_clock_period);
-        utmi_phase = utmi_elapsed % utmi_period_time;
-        core_phase = core_elapsed % core_period_time;
-        utmi_period = utmi_period_time;
-        core_period = core_period_time;
+        period = right_edge - left_edge;
+        phase = (event_time == right_edge) ? 0.0 : event_time - left_edge;
+        quarter = int'($floor(CLOCK_PHASE_QUARTERS * phase / period));
         return 1'b1;
+    endfunction
+
+    function automatic void arm_setup_phase_observation(
+        input logic [15:0] generation,
+        input logic [6:0] address,
+        input logic [63:0] expected_data);
+
+        setup_phase_generation = generation;
+        setup_phase_address = address;
+        setup_phase_expected_data = expected_data;
+        setup_phase_count = 0;
+        setup_phase_pending = 1'b0;
+        setup_phase_valid = 1'b0;
+        setup_phase_error = 1'b0;
+        rx_packet_active = 1'b0;
+        rx_setup_token = 1'b0;
+        setup_phase_active = 1'b1;
+    endfunction
+
+    function automatic bit finish_setup_phase_observation(
+        input logic [15:0] generation,
+        output realtime completion_time,
+        output realtime core_phase,
+        output realtime core_period,
+        output realtime utmi_period,
+        output int unsigned core_quarter,
+        output int unsigned completions);
+
+        setup_phase_active = 1'b0;
+        completion_time = setup_completion_time;
+        core_phase = setup_core_phase;
+        core_period = setup_core_period;
+        utmi_period = setup_utmi_period;
+        core_quarter = setup_core_quarter;
+        completions = setup_phase_count;
+        return (generation === setup_phase_generation) &&
+            (completions == 1) && setup_phase_valid &&
+            !setup_phase_pending && !setup_phase_error &&
+            (utmi_period > 0.0);
     endfunction
 
     function automatic void arm_reset_signal_observation();

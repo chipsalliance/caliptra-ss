@@ -61,6 +61,7 @@ class usb_endpoint_cfg extends uvm_object;
   usb_direction_e     direction = USB_DIRECTION_OUT;
   usb_transfer_type_e transfer_type = USB_TRANSFER_TYPE_BULK;
   int unsigned        max_packet_size;
+  // On-wire bInterval, not the VIP's normalized exponential metadata.
   int unsigned        interval = 1;
 
   // max_burst_size is only written into the SVT endpoint configuration when it
@@ -69,6 +70,10 @@ class usb_endpoint_cfg extends uvm_object;
   bit            max_burst_size_valid;
   int unsigned   isoc_mult;
   bit            isoc_mult_valid;
+
+  // Leave native transfer-size defaults untouched unless explicitly requested.
+  int unsigned   transfer_log2_transaction;
+  bit            transfer_log2_transaction_valid;
 
   // Suppresses the VIP's otherwise mandatory terminating zero-length packet
   // after a max-packet-aligned transfer.
@@ -190,6 +195,8 @@ class usb_endpoint_cfg extends uvm_object;
     max_burst_size_valid = rhs_endpoint.max_burst_size_valid;
     isoc_mult = rhs_endpoint.isoc_mult;
     isoc_mult_valid = rhs_endpoint.isoc_mult_valid;
+    transfer_log2_transaction = rhs_endpoint.transfer_log2_transaction;
+    transfer_log2_transaction_valid = rhs_endpoint.transfer_log2_transaction_valid;
     allow_aligned_transfer_without_zero_length = rhs_endpoint.allow_aligned_transfer_without_zero_length;
     anchor_index = rhs_endpoint.anchor_index;
     anchor_index_valid = rhs_endpoint.anchor_index_valid;
@@ -213,6 +220,8 @@ class usb_endpoint_cfg extends uvm_object;
            (!max_burst_size_valid || max_burst_size == rhs_endpoint.max_burst_size) &&
            isoc_mult_valid == rhs_endpoint.isoc_mult_valid &&
            (!isoc_mult_valid || isoc_mult == rhs_endpoint.isoc_mult) &&
+           transfer_log2_transaction_valid === rhs_endpoint.transfer_log2_transaction_valid &&
+           (!transfer_log2_transaction_valid || transfer_log2_transaction === rhs_endpoint.transfer_log2_transaction) &&
            allow_aligned_transfer_without_zero_length == rhs_endpoint.allow_aligned_transfer_without_zero_length;
   endfunction
 
@@ -228,6 +237,10 @@ class usb_endpoint_cfg extends uvm_object;
     end
     if (isoc_mult_valid) begin
       printer.print_field_int("isoc_mult", isoc_mult, 32, UVM_DEC);
+    end
+    printer.print_field_int("transfer_log2_transaction_valid", transfer_log2_transaction_valid, 1, UVM_BIN);
+    if (transfer_log2_transaction_valid) begin
+      printer.print_field_int("transfer_log2_transaction", transfer_log2_transaction, 32, UVM_DEC);
     end
     printer.print_field_int("allow_aligned_transfer_without_zero_length", allow_aligned_transfer_without_zero_length, 1, UVM_BIN);
     if (anchor_index_valid) begin

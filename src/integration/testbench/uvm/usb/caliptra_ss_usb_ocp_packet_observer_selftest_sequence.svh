@@ -61,6 +61,36 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
         end
     endfunction
 
+    protected function void ocp_packet_check_clock_phase_boundaries();
+        realtime phase;
+        realtime period;
+        int unsigned quarter;
+        int unsigned offsets_ps[9] = '{0, 624, 625, 1249, 1250,
+                                      1874, 1875, 2499, 2500};
+        int unsigned quarters[9] = '{0, 0, 1, 1, 2, 2, 3, 3, 0};
+        // A late absolute timestamp must not accumulate initial-period drift.
+        foreach (offsets_ps[i]) begin
+            ocp_packet_check_true(observer_vif.measure_clock_phase(
+                1ms + offsets_ps[i] * 1ps, 1ms, 1ms + 2.5ns,
+                phase, period, quarter) &&
+                (quarter == quarters[i]) && (period == 2.5ns),
+                $sformatf("bracketed core phase offset=%0dps quarter=%0d",
+                          offsets_ps[i], quarters[i]));
+        end
+        ocp_packet_check_true(
+            !observer_vif.measure_clock_phase(
+                1ms - 1ps, 1ms, 1ms + 2.5ns, phase, period, quarter) &&
+            !observer_vif.measure_clock_phase(
+                1ms + 2501ps, 1ms, 1ms + 2.5ns, phase, period, quarter) &&
+            !observer_vif.measure_clock_phase(
+                1ms, 1ms, 1ms, phase, period, quarter),
+            "missing or nonbracketing core edges cannot earn phase coverage");
+        ocp_packet_check_true(observer_vif.measure_clock_phase(
+            1ms + 3003ps / 4.0, 1ms, 1ms + 3003ps, phase, period, quarter) &&
+            (phase == 3003ps / 4.0) && (quarter == 1),
+            "fractional phase arithmetic does not round before binning");
+    endfunction
+
     protected function void ocp_packet_open_synthetic_observation_window();
         generation++;
         observer.start_window(generation);
@@ -1372,11 +1402,25 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
         model.reset();
         ocp_packet_check_true(!model.is_stalled(), "model reset clears stall");
         ocp_packet_check_true(!model.status_code_matches(8'h04), "negative status predicate");
+        for (int unsigned code = 0; code <= 8'hFF; code++)
+            ocp_packet_check_true(
+                model.status_code_matches(8'(code), 1'b1) ==
+                    ((code == OCP_PROTOCOL_ERROR_NONE) ||
+                     (code == OCP_PROTOCOL_ERROR_CRC)),
+                $sformatf("optional CRC response accepts only NONE/CRC: %02h", code));
+        ocp_packet_check_true(
+            model.check_status_code(OCP_PROTOCOL_ERROR_CRC, "optional CRC", 1'b1) &&
+            model.status_code_matches(OCP_PROTOCOL_ERROR_NONE) &&
+            !model.status_code_matches(OCP_PROTOCOL_ERROR_CRC),
+            "optional CRC read clears status without enabling later CRC reports");
         model.note_error(OCP_PROTOCOL_ERROR_LENGTH);
         model.note_error(OCP_PROTOCOL_ERROR_CRC);
         ocp_packet_check_true(model.require_stalled("injected error"), "error stalls");
         ocp_packet_check_true(model.status_code_matches(8'h03), "first error wins");
         ocp_packet_check_true(!model.status_code_matches(8'h04), "later error cannot win");
+        ocp_packet_check_true(
+            !model.status_code_matches(OCP_PROTOCOL_ERROR_CRC, 1'b1),
+            "optional CRC cannot replace first unread error");
         model.note_accepted_setup();
         ocp_packet_check_true(!model.is_stalled() && model.status_code_matches(8'h03),
                      "accepted SETUP clears only stall");
@@ -1517,6 +1561,7 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
         ocp_packet_check_synthetic_fifo_adapter();
         ocp_packet_check_synthetic_full_data_commit_boundary();
         ocp_packet_check_snapshot_lengths();
+        ocp_packet_check_clock_phase_boundaries();
 
         // -------------------------------------------------------------------------
         // Perform a real FIFO write, unrelated read and reset, then finish through UVM.

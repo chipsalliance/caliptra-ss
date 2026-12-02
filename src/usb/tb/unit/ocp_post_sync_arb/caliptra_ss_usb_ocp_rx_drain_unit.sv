@@ -38,6 +38,10 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
     localparam int unsigned LOCAL_NONFIFO_PURGE_PREFIX_DWORDS = 1;
     localparam int unsigned LOCAL_SHORT_REG_DWORDS = (OCP_SPEC_LEN_RECOVERY_CTRL + 3) / 4;
     localparam logic [1:0] LOCAL_DEV0_SELECTOR = 2'b01;
+    // Streaming-boot integration specification, Section 7.1 diagnostic encoding.
+    localparam logic [2:0] LOCAL_ARB_IDLE = 3'd0;
+    localparam logic [2:0] LOCAL_ARB_DATA = 3'd3;
+    localparam logic [2:0] LOCAL_ARB_STATUS = 3'd4;
     localparam int unsigned POLL_CYCLES = 256;
     localparam int unsigned LOCAL_SETUP_BODY_MIN_CLOCK_CYCLES = 27;
     // The early token is synthetic block stimulus, not legal-wire spacing
@@ -59,6 +63,12 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
     logic dma_valid = 0;
     logic ready = 0, claim_abort = 0;
     logic ep_valid, ep_active, ep_stall;
+    logic [14:0] ep_bytes;
+    logic [2:0] arb_state;
+    logic [1:0] dev_selected = LOCAL_DEV0_SELECTOR;
+    logic [31:0] in_data = 0;
+    logic [3:0] in_be = 4'hF;
+    logic in_valid = 0, in_last = 0, in_ready, tx_fetched = 0, tx_valid, decoder_done;
     logic setup_valid, setup_owner, decoder_abort, length_error;
     logic [63:0] published_setup;
     logic [63:0] observed_setup;
@@ -112,7 +122,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         .hclk(clk),
         .hresetn(reset_n),
         .sync_busreset(bus_reset),
-        .pie_dev_selected_i(LOCAL_DEV0_SELECTOR),
+        .pie_dev_selected_i(dev_selected),
         .dev0_port_reset_i(local_port_reset),
         .dev0_usbreg_dev_connect_i(connected),
         .usbreg_setup_i(usbreg_setup),
@@ -130,7 +140,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         .sync_sieint_error_i(1'b0),
         .sync_sieint_errortype_i(4'b0),
         .sync_sieint_sentNAK_i(sent_nak),
-        .sync_sieint_txdatafetched_i(1'b0),
+        .sync_sieint_txdatafetched_i(tx_fetched),
         .epinfo_sync_valid_dma(dma_valid),
         .epinfo_sync_active_dma(1'b1),
         .epinfo_sync_disabled_dma(1'b0),
@@ -163,32 +173,33 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         .epinfo_sync_stall_o(ep_stall),
         .epinfo_sync_iso_o(),
         .epinfo_sync_ratefeedbackmode_o(),
-        .epinfo_sync_nbytes_o(),
+        .epinfo_sync_nbytes_o(ep_bytes),
         .epinfo_sync_maxpacket_o(),
         .epinfo_sync_txdata_o(),
-        .epinfo_sync_txdata_valid_o(),
+        .epinfo_sync_txdata_valid_o(tx_valid),
         .setup_pkt_vld(setup_valid),
         .setup_pkt(published_setup),
         .setup_generation_o(),
         .setup_owner_ocp_o(setup_owner),
-        .post_sync_arb_state_o(),
+        .post_sync_arb_state_o(arb_state),
         .ctrl_out_data(out_data),
         .ctrl_out_vld(out_valid),
         .ctrl_out_last(out_last),
         .ctrl_out_rdy(ready),
-        .ctrl_in_data(32'b0),
-        .ctrl_in_be(4'hF),
-        .ctrl_in_vld(1'b0),
-        .ctrl_in_last(1'b0),
-        .ctrl_in_rdy(),
+        .ctrl_in_data(in_data),
+        .ctrl_in_be(in_be),
+        .ctrl_in_vld(in_valid),
+        .ctrl_in_last(in_last),
+        .ctrl_in_rdy(in_ready),
         .ctrl_in_resp_bytes(7'(OCP_SPEC_LEN_PROT_CAP)),
         .ctrl_in_resp_known(1'b1),
         .ctrl_set_stall(1'b0),
-        .ctrl_xfer_done(),
+        .ctrl_xfer_done(decoder_done),
         .ctrl_xfer_abort(decoder_abort),
         .fifo_batch_abort(batch_abort),
         .fifo_batch_reset(fifo_reset),
         .ctrl_length_error(length_error),
+        .ctrl_crc_error(),
         .ocp_path_disable_i(1'b0),
         .ocp_claim_abort_i(claim_abort),
         .fw_protocol_error_req_i(1'b0),
@@ -391,6 +402,8 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         rx_valid = 0; end_transfer = 0; success = 0; sent_nak = 0;
         dma_valid = 0; ready = 0; claim_abort = 0; permit_data = 0;
         usbreg_setup = 0;
+        dev_selected = LOCAL_DEV0_SELECTOR;
+        in_data = 0; in_be = 4'hF; in_valid = 0; in_last = 0; tx_fetched = 0;
         protect_drain = 0;
         if (event_armed) fail("Unconsumed event expectation at case boundary.");
         free_dwords = 7'(LOCAL_PROFILE_DWORDS);
@@ -739,6 +752,68 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
             vif.dma_held_checks != 4 || vif.reset_setup_high_checks != 72)
             fail("Missing independent acceptance/emergency, DMA mask or reset/raw-SETUP checks.");
     endtask
+    task automatic ocp_do_check_read_status();
+        // USB 2.0 8.5.3.3: failed final IN ACK followed by OUT STATUS.
+        reset_case("READ_IMPLICIT_ACK_STATUS_RETRY", LOCAL_PROFILE_BYTES, 0);
+        setup_request(OCP_CMD_PROT_CAP, LOCAL_PROFILE_BYTES, 1);
+        tick(3);
+        request_stage(0, 0);
+        if (arb_state !== LOCAL_ARB_DATA)
+            fail("OUT request advanced a read before its response was ready.");
+        rx_bytes = 0; end_transfer = 1;
+        tick(); end_transfer = 0;
+
+        for (int unsigned word_index = 0; word_index < (OCP_SPEC_LEN_PROT_CAP + 3) / 4;
+             word_index++) begin
+            if (in_ready !== 1'b1) fail("Read producer was not ready.");
+            in_data = chosen_word(word_index);
+            in_last = word_index == (OCP_SPEC_LEN_PROT_CAP + 3) / 4 - 1;
+            in_be = in_last ? 4'h7 : 4'hF;
+            in_valid = 1;
+            tick();
+        end
+        in_valid = 0; in_last = 0; in_be = 4'hF;
+        tick();
+        request_stage(1);
+        tick();
+        if (ep_bytes !== 15'(OCP_SPEC_LEN_PROT_CAP))
+            fail("IN request did not advertise the complete read response.");
+        for (int unsigned beat = 0; beat < (OCP_SPEC_LEN_PROT_CAP + 7) / 8; beat++) begin
+            if (tx_valid !== 1'b1) fail("Missing read payload before final IN failure.");
+            tx_fetched = 1;
+            tick();
+        end
+        tx_fetched = 0; end_transfer = 1;
+        tick(); end_transfer = 0;
+        if (arb_state !== LOCAL_ARB_DATA)
+            fail("Failed IN completion retired the read.");
+
+        dev_selected = 2'b10; dir_in = 0; req = 1;
+        tick(); req = 0;
+        if (arb_state !== LOCAL_ARB_DATA) fail("Peer OUT advanced the OCP read.");
+        tick();
+        dev_selected = LOCAL_DEV0_SELECTOR; epnr = 1; req = 1;
+        tick(); req = 0; epnr = 0;
+        if (arb_state !== LOCAL_ARB_DATA) fail("Non-EP0 OUT advanced the OCP read.");
+
+        request_stage();
+        if (arb_state !== LOCAL_ARB_STATUS || ep_bytes !== 15'd0 ||
+            decoder_done !== 1'b0)
+            fail("Implicit ACK did not enter STATUS with zero-byte request metadata.");
+        rx_bytes = 0; end_transfer = 1;
+        tick(); end_transfer = 0;
+        if (arb_state !== LOCAL_ARB_STATUS || decoder_done !== 1'b0)
+            fail("Unsuccessful STATUS completion retired the read.");
+        request_stage();
+        rx_bytes = 0; end_transfer = 1; success = 1;
+        #1;
+        if (decoder_done !== 1'b1)
+            fail("Successful STATUS did not notify the decoder.");
+        tick(); end_transfer = 0; success = 0;
+        if (arb_state !== LOCAL_ARB_IDLE) fail("Successful STATUS did not retire the read.");
+        finish_case();
+    endtask
+
     task automatic run_cases();
         int unsigned retained_destination;
         full_request(OCP_CMD_INDIRECT_FIFO_DATA, "FIFO_NORMAL_64", LOCAL_PROFILE_DWORDS);
@@ -905,6 +980,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
                 for (int c = 1; c <= 2; c++)
                     lifecycle_case(p == 0 ? PH_PENDING : PH_FINAL, event_t'(e), c);
         dma_setup_mask_case();
+        ocp_do_check_read_status();
     endtask
 
     initial begin

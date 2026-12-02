@@ -352,6 +352,10 @@ class caliptra_ss_usb_ocp_fifo_flow_control_sequence
         input bit nak_observed);
     endfunction
 
+    protected virtual task ocp_fifo_after_usb_nak_chunk(
+        input int unsigned transferred_dwords);
+    endtask
+
     protected virtual task ocp_fifo_do_push_and_check_by_usb_nak();
         fifo_status_s status;
         bit [7:0] payload[$];
@@ -423,6 +427,7 @@ class caliptra_ss_usb_ocp_fifo_flow_control_sequence
                           nak_count_after - nak_count_before),
                 UVM_NONE)
             offset_dwords += chunk_dwords;
+            ocp_fifo_after_usb_nak_chunk(offset_dwords);
             if (((offset_dwords % status.fifo_size) == 0) &&
                 (offset_dwords < ocp_bytes_to_dwords(image_bytes.size()))) begin
                 // Let the already-blocked EXT read acquire the shared path
