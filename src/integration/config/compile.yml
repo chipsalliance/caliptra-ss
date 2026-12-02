@@ -238,6 +238,7 @@ global:
         - '+warn=noIWNF'
         - '+warn=noPCWM-W'
         - '+warn=noTFIPC,noMDVMO'
+        - '-error=ELW_UNBOUND'
         # axi_mem_if is instantiated and connected in caliptra_ss_top_tb; UII-L is a benign VCS elaboration artifact
         - '+warn=noUII-L'
 #        # ICPSD_W: Illegal combination of structural and procedural drivers, internal to
