@@ -159,7 +159,7 @@ void main(void) {
     bool     host_stop_seen     = false;
 
 
-    VPRINTF(LOW, "=================\nMCU: USB error injection - %s\n=================\n\n",
+    VPRINTF(LOW, "=================\nMCU: USB negative testing - %s\n=================\n\n",
             USB_ERR_INJECT_TEST_NAME);
 
     boot_mcu();
@@ -275,10 +275,10 @@ void main(void) {
         VPRINTF(LOW, "MCU: no host STOP within %d poll iterations; halting anyway\n",
                 poll_count);
 
-    VPRINTF(LOW, "MCU: USB error injection - %s: %d control transfers, %d EP1 completions\n",
+    VPRINTF(LOW, "MCU: USB negative testing - %s: %d control transfers, %d EP1 completions\n",
             USB_ERR_INJECT_TEST_NAME, transfers_handled, ep1_completions);
 
-    VPRINTF(LOW, "MCU: USB error injection - halting\n");
+    VPRINTF(LOW, "MCU: USB negative testing - halting\n");
     csr_write_mpmc_halt();
 }
 

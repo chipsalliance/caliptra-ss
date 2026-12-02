@@ -14,7 +14,8 @@
 //
 // Active test-local access adapter, deliberately separate from the passive
 // observer. Reuse the subsystem's existing AXI BFM, never a second bus driver.
-// Only the two RO diagnostic addresses are accessible to the register test.
+// Only the two diagnostic addresses are accessible to the register test.
+// CALIPTRA_STATUS has one W1C field; the remaining fields are read-only.
 `include "soc_address_map_defines.svh"
 `include "soc_address_map_field_defines.svh"
 interface caliptra_ss_usb_supersession_csr_if(input logic [31:0] axi_user);
