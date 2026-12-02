@@ -409,10 +409,15 @@ class caliptra_ss_usb_ocp_fifo_local_behavior_sequence
     protected task ocp_local_do_invalid_length_and_check_recovery(
         input int unsigned length, input int unsigned image_dwords,
         input string label);
+        ocp_local_do_reset_and_check_fifo(image_dwords, {label, "_RESET"});
+        ocp_local_do_check_invalid_length(length, label);
+    endtask
+
+    protected task ocp_local_do_check_invalid_length(
+        input int unsigned length, input string label);
         bit [7:0] payload[$], response[$];
         bit [7:0] rc_before[$], fc_before[$], fs_before[$];
         bit [7:0] rc_after[$], fc_after[$], fs_after[$];
-        ocp_local_do_reset_and_check_fifo(image_dwords, {label, "_RESET"});
         // Empty isolated state prevents the interruption FIFO-flush defect
         // from being confused with the invalid-length verdict.
         ocp_stall_do_read_and_check_device_status({label, "_CLEAN_CODE"});
@@ -440,10 +445,29 @@ class caliptra_ss_usb_ocp_fifo_local_behavior_sequence
         ocp_stall_note_check_completed(label);
     endtask
 
+    protected task ocp_local_do_long_payload();
+        bit [7:0] expected[$];
+        ocp_local_do_invalid_length_and_check_recovery(
+            8, 1, "FIFO_008_OVERSHOOT_IMAGE");
+        // Drain a complete valid image before testing a separate excess
+        // request, so rejection cannot be confused with a physically full FIFO.
+        ocp_local_do_reset_and_check_fifo(1, "FIFO_008_EXACT_IMAGE_RESET");
+        ocp_local_do_fill_and_check_commits(4, expected, "FIFO_008_EXACT_IMAGE");
+        ocp_local_do_drain_and_check_content(expected, "FIFO_008_EXACT_IMAGE_DRAIN");
+        ocp_local_do_read_and_check_flags(0, 1, "FIFO_008_BEFORE_EXCESS");
+        ocp_local_do_check_invalid_length(4, "FIFO_008_AFTER_IMAGE_COMPLETE");
+        ocp_local_do_short_final_packet();
+    endtask
+
     virtual task body();
         bit [7:0] status[$];
         logic [7:0] ignored_data;
         int unsigned fifo_dwords;
+        bit long_payload, full_nack;
+        long_payload = $test$plusargs("fifo_long_payload");
+        full_nack = $test$plusargs("fifo_full_nack");
+        if (long_payload && full_nack)
+            `uvm_fatal("OCP_LOCAL_CAPS", "Select only one focused FIFO case.")
         ocp_stall_do_initialize_and_check_transport();
         if (!agent_capabilities[OCP_CAP_INDIRECT_FIFO])
             `uvm_fatal("OCP_LOCAL_CAPS", "Local FIFO campaign requires advertised FIFO support.")
@@ -476,38 +500,48 @@ class caliptra_ss_usb_ocp_fifo_local_behavior_sequence
                 "raw_response_callback");
         uvm_callbacks#(svt_usb_protocol, svt_usb_protocol_callbacks)::add(
             host_agent_h.prot, raw_response_callback);
-        ocp_local_do_full_nak_ping_retry();
-        // verilog_lint: waive plusarg-assignment
-        if ($test$plusargs("USB_OCP_CHECK_NEAR_FULL_PING")) begin
-            `uvm_info("OCP_LOCAL_CONFORMANCE",
-                {"LOCAL_4 enabled: strict near-full PING checking; ",
-                 "USB-PING-001 remains a documented compliance deviation."},
-                UVM_NONE)
-            ocp_local_do_near_full_liveness();
+        if (long_payload) begin
+            ocp_local_do_long_payload();
+        end else if (full_nack) begin
+            ocp_local_do_full_nak_ping_retry();
         end else begin
-            `uvm_info("OCP_LOCAL_WAIVER",
-                {"LOCAL_4 stimulus/checks omitted under USB-PING-001; no coverage credit. ",
-                 "Enable +USB_OCP_CHECK_NEAR_FULL_PING to exercise the strict scenario. ",
-                 "See docs/usb2_streaming_boot_spec/README.md Section 11.2."},
-                UVM_NONE)
+            ocp_local_do_full_nak_ping_retry();
+            // verilog_lint: waive plusarg-assignment
+            if ($test$plusargs("USB_OCP_CHECK_NEAR_FULL_PING")) begin
+                `uvm_info("OCP_LOCAL_CONFORMANCE",
+                    {"LOCAL_4 enabled: strict near-full PING checking; ",
+                     "USB-PING-001 remains a documented compliance deviation."},
+                    UVM_NONE)
+                ocp_local_do_near_full_liveness();
+            end else begin
+                `uvm_info("OCP_LOCAL_WAIVER",
+                    {"LOCAL_4 stimulus/checks omitted under USB-PING-001; no coverage credit. ",
+                     "Enable +USB_OCP_CHECK_NEAR_FULL_PING to exercise the strict scenario. ",
+                     "See docs/usb2_streaming_boot_spec/README.md Section 11.2."},
+                    UVM_NONE)
+            end
+            ocp_local_do_short_final_packet();
+            // Negative cases last; each starts with an empty isolated FIFO.
+            ocp_local_do_invalid_length_and_check_recovery(
+                0, 1, "LOCAL_6_ZERO_LENGTH");
+            ocp_local_do_invalid_length_and_check_recovery(
+                int'(wMaxWrTransferSize) + 1,
+                (int'(wMaxWrTransferSize) + 4) / 4, "LOCAL_6_MAXWR_PLUS_ONE");
+            // Eight bytes is within all discovered packet/write/transfer limits
+            // above, but exceeds this protocol-programmed one-DWORD image.
+            ocp_local_do_invalid_length_and_check_recovery(
+                8, 1, "LOCAL_6_IMAGE_REMAINDER");
         end
-        ocp_local_do_short_final_packet();
-        // Negative cases last; each starts with an empty isolated FIFO.
-        ocp_local_do_invalid_length_and_check_recovery(
-            0, 1, "LOCAL_6_ZERO_LENGTH");
-        ocp_local_do_invalid_length_and_check_recovery(
-            int'(wMaxWrTransferSize) + 1,
-            (int'(wMaxWrTransferSize) + 4) / 4, "LOCAL_6_MAXWR_PLUS_ONE");
-        // Eight bytes is within all discovered packet/write/transfer limits
-        // above, but exceeds this protocol-programmed one-DWORD image.
-        ocp_local_do_invalid_length_and_check_recovery(
-            8, 1, "LOCAL_6_IMAGE_REMAINDER");
         ocp_stall_do_final_read_and_check_completion("FIFO_LOCAL_BEHAVIOR");
         uvm_callbacks#(svt_usb_protocol, svt_usb_protocol_callbacks)::delete(
             host_agent_h.prot, raw_response_callback);
         ocp_stall_execute_fw_command(semantics_vif.FW_COMMAND_FLOW_COMPLETE,
             semantics_vif.FW_STATE_FLOW_COMPLETE, ignored_data,
             "LOCAL_FINAL_COMPLETION", "OCP_LOCAL_FW");
+        if (long_payload || full_nack)
+            `uvm_info("OCP_FIFO_FOCUSED",
+                $sformatf("FIFO_CASE_CHECKS_COMPLETE case=%0d; final UVM verdict determines pass.",
+                          long_payload ? 8 : 9), UVM_NONE)
     endtask
 endclass
 

@@ -23,6 +23,12 @@ This is a test-firmware transport/content check, not production authentication
 or executable-image coverage. FIFO_002 intentionally uses controlled completion
 rather than claiming a four-byte payload is valid production firmware.
 
+The separate `caliptra_ss_usb_ocp_fifo_image_size_short_payload` selection adds
+FIFO_007's incomplete-image observation before completing this campaign. The
+default selection remains unchanged. See the
+[focused FIFO_007-009 tests](../caliptra_ss_usb_ocp_fifo_image_size_short_payload/README.md)
+for injection details and validation status.
+
 ## Requirements and scope
 
 - OCP Recovery v1.1 Sections 8.5.1 and 9.2 define advertised USB write limits,
