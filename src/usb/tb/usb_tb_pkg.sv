@@ -390,6 +390,7 @@ package usb_tb_pkg;
   `include "sequences/usb_ocp_reset_reinit_mcu_seq.svh"
   `include "sequences/usb_ocp_reset_reinit_caliptra_seq.svh"
   `include "sequences/usb_ocp_base_host_seq.svh"
+  `include "sequences/usb_ocp_cms_discovery_host_seq.svh"
   `include "sequences/usb_ocp_suspend_service_seq.svh"
   `include "sequences/usb_ocp_suspend_clear_seq.svh"
   `include "sequences/usb_ocp_suspend_resume_host_seq.svh"

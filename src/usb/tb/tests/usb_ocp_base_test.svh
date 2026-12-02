@@ -28,9 +28,17 @@ class usb_ocp_base_test extends usb_base_test;
     int setup_retries = 0;
     int retry_naks = 0;
     int peer_pid_canaries = 0;
+    int cms_discovery_profiles = 0;
     cli = uvm_cmdline_processor::get_inst();
     cli.get_args(args);
     foreach (args[i]) begin
+      if (uvm_is_match("+usb_ocp_cms_discovery*",args[i])) begin
+        cms_discovery_profiles++;
+        if (get_type_name() != "usb_ocp_bringup_test" || cms_discovery_profiles != 1 ||
+            !(args[i] inside {"+usb_ocp_cms_discovery=check",
+                              "+usb_ocp_cms_discovery=type_fault"}))
+          `uvm_fatal("OCP_CMS_GUARD", "Select one CMS discovery profile on the FIFO bringup test")
+      end
       if (uvm_is_match("+usb_ocp_ep0_retry_nak*",args[i])) begin
         retry_naks++;
         if (get_type_name() != "usb_ocp_ep0_retry_test" || retry_naks != 1 ||

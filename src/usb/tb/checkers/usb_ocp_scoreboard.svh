@@ -302,7 +302,8 @@ class usb_ocp_scoreboard extends uvm_component;
           model.stall_model.ocp_check_identity(c.data);
         end
         OCP_CMD_INDIRECT_FIFO_CTRL: begin
-          if (l2_model == null && reset_model == null)
+          if (l2_model == null && reset_model == null &&
+              !$test$plusargs("usb_ocp_cms_discovery"))
             `uvm_fatal("OCP_MODEL", "Unmodeled bringup OCP read")
           // OCP 1.1 9.2: readback is checked against accepted USB programming,
           // not a RAL reset value or a host-to-firmware side channel.
@@ -312,8 +313,10 @@ class usb_ocp_scoreboard extends uvm_component;
             begin
               if (reset_model != null)
                 `uvm_error("OCP_RESET_RETENTION", "USB image control readback lost accepted CMS/image length")
-              else
+              else if (l2_model != null)
                 `uvm_error("OCP_L2_RETENTION", "USB image control readback lost accepted CMS/image length")
+              else
+                `uvm_error("OCP_CMS_CONTROL", "USB image control readback lost accepted CMS/image length")
             end
         end
         OCP_CMD_INDIRECT_FIFO_STATUS: ocp_check_fifo_status(c.data);
