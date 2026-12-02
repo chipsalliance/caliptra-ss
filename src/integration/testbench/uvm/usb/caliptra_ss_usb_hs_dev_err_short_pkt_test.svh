@@ -74,6 +74,39 @@ class caliptra_ss_usb_hs_dev_err_short_pkt_test extends caliptra_ss_usb_base_tes
         `uvm_info("build_phase", "Exiting...", UVM_LOW)
     endfunction
 
+    // -------------------------------------------------------------------------
+    // Expected outcome: pie_errortype 0xf (DATA_IGNORED_WRONG_DATA01), not 0x8.
+    //
+    // TR_EOP (0x8) is unreachable with this stimulus: the VIP recomputes the
+    // CRC16 over the truncated payload, so the DUT sees a valid packet that
+    // simply ends early and accepts it as a normal completion. That advances
+    // the DUT data toggle, and the next VIP-managed transfer (still DATA1)
+    // is then ignored with 0xf. The yml therefore expects 15, and this test
+    // documents the limitation rather than closing the tr_eop bin.
+    //
+    // rx_packet_routed_check is EXPECTED for the same reason as in
+    // caliptra_ss_usb_hs_dev_err_long_pkt_test: the injected packet is sent
+    // with a manually pinned PID, which the VIP protocol transactor reports as
+    // "Can't tell where this packet should go". It is a VIP self-check
+    // artifact of the deliberate stimulus, not a DUT problem.
+    // -------------------------------------------------------------------------
+    svt_err_check_stats rx_packet_routed_chk;
+
+    virtual function void end_of_elaboration_phase(uvm_phase phase);
+        super.end_of_elaboration_phase(phase);
+
+        rx_packet_routed_chk =
+            env.host_agent.prot.chk_cov_mgr.find("rx_packet_routed_check");
+        if (rx_packet_routed_chk == null)
+            `uvm_fatal("end_of_elaboration_phase",
+                "chk_cov_mgr.find(\"rx_packet_routed_check\") returned null")
+        rx_packet_routed_chk.set_default_fail_effect(svt_err_check_stats::EXPECTED);
+
+        `uvm_info("end_of_elaboration_phase",
+            "rx_packet_routed_check set to EXPECTED: an artifact of the pinned-PID short packet injection.",
+            UVM_LOW)
+    endfunction
+
 endclass
 
 `endif // CALIPTRA_SS_USB_HS_DEV_ERR_SHORT_PKT_TEST_SV
