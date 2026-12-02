@@ -14,6 +14,6 @@ plusargs:
   - '+UVM_TESTNAME=caliptra_ss_usb_hs_dev_err_short_pkt_test'
   - '+usb_errortype_check=1'
   - '+usb_errortype_check_sel=1'
-  - '+usb_expect_errortype=8'
+  - '+usb_expect_errortype=15'
 
 # File contains AI-generated response based on internal company sources
