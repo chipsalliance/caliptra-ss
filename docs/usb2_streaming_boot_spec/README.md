@@ -361,6 +361,14 @@ DWORDs. `WRITE_INDEX` and `READ_INDEX` wrap modulo 64 and are debug fields:
 they may be equal at both empty and full, so `FULL` and `EMPTY` are the
 authoritative occupancy indicators. All 64 physical entries are usable.
 
+For discovery, `INDIRECT_FIFO_CTRL.CMS` selects the region reported by
+`INDIRECT_FIFO_STATUS.REGION_TYPE` (OCP Recovery v1.1 Section 9.2). This
+integration reports Code Space for Recovery, Write Only (`000`) when CMS is
+below `PROT_CAP.NUM_OF_CMS_REGIONS`, and Unsupported Region (`111`) otherwise.
+USB status snapshots and EXT live status use the same decode. Selecting an
+unsupported region does not itself introduce a protocol error or STALL;
+unsupported-selector write rejection and data isolation are separate work.
+
 The host supplies normal one-to-64-byte OUT transfers. Before accepting a FIFO
 DATA packet, the arbiter reserves capacity for the complete packet.
 Reservation persists across PING and retry behavior. Insufficient capacity
