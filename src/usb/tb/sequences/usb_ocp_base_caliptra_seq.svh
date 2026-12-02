@@ -84,6 +84,9 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
     return 0;
   endfunction
 
+  virtual task ocp_do_check_capabilities_initialized();
+  endtask
+
   virtual task ocp_do_check_activation_boundary();
   endtask
 
@@ -150,6 +153,7 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
     int unsigned burst_words;
     ocp_write_register("CALIPTRA_CTRL",0);
     ocp_program_check_capabilities();
+    ocp_do_check_capabilities_initialized();
     ocp_write_register("RECOVERY_CTRL",0);
     ocp_read_register("RECOVERY_CTRL",activation);
     if (activation[23:16] !== 0)

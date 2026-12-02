@@ -112,6 +112,7 @@ class usb_ocp_predictor extends uvm_object;
   bit full_speed;
   usb_ocp_protocol_stall_model stall_model;
   usb_ocp_protocol_error_model error_model;
+  usb_ocp_unsupported_parameter_model parameter_model;
   int unsigned mixed_generation[2];
 
   function new(string name = "usb_ocp_predictor");
@@ -439,12 +440,14 @@ class usb_ocp_predictor extends uvm_object;
     ocp_prepare_response(device);
     if (stall_model != null) stall_model.ocp_capture_setup(device,c);
     if (error_model != null) error_model.ocp_capture_setup(device,c);
+    if (parameter_model != null) parameter_model.ocp_capture_setup(device,c);
   endfunction
 
   function void ocp_accept_out(int device, usb_ocp_event data);
     usb_ocp_base_control c;
     c = control[device];
     if (device == 1 && c.setup[0] === 8'h21) begin
+      if (parameter_model != null) parameter_model.ocp_capture_out(device,c);
       if (c.setup[2] === OCP_CMD_INDIRECT_FIFO_DATA) begin
         if (!fifo_discovered || image_words == 0 ||
             c.ocp_get_length() > fifo_max_words*4 ||
@@ -454,6 +457,14 @@ class usb_ocp_predictor extends uvm_object;
         accepted_bytes += data.bytes.size();
       end
       if (c.data.size() == c.ocp_get_length() && !reset_commit_at_status) begin
+        // The exact scalar owner commits validated OUT bytes even when its
+        // STATUS must STALL. Normal activation/FIFO guards remain unchanged.
+        if (parameter_model != null && parameter_model.ocp_capture_commit(device,c)) begin
+          if (c.setup[2] == OCP_CMD_RECOVERY_CTRL)
+            recovery_ctrl = {c.data[OCP_OFF_RC_ACTIVATE],
+              c.data[OCP_OFF_RC_IMG_SEL],c.data[OCP_OFF_RC_CMS]};
+          return;
+        end
         case (c.setup[2])
           OCP_CMD_INDIRECT_FIFO_CTRL: begin
             if (c.data.size() != OCP_SPEC_LEN_INDIRECT_FIFO_CTRL ||
@@ -712,7 +723,9 @@ class usb_ocp_predictor extends uvm_object;
         if (!((stall_model != null &&
                stall_model.ocp_check_stall(token_device,c,token,item,candidate)) ||
               (error_model != null &&
-               error_model.ocp_check_stall(token_device,c,token,item,candidate))))
+               error_model.ocp_check_stall(token_device,c,token,item,candidate)) ||
+              (parameter_model != null &&
+               parameter_model.ocp_check_stall(token_device,c,token,item,candidate))))
           `uvm_fatal("OCP_STALL",$sformatf(
           "Unexpected STALL device=%s slot=%0d addr=%0d ep=%0d token=%s epoch=%0d setup_generation=%0d %s",
           (token_device == 0) ? "hub" : ((token_device == 1) ? "dev0" : "dev1"),

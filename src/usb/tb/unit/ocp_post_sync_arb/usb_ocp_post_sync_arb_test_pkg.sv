@@ -20,6 +20,7 @@ package usb_ocp_post_sync_arb_test_pkg;
     class usb_ocp_post_sync_arb_test extends uvm_test;
         `uvm_component_utils(usb_ocp_post_sync_arb_test)
         virtual caliptra_ss_usb_ocp_rx_drain_unit_if fast_vif, slow_vif;
+        uvm_event snapshot_complete;
 
         function new(string name = "usb_ocp_post_sync_arb_test", uvm_component parent = null);
             super.new(name, parent);
@@ -30,8 +31,11 @@ package usb_ocp_post_sync_arb_test_pkg;
             if (!uvm_config_db#(virtual caliptra_ss_usb_ocp_rx_drain_unit_if)::get(
                     this, "", "fast_vif", fast_vif) ||
                 !uvm_config_db#(virtual caliptra_ss_usb_ocp_rx_drain_unit_if)::get(
-                    this, "", "slow_vif", slow_vif))
-                `uvm_fatal("OCP_ARB_UNIT", "Missing standalone unit interfaces.")
+                    this, "", "slow_vif", slow_vif) ||
+                !uvm_config_db#(uvm_event)::get(
+                    this, "", "snapshot_complete", snapshot_complete) ||
+                snapshot_complete == null)
+                `uvm_fatal("OCP_ARB_UNIT", "Missing unit interfaces or snapshot completion event.")
         endfunction
 
         task run_phase(uvm_phase phase);
@@ -44,6 +48,7 @@ package usb_ocp_post_sync_arb_test_pkg;
             slow_vif.start = 1;
             fork : bounded_completion
                 begin
+                    snapshot_complete.wait_on();
                     wait (fast_vif.done === 1'b1 && slow_vif.done === 1'b1 &&
                           fast_vif.completed_generation === 16'd1 &&
                           slow_vif.completed_generation === 16'd1);
