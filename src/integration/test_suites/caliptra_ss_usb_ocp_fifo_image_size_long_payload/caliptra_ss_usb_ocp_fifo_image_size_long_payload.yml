@@ -10,4 +10,4 @@ pre-exec: |
        mcu_program.hex cptra_program.hex
 plusargs:
   - '+UVM_TESTNAME=caliptra_ss_usb_ocp_fifo_local_behavior_test'
-  - '+fifo_long_payload'
+  - '+fifo_long_payload=1'
