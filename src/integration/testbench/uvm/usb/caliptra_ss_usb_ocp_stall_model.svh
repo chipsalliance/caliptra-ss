@@ -69,8 +69,15 @@ class caliptra_ss_usb_ocp_stall_model extends uvm_object;
     endfunction
 
     // Side-effect-free predicates support deterministic mutation selftests.
-    function bit status_code_matches(input bit [7:0] actual);
-        return actual === expected_code;
+    function bit status_code_matches(
+        input bit [7:0] actual,
+        input bit allow_optional_crc = 1'b0);
+        // OCP Recovery 1.1 9.2 permits CRC reporting if supported.
+        // An optional report cannot replace an earlier sticky error.
+        return (actual === expected_code) ||
+            (allow_optional_crc &&
+             (expected_code === OCP_PROTOCOL_ERROR_NONE) &&
+             (actual === OCP_PROTOCOL_ERROR_CRC));
     endfunction
 
     // A completed DEVICE_STATUS read consumes the expected sticky code even
@@ -78,16 +85,20 @@ class caliptra_ss_usb_ocp_stall_model extends uvm_object;
     // Reading status alone does not alter protocol-STALL state.
     function bit check_status_code(
         input bit [7:0] actual,
-        input string label);
+        input string label,
+        input bit allow_optional_crc = 1'b0);
 
         bit valid;
-        valid = status_code_matches(actual);
+        valid = status_code_matches(actual, allow_optional_crc);
         status_reads++;
         if (!valid) begin
             status_mismatches++;
             `uvm_error("OCP_STALL_MODEL",
-                $sformatf("%s: protocol error actual=0x%02h expected=0x%02h",
-                          label, actual, expected_code))
+                $sformatf("%s: protocol error actual=0x%02h expected=0x%02h%s",
+                          label, actual, expected_code,
+                          (allow_optional_crc &&
+                           (expected_code === OCP_PROTOCOL_ERROR_NONE)) ?
+                              " or optional CRC error" : ""))
         end
         expected_code = OCP_PROTOCOL_ERROR_NONE;
         return valid;
