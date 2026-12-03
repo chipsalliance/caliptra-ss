@@ -70,6 +70,8 @@ class usb_endpoint_cfg extends uvm_object;
   bit            max_burst_size_valid;
   int unsigned   isoc_mult;
   bit            isoc_mult_valid;
+  // SVT USB2 aggregate-service API; default retains per-transaction ISO framing.
+  bit            aggregate_isoc_service;
 
   // Leave native transfer-size defaults untouched unless explicitly requested.
   int unsigned   transfer_log2_transaction;
@@ -195,6 +197,7 @@ class usb_endpoint_cfg extends uvm_object;
     max_burst_size_valid = rhs_endpoint.max_burst_size_valid;
     isoc_mult = rhs_endpoint.isoc_mult;
     isoc_mult_valid = rhs_endpoint.isoc_mult_valid;
+    aggregate_isoc_service = rhs_endpoint.aggregate_isoc_service;
     transfer_log2_transaction = rhs_endpoint.transfer_log2_transaction;
     transfer_log2_transaction_valid = rhs_endpoint.transfer_log2_transaction_valid;
     allow_aligned_transfer_without_zero_length = rhs_endpoint.allow_aligned_transfer_without_zero_length;
@@ -220,6 +223,7 @@ class usb_endpoint_cfg extends uvm_object;
            (!max_burst_size_valid || max_burst_size == rhs_endpoint.max_burst_size) &&
            isoc_mult_valid == rhs_endpoint.isoc_mult_valid &&
            (!isoc_mult_valid || isoc_mult == rhs_endpoint.isoc_mult) &&
+           aggregate_isoc_service === rhs_endpoint.aggregate_isoc_service &&
            transfer_log2_transaction_valid === rhs_endpoint.transfer_log2_transaction_valid &&
            (!transfer_log2_transaction_valid || transfer_log2_transaction === rhs_endpoint.transfer_log2_transaction) &&
            allow_aligned_transfer_without_zero_length == rhs_endpoint.allow_aligned_transfer_without_zero_length;
@@ -239,6 +243,7 @@ class usb_endpoint_cfg extends uvm_object;
       printer.print_field_int("isoc_mult", isoc_mult, 32, UVM_DEC);
     end
     printer.print_field_int("transfer_log2_transaction_valid", transfer_log2_transaction_valid, 1, UVM_BIN);
+    printer.print_field_int("aggregate_isoc_service", aggregate_isoc_service, 1, UVM_BIN);
     if (transfer_log2_transaction_valid) begin
       printer.print_field_int("transfer_log2_transaction", transfer_log2_transaction, 32, UVM_DEC);
     end

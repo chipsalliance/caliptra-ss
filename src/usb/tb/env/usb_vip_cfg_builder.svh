@@ -214,6 +214,14 @@ class usb_vip_cfg_builder extends uvm_object;
     if (endpoint.allow_aligned_transfer_without_zero_length) begin
       vip_endpoint.allow_aligned_transfer_without_zero_length = 1;
     end
+    // SVT endpoint API calculates clean USB2 ISO packet/PID roles from the service payload.
+    if (endpoint.aggregate_isoc_service) begin
+      if (!(bus_speed === USB_SPEED_HIGH) || !(endpoint.transfer_type === USB_TRANSFER_TYPE_ISOCHRONOUS) ||
+          !endpoint.isoc_mult_valid || !(endpoint.isoc_mult inside {1,2})) begin
+        `uvm_fatal("USB_CFG", "Aggregate ISO requires an explicit HS high-bandwidth endpoint")
+      end
+      vip_endpoint.usb_20_isoc_without_first_last_transaction = 1'b1;
+    end
     // SVT endpoint transfer_log2_transaction controls the native bulk size bound.
     // UNSET deliberately makes no assignment, preserving native macro defaults.
     if (endpoint.transfer_log2_transaction_valid) begin

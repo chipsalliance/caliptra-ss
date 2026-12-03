@@ -21,6 +21,7 @@ class usb_double_buffer_bulk_test extends usb_base_test;
   bit length_random_mode = 1'b0;
   int unsigned random_iterations = usb_transfer_length_seq::DEFAULT_RANDOM_ITERATIONS;
   bit sparse_upper = 1'b0;
+  bit standalone_zero = 1'b0;
   usb_env_cfg::local_placement_policy_t local_placement = '0;
 
   // Require one exact selector, including explicit zero; never use partial numeric parsing.
@@ -81,6 +82,8 @@ class usb_double_buffer_bulk_test extends usb_base_test;
   virtual function void build_phase(uvm_phase phase);
     string iteration_text;
     string upper_text;
+    string zero_arguments[$];
+    uvm_cmdline_processor clp;
 
     if ($test$plusargs("usb_bulk_mode") && !$value$plusargs("usb_bulk_mode=%s", bulk_mode)) begin
       `uvm_fatal("USB_BULK_MODE", "usb_bulk_mode requires DOUBLE_BUFFER or LENGTH_RANDOM")
@@ -108,6 +111,17 @@ class usb_double_buffer_bulk_test extends usb_base_test;
         default: `uvm_fatal("USB_BULK_MODE", "Sparse upper knob requires exactly 0 or 1")
       endcase
     end
+    clp = uvm_cmdline_processor::get_inst();
+    void'(clp.get_arg_matches("/^\\+usb_bulk_length_standalone_zero($|=)/", zero_arguments));
+    if (zero_arguments.size() != 0) begin
+      if (!length_random_mode || zero_arguments.size() != 1)
+        `uvm_fatal("USB_BULK_MODE", "Standalone-zero selector requires LENGTH_RANDOM and one exact value")
+      case (zero_arguments[0])
+        "+usb_bulk_length_standalone_zero=0": standalone_zero = 1'b0;
+        "+usb_bulk_length_standalone_zero=1": standalone_zero = 1'b1;
+        default: `uvm_fatal("USB_BULK_MODE", "Standalone-zero selector requires exactly0 or1")
+      endcase
+    end
     parse_local_placement();
     if (local_placement.enabled && $test$plusargs("usb_bulk_response_stress_count")) begin
       `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement cannot be combined with response stress")
@@ -128,7 +142,7 @@ class usb_double_buffer_bulk_test extends usb_base_test;
     if (length_random_mode) begin
       `uvm_info("USB_BULK_MODE", $sformatf("LENGTH_RANDOM policy v1: directed=%0d random=%0d total=%0d speed=%s timeout=%0t sparse_upper=%0b",
         usb_transfer_length_seq::TRANSFER_CASE_COUNT, random_iterations,
-        usb_transfer_length_seq::TRANSFER_CASE_COUNT + random_iterations +
+        usb_transfer_length_seq::TRANSFER_CASE_COUNT + random_iterations + (standalone_zero ? 2 : 0) +
         (sparse_upper ? usb_transfer_length_seq::UPPER_TRANSFER_CASE_COUNT : 0), env_cfg.speed.name(), test_timeout, sparse_upper), UVM_LOW)
     end
   endfunction
@@ -146,7 +160,7 @@ class usb_double_buffer_bulk_test extends usb_base_test;
 
     mps = cfg.speed === USB_SPEED_FULL ? 64 : 512;
     allocations = usb_transfer_length_seq::capacity_ledger(mps, sparse_upper);
-    cases = time'(usb_transfer_length_seq::TRANSFER_CASE_COUNT + random_iterations);
+    cases = time'(usb_transfer_length_seq::TRANSFER_CASE_COUNT + random_iterations + (standalone_zero ? 2 : 0));
     host_bound = cfg.speed === USB_SPEED_FULL ? USB_FS_BULK_PAIR_TIMEOUT : usb_transfer_length_seq::HS_TRANSFER_TIMEOUT;
     // Three guarded-buffer passes exceed fill+IN payload+readback; extra accesses
     // cover descriptor/interrupt setup. Polling is budgeted separately below.
@@ -216,6 +230,7 @@ class usb_double_buffer_bulk_test extends usb_base_test;
       length_sequence = usb_transfer_length_seq::type_id::create("length_sequence");
       length_sequence.random_iterations = random_iterations;
       length_sequence.sparse_upper = sparse_upper;
+      length_sequence.standalone_zero = standalone_zero;
       bulk_sequence = length_sequence;
     end else begin
       usb_double_buffer_bulk_seq double_buffer_sequence;

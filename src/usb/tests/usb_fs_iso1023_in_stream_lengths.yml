@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Only IN is advertised:one legal1023-byte FS ISO reservation,zero through multi-frame streams.
+---
+seed: 1
+testname: usb_fs_iso1023_in_stream_lengths
+plusargs:
+  - '+UVM_TESTNAME=usb_periodic_test'
+  - '+usb_speed=FS'
+  - '+usb_periodic_type=ISO'
+  - '+usb_periodic_mps=1023'
+  - '+usb_periodic_direction=IN'
+  - '+usb_length_policy=STREAM_HYBRID'
+  - '+usb_length_samples=8'

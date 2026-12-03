@@ -83,8 +83,30 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_write_retry_crc_error: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_read_status_crc_error: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_unsupported_parameter: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_packet_hybrid_n8: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_packet_hybrid_n8: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_transfer_length: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p0: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_address_epochs: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_packet_hybrid_n8: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_packet_hybrid_n8: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_bulk_length_zero: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_bulk_length_zero: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_stream_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_stream_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt1024_stream_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_stream_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso1023_in_stream_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso1023_out_stream_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_stream_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_hb2_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_hb3_in_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_hb3_out_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_hb2_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_hb3_in_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_hb3_out_lengths: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_capacity_in: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_capacity_out: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_capacity_overflow_out: { weight: 100 }

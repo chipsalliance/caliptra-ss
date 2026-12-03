@@ -38,6 +38,8 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
   typedef enum bit {LENGTH_BOUNDARY, LENGTH_INTERIOR} length_bucket_e;
   int unsigned random_iterations = DEFAULT_RANDOM_ITERATIONS;
   bit sparse_upper = 1'b0;
+  bit standalone_zero = 1'b0;
+  int unsigned zero_checked_cases;
   int unsigned policy_mps;
   rand length_bucket_e random_bucket;
   rand usb_direction_e random_direction;
@@ -205,9 +207,9 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     logic [63:0] sizes[6];
     longint unsigned memory_bytes;
     longint unsigned rounded_arm;
-    longint unsigned rounded_retirement;
-    longint unsigned retired_out;
-    longint unsigned retired_in;
+    longint unsigned allocation_bytes;
+    longint unsigned allocation_end_out;
+    longint unsigned allocation_end_in;
     usb_ep_entry_t descriptor;
     bit local_enabled;
     string labels[6];
@@ -244,20 +246,20 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
         if (!(starts[index] % 64 === 0)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "SETUP and EP0 buffers must be 64-byte aligned")
       end
       rounded_arm = ((64'(capacity) + 64'(mps) - 64'd1) / 64'(mps)) * 64'(mps);
-      rounded_retirement = ((64'(capacity) + 64'd63) / 64'd64) * 64'd64;
-      retired_out = 64'(out_buffer) + rounded_retirement;
-      retired_in = 64'(in_buffer) + rounded_retirement;
-      if (rounded_arm > 64'(capacity) || rounded_retirement > 64'(capacity) ||
+      allocation_bytes = ((64'(capacity) + 64'd63) / 64'd64) * 64'd64;
+      allocation_end_out = 64'(out_buffer) + allocation_bytes;
+      allocation_end_in = 64'(in_buffer) + allocation_bytes;
+      if (rounded_arm > 64'(capacity) || allocation_bytes > 64'(capacity) ||
           rounded_arm >= (64'd1 << $bits(descriptor.nbytes)) ||
-          retired_out > 64'hffff_ffff || retired_in > 64'hffff_ffff ||
-          (retired_out >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
-          (retired_in >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
-          !(((retired_out >> 6) << 6) === retired_out) || !(((retired_in >> 6) << 6) === retired_in)) begin
-        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Rounded OUT arm/retirement must fit capacity, NBytes and absolute pointer fields")
+          allocation_end_out > 64'hffff_ffff || allocation_end_in > 64'hffff_ffff ||
+          (allocation_end_out >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
+          (allocation_end_in >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
+          !(((allocation_end_out >> 6) << 6) === allocation_end_out) || !(((allocation_end_in >> 6) << 6) === allocation_end_in)) begin
+        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "OUT arm and bench allocation ends must fit capacity, NBytes and address fields")
       end
       for (int index = 1; index < 6; index++) begin
         longint unsigned address;
-        longint unsigned retired_address;
+        longint unsigned allocation_end;
 
         address = index < 4 ? starts[index] : starts[index] + 64'(GUARD_BYTES);
         if ((address >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
@@ -265,14 +267,14 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
           `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Absolute descriptor pointer must round-trip without truncation")
         end
         if (index == 2 || index == 3) begin
-          retired_address = address + ((sizes[index] + 64'd63) / 64'd64) * 64'd64;
-          if (retired_address > memory_bytes || retired_address > local_geometry.origin + local_geometry.window_bytes ||
-              retired_address > 64'hffff_ffff ||
-              (retired_address >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
-              !(((retired_address >> 6) << 6) === retired_address)) begin
-            `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Possible EP0 retired pointer must remain representable within the selected aperture/window")
+          allocation_end = address + ((sizes[index] + 64'd63) / 64'd64) * 64'd64;
+          if (allocation_end > memory_bytes || allocation_end > local_geometry.origin + local_geometry.window_bytes ||
+              allocation_end > 64'hffff_ffff ||
+              (allocation_end >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
+              !(((allocation_end >> 6) << 6) === allocation_end)) begin
+            `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "EP0 allocation end must remain representable within the selected aperture/window")
           end
-          void'(endpoint_entry(1'b0, 1'b0, 0, 32'(retired_address)));
+          void'(endpoint_entry(1'b0, 1'b0, 0, 32'(allocation_end)));
         end
       end
       void'(endpoint_entry(1'b0, 1'b0, 32'(rounded_arm), out_buffer));
@@ -282,7 +284,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     void'(endpoint_entry(1'b0, 1'b0, p_sequencer.cfg.ep0_in_cfg.max_packet_size, init_sequence.ep0_in_buffer_offset));
     void'(endpoint_entry(1'b0, 1'b0, capacity, out_buffer));
     void'(endpoint_entry(1'b0, 1'b0, capacity, in_buffer));
-    // Range checks above make these additions safe; check the retired pointer too.
+    // Encode bench allocation ends as a conservative layout bound,not an expected hardware cursor.
     void'(endpoint_entry(1'b0, 1'b0, 0, out_buffer + capacity));
     void'(endpoint_entry(1'b0, 1'b0, 0, in_buffer + capacity));
     `uvm_info("USB_LENGTH", $sformatf("Validated disjoint list/EP0/bulk layout: OUT=0x%08h IN=0x%08h capacity=%0d guards=%0d",
@@ -301,9 +303,10 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
 
     in_direction = endpoint.direction === USB_DIRECTION_IN;
     address = in_direction ? in_buffer : out_buffer;
-    armed_bytes = in_direction ? bytes : ((bytes + endpoint.max_packet_size - 1) / endpoint.max_packet_size) * endpoint.max_packet_size;
-    if (bytes === 0 || bytes > capacity || armed_bytes > capacity) begin
-      `uvm_fatal("USB_LENGTH", "Length case exceeds its validated allocation or requests zero payload")
+    armed_bytes = in_direction ? bytes : bytes === 0 ? endpoint.max_packet_size :
+      ((bytes + endpoint.max_packet_size - 1) / endpoint.max_packet_size) * endpoint.max_packet_size;
+    if ((bytes === 0 && !standalone_zero) || bytes > capacity || armed_bytes > capacity) begin
+      `uvm_fatal("USB_LENGTH", "Length case exceeds its validated allocation or requests an unenabled standalone ZLP")
     end
     label = $sformatf("%s case %0d/%0d %s L=%0d", phase_label, checked_cases + 1, total_cases, endpoint.short_name(), bytes);
     `uvm_info("USB_LENGTH", $sformatf("%s starting: speed=%s M=%0d NBytes=%0d residual=%0d payload_base=0x%02h timeout=%0t",
@@ -311,7 +314,8 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     request = make_op(endpoint, bytes, label, timeout);
     request.payload_base = payload_base;
     request.host_timeout = timeout;
-    request.exact_count_no_zlp = in_direction && ((bytes % endpoint.max_packet_size) === 0);
+    request.standalone_zero = bytes === 0;
+    request.exact_count_no_zlp = in_direction && bytes != 0 && ((bytes % endpoint.max_packet_size) === 0);
     request.buffers.push_back(make_buffer(address, capacity, armed_bytes, bytes, USB_PACKET_GUARDED));
     execute_op(request, state);
     `uvm_info("USB_LENGTH", $sformatf("%s completed host/response, interrupt, writeback and memory checks", label), UVM_LOW)
@@ -340,6 +344,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     directed_cases = 0;
     random_cases = 0;
     upper_checked_cases = 0;
+    zero_checked_cases = 0;
     upper_cases = 0;
     upper_case_checked = '{default:'{default:0}};
     direction_hits = '{default:0};
@@ -364,7 +369,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     end
     allocations = capacity_ledger(mps, sparse_upper);
     capacity = allocations.small_bytes;
-    total_cases = TRANSFER_CASE_COUNT + random_iterations + allocations.upper_cases;
+    total_cases = TRANSFER_CASE_COUNT + random_iterations + allocations.upper_cases + (standalone_zero ? 2 : 0);
     if (sparse_upper) begin
       out_buffer = 32'h0000_1000;
       in_buffer = 32'h0000_6000;
@@ -447,12 +452,19 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
       end
       `uvm_info("USB_LENGTH_UPPER", "Six upper operations checked; bin credit waits for descriptor/IRQ cleanup", UVM_LOW)
     end
+    if (standalone_zero) begin
+      `uvm_info("USB_LENGTH_ZERO", "Positive lengths checked; starting independent OUT and IN ZLPs with no preceding data", UVM_LOW)
+      run_length_case(out_endpoint, 0, capacity, 8'h21, case_timeout, "STANDALONE_ZERO");
+      zero_checked_cases++;
+      run_length_case(in_endpoint, 0, capacity, 8'h91, case_timeout, "STANDALONE_ZERO");
+      zero_checked_cases++;
+    end
   endtask
 
   // Single-buffer length operations have one data-entry check per logical transfer.
   virtual function void check_totals();
     if (!(directed_cases === TRANSFER_CASE_COUNT) || !(random_cases === random_iterations) ||
-        !(upper_checked_cases === allocations.upper_cases) ||
+        !(upper_checked_cases === allocations.upper_cases) || !(zero_checked_cases === (standalone_zero ? 2 : 0)) ||
         !(host_completions === total_cases) || !(routed_responses === total_cases) || !(checked_cases === total_cases) ||
         !(data_buffer_checks === total_cases) || !(zlp_buffer_checks === 0) || !(executed_ops === total_cases)) begin
       `uvm_fatal("USB_LENGTH", "Length profile did not complete all directed/random/upper host, response and memory cases")
@@ -506,6 +518,9 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
           upper_case_checked[USB_DIRECTION_IN][0], upper_case_checked[USB_DIRECTION_IN][1], upper_case_checked[USB_DIRECTION_IN][2],
           upper_cases), UVM_LOW)
     end
+    if (standalone_zero)
+      `uvm_info("USB_LENGTH_ZERO", $sformatf("Standalone OUT/IN ZLPs checked=%0d after native/response/IRQ/exact entry/guards and cleanup",
+        zero_checked_cases), UVM_LOW)
   endtask
 
   // The common lifecycle has already completed cleanup before this checkpoint.

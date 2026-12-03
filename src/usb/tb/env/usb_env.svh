@@ -49,6 +49,8 @@ class usb_env extends uvm_env;
   usb_hub_image_access hub_image_access;
   usb_address_dma_monitor address_monitor;
   usb_address_checker address_checker;
+  usb_periodic_traffic_monitor periodic_monitor;
+  usb_periodic_service_checker periodic_checker;
 
   // AXI USER filter policy agents for the Combo (DEV0 CSR/HUB, DEV0 SRAM) and
   // DEV1 (CSR, SRAM) policies.
@@ -303,6 +305,15 @@ class usb_env extends uvm_env;
     usb_sequence_item_report = new("usb_sequence_item_report");
     uvm_config_db#(svt_sequence_item_report)::set(this, "host_agent", "sys_seq_item_report", usb_sequence_item_report);
     host_agent = svt_usb_agent::type_id::create("host_agent", this);
+    if (cfg.periodic_observation_enabled) begin
+      cfg.periodic_source_id = host_agent.get_full_name();
+      uvm_config_db#(usb_env_cfg)::set(this, "periodic_monitor", "cfg", cfg);
+      uvm_config_db#(usb_env_cfg)::set(this, "periodic_checker", "cfg", cfg);
+      periodic_monitor = usb_periodic_traffic_monitor::type_id::create("periodic_monitor", this);
+      periodic_checker = usb_periodic_service_checker::type_id::create("periodic_checker", this);
+      `uvm_info("USB_ENV", $sformatf("Created passive DUT DATA/SOF observation and service checker for source=%s",
+        cfg.periodic_source_id), UVM_LOW)
+    end
   endfunction
 
   // ---------------------------------------------------------------------------
@@ -313,6 +324,7 @@ class usb_env extends uvm_env;
   // manager sequencer.
   function void connect_phase(uvm_phase phase);
     usb_address_virtual_sequencer address_sequencer;
+    uvm_event native_rx_packet_ended;
 
     super.connect_phase(phase);
     if (cfg.address_epochs != null) begin
@@ -358,6 +370,23 @@ class usb_env extends uvm_env;
     virtual_sequencer.host_sequencer = host_agent.virt_sequencer;
     virtual_sequencer.combo_filter_sequencer = combo_filter_agent.sequencer;
     virtual_sequencer.dev1_filter_sequencer = dev1_filter_agent.sequencer;
+    if (cfg.periodic_observation_enabled) begin
+      if (host_agent.link_mon == null || periodic_monitor == null || periodic_checker == null)
+        `uvm_fatal("USB_ENV", "Periodic DUT observation requires the native link monitor and reusable monitor/checker")
+      native_rx_packet_ended = null;
+      if (vip_cfg_builder.host_cfg.is_active) begin
+        if (host_agent.link == null) `uvm_fatal("USB_ENV", "Active periodic RX observation requires the native link")
+        native_rx_packet_ended = host_agent.link.event_pool.get("NOTIFY_RX_PACKET_ENDED");
+        if (native_rx_packet_ended == null) `uvm_fatal("USB_ENV", "Native RX packet completion notification is unavailable")
+      end else host_agent.link_mon.usb_20_rx_pkt_observed_port.connect(periodic_monitor.rx_export);
+      uvm_config_db#(uvm_event)::set(this, "periodic_monitor", "native_rx_packet_ended", native_rx_packet_ended);
+      host_agent.link_mon.usb_20_tx_pkt_observed_port.connect(periodic_monitor.tx_export);
+      periodic_monitor.observed.connect(periodic_checker.observed_export);
+      virtual_sequencer.periodic_commands.connect(periodic_checker.command_export);
+      periodic_checker.checked.connect(virtual_sequencer.periodic_status.analysis_export);
+      `uvm_info("USB_ENV", $sformatf("Connected native RX=%s and TX packets -> passive DUT DATA/SOF -> checker/drain FIFO: source=%s",
+        vip_cfg_builder.host_cfg.is_active ? "link_completion" : "passive_analysis", cfg.periodic_source_id), UVM_LOW)
+    end
 
     // -------------------------------------------------------------------------
     // Adapter-to-sequencer wiring

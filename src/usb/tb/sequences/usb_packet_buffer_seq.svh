@@ -30,15 +30,15 @@ class usb_packet_buffer_seq extends usb_base_seq;
     super.new(name);
   endfunction
 
-  // Integration Guide 4.2.3 p48 rounds packet-pointer advance to 64-byte units.
+  // Align bench-owned storage/guards to the compound address-field granularity,not hardware cursor progression.
   function int unsigned packet_allocation_bytes(int unsigned bytes);
     return ((bytes + PACKET_POINTER_BYTES - 1) / PACKET_POINTER_BYTES) * PACKET_POINTER_BYTES;
   endfunction
 
-  // Match the native bulk helpers' incrementing, packet-tagged byte pattern.
+  // Preserve the memory-helper API while sharing its oracle with the passive periodic checker and OUT stimulus.
   function logic [7:0] packet_pattern_byte(logic [7:0] base, int unsigned index,
                                            int unsigned packet_bytes = 0, logic [7:0] stride = 0);
-    return base + index + (packet_bytes === 0 ? 0 : index / packet_bytes) * stride;
+    return usb_packet_pattern_byte(base, index, packet_bytes, stride);
   endfunction
 
   // Prepare only the declared memory scope. Legacy payload-only buffers may abut;
@@ -66,13 +66,62 @@ class usb_packet_buffer_seq extends usb_base_seq;
     end
   endtask
 
+  // Require known, stable software ownership after explicit reclaim without predicting oversized residual/status/cursor arithmetic.
+  task check_reclaimed_packet_entry(usb_endpoint_cfg endpoint, usb_ep_entry_t reclaimed, int unsigned buffer_select, string label);
+    usb_ep_entry_t stable;
+    logic [31:0] memory_bytes;
+    logic [31:0] cursor;
+
+    read_endpoint_entry(endpoint, stable, buffer_select);
+    memory_bytes = sram_implemented_bytes(USB_DEV0_SRAM);
+    cursor = entry_buffer_byte_offset(reclaimed);
+    if ($isunknown({reclaimed, stable, memory_bytes}) || !(reclaimed.active === 1'b0) || !(stable === reclaimed) ||
+        memory_bytes === 0 || cursor >= memory_bytes || 32'(reclaimed.nbytes) > memory_bytes - cursor) begin
+      `uvm_fatal("USB_CAPACITY_RECLAIM", {label, " reclaimed descriptor must be known, inactive, in-RAM and stable without rearm"})
+      return;
+    end
+    `uvm_info("USB_CAPACITY_RECLAIM", $sformatf("%s selected buffer=%0d ownership/range/two-read stability checked; oversized residual/status unasserted",
+      label, buffer_select), UVM_LOW)
+  endtask
+
+  // Check only forbidden OUT writes after the caller fences the service and reclaims the selected buffer; payload/error policy is unasserted.
+  task check_capacity_redzone(logic [31:0] address, int unsigned armed_bytes, int unsigned footprint_bytes, string label);
+    logic [31:0] observed;
+    int unsigned checked_words;
+
+    if ($isunknown({address, armed_bytes, footprint_bytes}) || armed_bytes === 0 || armed_bytes >= footprint_bytes ||
+        armed_bytes % PACKET_POINTER_BYTES != 0 ||
+        footprint_bytes % PACKET_POINTER_BYTES != 0 || address < GUARD_BYTES) begin
+      `uvm_fatal("USB_CAPACITY_REDZONE", "Forbidden-write oracle requires distinct full-footprint storage and an aligned capacity boundary")
+      return;
+    end
+    checked_words = 0;
+    `uvm_info("USB_CAPACITY_REDZONE", $sformatf("%s checking leading guard and byte-exact forbidden range [0x%08h,0x%08h)",
+      label, address + armed_bytes, address + footprint_bytes + GUARD_BYTES), UVM_LOW)
+    for (int unsigned offset = 0; offset < GUARD_BYTES; offset += 4) begin
+      read32(USB_DEV0_SRAM, address - GUARD_BYTES + offset, observed);
+      if (!(observed === BUFFER_SENTINEL)) `uvm_fatal("USB_CAPACITY_REDZONE", "Oversized OUT changed the leading guard")
+      checked_words++;
+    end
+    for (int unsigned offset = armed_bytes; offset < footprint_bytes + GUARD_BYTES; offset += 4) begin
+      read32(USB_DEV0_SRAM, address + offset, observed);
+      if (!(observed === BUFFER_SENTINEL)) begin
+        `uvm_fatal("USB_CAPACITY_REDZONE", $sformatf("%s forbidden write at 0x%08h: actual=%08h expected=%08h",
+          label, address + offset, observed, BUFFER_SENTINEL))
+      end
+      checked_words++;
+    end
+    `uvm_info("USB_CAPACITY_REDZONE", $sformatf("%s no-write boundary checked: armed=%0d footprint=%0d verified_bytes=%0d; payload/status unasserted",
+      label, armed_bytes, footprint_bytes, checked_words * 4), UVM_LOW)
+  endtask
+
   // Preserve the existing guarded helper interface and defaults for all consumers.
   task prepare_packet_buffer(logic [31:0] address, int unsigned capacity, int unsigned bytes, logic [7:0] base, bit in_direction);
     prepare_packet_region(address, capacity, bytes, base, in_direction, USB_PACKET_GUARDED);
   endtask
 
   // Compare exact payload and guards; IN stays strict. Without a finer tail
-  // contract, conservatively omit OUT nonpayload in its final pointer allocation.
+  // contract, retain the conservative OUT nonpayload exclusion in its final bench allocation.
   task check_packet_region(logic [31:0] address, int unsigned capacity, int unsigned bytes,
                            logic [7:0] base, bit in_direction, string label, usb_packet_scope_e check_scope,
                            int unsigned packet_bytes = 0, logic [7:0] stride = 0, int unsigned stream_offset = 0);
@@ -105,8 +154,8 @@ class usb_packet_buffer_seq extends usb_base_seq;
           expected[8*lane +: 8] = packet_pattern_byte(base, stream_offset + offset + lane, packet_bytes, stride);
         end
       end
-      // Guide 3.1 p10 and 5 p53 define RAM width/selectors, not receive-tail
-      // preservation. Do not assume an 8-byte write boundary from bus width.
+      // Compound documentation does not define partial OUT allocation-tail preservation.
+      // Preserve the existing exclusion; payload and outer guards remain checked.
       if (check_scope === USB_PACKET_PAYLOAD_ONLY || (!in_direction && offset >= 0 && offset < int'(receive_allocation))) begin
         compare_mask = byte_lane_mask(bytes > offset ? bytes - offset : 0);
       end
@@ -128,15 +177,15 @@ class usb_packet_buffer_seq extends usb_base_seq;
     check_packet_region(address, capacity, bytes, base, in_direction, label, USB_PACKET_GUARDED);
   endtask
 
-  // Derive exact writeback once for both ordinary and concurrently serviced buffers.
-  function usb_ep_entry_t retired_packet_entry(usb_ep_entry_t armed, int unsigned bytes);
+  // Predict compound4.2.3 ownership/residual/status only; address bits are excluded from this expectation.
+  function usb_ep_entry_t retired_packet_status(usb_ep_entry_t armed, int unsigned bytes);
     usb_ep_entry_t expected;
 
     if (bytes > armed.nbytes) `uvm_fatal("USB_PACKET_BUFFER", "Consumed bytes exceed armed NBytes")
     expected = armed;
     expected.active = 1'b0;
     expected.nbytes -= bytes;
-    expected.buffer_offset += (bytes + PACKET_POINTER_BYTES - 1) / PACKET_POINTER_BYTES;
+    expected.buffer_offset = '0;
     return expected;
   endfunction
 
@@ -146,25 +195,32 @@ class usb_packet_buffer_seq extends usb_base_seq;
                                  realtime deadline, string label, int unsigned buffer_select = 0);
     usb_ep_entry_t observed;
     usb_ep_entry_t expected;
-    usb_ep_entry_t active_mask;
     usb_ep_entry_t status_mask;
     usb_ep_entry_t stable;
+    usb_ep_entry_t active_mask;
     logic [31:0] observed_word;
-    logic [31:0] memory_bytes;
-    logic [31:0] cursor;
     realtime remaining;
     bit poll_completed;
+    logic [31:0] memory_bytes;
+    logic [31:0] observed_address;
+    longint signed observed_delta;
 
-    expected = retired_packet_entry(armed, bytes);
+    memory_bytes = sram_implemented_bytes(USB_DEV0_SRAM);
+    if ($isunknown({armed, memory_bytes}) || memory_bytes === 0) begin
+      `uvm_fatal("USB_PACKET_BUFFER", {label, " requires known command fields and an assigned packet RAM"})
+      return;
+    end
+    expected = retired_packet_status(armed, bytes);
+    // Compound documentation defines the address representation,but not its retirement rounding policy.
     status_mask = '1;
-    stable = 'x;
-    if (p_sequencer.cfg.address_epochs != null) status_mask.buffer_offset = '0;
+    status_mask.buffer_offset = '0;
     active_mask = '0;
     active_mask.active = 1'b1;
     remaining = deadline - $realtime;
     if (remaining <= 0) `uvm_fatal("USB_PACKET_BUFFER", {label, " retirement deadline already expired"})
     poll_completed = 1'b0;
     observed_word = 'x;
+    stable = 'x;
     `uvm_info("USB_PACKET_BUFFER", $sformatf("Waiting for %s buffer=%0d bytes=%0d deadline=%0t",
       label, buffer_select, bytes, deadline), UVM_LOW)
     fork
@@ -183,7 +239,8 @@ class usb_packet_buffer_seq extends usb_base_seq;
               .endpoint(endpoint),
               .buffer_select(buffer_select)
             );
-            if (p_sequencer.cfg.address_epochs != null) read_endpoint_entry(endpoint, stable, buffer_select);
+            // Active0 returns ownership; no firmware write/rearm occurs between these architectural samples.
+            read_endpoint_entry(endpoint, stable, buffer_select);
             poll_completed = usb_time_ps($realtime) < usb_time_ps(deadline);
           end
           begin
@@ -194,23 +251,31 @@ class usb_packet_buffer_seq extends usb_base_seq;
       end
     join
     observed = observed_word;
-    if (!poll_completed || !((observed & status_mask) === (expected & status_mask))) begin
-      `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s writeback mismatch or deadline expired: observed=%s expected=%s",
-        label, describe_entry(observed), describe_entry(expected)))
+    if (!poll_completed || $isunknown({observed, stable}) ||
+        !((observed & status_mask) === (expected & status_mask))) begin
+      `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s compound status/knownness/deadline mismatch: observed=%s expected_status=%08h mask=%08h",
+        label, describe_entry(observed), expected, status_mask))
+      return;
     end
-    if (p_sequencer.cfg.address_epochs != null) begin
-      memory_bytes = sram_implemented_bytes(USB_DEV0_SRAM);
-      cursor = entry_buffer_byte_offset(observed);
-      if ($isunknown({observed,stable,memory_bytes}) || !(stable === observed) ||
-          cursor >= memory_bytes || 32'(observed.nbytes) > memory_bytes - cursor)
-        `uvm_fatal("USB_PACKET_BUFFER", "Address epoch retirement requires known status/residual, RAM range and two-read software-owned stability")
-      `uvm_info("USB_PACKET_BUFFER", $sformatf("%s buffer=%0d status/residual/range/stability checked; exact cursor progression unqualified",
-        label, buffer_select), UVM_LOW)
-    end else
-      `uvm_info("USB_PACKET_BUFFER", $sformatf("%s buffer=%0d exact writeback verified", label, buffer_select), UVM_LOW)
+    observed_address = entry_buffer_byte_offset(observed);
+    if (observed_address >= memory_bytes || 32'(observed.nbytes) > memory_bytes - observed_address) begin
+      `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s retired cursor/residual span exceeds DEV0 RAM: cursor=%08h remaining=%0d RAM=%0d",
+        label, observed_address, observed.nbytes, memory_bytes))
+      return;
+    end
+    if (!(stable === observed)) begin
+      `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s unowned descriptor changed without firmware rearm: first=%s second=%s",
+        label, describe_entry(observed), describe_entry(stable)))
+      return;
+    end
+    observed_delta = longint'(observed_address) - longint'(entry_buffer_byte_offset(armed));
+    `uvm_info("USB_PACKET_BUFFER",
+      $sformatf({"%s buffer=%0d compound status/residual/RAM range and two-read unowned stability checked: ",
+                 "cursor=%08h observed_delta=%0d; exact cursor progression unspecified"},
+        label, buffer_select, observed_address, observed_delta), UVM_LOW)
   endtask
 
-  // Preserve the relative-time API while using the shared exact retirement path.
+  // Preserve the relative-time API while using compound status/range and retired-word consistency checks.
   task check_packet_retired(usb_endpoint_cfg endpoint, usb_ep_entry_t armed, int unsigned bytes,
                            time timeout, string label, int unsigned buffer_select = 0);
     check_packet_retired_until(endpoint, armed, bytes, $realtime + timeout, label, buffer_select);

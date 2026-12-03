@@ -73,7 +73,13 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l2_remote_wake: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_utility_timeout: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_packet_hybrid_n0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_packet_hybrid_n2: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_packet_hybrid_n32: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_packet_hybrid_n0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_packet_hybrid_n2: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_packet_hybrid_n32: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dev0_init: { weight: 100 }
@@ -88,7 +94,13 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_address_epochs: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_packet_hybrid_n0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_packet_hybrid_n2: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_packet_hybrid_n32: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_packet_hybrid_n0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_packet_hybrid_n2: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_packet_hybrid_n32: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_bus_reset: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l2_bus_reset: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_host_resume: { weight: 100 }
