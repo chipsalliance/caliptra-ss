@@ -144,9 +144,10 @@ uint8_t cptra_usb_ocp_recovery_drain_fifo_configured(
 //
 // cptra_usb_ocp_recovery_request_general_protocol_error
 //   Issues the firmware-only CALIPTRA_CTRL.OCP_PROTOCOL_ERROR_GENERAL request
-//   after confirming CALIPTRA_STATUS.BATCH_ABORTED is asserted. The write keeps
-//   CALIPTRA_CTRL.OCP_PATH_DISABLE unchanged and refuses to touch the register
-//   if OCP_CLAIM_ABORT is still observed set.
+//   independently of CALIPTRA_STATUS.BATCH_ABORTED. The write preserves
+//   OCP_PATH_DISABLE and refuses access if OCP_CLAIM_ABORT is still set (3).
+//   Access failure returns 1; success returns 0, not proof of hardware admission.
+//   Hardware drops requests during a FIFO reservation without deferred replay.
 //
 // cptra_usb_ocp_recovery_read_fw_command
 //   Reads the two Caliptra generic-input words used by the UVM-to-firmware

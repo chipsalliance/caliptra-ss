@@ -666,14 +666,6 @@ uint8_t cptra_usb_ocp_recovery_set_path_disable(uint8_t disabled)
 uint8_t cptra_usb_ocp_recovery_request_general_protocol_error(void)
 {
     uint32_t ctrl_word = 0u;
-    uint8_t batch_aborted = 0u;
-
-    if (cptra_usb_ocp_recovery_read_batch_aborted(&batch_aborted) != 0u) {
-        return 1u;
-    }
-    if (batch_aborted == 0u) {
-        return 2u;
-    }
     if (cptra_usb_ocp_recovery_read_caliptra_ctrl(&ctrl_word) != 0u) {
         return 1u;
     }

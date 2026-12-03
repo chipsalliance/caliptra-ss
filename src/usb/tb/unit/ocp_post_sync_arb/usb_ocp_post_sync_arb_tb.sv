@@ -16,11 +16,17 @@ module usb_ocp_post_sync_arb_tb;
     timeprecision 1ps;
     import uvm_pkg::*;
     import usb_ocp_post_sync_arb_test_pkg::*;
+    `include "uvm_macros.svh"
 
     localparam int unsigned FAST_PERIOD_PS = 2500;
     localparam int unsigned SLOW_PERIOD_PS = 16666;
     caliptra_ss_usb_ocp_rx_drain_unit_if fast_if();
     caliptra_ss_usb_ocp_rx_drain_unit_if slow_if();
+    bit snapshot_done;
+    bit general_done;
+    uvm_event snapshot_complete = new("snapshot_complete");
+    usb_ocp_cms_snapshot_unit snapshot_unit(.done(snapshot_done));
+    usb_ocp_general_unit general_unit(.done(general_done));
     caliptra_ss_usb_ocp_rx_drain_unit #(
         .CLOCK_PERIOD_PS(FAST_PERIOD_PS), .CLOCK_MHZ(400),
         .MIN_CLOCK_PERIOD_PS(SLOW_PERIOD_PS)) fast_unit(fast_if);
@@ -29,10 +35,26 @@ module usb_ocp_post_sync_arb_tb;
         .MIN_CLOCK_PERIOD_PS(SLOW_PERIOD_PS)) slow_unit(slow_if);
 
     initial begin
+        fork
+            begin
+                wait (snapshot_done === 1'b1 && general_done === 1'b1);
+                snapshot_complete.trigger();
+            end
+            begin
+                #10us;
+                `uvm_fatal("OCP_CMS_SNAPSHOT", "Snapshot regression did not complete.")
+            end
+        join_any
+        disable fork;
+    end
+
+    initial begin
         uvm_config_db#(virtual caliptra_ss_usb_ocp_rx_drain_unit_if)::set(
             null, "uvm_test_top", "fast_vif", fast_if);
         uvm_config_db#(virtual caliptra_ss_usb_ocp_rx_drain_unit_if)::set(
             null, "uvm_test_top", "slow_vif", slow_if);
+        uvm_config_db#(uvm_event)::set(
+            null, "uvm_test_top", "snapshot_complete", snapshot_complete);
         run_test("usb_ocp_post_sync_arb_test");
     end
 endmodule

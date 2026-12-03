@@ -142,6 +142,15 @@ class usb_ocp_scoreboard extends uvm_component;
       if (data[i] !== OCP_SPEC_PROT_CAP_MAGIC[i])
         `uvm_fatal("OCP_CAP", "PROT_CAP magic mismatch")
     caps = {data[11],data[10]};
+    if (model.parameter_model != null) begin
+      // Only this registered owner permits temporary spec-valid LOCAL-only
+      // advertisements. Inherited FIFO recovery still requires PUSH/FIFO.
+      model.parameter_model.ocp_check_capabilities(data,
+        model.control[1].status_complete_order);
+      model.cms_count = data[12];
+      model.capabilities_seen = 1;
+      return;
+    end
     if (data[8] !== OCP_SPEC_VERSION_MAJOR || data[9] !== OCP_SPEC_VERSION_MINOR ||
         (caps & OCP_CAP_RESERVED_MASK) !== 0 ||
         !caps[OCP_CAP_IDENTIFICATION] || !caps[OCP_CAP_DEVICE_STATUS] ||
@@ -302,7 +311,8 @@ class usb_ocp_scoreboard extends uvm_component;
           model.stall_model.ocp_check_identity(c.data);
         end
         OCP_CMD_INDIRECT_FIFO_CTRL: begin
-          if (l2_model == null && reset_model == null)
+          if (l2_model == null && reset_model == null &&
+              !$test$plusargs("usb_ocp_cms_discovery"))
             `uvm_fatal("OCP_MODEL", "Unmodeled bringup OCP read")
           // OCP 1.1 9.2: readback is checked against accepted USB programming,
           // not a RAL reset value or a host-to-firmware side channel.
@@ -312,18 +322,23 @@ class usb_ocp_scoreboard extends uvm_component;
             begin
               if (reset_model != null)
                 `uvm_error("OCP_RESET_RETENTION", "USB image control readback lost accepted CMS/image length")
-              else
+              else if (l2_model != null)
                 `uvm_error("OCP_L2_RETENTION", "USB image control readback lost accepted CMS/image length")
+              else
+                `uvm_error("OCP_CMS_CONTROL", "USB image control readback lost accepted CMS/image length")
             end
         end
         OCP_CMD_INDIRECT_FIFO_STATUS: ocp_check_fifo_status(c.data);
         OCP_CMD_DEVICE_STATUS: begin
           bit owned_stall_error;
           bit owned_protocol_error;
+          bit owned_parameter_error;
           owned_stall_error = model.stall_model != null && model.stall_model.ocp_check_status_owned(c);
           owned_protocol_error = model.error_model != null && model.error_model.ocp_check_status_owned(c);
+          owned_parameter_error = model.parameter_model != null &&
+            model.parameter_model.ocp_check_status_owned(c);
           if (c.data.size() != OCP_SPEC_MIN_LEN_DEVICE_STATUS ||
-              (model.stall_model == null && model.error_model == null &&
+              (model.stall_model == null && model.error_model == null && !owned_parameter_error &&
                c.data[1] !== OCP_PROTOCOL_ERROR_NONE) ||
               c.data[6] !== 0)
             `uvm_fatal("OCP_STATUS", "Malformed DEVICE_STATUS or protocol error")
@@ -331,10 +346,12 @@ class usb_ocp_scoreboard extends uvm_component;
             model.stall_model.ocp_check_status(c);
           else if (owned_protocol_error)
             model.error_model.ocp_check_status(c);
+          else if (owned_parameter_error)
+            model.parameter_model.ocp_check_status(c);
           else if (c.data[1] !== OCP_PROTOCOL_ERROR_NONE)
             `uvm_fatal("OCP_STATUS", "Unexpected DEVICE_STATUS protocol error")
           ocp_check_status_version(c,{c.data[3],c.data[2],c.data[1],c.data[0]},
-            owned_stall_error || owned_protocol_error);
+            owned_stall_error || owned_protocol_error || owned_parameter_error);
           if (c.data[OCP_OFF_DS_STATUS] === OCP_DEVICE_STATUS_RECOVERY_MODE)
             model.recovery_mode_seen = 1;
           if (c.data[0] === OCP_DEVICE_STATUS_RECOVERY_PENDING) model.pending_seen = 1;
@@ -475,6 +492,10 @@ class usb_ocp_scoreboard extends uvm_component;
           model.control_reads++;
         end
         "RECOVERY_CTRL": begin
+          if (model.parameter_model != null && model.parameter_model.case_open &&
+              model.parameter_model.native_checked &&
+              model.parameter_model.setup[2] === OCP_CMD_RECOVERY_CTRL)
+            return; // Exact owned scalar comparison runs on immutable AXI actuals.
           if (reset_model != null && reset_model.ocp_check_command_snapshot_read(item))
             return;
           if (!model.activation_request) begin
@@ -553,6 +574,12 @@ class usb_ocp_scoreboard extends uvm_component;
     end
     allowed_results = 0;
     if (!item.setup[0][7]) allowed_results[5] = 1;
+    if (model.parameter_model != null &&
+        model.parameter_model.ocp_check_terminal_transfer(item,model.control[1])) begin
+      // Retire only a real STALL/native end; do not grant successful STATUS.
+      model.control[1].active = 0;
+      return;
+    end
     if (model.error_model != null &&
         model.error_model.ocp_check_terminal_transfer(item)) begin
       c = model.control[1];
@@ -660,6 +687,8 @@ class usb_ocp_scoreboard extends uvm_component;
       model.stall_model.ocp_capture_crosscheck(device,c,item.order);
     if (model.error_model != null)
       model.error_model.ocp_capture_crosscheck(device,c,item);
+    if (model.parameter_model != null)
+      model.parameter_model.ocp_capture_crosscheck(device,c,item);
   endfunction
 
   // Row-owned passive extensions see the same immutable snapshots and the
@@ -698,6 +727,9 @@ class usb_ocp_scoreboard extends uvm_component;
           if (model.stall_model != null &&
               model.recovery_register.exists(item.axi_address))
             model.stall_model.ocp_capture_axi(item,model.recovery_register[item.axi_address]);
+          if (model.parameter_model != null &&
+              model.recovery_register.exists(item.axi_address))
+            model.parameter_model.ocp_capture_axi(item,model.recovery_register[item.axi_address]);
           if (reset_model != null) reset_model.ocp_capture_axi(item);
           if (l2_model != null) l2_model.ocp_capture_axi(item);
           if (deferred_axi.size() >= 16384)
@@ -734,6 +766,8 @@ class usb_ocp_scoreboard extends uvm_component;
           model.stall_model.ocp_capture_control(device,model.control[device],model.control[1],item.order);
         if (model.error_model != null)
           model.error_model.ocp_capture_control(device,model.control[device]);
+        if (model.parameter_model != null)
+          model.parameter_model.ocp_capture_control(device,model.control[device]);
         if (reset_model != null) reset_model.ocp_capture_control(device);
       end
       ocp_check_event_after(item);
@@ -810,6 +844,7 @@ class usb_ocp_scoreboard extends uvm_component;
     if (l2_model != null) l2_model.ocp_check_complete();
     if (reset_model != null) reset_model.ocp_check_complete();
     if (model.stall_model != null) model.stall_model.ocp_check_complete();
+    if (model.parameter_model != null) model.parameter_model.ocp_check_complete();
     if (model.error_model != null && model.error_model.armed)
       model.error_model.ocp_check_complete();
     if ($test$plusargs("usb_ocp_control_zlp_canary")) begin

@@ -13,9 +13,8 @@
 // limitations under the License.
 
 // Validation-only Caliptra core firmware for firmware-originated protocol errors.
-// Hardware owns claimed SETUP servicing. Firmware waits for the FIFO batch
-// abort indication, requests OCP_PROTOCOL_ERROR_GENERAL through CALIPTRA_CTRL,
-// and confirms EXT reads of DEVICE_STATUS.PROT_ERROR are non-destructive.
+// Check GENERAL first without abort history, then after a FIFO batch abort.
+// EXT reads must preserve the error until the USB Recovery Agent clears it.
 
 #include <stdint.h>
 
@@ -42,6 +41,9 @@ enum printf_verbosity verbosity_g = LOW;
 #define FW_PROTOCOL_ERROR_STATE_GENERAL_REQ_SENT    0x53u
 #define FW_PROTOCOL_ERROR_STATE_PROT_ERROR_STABLE   0x54u
 #define FW_PROTOCOL_ERROR_STATE_DONE                0x55u
+#define FW_PROTOCOL_ERROR_STATE_NO_ABORT_DONE       0x56u
+#define FW_PROTOCOL_ERROR_STATE_NO_ABORT_READY      0x57u
+#define FW_PROTOCOL_ERROR_COMMAND_NO_ABORT          0x56u
 
 #define FW_ERROR_MAILBOX_POLL_LIMIT 1000000u
 #define FW_ERROR_POLL_LIMIT 200000u
@@ -134,35 +136,16 @@ static uint8_t fw_error_wait_for_general_protocol_error(void)
     return 0u;
 }
 
-void main(void)
+static uint8_t fw_error_request_and_check_general(void)
 {
-    uint8_t path_disable = 0u;
+    uint8_t path_disable = fw_error_read_path_disable_state();
     uint8_t prot_error = 0u;
     uint8_t result = 0u;
-
-    VPRINTF(LOW, "CPTRA: Firmware protocol-error validation firmware start\n");
-
-    soc_ifc_set_flow_status_field(
-        SOC_IFC_REG_CPTRA_FLOW_STATUS_READY_FOR_MB_PROCESSING_MASK);
-    fw_error_wait_for_mailbox_release();
-    cptra_usb_ocp_recovery_signal_state_generation(
-        CPTRA_USB_OCP_FW_STATE_PATH_READY, 0u, 0u);
-
-    cptra_usb_ocp_recovery_signal_state(FW_PROTOCOL_ERROR_STATE_READY, 0u);
-
-    fw_error_wait_for_batch_aborted();
-    path_disable = fw_error_read_path_disable_state();
-    cptra_usb_ocp_recovery_signal_state(
-        FW_PROTOCOL_ERROR_STATE_BATCH_ABORTED_SEEN, path_disable);
 
     result = cptra_usb_ocp_recovery_request_general_protocol_error();
     if (result == 1u) {
         fw_error_fail_and_halt(
             "CPTRA: general protocol-error request register access failed");
-    }
-    if (result == 2u) {
-        fw_error_fail_and_halt(
-            "CPTRA: general protocol-error request issued before batch abort");
     }
     if (result == 3u) {
         fw_error_fail_and_halt(
@@ -190,6 +173,61 @@ void main(void)
     }
     cptra_usb_ocp_recovery_signal_state(
         FW_PROTOCOL_ERROR_STATE_PROT_ERROR_STABLE, prot_error);
+    return prot_error;
+}
+
+void main(void)
+{
+    uint8_t prot_error = 0u;
+    uint8_t batch_aborted = 0u;
+    uint32_t command = 0u;
+    uint32_t magic = 0u;
+    uint32_t poll;
+
+    VPRINTF(LOW, "CPTRA: Firmware protocol-error validation firmware start\n");
+    soc_ifc_set_flow_status_field(
+        SOC_IFC_REG_CPTRA_FLOW_STATUS_READY_FOR_MB_PROCESSING_MASK);
+    fw_error_wait_for_mailbox_release();
+    cptra_usb_ocp_recovery_signal_state_generation(
+        CPTRA_USB_OCP_FW_STATE_PATH_READY, 0u, 0u);
+    cptra_usb_ocp_recovery_signal_state(FW_PROTOCOL_ERROR_STATE_NO_ABORT_READY, 0u);
+
+    // The testbench releases this phase only after enumeration/status discovery.
+    for (poll = 0u; poll < FW_ERROR_MAILBOX_POLL_LIMIT; ++poll) {
+        cptra_usb_ocp_recovery_read_fw_command(&command, &magic);
+        if ((magic == CPTRA_USB_OCP_FW_COMMAND_MAGIC) &&
+            (command == ((1u << 16) | (FW_PROTOCOL_ERROR_COMMAND_NO_ABORT << 8)))) {
+            break;
+        }
+    }
+    if (poll == FW_ERROR_MAILBOX_POLL_LIMIT) {
+        fw_error_fail_and_halt("CPTRA: no-abort phase release timed out");
+    }
+    if ((cptra_usb_ocp_recovery_read_batch_aborted(&batch_aborted) != 0u) ||
+        (batch_aborted != 0u)) {
+        fw_error_fail_and_halt("CPTRA: no-abort phase requires BATCH_ABORTED=0");
+    }
+    prot_error = fw_error_request_and_check_general();
+    if ((cptra_usb_ocp_recovery_read_batch_aborted(&batch_aborted) != 0u) ||
+        (batch_aborted != 0u)) {
+        fw_error_fail_and_halt("CPTRA: GENERAL unexpectedly changed BATCH_ABORTED");
+    }
+    VPRINTF(LOW, "CPTRA: GENERAL without abort history verified; BATCH_ABORTED=0\n");
+    cptra_usb_ocp_recovery_signal_state(FW_PROTOCOL_ERROR_STATE_NO_ABORT_DONE, prot_error);
+    for (poll = 0u; poll < FW_ERROR_POLL_LIMIT; ++poll) {
+        if ((cptra_usb_ocp_recovery_read_device_status_prot_error(&prot_error) == 0u) &&
+            (prot_error == 0u)) {
+            break;
+        }
+    }
+    if (poll == FW_ERROR_POLL_LIMIT) {
+        fw_error_fail_and_halt("CPTRA: USB did not clear the no-abort GENERAL");
+    }
+    cptra_usb_ocp_recovery_signal_state(FW_PROTOCOL_ERROR_STATE_READY, 0u);
+    fw_error_wait_for_batch_aborted();
+    cptra_usb_ocp_recovery_signal_state(
+        FW_PROTOCOL_ERROR_STATE_BATCH_ABORTED_SEEN, fw_error_read_path_disable_state());
+    prot_error = fw_error_request_and_check_general();
 
     VPRINTF(LOW,
             "CPTRA: Firmware protocol-error validation observed PROT_ERROR=0x%02x\n",
