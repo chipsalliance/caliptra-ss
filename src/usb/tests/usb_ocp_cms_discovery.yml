@@ -17,4 +17,5 @@ testname: usb_ocp_cms_discovery
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_bringup_test'
   - '+usb_ocp_cms_discovery=check'
+  - '+usb_ocp_cms_count=1'
   - '+usb_ocp_cov'

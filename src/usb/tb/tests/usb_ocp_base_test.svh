@@ -29,6 +29,7 @@ class usb_ocp_base_test extends usb_base_test;
     int retry_naks = 0;
     int peer_pid_canaries = 0;
     int cms_discovery_profiles = 0;
+    int cms_count_profiles = 0;
     int parameter_profiles = 0;
     int parameter_samples = 0;
     cli = uvm_cmdline_processor::get_inst();
@@ -53,6 +54,13 @@ class usb_ocp_base_test extends usb_base_test;
             !(args[i] inside {"+usb_ocp_cms_discovery=check",
                               "+usb_ocp_cms_discovery=type_fault"}))
           `uvm_fatal("OCP_CMS_GUARD", "Select one CMS discovery profile on the FIFO bringup test")
+      end
+      if (uvm_is_match("+usb_ocp_cms_count*",args[i])) begin
+        cms_count_profiles++;
+        if (get_type_name() != "usb_ocp_bringup_test" || cms_count_profiles != 1 ||
+            !(args[i] inside {"+usb_ocp_cms_count=1","+usb_ocp_cms_count=17",
+                              "+usb_ocp_cms_count=255"}))
+          `uvm_fatal("OCP_CMS_GUARD", "Select one count1/17/255 advertisement on the CMS discovery test")
       end
       if (uvm_is_match("+usb_ocp_ep0_retry_nak*",args[i])) begin
         retry_naks++;
@@ -90,6 +98,8 @@ class usb_ocp_base_test extends usb_base_test;
           `uvm_fatal("OCP_FS_GUARD", "Missing-interface comparison control requires the FS EPN test")
       end
     end
+    if (cms_count_profiles != 0 && cms_discovery_profiles != 1)
+      `uvm_fatal("OCP_CMS_GUARD", "CMS count programming requires the discovery profile")
     if (get_type_name() == "usb_ocp_unsupported_parameter_test" && parameter_profiles != 1)
       `uvm_fatal("OCP_PARAMETER_GUARD", "Scalar testcase requires explicit stage2 selection")
     // Reject private FIFO selectors on other OCP tests before any actors.

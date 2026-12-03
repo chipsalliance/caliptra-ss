@@ -91,9 +91,11 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
         `uvm_fatal("OCP_PARAMETER_PREREQ", "Host cannot classify unknown scalar bytes")
     features = {received_caps[OCP_OFF_PC_AGENT_CAPS_HI],received_caps[OCP_OFF_PC_AGENT_CAPS_LO]};
     if (command == OCP_CMD_RECOVERY_CTRL) begin
-      invalid = data[OCP_OFF_RC_CMS] >= received_caps[OCP_OFF_PC_CMS_COUNT];
+      invalid = 0;
       case (data[OCP_OFF_RC_IMG_SEL])
-        OCP_RC_IMAGE_SEL_NONE,OCP_RC_IMAGE_SEL_CMS: begin end
+        OCP_RC_IMAGE_SEL_NONE: begin end
+        OCP_RC_IMAGE_SEL_CMS:
+          invalid = data[OCP_OFF_RC_CMS] >= received_caps[OCP_OFF_PC_CMS_COUNT];
         OCP_RC_IMAGE_SEL_LOCAL: invalid |= !features[OCP_CAP_LOCAL_C_IMAGE];
         default: invalid = 1;
       endcase
@@ -196,15 +198,15 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     logic [7:0] valid_cms;
     logic [7:0] invalid_cms;
     logic [7:0] reserved;
+    logic [7:0] unused_selectors[$];
     bytes_t data;
     int unsigned count;
     features = {received_caps[OCP_OFF_PC_AGENT_CAPS_HI],received_caps[OCP_OFF_PC_AGENT_CAPS_LO]};
     count = received_caps[OCP_OFF_PC_CMS_COUNT];
     valid_cms = 8'($urandom_range(count-1,0));
     invalid_cms = 8'($urandom_range(255,count));
-    // Avoid unused-CMS/NoOp ambiguity: every invalid CMS uses image1,
-    // activation0. Positive CMS-image probes run only with PUSH advertised;
-    // no extra optional-feature implementation is required here.
+    // OCP 1.1 9.2: only memory-window selection consumes the CMS byte.
+    // Activation stays inert, including supported LOCAL counterparts.
     data = '{8'(count),OCP_RC_IMAGE_SEL_CMS,OCP_RC_NO_ACTIVATE_CODE};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_RECOVERY_CTRL,data,"cms_first_invalid");
     data = '{invalid_cms,OCP_RC_IMAGE_SEL_CMS,OCP_RC_NO_ACTIVATE_CODE};
@@ -224,6 +226,14 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     ocp_do_check_parameter_case(received_caps,OCP_CMD_RECOVERY_CTRL,data,"reserved_image_selection");
     data = '{valid_cms,OCP_RC_IMAGE_SEL_NONE,OCP_RC_NO_ACTIVATE_CODE};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_RECOVERY_CTRL,data,"inert_recovery");
+    unused_selectors = '{8'(count)};
+    if (count < 255) unused_selectors.push_back(8'hff);
+    foreach (unused_selectors[i]) begin
+      data = '{unused_selectors[i],OCP_RC_IMAGE_SEL_NONE,OCP_RC_NO_ACTIVATE_CODE};
+      ocp_do_check_parameter_case(received_caps,OCP_CMD_RECOVERY_CTRL,data,"inert_unused_cms");
+      data = '{unused_selectors[i],OCP_RC_IMAGE_SEL_LOCAL,OCP_RC_NO_ACTIVATE_CODE};
+      ocp_do_check_parameter_case(received_caps,OCP_CMD_RECOVERY_CTRL,data,"local_unused_cms");
+    end
     reserved = 8'($urandom_range(254,OCP_RC_NO_ACTIVATE_CODE+1));
     if (reserved >= OCP_RC_ACTIVATE_CODE) reserved++;
     data = '{valid_cms,OCP_RC_IMAGE_SEL_NONE,reserved};

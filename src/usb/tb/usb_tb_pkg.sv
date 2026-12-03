@@ -390,6 +390,7 @@ package usb_tb_pkg;
   `include "sequences/usb_ocp_unsupported_parameter_mcu_seq.svh"
   `include "sequences/usb_ocp_base_soc_seq.svh"
   `include "sequences/usb_ocp_base_caliptra_seq.svh"
+  `include "sequences/usb_ocp_cms_discovery_caliptra_seq.svh"
   `include "sequences/usb_ocp_unsupported_parameter_caliptra_seq.svh"
   `include "sequences/usb_ocp_fifo_backpressure_ep0_caliptra_seq.sv"
   `include "sequences/usb_ocp_fifo_backpressure_epn_caliptra_seq.sv"

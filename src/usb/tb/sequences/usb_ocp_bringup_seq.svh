@@ -30,6 +30,8 @@ class usb_ocp_bringup_seq extends usb_ocp_base_seq;
   endfunction
 
   virtual function usb_ocp_base_caliptra_seq ocp_prepare_caliptra();
+    if ($test$plusargs("usb_ocp_cms_discovery"))
+      return usb_ocp_cms_discovery_caliptra_seq::type_id::create("caliptra");
     return usb_ocp_base_caliptra_seq::type_id::create("caliptra");
   endfunction
 

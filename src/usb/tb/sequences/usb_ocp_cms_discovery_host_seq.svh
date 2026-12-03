@@ -18,6 +18,9 @@ class usb_ocp_cms_discovery_host_seq extends usb_ocp_base_host_seq;
   bit discovery_complete;
   bit type_fault_applied;
   int unsigned selectors_checked;
+  bit selectors_seen[256];
+  bit valid_interior_checked;
+  bit invalid_interior_checked;
 
   function new(string name = "usb_ocp_cms_discovery_host_seq");
     super.new(name);
@@ -25,7 +28,6 @@ class usb_ocp_cms_discovery_host_seq extends usb_ocp_base_host_seq;
 
   virtual task ocp_do_check_post_capabilities(bytes_t data);
     int unsigned selectors[$];
-    bit visited[256];
     bytes_t response;
     bytes_t expected_control;
     logic [7:0] expected_type;
@@ -45,8 +47,8 @@ class usb_ocp_cms_discovery_host_seq extends usb_ocp_base_host_seq;
     if (cms_count > 2)
       selectors.push_back($urandom_range(cms_count-2,1));
     foreach (selectors[i]) begin
-      if (visited[selectors[i]]) continue;
-      visited[selectors[i]] = 1;
+      if (selectors_seen[selectors[i]]) continue;
+      selectors_seen[selectors[i]] = 1;
       expected_control = '{8'(selectors[i]),0,0,0,0,0};
       ocp_do_check_write(OCP_CMD_INDIRECT_FIFO_CTRL,expected_control);
       ocp_do_check_read(OCP_CMD_INDIRECT_FIFO_CTRL,response);
@@ -79,6 +81,10 @@ class usb_ocp_cms_discovery_host_seq extends usb_ocp_base_host_seq;
         `uvm_error("OCP_CMS_PROTOCOL", $sformatf(
           "CMS discovery unexpectedly reported code=%02h",
           response[OCP_OFF_DS_PROT_ERROR]))
+      if (selectors[i] > 0 && selectors[i] < cms_count-1)
+        valid_interior_checked = 1;
+      if (selectors[i] > cms_count && selectors[i] < CMS_MAX_SELECTOR)
+        invalid_interior_checked = 1;
       selectors_checked++;
     end
     discovery_complete = 1;
@@ -86,6 +92,10 @@ class usb_ocp_cms_discovery_host_seq extends usb_ocp_base_host_seq;
 
   virtual task ocp_do_check_host_completion();
     if (!discovery_complete || selectors_checked < 2 ||
+        !selectors_seen[0] || !selectors_seen[cms_count-1] ||
+        !selectors_seen[cms_count] || !selectors_seen[CMS_MAX_SELECTOR] ||
+        (cms_count > 2 && !valid_interior_checked) ||
+        (cms_count+1 < CMS_MAX_SELECTOR && !invalid_interior_checked) ||
         ($test$plusargs("usb_ocp_cms_discovery=type_fault") && !type_fault_applied))
       `uvm_fatal("OCP_CMS_DISCOVERY", "Required CMS discovery checks were not reached")
     `uvm_info("OCP_CMS_DISCOVERY", $sformatf(

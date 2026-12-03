@@ -154,7 +154,9 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
         (data[OCP_OFF_DR_IFACE_CONTROL] == OCP_DR_MASTERING_ENABLED &&
          !caps[OCP_CAP_INTERFACE_ISOLATION]);
     end else if (command == OCP_CMD_RECOVERY_CTRL) begin
-      unsupported = data[OCP_OFF_RC_CMS] >= capabilities[OCP_OFF_PC_CMS_COUNT] ||
+      unsupported =
+        (data[OCP_OFF_RC_IMG_SEL] == OCP_RC_IMAGE_SEL_CMS &&
+         data[OCP_OFF_RC_CMS] >= capabilities[OCP_OFF_PC_CMS_COUNT]) ||
         !(data[OCP_OFF_RC_IMG_SEL] inside
           {OCP_RC_IMAGE_SEL_NONE,OCP_RC_IMAGE_SEL_CMS,OCP_RC_IMAGE_SEL_LOCAL}) ||
         (data[OCP_OFF_RC_IMG_SEL] == OCP_RC_IMAGE_SEL_LOCAL && !caps[OCP_CAP_LOCAL_C_IMAGE]) ||
@@ -584,6 +586,13 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
           OCP_CAP_FLASHLESS_BOOT,OCP_CAP_INDIRECT_FIFO} &&
           (feature_samples[i][0] == 0 || feature_samples[i][1] == 0))
         `uvm_fatal("OCP_PARAMETER_COVERAGE", $sformatf("Feature bit %0d lacks both advertised states",i))
+    if (!predictions.exists("inert_unused_cms") ||
+        !predictions.exists("local_unused_cms"))
+      `uvm_fatal("OCP_PARAMETER_COVERAGE", "Unused-CMS NONE/LOCAL probes were not submitted")
+    if (predictions["inert_unused_cms"][OCP_PROTOCOL_ERROR_NONE] < sampled_reads ||
+        predictions["local_unused_cms"][OCP_PROTOCOL_ERROR_NONE] == 0 ||
+        predictions["local_unused_cms"][OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER] == 0)
+      `uvm_fatal("OCP_PARAMETER_COVERAGE", "Unused CMS lacks NONE success or both LOCAL capability outcomes")
     foreach (predictions[label]) begin
       if (label inside {"local_selection","flashless_next_reset",
           "forced_recovery_next_reset","device_reset_selector","management_reset_selector",
