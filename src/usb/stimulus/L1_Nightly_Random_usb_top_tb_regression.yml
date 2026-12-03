@@ -64,7 +64,11 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_write_crc_error: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_write_retry_crc_error: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_read_status_crc_error: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_packet_hybrid_n8: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_packet_hybrid_n8: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_transfer_length: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p0: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p2: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_packet_hybrid_n8: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_packet_hybrid_n8: { weight: 100 }
