@@ -161,7 +161,8 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
     // every error-injection body. The opcode must match MCU_COMMAND_STOP in
     // caliptra_ss_usb_legacy_ep0_observer_if and USB_LEGACY_EP0_COMMAND_STOP
     // in libs/usb/usb.h - all three are the same number and must be changed
-    // together.
+    // together. The ack timeout is sized for 400 MHz; request_mcu_stop()
+    // stretches it at slower core clocks.
     localparam bit [3:0] MCU_STOP_OPCODE  = 4'h7;
     localparam realtime  MCU_STOP_ACK_MAX = 200us;
 
@@ -504,6 +505,7 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
     protected task request_mcu_stop(string msg_id);
         virtual caliptra_ss_usb_legacy_ep0_observer_if observer_vif;
         bit acknowledged;
+        time stop_ack_max;
         uvm_event errortype_obs_window_done;
 
         if (!uvm_config_db#(
@@ -515,11 +517,12 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
                 UVM_LOW)
         end
         else begin
+            stop_ack_max = caliptra_ss_usb_scale_time(MCU_STOP_ACK_MAX);
             observer_vif.issue_mcu_command_bounded(
                 .opcode(MCU_STOP_OPCODE),
                 .generation(16'h0001),
                 .expected_legacy_dispatch_delta(4'h0),
-                .timeout(MCU_STOP_ACK_MAX),
+                .timeout(stop_ack_max),
                 .acknowledged(acknowledged));
 
             if (acknowledged)
@@ -529,7 +532,7 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
             else
                 `uvm_info(msg_id,
                     $sformatf("MCU STOP was not acknowledged within %0t. Not failed here: the firmware halts on its own poll ceiling without the command. If the MCU log also shows no STOP, suspect the firmware was not rebuilt with the STOP check.",
-                        MCU_STOP_ACK_MAX),
+                        stop_ack_max),
                     UVM_LOW)
         end
 

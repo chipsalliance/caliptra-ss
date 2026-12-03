@@ -83,7 +83,7 @@ class caliptra_ss_usb_hs_dev_int_iso_mix_sequence extends caliptra_ss_usb_base_s
     localparam time ISO_OUT_REARM_TIME = 1500us;
 
     // Earliest time the next ISO OUT token may be sent.
-    protected time iso_out_ready_time;
+    protected time iso_out_ready_time = 0;
 
     // endpoint_cfg[] array indices.
     localparam int ISO_IN_ANCHOR     = 1;

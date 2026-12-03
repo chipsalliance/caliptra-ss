@@ -148,7 +148,11 @@ void main(void) {
         intstat  = lsu_read_32(SOC_USB_COMBO_DEV0_CSR_INTSTAT);
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(SOC_USB_COMBO_DEV0_CSR_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK)
+            // reg_data predates the INTSTAT read, so a SETUP that lands
+            // between the two reads raises EP0OUT without showing in
+            // reg_data. OR in a fresh DEVCMDSTAT read so that SETUP is not
+            // dropped along with the cleared EP0OUT.
+            if ((reg_data | lsu_read_32(SOC_USB_COMBO_DEV0_CSR_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK)
                 usb_handle_control_transfer();
         }
         if (intstat & DEV0_CSR_INTSTAT_EP0IN_MASK)

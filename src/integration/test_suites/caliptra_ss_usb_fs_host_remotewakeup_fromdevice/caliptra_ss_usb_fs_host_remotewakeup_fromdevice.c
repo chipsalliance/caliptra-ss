@@ -184,7 +184,9 @@ void main(void) {
         // masks are offset-independent within a CSR bank, so they apply to
         // USBDC0 and USBDC1 alike; USB_DEV_SEL parametrizes addresses only.
         if (usb_events & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK)
+            // Live read: reg_data predates the event-vector take, so it can
+            // miss the SETUP behind the EP0OUT event just taken.
+            if (lsu_read_32(USB_DEV_DEVCMDSTAT) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK)
                 usb_handle_control_transfer();
         }
         // EP0 IN completion needs no action: the ISR already acknowledged it.

@@ -255,8 +255,8 @@ module caliptra_ss_top_tb
     // -------------------------------------------------------------------------
     localparam int CORE_CLK_FREQS_MHZ [5] = '{60, 333, 400, 500, 1000};
 
-    int    core_clk_freq_mhz;     // Frequency resolved at time 0; 0 until then
-    string core_clk_freq_source;  // "PLUSARG", "RANDOM" or "CFG"
+    int    core_clk_freq_mhz;     // Resolved at time 0 (0 until then); updated on an LCC clock switch
+    string core_clk_freq_source;  // "PLUSARG", "RANDOM" or "CFG"; "LCC_SWITCH" after an LCC clock switch
 
     // Half period of core_clk for a supported frequency, 0 otherwise.
     function automatic realtime core_clk_half_period(int mhz);
@@ -369,9 +369,12 @@ module caliptra_ss_top_tb
                 frequency   = lcc_clock_selection;
                 half_period = core_clk_half_period(frequency);
                 if (half_period == 0) begin
-                    $display("Error: Unsupported frequency value %d in file", frequency);
+                    $display("[CLK_FREQ] Error: LCC clock switch requested unsupported frequency %0d MHz. Supported frequencies (MHz): %s",
+                             frequency, core_clk_freq_pool_str());
                     $finish;
                 end
+                core_clk_freq_mhz    = frequency;
+                core_clk_freq_source = "LCC_SWITCH";
                 i_caliptra_ss_bfm_services_if.core_clk_freq_mhz = frequency;
                 $display("[CLK_FREQ] %0t: LCC clock switch -> cptra_ss_clk_i = %0d MHz", $time, frequency);
             end

@@ -139,7 +139,11 @@ void main (void) {
         // is cleared.
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
+            // reg_data predates the INTSTAT read, so a SETUP that lands
+            // between the two reads raises EP0OUT without showing in
+            // reg_data. OR in a fresh DEVCMDSTAT read so that SETUP is not
+            // mistaken for a status-stage OUT and left unserviced.
+            if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
                 usb_handle_control_transfer();
                 transfers_handled++;
             } else {
