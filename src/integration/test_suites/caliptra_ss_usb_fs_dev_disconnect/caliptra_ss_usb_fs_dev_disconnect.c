@@ -166,7 +166,7 @@ void main(void) {
         // lands between the two reads raises DEV_INT/EP0OUT without showing
         // in reg_data. Every DRES_C/SETUP decision in this file therefore ORs
         // in a fresh DEVCMDSTAT read before the W1C clears the event unseen.
-        // The window scales with the core clock (cptra_ss_clk_i).
+        // This can happen at any core clock frequency.
         if (intstat & DEV0_CSR_INTSTAT_DEV_INT_MASK) {
             if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
                 usb_handle_bus_reset();

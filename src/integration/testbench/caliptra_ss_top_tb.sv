@@ -253,12 +253,17 @@ module caliptra_ss_top_tb
     // selected frequency. An LCC clock switch request still overrides the
     // frequency at run time.
     // -------------------------------------------------------------------------
+    // Keep in sync with core_clk_half_period() below and with frequencies=(...)
+    // in tools/scripts/gen_clk_freq_file.sh. USB_DWELL_CEILING_SCALE in
+    // libs/usb/usb.h is sized for a maximum of 1000 MHz.
     localparam int CORE_CLK_FREQS_MHZ [5] = '{60, 333, 400, 500, 1000};
 
     int    core_clk_freq_mhz;     // Resolved at time 0 (0 until then); updated on an LCC clock switch
+    int    core_clk_cfg_freq_mhz; // Firmware build frequency, from caliptra_ss_clk_freq.cfg
     string core_clk_freq_source;  // "PLUSARG", "RANDOM" or "CFG"; "LCC_SWITCH" after an LCC clock switch
 
-    // Half period of core_clk for a supported frequency, 0 otherwise.
+    // Half period of core_clk for a supported frequency, 0 otherwise. Every
+    // CORE_CLK_FREQS_MHZ entry needs a case here.
     function automatic realtime core_clk_half_period(int mhz);
         case (mhz)
             60:      return 8.333ns;  // ~60 MHz   -> ~16.666 ns period
@@ -324,6 +329,7 @@ module caliptra_ss_top_tb
             $display("Error: Failed to read clock frequency from file");
             $finish;
         end
+        core_clk_cfg_freq_mhz = cfg_frequency;
 
         if ($value$plusargs("UVM_TESTNAME=%s", uvm_test_name)) begin
             test_name   = uvm_test_name;
@@ -331,6 +337,9 @@ module caliptra_ss_top_tb
         end
         else if ($value$plusargs("cptra_ss_sv_test=%s", sv_test_name)) begin
             test_name   = sv_test_name;
+            // Broad match; today only SMOKE_TEST_USB_AXI_FILTER. A future SV
+            // test with "USB" in its name that also uses I3C (>= 333 MHz) must
+            // pin its clock with +CALIPTRA_SS_CLK_FREQ, or it may draw 60 MHz.
             is_usb_test = core_clk_str_contains(sv_test_name.toupper(), "USB");
         end
         seed_given = $value$plusargs("ntb_random_seed=%d", seed);
@@ -385,12 +394,13 @@ module caliptra_ss_top_tb
 `ifndef VERILATOR
     // caliptra_top_tb_services stops the sim after +CLP_MAX_CYCLES core_clk
     // cycles (default 20M), a budget sized for 400 MHz. When this TB selects a
-    // faster clock (override or USB randomization), stretch it so it covers the
-    // same simulated time. It is never reduced.
+    // faster clock than the firmware was built for (override or USB
+    // randomization), stretch it so it covers the same simulated time. It is
+    // never reduced.
     initial begin
         wait (core_clk_freq_mhz != 0);
         #1ns; // tb_services_i applies +CLP_MAX_CYCLES (or its default) at time 0
-        if ((core_clk_freq_source != "CFG") && (core_clk_freq_mhz > 400)) begin
+        if ((core_clk_freq_mhz != core_clk_cfg_freq_mhz) && (core_clk_freq_mhz > 400)) begin
             longint scaled_max_cycles;
             scaled_max_cycles = (longint'(tb_services_i.MAX_CYCLES) * core_clk_freq_mhz + 399) / 400;
             if (scaled_max_cycles > 32'h7FFF_FFFF) scaled_max_cycles = 32'h7FFF_FFFF;

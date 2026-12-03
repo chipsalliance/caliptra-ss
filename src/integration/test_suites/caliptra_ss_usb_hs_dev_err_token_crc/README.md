@@ -26,6 +26,25 @@ instance in `build_phase`.
 +UVM_TESTNAME=caliptra_ss_usb_hs_dev_err_token_crc_test
 ```
 
+## No-SOF variant
+
+`caliptra_ss_usb_hs_dev_err_token_crc_no_sof.yml` runs the same test and firmware
+with `+usb_err_no_sof_before_recovery`. By default the recovery transfer waits
+for the next SOF, so it starts in a new microframe. In this variant the
+corrupted token is sent right after an SOF, and the recovery transfer
+follows in the same microframe, with no SOF in between. The sequence fails the
+test if an SOF was sent before the recovery transfer finished.
+
+USB 2.0 8.4.6 lets the device answer again once it decodes the next good
+token, so its ACK to the recovery transfer is correct. The VIP still reports
+it as `unexpected_response_check` when no SOF came in between, so
+`caliptra_ss_usb_err_recovery_ack_catcher` accepts that one report while the
+recovery transfer runs, and no other. See `docs/CaliptraSSUSBErrorInjection.md`.
+
+```
++UVM_TESTNAME=caliptra_ss_usb_hs_dev_err_token_crc_test +usb_err_no_sof_before_recovery
+```
+
 ## Where the detail lives
 
 The RTL derivation of the 16 `pie_errortype` codes, the verified SVT VIP

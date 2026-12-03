@@ -152,9 +152,9 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
     // test. Same guard style as caliptra_ss_usb_ocp_persistent_stall_sequence.
     localparam realtime INJECT_RESPONSE_BOUND = 200us;
 
-    // Timeout ceiling, not a dwell: the wait before a recovery transfer ends
-    // on the next host SOF, which is at most one 125 us HS microframe away.
-    // Two microframes.
+    // Timeout ceiling, not a dwell: a wait for the next host SOF (before a
+    // recovery transfer, or before the corrupted packet in the no-SOF mode)
+    // ends at most one 125 us HS microframe later. Two microframes.
     localparam realtime POST_ERROR_SOF_TIMEOUT = 250us;
 
     // Opcode and ack timeout for the MCU STOP handshake called at the end of
@@ -176,8 +176,30 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
     // waits for a host SOF before it starts; see the note in that task.
     protected bit sof_wait_before_next_clean_xfer = 1'b0;
 
+    // +usb_err_no_sof_before_recovery: the recovery transfer starts in the
+    // same microframe as the corrupted packet, with no SOF in between,
+    // instead of waiting for the next SOF. See do_clean_reference_xfer().
+    protected bit no_sof_before_recovery;
+
+    // Set by inject_error_packet() in that mode, for the next
+    // do_clean_reference_xfer(): an observer that counts the host SOFs sent
+    // since the corrupted packet, the link monitor it is installed on, and
+    // whether that packet was a token.
+    protected caliptra_ss_usb_sof_observer_callback recovery_sof_obs;
+    protected svt_usb_link_monitor                  recovery_sof_link_mon;
+    protected bit                                   recovery_after_token;
+
     function new(string name = "caliptra_ss_usb_err_inject_base_sequence");
         super.new(name);
+        no_sof_before_recovery = $test$plusargs("usb_err_no_sof_before_recovery");
+    endfunction
+
+    protected function void release_recovery_sof_obs();
+        if (recovery_sof_obs != null)
+            uvm_callbacks#(svt_usb_link_monitor, svt_usb_link_monitor_callback)::delete(
+                recovery_sof_link_mon, recovery_sof_obs);
+        recovery_sof_obs      = null;
+        recovery_sof_link_mon = null;
     endfunction
 
     // -------------------------------------------------------------------------
@@ -232,10 +254,13 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
                                            svt_usb_configuration usb_cfg,
                                            string                label,
                                            string                msg_id);
-        svt_usb_transfer req;
-        bit [7:0]        data[];
-        bit              sof_seen;
-        realtime         sof_time;
+        svt_usb_transfer                         req;
+        bit [7:0]                                data[];
+        bit                                      sof_seen;
+        realtime                                 sof_time;
+        realtime                                 xfer_start;
+        int unsigned                             sofs_since_error;
+        caliptra_ss_usb_err_recovery_ack_catcher ack_catcher;
 
         data = new[HS_BULK_MAX_PACKET];
         foreach (data[i]) data[i] = i[7:0];
@@ -246,17 +271,24 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
         // field), USB 2.0 8.4.6 keeps the device silent only until the next
         // token it decodes correctly, so its ACK to the following clean
         // transfer is correct. The host VIP's unexpected_response_check, which
-        // cites 8.4.6, still flagged that ACK when no SOF was sent between the
-        // corrupted token and the clean transfer (token_crc and pid_check at
-        // 60 MHz). A pid_check run at 60 MHz with an SOF in that gap did not
-        // get the error. Whether an SOF fell inside ERROR_SETTLE_DELAY
-        // depended only on where in the 125 us microframe the injection
-        // landed, which moves with the core clock and the firmware timing.
-        // Waiting for the next SOF starts every recovery transfer in a new
-        // microframe. It is done after every injection, not only token ones,
-        // because it costs at most one microframe. The wait comes after
-        // ERROR_SETTLE_DELAY, so it only adds time for the firmware and the
-        // PIE to handle the injected error.
+        // cites 8.4.6, still flags that ACK when no SOF was sent between the
+        // corrupted token and the clean transfer. token_crc and pid_check
+        // failed this way before this wait was added, at 400 MHz as well as
+        // at 333 and 60 MHz; with an SOF in that gap they pass. Whether an
+        // SOF fell inside ERROR_SETTLE_DELAY depended only on where in the
+        // 125 us microframe the injection landed, which moves with the core
+        // clock and the firmware timing. Waiting for the next SOF starts
+        // every recovery transfer in a new microframe. It is done after every
+        // injection, not only token ones, because it costs at most one
+        // microframe. The wait comes after ERROR_SETTLE_DELAY, so it only
+        // adds time for the firmware and the PIE to handle the injected error.
+        //
+        // The same-microframe case is still tested. The *_no_sof variants of
+        // token_crc and pid_check run with +usb_err_no_sof_before_recovery,
+        // which skips this wait and sends the corrupted packet right after an
+        // SOF, so the whole recovery transfer fits in the same microframe.
+        // The block below then checks that no SOF was sent, and accepts the
+        // one VIP report with caliptra_ss_usb_err_recovery_ack_catcher.
         if (sof_wait_before_next_clean_xfer) begin
             caliptra_ss_usb_sof_observer_callback::wait_for_next_host_sof(
                 host_agent_h.link_mon, POST_ERROR_SOF_TIMEOUT, sof_seen, sof_time);
@@ -272,10 +304,24 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
             sof_wait_before_next_clean_xfer = 1'b0;
         end
 
+        if (recovery_sof_obs != null) begin
+            `uvm_info(msg_id,
+                $sformatf("%s: no-SOF mode: %0d host SOF(s) since the corrupted packet; the recovery transfer must finish before the next one.",
+                          label, recovery_sof_obs.get_sof_count()),
+                UVM_LOW)
+            if (recovery_after_token) begin
+                ack_catcher       = new();
+                ack_catcher.label = label;
+                uvm_report_cb::add(host_agent_h.link, ack_catcher);
+                ack_catcher.armed = 1'b1;
+            end
+        end
+
         `uvm_info(msg_id,
             $sformatf("%s: clean reference BULK OUT of %0d bytes to addr %0d EP%0d.",
                       label, HS_BULK_MAX_PACKET, USBDC0_ADDR, EP1_BULK), UVM_LOW)
 
+        xfer_start = $realtime;
         do_data_xfer(
             .agent_h            (host_agent_h),
             .usb_cfg            (usb_cfg),
@@ -288,6 +334,32 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
             .req                (req),
             .payload_data       (data),
             .no_zero_length_end (1));
+
+        if (recovery_sof_obs != null) begin
+            if (ack_catcher != null) begin
+                ack_catcher.armed = 1'b0;
+                uvm_report_cb::delete(host_agent_h.link, ack_catcher);
+                `uvm_info(msg_id,
+                    $sformatf("%s: no-SOF mode: accepted %0d VIP unexpected_response_check report(s) on this transfer (at most 1 is accepted).",
+                              label, ack_catcher.caught),
+                    UVM_LOW)
+            end
+            // Requiring the whole transfer, not just its start, to fall
+            // before the next SOF proves its first token was in the same
+            // microframe as the corrupted packet.
+            sofs_since_error = recovery_sof_obs.get_sof_count();
+            if (sofs_since_error != 0)
+                `uvm_error(msg_id,
+                    $sformatf("%s: no-SOF mode: %0d host SOF(s) were sent between the corrupted packet and the end of this recovery transfer (the last ended at %0t; the transfer started at %0t), so recovery within the same microframe was not tested.",
+                              label, sofs_since_error,
+                              recovery_sof_obs.get_last_sof_time(), xfer_start))
+            else
+                `uvm_info(msg_id,
+                    $sformatf("%s: no-SOF mode: no host SOF between the corrupted packet and the end of this recovery transfer, so the device recovered within the same microframe.",
+                              label),
+                    UVM_LOW)
+            release_recovery_sof_obs();
+        end
     endtask
 
     // -------------------------------------------------------------------------
@@ -355,6 +427,9 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
         bit [7:0]                                  payload[$];
         bit                                        sent;
         bit                                        is_data_pkt;
+        svt_usb_agent                              host_agent_h;
+        bit                                        sof_seen;
+        realtime                                   sof_time;
 
         if (usb_cfg == null) begin
             `uvm_error(msg_id,
@@ -364,6 +439,32 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
 
         is_data_pkt = (pid == svt_usb_packet::DATA0) ||
                       (pid == svt_usb_packet::DATA1);
+
+        // +usb_err_no_sof_before_recovery: send the corrupted packet right
+        // after a host SOF. The recovery transfer ERROR_SETTLE_DELAY later
+        // then fits in the same 125 us microframe, and the observer installed
+        // here lets do_clean_reference_xfer() check that no SOF was sent.
+        if (no_sof_before_recovery) begin
+            host_agent_h = resolve_host_agent();
+            caliptra_ss_usb_sof_observer_callback::wait_for_next_host_sof(
+                host_agent_h.link_mon, POST_ERROR_SOF_TIMEOUT, sof_seen, sof_time);
+            if (sof_seen)
+                `uvm_info(msg_id,
+                    $sformatf("%s: no-SOF mode: sending the corrupted packet right after the host SOF that ended at %0t.",
+                              inject_on_label, sof_time),
+                    UVM_LOW)
+            else
+                `uvm_error(msg_id,
+                    $sformatf("%s: no-SOF mode: no host SOF seen within %0t, so the corrupted packet is not aligned to the start of a microframe.",
+                              inject_on_label, POST_ERROR_SOF_TIMEOUT))
+            release_recovery_sof_obs();
+            recovery_sof_obs = caliptra_ss_usb_sof_observer_callback::type_id::create(
+                "recovery_sof_obs");
+            recovery_sof_link_mon = host_agent_h.link_mon;
+            uvm_callbacks#(svt_usb_link_monitor, svt_usb_link_monitor_callback)::add(
+                recovery_sof_link_mon, recovery_sof_obs);
+            recovery_after_token = !is_data_pkt;
+        end
 
         // A DATA packet driven bare on the packet sequencer, with no OUT
         // token of its own immediately before it, is not recognised by the
@@ -462,8 +563,9 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
         #ERROR_SETTLE_DELAY;
 
         // The recovery transfer that follows has to start in a new
-        // microframe; see do_clean_reference_xfer().
-        sof_wait_before_next_clean_xfer = 1'b1;
+        // microframe, except in the no-SOF mode; see do_clean_reference_xfer().
+        if (!no_sof_before_recovery)
+            sof_wait_before_next_clean_xfer = 1'b1;
     endtask
 
     // -------------------------------------------------------------------------

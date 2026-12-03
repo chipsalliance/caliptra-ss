@@ -110,8 +110,8 @@ static uint32_t usb_service_ep0_once(void) {
     // reg_data predates the INTSTAT read, so a bus reset or SETUP that lands
     // between the two reads raises DEV_INT/EP0OUT without showing in reg_data.
     // OR in a fresh DEVCMDSTAT read before the W1C clears the event unseen
-    // (a lost DRES_C leaves usb_bus_reset_count short). The window scales
-    // with the core clock (cptra_ss_clk_i).
+    // (a lost DRES_C leaves usb_bus_reset_count short). This can happen at
+    // any core clock frequency.
     if (intstat & DEV0_CSR_INTSTAT_DEV_INT_MASK) {
         if ((reg_data | lsu_read_32(USB_DEV_DEVCMDSTAT)) & DEV0_CSR_DEVCMDSTAT_DRES_C_MASK) {
             usb_handle_bus_reset();

@@ -367,6 +367,9 @@ static inline uint32_t usb_event_vector_take(volatile uint32_t *event_vector) {
 // 400 MHz firmware build, but caliptra_ss_top_tb runs USB tests at up to
 // 1000 MHz, where the same count covers 0.4x the time. STOP is the normal
 // exit, so the stretched ceiling only matters when no STOP arrives.
+// Must be at least ceil(fastest core clock / 400 MHz): ceil(1000/400) = 3 for
+// the pool in caliptra_ss_top_tb.sv (CORE_CLK_FREQS_MHZ). Raise it if a faster
+// clock is added there.
 #define USB_DWELL_CEILING_SCALE                  3u
 
 typedef enum {

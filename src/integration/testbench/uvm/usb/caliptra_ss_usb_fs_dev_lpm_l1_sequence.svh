@@ -96,9 +96,10 @@
 // L2 entry is the ABSENCE of bus activity: the host stops SOF and the device
 // times out into suspend. L1 entry is a PACKET: the host sends an EXT token
 // followed by an LPM token carrying bLinkState=1 (L1), a 4-bit HIRD and
-// bRemoteWake. Therefore this sequence must NOT use sof_off - SOF generation
-// stays on for the whole test, and the L1 transition is caused by
-// svt_usb_protocol_service_usb_20_lpm_sequence on prot_service_sequencer.
+// bRemoteWake. Therefore the L1 transition is caused by
+// svt_usb_protocol_service_usb_20_lpm_sequence on prot_service_sequencer, not
+// by the loss of SOF (SOF generation is still turned off just before the LPM
+// token; see step 3a).
 //
 // WHAT THIS SEQUENCE COVERS, AND WHAT THE HUB-LEVEL L1 TEST COVERS INSTEAD
 //
@@ -540,9 +541,8 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
         // The LPM transaction is a protocol-service transaction, so the VIP
         // frame scheduler issues it only if it fits in the rest of the current
         // frame; otherwise it holds it for the next one. SOF generation is
-        // turned off just before the LPM (below - the file header and the
-        // step 5 comment predate that and still say SOF stays on), so the next
-        // frame never starts and a held LPM is never sent: no L1 entry, the
+        // turned off just before the LPM (below), so the next frame never
+        // starts and a held LPM is never sent: no L1 entry, the
         // idle bus drops into L2 suspend instead, and the test fails on the
         // wrong event. Which case happens depends only on where in the frame
         // PRE_LPM_SETTLE expires, and that moves with the enumeration end time
@@ -697,7 +697,7 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
         end
 
         // Step 5: send the LPM token. This, not the absence of SOF, is what
-        // puts the link into L1. SOF generation is deliberately left running.
+        // puts the link into L1 (SOF generation was turned off just before).
         `uvm_info("USB_LPM_L1_SEQ",
             $sformatf("Sending LPM token: addr=%0d bLinkState=%0h HIRD=%0h bRemoteWake=%0b",
                       LPM_DEV_ADDRESS, LPM_BLINKSTATE, LPM_HIRD, LPM_BREMOTEWAKE),

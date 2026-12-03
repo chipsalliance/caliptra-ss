@@ -25,7 +25,7 @@
 package caliptra_ss_usb_test_pkg;
 
   // Force VCS recompile when USB UVM package contents change.
-  localparam int USB_PKG_VERSION = 391;
+  localparam int USB_PKG_VERSION = 393;
 
 
   import uvm_pkg::*;
@@ -49,8 +49,9 @@ package caliptra_ss_usb_test_pkg;
   // Handshake (ACK/NAK/STALL) counter used by the HS unsupported-endpoint test
   // to prove the device stays silent. Must precede the sequence that uses it.
   `include "caliptra_ss_usb_handshake_counter_callback.svh"
-  // Host-SOF observer the HS and FS LPM L1 sequences use to start their L1
-  // stimulus at a (micro)frame boundary. Must precede those sequences.
+  // Host-SOF observer the HS and FS LPM L1 sequences and the error-injection
+  // base sequence use to start stimulus at a (micro)frame boundary. Must
+  // precede those sequences.
   `include "caliptra_ss_usb_sof_observer_callback.svh"
   `include "caliptra_ss_usb_get_status_sequence.svh"
   `include "caliptra_ss_usb_hub_qualifier_sequence.svh"
@@ -141,6 +142,8 @@ package caliptra_ss_usb_test_pkg;
   //   _err_stall_sequence           -> sent_stall (0xA), firmware driven
   //   _err_pkt_unexpected_sequence  -> packet_unexpected (0x3), ISO only
   `include "caliptra_ss_usb_err_inject_packet_sequence.svh"
+  // Used by the base sequence's +usb_err_no_sof_before_recovery mode.
+  `include "caliptra_ss_usb_err_recovery_ack_catcher.svh"
   `include "caliptra_ss_usb_err_inject_base_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_err_crc_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_err_pid_sequence.svh"

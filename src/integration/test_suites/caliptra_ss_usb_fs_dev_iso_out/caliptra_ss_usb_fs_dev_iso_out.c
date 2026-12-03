@@ -354,8 +354,10 @@ void main(void) {
 
     VPRINTF(LOW, "MCU: Caliptra ready, entering USB event loop\n");
 
+    // Ends when all rounds are done; the stretched iteration count is only a
+    // fallback (see USB_DWELL_CEILING_SCALE).
     for (poll_count = 0;
-         poll_count < USB_POLL_TIMEOUT && !all_done;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !all_done;
          poll_count++) {
 
         usb_handle_bus_reset();

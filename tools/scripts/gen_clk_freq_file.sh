@@ -27,6 +27,8 @@ save_frequency() {
 
     # Supported frequencies (MHz). 60 MHz is only valid without I3C (I3C needs
     # >= 333 MHz), so it is accepted when requested but never picked at random.
+    # Keep in sync with CORE_CLK_FREQS_MHZ and core_clk_half_period() in
+    # src/integration/testbench/caliptra_ss_top_tb.sv.
     frequencies=(60 333 400 500 1000)
     random_frequencies=(333 400 500 1000)
 

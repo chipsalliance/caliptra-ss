@@ -166,6 +166,8 @@ function void caliptra_ss_usb_base_test::build_phase(uvm_phase phase);
 
     // Record the core clock frequency and stretch +UVM_TIMEOUT (already
     // applied by uvm_root::build_phase, which runs first) at slower clocks.
+    // The frequency is read once, here: a later LCC clock switch does not
+    // rescale these timeouts (no USB test switches the clock).
     caliptra_ss_usb_common_pkg::caliptra_ss_usb_core_clk_freq_mhz = bfm_if.core_clk_freq_mhz;
     begin : scale_clk_dependent_timeouts
         string timeout_args[$];
@@ -176,8 +178,16 @@ function void caliptra_ss_usb_base_test::build_phase(uvm_phase phase);
             (uvm_cmdline_processor::get_inst().get_arg_values("+UVM_TIMEOUT=", timeout_args) > 0) &&
             ($sscanf(timeout_args[0], "%d", uvm_timeout) == 1)) begin
             uvm_root::get().set_timeout(caliptra_ss_usb_scale_time(uvm_timeout), 1);
-            uvm_timeout_msg = $sformatf(", +UVM_TIMEOUT %0d -> %0d",
-                                        uvm_timeout, caliptra_ss_usb_scale_time(uvm_timeout));
+            // set_timeout() leaves a "+UVM_TIMEOUT=<t>,NO" timeout unchanged.
+            if (uvm_root::get().phase_timeout == caliptra_ss_usb_scale_time(uvm_timeout))
+                uvm_timeout_msg = $sformatf(", +UVM_TIMEOUT %0d -> %0d",
+                                            uvm_timeout, caliptra_ss_usb_scale_time(uvm_timeout));
+            else begin
+                uvm_timeout_msg = $sformatf(", +UVM_TIMEOUT %0d NOT scaled", uvm_timeout);
+                `uvm_warning("CLK_FREQ",
+                    $sformatf("+UVM_TIMEOUT=%s is not overridable, so it was not scaled x%0.3f for this clock and may expire early.",
+                              timeout_args[0], caliptra_ss_usb_clk_time_scale()))
+            end
         end
         `uvm_info("CLK_FREQ",
             $sformatf("cptra_ss_clk_i = %0d MHz: firmware-dependent timeouts scaled x%0.3f (MCU halt timeout %0t%s)",
@@ -321,8 +331,9 @@ endtask
 // holds it until the firmware acknowledges it. The firmware checks for the
 // command once per poll-loop iteration (usb_host_stop_requested()). Firmware
 // that has already left its loop never acknowledges, so the wait also ends on
-// MCU halt or after a bounded time. None of these outcomes is an error: the
-// halt monitor that runs next still decides whether the MCU halts in time.
+// MCU halt or after a bounded time. None of these outcomes is an error (no
+// acknowledgement and no halt is only a warning): the halt monitor that runs
+// next still decides whether the MCU halts in time.
 // -----------------------------------------------------------------------------
 task caliptra_ss_usb_base_test::send_mcu_stop_after_sequence();
     virtual caliptra_ss_usb_legacy_ep0_observer_if observer_vif;
@@ -335,7 +346,10 @@ task caliptra_ss_usb_base_test::send_mcu_stop_after_sequence();
             virtual caliptra_ss_usb_legacy_ep0_observer_if)::get(
                 null, "uvm_test_top.env",
                 "usb_legacy_ep0_observer_if", observer_vif)) begin
-        `uvm_fatal("MCU_STOP", "MCU observer interface not found")
+        `uvm_info("MCU_STOP",
+            "No legacy EP0 observer interface in this testbench configuration, so the MCU STOP command is skipped. The MCU halt monitor still bounds the test.",
+            UVM_LOW)
+        return;
     end
 
     // 200 us covers many poll iterations at 400 MHz; scaled at slower clocks.
@@ -374,9 +388,9 @@ task caliptra_ss_usb_base_test::send_mcu_stop_after_sequence();
             UVM_LOW)
     end
     else begin
-        `uvm_info("MCU_STOP",
+        `uvm_warning("MCU_STOP",
             $sformatf("No STOP acknowledgement within %0t; waiting for MCU halt.",
-                      ack_bound), UVM_LOW)
+                      ack_bound))
     end
 endtask
 

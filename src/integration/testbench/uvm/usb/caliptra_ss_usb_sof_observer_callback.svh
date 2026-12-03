@@ -27,9 +27,11 @@
 // (micro)frame never starts. Queuing it right after an SOF gives it a whole
 // (micro)frame.
 //
-// Used by caliptra_ss_usb_{hs,fs}_dev_lpm_l1_sequence through
-// wait_for_next_host_sof(), which installs an observer only for the duration
-// of the wait.
+// Used by caliptra_ss_usb_{hs,fs}_dev_lpm_l1_sequence and
+// caliptra_ss_usb_err_inject_base_sequence through wait_for_next_host_sof(),
+// which installs an observer only for the duration of the wait. The
+// error-injection base sequence's no-SOF mode also installs one directly, to
+// count the SOFs sent until its recovery transfer ends (get_sof_count()).
 //
 // The VIP is the host in this testbench, so a TX packet is host sourced. The
 // SOF match is the same one caliptra_ss_usb_ocp_arbiter_packet_callback uses.
@@ -52,6 +54,11 @@ class caliptra_ss_usb_sof_observer_callback
     // End time of the most recent SOF seen by this observer; 0 if none.
     function realtime get_last_sof_time();
         return last_sof_time;
+    endfunction
+
+    // Number of SOFs seen since this observer was added to a link monitor.
+    function int unsigned get_sof_count();
+        return sof_count;
     endfunction
 
     // Blocks until the next SOF has been transmitted or timeout has elapsed.

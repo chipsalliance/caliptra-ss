@@ -268,6 +268,8 @@ contents:
         - ../test_suites/caliptra_ss_usb_hs_dev_err_data_crc/caliptra_ss_usb_hs_dev_err_data_crc.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_err_token_crc/caliptra_ss_usb_hs_dev_err_token_crc.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_err_pid_check/caliptra_ss_usb_hs_dev_err_pid_check.yml
+        - ../test_suites/caliptra_ss_usb_hs_dev_err_token_crc/caliptra_ss_usb_hs_dev_err_token_crc_no_sof.yml
+        - ../test_suites/caliptra_ss_usb_hs_dev_err_pid_check/caliptra_ss_usb_hs_dev_err_pid_check_no_sof.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_err_pid_illegal/caliptra_ss_usb_hs_dev_err_pid_illegal.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_err_short_pkt/caliptra_ss_usb_hs_dev_err_short_pkt.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_err_long_pkt/caliptra_ss_usb_hs_dev_err_long_pkt.yml

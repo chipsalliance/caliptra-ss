@@ -790,7 +790,8 @@ uint32_t usb_legacy_ep0_get_bus_reset_count(void)
 // Host STOP handshake for dwell loops. Same decode and ack as
 // usb_err_host_stop_seen() in usb_err_inject_fw_common.h: the command is
 // magic[31:24] | opcode[23:20] | delta[19:16] | generation[15:0], and the
-// ack echoes it with ACK_MAGIC substituted for MAGIC.
+// ack echoes it with ACK_MAGIC substituted for MAGIC. The generation is not
+// checked, by design: each test sends one STOP, at the end of its sequence.
 // -------------------------------------------------------------------------
 bool usb_host_stop_requested(void)
 {

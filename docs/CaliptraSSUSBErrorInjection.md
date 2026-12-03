@@ -243,6 +243,11 @@ All nine run at the **subsystem level** on USBDC0 at High Speed. There is no
 block-level variant: both levels instantiate the same SVT VIP, so a second copy
 would add run time without adding coverage.
 
+`token_crc` and `pid_check` each have a second yml in the same directory,
+`caliptra_ss_usb_hs_dev_err_token_crc_no_sof` and
+`caliptra_ss_usb_hs_dev_err_pid_check_no_sof`. They run the same test and
+firmware with `+usb_err_no_sof_before_recovery`; see section 8.
+
 ## 6. File map
 
 Testbench (all `include`d from `caliptra_ss_usb_test_pkg.sv`, so none of them
@@ -251,6 +256,7 @@ needs a `caliptra_ss_top_tb.vf` entry):
 ```
 src/integration/testbench/uvm/usb/
   caliptra_ss_usb_err_inject_base_sequence.svh        shared helpers + the legend
+  caliptra_ss_usb_err_recovery_ack_catcher.svh        no-SOF mode report catcher
   caliptra_ss_usb_hs_dev_err_crc_sequence.svh         crc_target selector
   caliptra_ss_usb_hs_dev_err_pid_sequence.svh         pid_error_kind selector
   caliptra_ss_usb_hs_dev_err_length_sequence.svh      length_target selector
@@ -351,6 +357,34 @@ The suppression is scoped to that single check in that single test. Full
 rationale, the failing timestamps, and the note that SVT checks cannot be
 suppressed through `set_report_severity_id_override()` are in
 `src/integration/test_suites/caliptra_ss_usb_hs_dev_err_toggle/README.md`.
+
+### The recovery transfer starts after an SOF
+
+After a corrupted token (`token_crc`, `pid_check`), USB 2.0 section 8.4.6
+keeps the device silent only until it decodes the next good token, so its ACK
+to the recovery transfer is correct. The VIP still raises
+`unexpected_response_check` on that ACK when no SOF was sent between the
+corrupted token and the recovery transfer. Both tests failed this way at
+400 MHz before the fix, and also at 333 and 60 MHz. Whether an SOF fell in
+the 50 us `ERROR_SETTLE_DELAY` gap depended only on where the injection landed
+in the 125 us microframe.
+
+`do_clean_reference_xfer()` therefore waits for the next host SOF before every
+recovery transfer, so the recovery transfer always starts in a new microframe.
+The wait costs at most one microframe.
+
+The same-microframe case is covered by the `*_no_sof` ymls of `token_crc` and
+`pid_check`, which add `+usb_err_no_sof_before_recovery`. In that mode:
+
+1. `inject_error_packet()` sends the corrupted packet right after a host SOF
+   and starts counting host SOFs.
+2. The recovery transfer starts `ERROR_SETTLE_DELAY` later, without the SOF
+   wait, so it fits in the same microframe.
+3. The test fails if any SOF was sent before the recovery transfer finished,
+   because then the case was not tested.
+4. While the recovery transfer runs, `caliptra_ss_usb_err_recovery_ack_catcher`
+   accepts at most one `unexpected_response_check` from the host link.
+   Any other report, or a second one, still fails the test.
 
 ## 9. Why every sequence ends with the MCU STOP handshake
 

@@ -275,6 +275,8 @@ contents:
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_data_crc/caliptra_ss_usb_hs_dev_err_data_crc: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_token_crc/caliptra_ss_usb_hs_dev_err_token_crc: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_pid_check/caliptra_ss_usb_hs_dev_err_pid_check: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_token_crc/caliptra_ss_usb_hs_dev_err_token_crc_no_sof: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_pid_check/caliptra_ss_usb_hs_dev_err_pid_check_no_sof: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_pid_illegal/caliptra_ss_usb_hs_dev_err_pid_illegal: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_short_pkt/caliptra_ss_usb_hs_dev_err_short_pkt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_hs_dev_err_long_pkt/caliptra_ss_usb_hs_dev_err_long_pkt: { weight: 100 }

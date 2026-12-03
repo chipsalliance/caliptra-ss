@@ -65,8 +65,9 @@
 #include "stdint.h"
 #include "veer-csr.h"
 
-// Fallback poll ceiling only. The normal exit is the host STOP handshake
-// below; this bound is what applies when the host never sends one.
+// Fallback poll ceiling only (times USB_DWELL_CEILING_SCALE). The normal exit
+// is the host STOP handshake below; this bound is what applies when the host
+// never sends one.
 #define USB_POLL_TIMEOUT             60000u
 
 // EP command/status list offset of the EP1 OUT descriptor. Same value every
@@ -134,9 +135,10 @@ void main(void) {
     // There is no local completion event to stop on: a halted endpoint never
     // completes a transfer by design, so the loop used to run its whole budget
     // out and the simtime was set by the loop count rather than the stimulus.
-    // The host now releases the MCU when its checks are done.
+    // The host now releases the MCU when its checks are done. The iteration
+    // count is only a fallback (see USB_DWELL_CEILING_SCALE).
     for (poll_count = 0;
-         poll_count < USB_POLL_TIMEOUT && !host_stop_seen;
+         poll_count < USB_POLL_TIMEOUT * USB_DWELL_CEILING_SCALE && !host_stop_seen;
          poll_count++) {
 
         usb_handle_bus_reset();

@@ -161,15 +161,17 @@ class caliptra_ss_usb_ocp_arbiter_packet_callback
     task wait_for_next_sof(input time timeout, output bit observed);
         int unsigned start_count;
         start_count = sof_count;
-        fork : next_sof_timeout
+        // The outer fork keeps disable fork from reaching any other process,
+        // including a concurrent caller (disabling a named block would).
+        fork
             begin
-                wait (sof_count != start_count);
+                fork
+                    wait (sof_count != start_count);
+                    #(timeout);
+                join_any
+                disable fork;
             end
-            begin
-                #(timeout);
-            end
-        join_any
-        disable next_sof_timeout;
+        join
         observed = (sof_count != start_count);
     endtask
 

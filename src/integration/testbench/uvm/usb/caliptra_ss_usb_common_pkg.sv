@@ -76,6 +76,8 @@ endfunction
 // For poll loops bounded by a poll count, scale the count with
 // caliptra_ss_usb_scale_count() so the whole window (polls plus transfers)
 // stretches, not just the delay between polls.
+// The frequency is a build_phase snapshot of the boot clock: a run-time LCC
+// clock switch does not rescale (no USB test switches the clock).
 // -----------------------------------------------------------------------------
 localparam int unsigned CALIPTRA_SS_USB_CLK_REF_MHZ = 400;
 
