@@ -6,4 +6,4 @@ plusargs:
   - '+UVM_TESTNAME=usb_ocp_unsupported_parameter_test'
   - '+usb_ocp_cov'
   - '+usb_ocp_unsupported_parameter=stage2'
-  - '+usb_ocp_parameter_samples=16'
+  - '+usb_ocp_parameter_samples=32'

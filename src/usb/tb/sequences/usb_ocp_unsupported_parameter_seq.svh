@@ -26,8 +26,8 @@ class usb_ocp_unsupported_parameter_seq extends usb_ocp_bringup_seq;
     host.scoreboard = scoreboard;
     host.parameter_model = scoreboard.model.parameter_model;
     void'($value$plusargs("usb_ocp_parameter_samples=%d",host.samples));
-    if (!(host.samples inside {16,32}))
-      `uvm_fatal("OCP_PARAMETER_GUARD", "Select 16 or 32 bounded capability samples")
+    if (host.samples != 32)
+      `uvm_fatal("OCP_PARAMETER_GUARD", "Select 32 samples to cover all five reset capability bits")
     return host;
   endfunction
 

@@ -44,7 +44,7 @@ class usb_ocp_base_test extends usb_base_test;
         parameter_samples++;
         if (get_type_name() != "usb_ocp_unsupported_parameter_test" ||
             parameter_samples != 1 ||
-            !(args[i] inside {"+usb_ocp_parameter_samples=16","+usb_ocp_parameter_samples=32"}))
+            args[i] != "+usb_ocp_parameter_samples=32")
           `uvm_fatal("OCP_PARAMETER_GUARD", "Capability sample count belongs only to the stage2 scalar test")
       end
       if (uvm_is_match("+usb_ocp_cms_discovery*",args[i])) begin

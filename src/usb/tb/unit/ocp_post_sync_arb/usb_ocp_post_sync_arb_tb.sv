@@ -23,8 +23,10 @@ module usb_ocp_post_sync_arb_tb;
     caliptra_ss_usb_ocp_rx_drain_unit_if fast_if();
     caliptra_ss_usb_ocp_rx_drain_unit_if slow_if();
     bit snapshot_done;
+    bit general_done;
     uvm_event snapshot_complete = new("snapshot_complete");
     usb_ocp_cms_snapshot_unit snapshot_unit(.done(snapshot_done));
+    usb_ocp_general_unit general_unit(.done(general_done));
     caliptra_ss_usb_ocp_rx_drain_unit #(
         .CLOCK_PERIOD_PS(FAST_PERIOD_PS), .CLOCK_MHZ(400),
         .MIN_CLOCK_PERIOD_PS(SLOW_PERIOD_PS)) fast_unit(fast_if);
@@ -35,7 +37,7 @@ module usb_ocp_post_sync_arb_tb;
     initial begin
         fork
             begin
-                wait (snapshot_done === 1'b1);
+                wait (snapshot_done === 1'b1 && general_done === 1'b1);
                 snapshot_complete.trigger();
             end
             begin

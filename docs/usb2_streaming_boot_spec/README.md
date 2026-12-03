@@ -344,9 +344,10 @@ Scalar parameter validation uses the same stored capability fields returned
 by `PROT_CAP` (OCP Recovery v1.1 Sections 9.1/9.2). CMS bounds are checked for
 memory-window image selection; local-image selection requires advertised
 local support. Device/management reset, forced recovery and flashless boot
-require their respective advertised capabilities. Reserved scalar encodings
-are rejected; interface mastering values `0x00`/`0x01` are not gated on
-interface-isolation support.
+require their respective advertised capabilities. Interface mastering enable
+(`0x01`) requires advertised interface isolation; zero remains legal without
+that capability for a supported `DEVICE_RESET` command. Reserved scalar
+encodings are rejected.
 
 An unsupported scalar parameter commits all three writable bytes before
 error `0x02` and persistent STATUS STALL are published. The final OUT-drain
@@ -368,6 +369,12 @@ CRC error report. SETUP CRC5, other link errors not reported as
 The first error wins. Only a completed Recovery Agent `DEVICE_STATUS` read
 clears `PROT_ERROR`; firmware/EXT reads are non-destructive. The clear has
 priority over a new error in the same cycle.
+USB errors take priority over firmware GENERAL only when published to the
+latch on the same edge. Decoder error publication is registered: firmware
+GENERAL can fill an empty latch on the decoder's detection edge, before that
+USB error is published. The later USB error does not replace the first error.
+This publication-time precedence is the integration policy, not an OCP
+requirement for arbitration between internal producers.
 
 ### 3.5 CMS image FIFO
 
@@ -517,10 +524,13 @@ reservation, and then self-clears. It takes priority over packet acceptance
 and drain. Canceling an incomplete FIFO command or a pending accepted-packet
 drain sets `BATCH_ABORTED`; DWORDs already published to CMS remain committed.
 
-`BATCH_ABORTED` is sticky cancellation history. Firmware may request
-`OCP_PROTOCOL_ERROR_GENERAL` (`0xFF`) while it is set. Hardware self-clears
-the request and records `DEVICE_STATUS.PROT_ERROR=0xFF`. If a Device 0 OCP
-claim remains active, the arbiter also enters persistent protocol STALL.
+`BATCH_ABORTED` is sticky cancellation history, not a prerequisite for firmware
+`OCP_PROTOCOL_ERROR_GENERAL` (`0xFF`). Hardware accepts a request only when no
+FIFO DATA reservation is active, protecting capture and accepted-payload drain.
+An accepted request fills an empty `DEVICE_STATUS.PROT_ERROR` latch subject to
+Section 3.4 arbitration. If a Device 0 OCP claim remains active, the arbiter also
+enters persistent protocol STALL. The stored request self-clears even when
+blocked; firmware must issue a new request later rather than expect replay.
 
 `INDIRECT_FIFO_CTRL.RESET` atomically clears FIFO state and `BATCH_ABORTED`,
 sets `CALIPTRA_STATUS.REGION_RESET`, and self-clears for subsequent readback.
@@ -612,7 +622,8 @@ an AXI master it interacts with the OCP Recovery register aperture:
    failure, and clear the request.
 6. **Handle interrupted batches.** If `BATCH_ABORTED` is set, reconcile retained
    FIFO data and image progress and, when appropriate, request
-   firmware-originated general protocol error `0xFF` while the flag is set.
+   firmware-originated general protocol error `0xFF`. Such requests are also
+   available without abort history, subject to FIFO-reservation protection.
 
 OCP commands used on this path include `DEVICE_STATUS`,
 `INDIRECT_FIFO_CTRL`, `INDIRECT_FIFO_STATUS`, `INDIRECT_FIFO_DATA`,
@@ -820,11 +831,13 @@ Command/drain cancellation latches `BATCH_ABORTED` as described in Section 3.7.
 USB bus reset and Device 0 disconnect/reset clear CMS and Recovery-local
 state as described in Section 3.2.
 
-After observing `BATCH_ABORTED`, firmware may request general error `0xFF`.
-Hardware accepts that request only while the batch-aborted condition is
-present, self-clears the request bit, and records `PROT_ERROR=0xFF`. If a
-Device 0 OCP claim remains active, the arbiter also holds Device 0 EP0 in
-persistent protocol STALL. A completed Recovery Agent `DEVICE_STATUS` read
+Firmware may request general error `0xFF`.
+Hardware accepts only without an active FIFO DATA reservation and self-clears
+the request even when blocked, with no deferred replay. Accepted requests
+record `PROT_ERROR=0xFF` only when the latch is empty and no same-edge clear or
+USB publication wins (Section 3.4). If a Device 0 OCP claim remains active, the
+arbiter also holds Device 0 EP0 in persistent protocol STALL.
+A completed Recovery Agent `DEVICE_STATUS` read
 returns and clears the error.
 
 **Reconnect requirement:** the host performs a USB bus reset after Device 0

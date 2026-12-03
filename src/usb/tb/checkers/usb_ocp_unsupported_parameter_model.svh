@@ -139,7 +139,8 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
     caps = {capabilities[OCP_OFF_PC_AGENT_CAPS_HI],capabilities[OCP_OFF_PC_AGENT_CAPS_LO]};
     if (command == OCP_CMD_DEVICE_RESET) begin
       if (!(caps[OCP_CAP_FORCED_RECOVERY] || caps[OCP_CAP_MGMT_RESET] ||
-            caps[OCP_CAP_DEVICE_RESET] || caps[OCP_CAP_FLASHLESS_BOOT]))
+            caps[OCP_CAP_DEVICE_RESET] || caps[OCP_CAP_FLASHLESS_BOOT] ||
+            caps[OCP_CAP_INTERFACE_ISOLATION]))
         return OCP_PROTOCOL_ERROR_UNSUPPORTED_COMMAND;
       unsupported = !(data[OCP_OFF_DR_RESET_CONTROL] inside
           {OCP_DR_RESET_NONE,OCP_DR_RESET_DEVICE,OCP_DR_RESET_MANAGEMENT}) ||
@@ -149,7 +150,9 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
           {OCP_DR_FORCED_NONE,OCP_DR_FLASHLESS,OCP_DR_FORCED_RECOVERY}) ||
         (data[OCP_OFF_DR_FORCED_RECOV] == OCP_DR_FLASHLESS && !caps[OCP_CAP_FLASHLESS_BOOT]) ||
         (data[OCP_OFF_DR_FORCED_RECOV] == OCP_DR_FORCED_RECOVERY && !caps[OCP_CAP_FORCED_RECOVERY]) ||
-        !(data[OCP_OFF_DR_IFACE_CONTROL] inside {OCP_DR_MASTERING_DISABLED,OCP_DR_MASTERING_ENABLED});
+        !(data[OCP_OFF_DR_IFACE_CONTROL] inside {OCP_DR_MASTERING_DISABLED,OCP_DR_MASTERING_ENABLED}) ||
+        (data[OCP_OFF_DR_IFACE_CONTROL] == OCP_DR_MASTERING_ENABLED &&
+         !caps[OCP_CAP_INTERFACE_ISOLATION]);
     end else if (command == OCP_CMD_RECOVERY_CTRL) begin
       unsupported = data[OCP_OFF_RC_CMS] >= capabilities[OCP_OFF_PC_CMS_COUNT] ||
         !(data[OCP_OFF_RC_IMG_SEL] inside
@@ -571,18 +574,20 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
 
   function void ocp_check_complete();
     if (!finished || !restored || !device_reset_initialized || case_open || service_requested ||
-        sampled_reads < 16 || capability_reads < sampled_reads+2 ||
+        sampled_reads != 32 || capability_reads < sampled_reads+2 ||
         native_retirements != cases || positive_cases == 0 ||
         parameter_cases == 0 || command_cases == 0 || count_edges[0] == 0 || count_edges[1] == 0)
       `uvm_fatal("OCP_PARAMETER_INCOMPLETE", "Stage-2 gate lacks sweep/command distinction/native retirement/restoration")
     foreach (feature_samples[i])
       if (i inside {OCP_CAP_FORCED_RECOVERY,OCP_CAP_MGMT_RESET,OCP_CAP_DEVICE_RESET,
-          OCP_CAP_LOCAL_C_IMAGE,OCP_CAP_PUSH_C_IMAGE,OCP_CAP_FLASHLESS_BOOT,OCP_CAP_INDIRECT_FIFO} &&
+          OCP_CAP_INTERFACE_ISOLATION,OCP_CAP_LOCAL_C_IMAGE,OCP_CAP_PUSH_C_IMAGE,
+          OCP_CAP_FLASHLESS_BOOT,OCP_CAP_INDIRECT_FIFO} &&
           (feature_samples[i][0] == 0 || feature_samples[i][1] == 0))
         `uvm_fatal("OCP_PARAMETER_COVERAGE", $sformatf("Feature bit %0d lacks both advertised states",i))
     foreach (predictions[label]) begin
       if (label inside {"local_selection","flashless_next_reset",
-          "forced_recovery_next_reset","device_reset_selector","management_reset_selector"} &&
+          "forced_recovery_next_reset","device_reset_selector","management_reset_selector",
+          "inert_reset_mastering_enabled"} &&
           (predictions[label][OCP_PROTOCOL_ERROR_NONE] == 0 ||
            predictions[label][OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER] == 0))
         `uvm_fatal("OCP_PARAMETER_COVERAGE", {label," lacks supported/unsupported-parameter counterparts"})

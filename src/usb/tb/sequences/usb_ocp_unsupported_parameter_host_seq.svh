@@ -26,7 +26,7 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
   localparam logic [7:0] OCP_RC_NO_ACTIVATE_CODE = 8'h00;
   usb_ocp_scoreboard scoreboard;
   usb_ocp_unsupported_parameter_model parameter_model;
-  int unsigned samples = 16;
+  int unsigned samples = 32;
   int unsigned host_cases;
   int unsigned host_positive;
   int unsigned host_parameter;
@@ -74,7 +74,7 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
 
   // Independent host oracle: only bytes returned by this USB PROT_CAP read
   // can determine whether to submit an expected STATUS STALL probe.
-  // OCP 1.1 9.1/9.2; no IF_CTRL/bus-mastering dependency on isolation bit8.
+  // OCP 1.1 9.1/9.2: mastering enable requires interface isolation.
   function logic [7:0] ocp_predict_parameter_error(bytes_t received_caps,
       logic [7:0] command, bytes_t data);
     logic [15:0] features;
@@ -100,7 +100,8 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
       invalid |= !(data[OCP_OFF_RC_ACTIVATE] inside {OCP_RC_NO_ACTIVATE_CODE,OCP_RC_ACTIVATE_CODE});
     end else if (command == OCP_CMD_DEVICE_RESET) begin
       if (!(features[OCP_CAP_FORCED_RECOVERY] || features[OCP_CAP_MGMT_RESET] ||
-            features[OCP_CAP_DEVICE_RESET] || features[OCP_CAP_FLASHLESS_BOOT]))
+            features[OCP_CAP_DEVICE_RESET] || features[OCP_CAP_FLASHLESS_BOOT] ||
+            features[OCP_CAP_INTERFACE_ISOLATION]))
         return OCP_PROTOCOL_ERROR_UNSUPPORTED_COMMAND;
       invalid = 0;
       case (data[OCP_OFF_DR_RESET_CONTROL])
@@ -116,6 +117,8 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
         default: invalid = 1;
       endcase
       invalid |= !(data[OCP_OFF_DR_IFACE_CONTROL] inside {OCP_DR_MASTERING_DISABLED,OCP_DR_MASTERING_ENABLED});
+      invalid |= data[OCP_OFF_DR_IFACE_CONTROL] == OCP_DR_MASTERING_ENABLED &&
+        !features[OCP_CAP_INTERFACE_ISOLATION];
     end else
       `uvm_fatal("OCP_PARAMETER_OWNER", "Host oracle owns only scalar RESET/RECOVERY_CTRL")
     return invalid ? OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER : OCP_PROTOCOL_ERROR_NONE;
@@ -226,11 +229,9 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     data = '{valid_cms,OCP_RC_IMAGE_SEL_NONE,reserved};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_RECOVERY_CTRL,data,"reserved_activation");
     // FR0e/0f affect the next platform reset; reset0 is deliberately inert.
-    data = '{OCP_DR_RESET_NONE,OCP_DR_FLASHLESS,
-      8'($urandom_range(OCP_DR_MASTERING_ENABLED,OCP_DR_MASTERING_DISABLED))};
+    data = '{OCP_DR_RESET_NONE,OCP_DR_FLASHLESS,OCP_DR_MASTERING_DISABLED};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_DEVICE_RESET,data,"flashless_next_reset");
-    data = '{OCP_DR_RESET_NONE,OCP_DR_FORCED_RECOVERY,
-      8'($urandom_range(OCP_DR_MASTERING_ENABLED,OCP_DR_MASTERING_DISABLED))};
+    data = '{OCP_DR_RESET_NONE,OCP_DR_FORCED_RECOVERY,OCP_DR_MASTERING_DISABLED};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_DEVICE_RESET,data,"forced_recovery_next_reset");
     // Firmware intentionally consumes no reset actions in these register
     // isolation experiments, including supported 1/2 counterparts.
@@ -258,8 +259,8 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     bytes_t initial_caps;
     bytes_t received_caps;
     logic [15:0] features;
-    logic [3:0] permutation;
-    logic [3:0] combination;
+    logic [4:0] permutation;
+    logic [4:0] combination;
     initial_caps = data;
     if (data.size() != OCP_SPEC_LEN_PROT_CAP || data[OCP_OFF_PC_CMS_COUNT] == 0 ||
         !data[OCP_OFF_PC_AGENT_CAPS_LO][OCP_CAP_PUSH_C_IMAGE] ||
@@ -272,10 +273,10 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     // Enumerate reset-related combinations in randomized order, with random
     // counts and additional features. The host always rereads actual USB
     // bytes AFTER MCU frontdoor writes, never predicts from these intent bits.
-    permutation = 4'($urandom_range(15,0));
+    permutation = 5'($urandom_range(31,0));
     for (int unsigned i = 0; i < samples; i++) begin
       parameter_model.sample_id = i;
-      combination = 4'(i) ^ permutation;
+      combination = 5'(i) ^ permutation;
       features = 0;
       features[OCP_CAP_IDENTIFICATION] = 1;
       features[OCP_CAP_DEVICE_STATUS] = 1;
@@ -283,6 +284,7 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
       features[OCP_CAP_MGMT_RESET] = combination[1];
       features[OCP_CAP_DEVICE_RESET] = combination[2];
       features[OCP_CAP_FLASHLESS_BOOT] = combination[3];
+      features[OCP_CAP_INTERFACE_ISOLATION] = combination[4];
       features[OCP_CAP_LOCAL_C_IMAGE] = i < 2 ? 1'(i) : 1'($urandom_range(1,0));
       features[OCP_CAP_PUSH_C_IMAGE] = features[OCP_CAP_LOCAL_C_IMAGE] ? 1'($urandom_range(1,0)) : 1'b1;
       if (i == 1) features[OCP_CAP_PUSH_C_IMAGE] = 0;
@@ -290,8 +292,6 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
       features[OCP_CAP_INDIRECT_FIFO] = i < 2 ? 1'(i) : 1'($urandom_range(1,0));
       features[OCP_CAP_HW_STATUS] = 1'($urandom_range(1,0));
       features[OCP_CAP_VENDOR] = 1'($urandom_range(1,0));
-      // Bit8 isolation is intentionally absent: mastering0/1 is not gated
-      // by interface isolation. Reserved advertisement bits remain zero.
       parameter_model.advertised_caps = features;
       case (i)
         0: parameter_model.advertised_count = 1;

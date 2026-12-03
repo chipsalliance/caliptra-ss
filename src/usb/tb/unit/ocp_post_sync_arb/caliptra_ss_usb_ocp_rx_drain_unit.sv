@@ -40,8 +40,10 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
     localparam logic [1:0] LOCAL_DEV0_SELECTOR = 2'b01;
     // Streaming-boot integration specification, Section 7.1 diagnostic encoding.
     localparam logic [2:0] LOCAL_ARB_IDLE = 3'd0;
+    localparam logic [2:0] LOCAL_ARB_MIRROR = 3'd1;
     localparam logic [2:0] LOCAL_ARB_DATA = 3'd3;
     localparam logic [2:0] LOCAL_ARB_STATUS = 3'd4;
+    localparam logic [2:0] LOCAL_ARB_PROT_STALL = 3'd5;
     localparam int unsigned POLL_CYCLES = 256;
     localparam int unsigned LOCAL_SETUP_BODY_MIN_CLOCK_CYCLES = 27;
     // The early token is synthetic block stimulus, not legal-wire spacing
@@ -61,7 +63,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
     logic [63:0] rx_data = 0;
     logic rx_valid = 0, end_transfer = 0, success = 0, sent_nak = 0;
     logic dma_valid = 0;
-    logic ready = 0, claim_abort = 0;
+    logic ready = 0, claim_abort = 0, fw_protocol_error_req = 0;
     logic ep_valid, ep_active, ep_stall;
     logic [14:0] ep_bytes;
     logic [2:0] arb_state;
@@ -202,7 +204,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         .ctrl_crc_error(),
         .ocp_path_disable_i(1'b0),
         .ocp_claim_abort_i(claim_abort),
-        .fw_protocol_error_req_i(1'b0),
+        .fw_protocol_error_req_i(fw_protocol_error_req),
         .fifo_payload_available_i(1'b0),
         .fifo_free_dwords_i(free_dwords),
         .fifo_reservation_active_o(reserved)
@@ -401,6 +403,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         req = 0; setup_token = 0; setup_received = 0; dir_in = 0; epnr = 0;
         rx_valid = 0; end_transfer = 0; success = 0; sent_nak = 0;
         dma_valid = 0; ready = 0; claim_abort = 0; permit_data = 0;
+        fw_protocol_error_req = 0;
         usbreg_setup = 0;
         dev_selected = LOCAL_DEV0_SELECTOR;
         in_data = 0; in_be = 4'hF; in_valid = 0; in_last = 0; tx_fetched = 0;
@@ -814,6 +817,55 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         finish_case();
     endtask
 
+    task automatic ocp_do_check_firmware_error_priority();
+        reset_case("GENERAL_SETUP_PRIORITY_AND_MIRROR", 0, 0);
+        arm_notification(0, 0);
+        fw_protocol_error_req = 1;
+        setup_token_request();
+        if (arb_state !== LOCAL_ARB_MIRROR)
+            fail("Firmware error preempted the simultaneous new SETUP.");
+        tick();
+        if (arb_state !== LOCAL_ARB_MIRROR)
+            fail("Firmware request without an OCP owner interrupted MIRROR.");
+        fw_protocol_error_req = 0;
+        setup_body(chosen_setup(OCP_CMD_PROT_CAP, OCP_SPEC_LEN_PROT_CAP, 1));
+        fw_protocol_error_req = 1;
+        tick();
+        fw_protocol_error_req = 0;
+        if (arb_state !== LOCAL_ARB_PROT_STALL)
+            fail("Firmware request did not stall the newly owned OCP claim.");
+        tick(2);
+        if (arb_state !== LOCAL_ARB_PROT_STALL)
+            fail("Firmware protocol STALL was not persistent.");
+        finish_case();
+
+        reset_case("GENERAL_REPLACEMENT_SETUP_PRIORITY", 0, 0);
+        setup_request(OCP_CMD_PROT_CAP, OCP_SPEC_LEN_PROT_CAP, 1);
+        arm_notification(0, 1);
+        fw_protocol_error_req = 1;
+        fork
+            setup_token_request();
+            begin
+                tick();
+                if (arb_state !== LOCAL_ARB_MIRROR)
+                    fail("Firmware error preempted the simultaneous replacement SETUP.");
+                fw_protocol_error_req = 0;
+            end
+        join
+        if (arb_state !== LOCAL_ARB_MIRROR)
+            fail("One-shot firmware request interrupted replacement SETUP capture.");
+        // A separate request after SETUP acceptance can still stall the old claim.
+        fw_protocol_error_req = 1;
+        tick();
+        fw_protocol_error_req = 0;
+        if (arb_state !== LOCAL_ARB_PROT_STALL)
+            fail("Firmware error did not stall an old claim during replacement capture.");
+        tick(2);
+        if (arb_state !== LOCAL_ARB_PROT_STALL)
+            fail("Early firmware protocol STALL was not persistent.");
+        finish_case();
+    endtask
+
     task automatic run_cases();
         int unsigned retained_destination;
         full_request(OCP_CMD_INDIRECT_FIFO_DATA, "FIFO_NORMAL_64", LOCAL_PROFILE_DWORDS);
@@ -981,6 +1033,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
                     lifecycle_case(p == 0 ? PH_PENDING : PH_FINAL, event_t'(e), c);
         dma_setup_mask_case();
         ocp_do_check_read_status();
+        ocp_do_check_firmware_error_priority();
     endtask
 
     initial begin
