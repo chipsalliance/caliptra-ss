@@ -76,6 +76,8 @@ class usb_init_seq extends usb_base_seq;
   logic [31:0] setup_buffer_offset = 32'h0000_0100;
   logic [31:0] ep0_out_buffer_offset = 32'h0000_0140;
   logic [31:0] ep0_in_buffer_offset = 32'h0000_0180;
+  localparam logic [31:0] LOCAL_EP0_OUT_PREP_WORD = 32'hc35a_96e1;
+  protected int unsigned deferred_unused_audits;
 
   // The USB virtual sequencer supplies the RAL, memory, and SVT access paths.
   bit completed;
@@ -269,21 +271,20 @@ class usb_init_seq extends usb_base_seq;
     reset_recovery_callers--;
   endtask
 
-  // Apply Guide 4.1/5 only to software-owned words; Active-state policy recovery
-  // is outside this fixture. Preflight every change before writing any descriptor.
-  // Caller serializes descriptor rearms and policy changes throughout both scans.
-  // configuration/alternate describe the requested policy; applied stays false
-  // on rejection, so callers must not commit shadows or acknowledge completion.
-  task update_generic_endpoint_policy(byte unsigned configuration, byte unsigned alternate, output bit applied);
+  // Preflight configured policy before status; rejected changes never commit shadows.
+  // The optional unused-only pass audits initialized Disabled state without repairing it.
+  // Caller serializes rearms and policy changes throughout both ownership scans.
+  task update_generic_endpoint_policy(byte unsigned configuration, byte unsigned alternate, output bit applied, input bit unused_only = 1'b0);
     bit endpoints_enabled;
 
     applied = 1'b0;
     enter_reset_recovery();
     endpoints_enabled = configuration != 0 &&
                         (!p_sequencer.cfg.requires_alternate_setting() || alternate != 0);
-    `uvm_info("USB_INIT_SEQ", $sformatf("Applying generic endpoint policy: configuration=%0d alternate=%0d endpoints_enabled=%0b",
-      configuration, alternate, endpoints_enabled), UVM_LOW)
-    for (int unsigned policy_pass = 0; policy_pass < 2; policy_pass++) begin
+    `uvm_info("USB_INIT_SEQ", $sformatf("Applying generic endpoint policy: configuration=%0d alternate=%0d endpoints_enabled=%0b unused_only=%0b",
+      configuration, alternate, endpoints_enabled, unused_only), UVM_LOW)
+    // Pure audits need one read pass; mutating policy retains the latest two-pass preflight.
+    for (int unsigned policy_pass = 0; policy_pass < (unused_only ? 1 : 2); policy_pass++) begin
       for (int unsigned physical_index = 2; physical_index < USB_DEV0_NBPHYSEP + 2; physical_index++) begin
         usb_endpoint_cfg endpoint;
         usb_direction_e direction;
@@ -291,6 +292,8 @@ class usb_init_seq extends usb_base_seq;
 
         direction = physical_index[0] ? USB_DIRECTION_IN : USB_DIRECTION_OUT;
         endpoint = p_sequencer.cfg.find_endpoint(physical_index / 2, direction);
+        if (unused_only && endpoint != null) continue;
+        if (p_sequencer.cfg.local_placement.enabled && !unused_only && endpoint == null) continue;
         disabled = !endpoints_enabled || endpoint == null;
         if (endpoint == null) begin
           // Geometry-only object for unused entries; it is not advertised to the host.
@@ -301,6 +304,15 @@ class usb_init_seq extends usb_base_seq;
           usb_ep_entry_t entry;
 
           read_endpoint_entry(endpoint, entry, buffer_select);
+          if (unused_only) begin
+            if (!(entry.disabled === 1'b1)) begin
+              `uvm_fatal("USB_LOCAL_INIT", $sformatf("Unused %s buffer %0d lost Disabled state established before connection",
+                endpoint.short_name(), buffer_select))
+              reset_recovery_callers--;
+              return;
+            end
+            continue;
+          end
           if (entry.disabled === disabled) continue;
           if (entry.active !== 1'b0) begin
             `uvm_fatal("USB_EP_POLICY_OWNERSHIP",
@@ -315,12 +327,18 @@ class usb_init_seq extends usb_base_seq;
           check_endpoint_entry_writeback(endpoint, entry, "Generic endpoint Disabled policy mismatch", buffer_select);
         end
       end
-      if (policy_pass == 0) begin
+      if (!unused_only && policy_pass == 0) begin
         `uvm_info("USB_INIT_SEQ", "Generic endpoint policy ownership preflight complete; applying inactive-word changes", UVM_LOW)
       end
     end
     applied = 1'b1;
-    `uvm_info("USB_INIT_SEQ", "Generic endpoint policy applied; unused/unconfigured buffers disabled and EP0 unchanged", UVM_LOW)
+    if (p_sequencer.cfg.local_placement.enabled && !unused_only) begin
+      deferred_unused_audits++;
+      `uvm_info("USB_LOCAL_INIT", $sformatf("Configured endpoint policy applied before status; deferred unused-entry audit pass=%0d",
+        deferred_unused_audits), UVM_LOW)
+    end else begin
+      `uvm_info("USB_INIT_SEQ", "Generic endpoint policy applied; unused/unconfigured buffers disabled and EP0 unchanged", UVM_LOW)
+    end
     reset_recovery_callers--;
   endtask
 
@@ -340,6 +358,15 @@ class usb_init_seq extends usb_base_seq;
     current_configuration = 0;
     current_alternate_setting = 0;
     remote_wakeup_enabled = 1'b0;
+    if (p_sequencer.cfg.local_placement.enabled) begin
+      // Prepare allocated receive memory before the first EP0 arm or DCON write.
+      `uvm_info("USB_LOCAL_INIT",
+        $sformatf("Preparing disconnected EP0 OUT CPU word at local=0x%08h value=0x%08h before ownership; not USB payload/DMA evidence",
+          ep0_out_buffer_offset, LOCAL_EP0_OUT_PREP_WORD), UVM_LOW)
+      write32(USB_DEV0_SRAM, ep0_out_buffer_offset, LOCAL_EP0_OUT_PREP_WORD);
+      expect32(USB_DEV0_SRAM, ep0_out_buffer_offset, LOCAL_EP0_OUT_PREP_WORD);
+      `uvm_info("USB_LOCAL_INIT", "EP0 OUT CPU preparation/readback complete; arming EP0 next, with no post-ZLP preservation assertion", UVM_LOW)
+    end
     initialize_ep0_entries();
     // Compound guide 4.1/5: all generic buffers start Disabled, not merely inactive.
     disabled_entry = '0;
@@ -742,11 +769,13 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] dev_addr_mask;
     logic [31:0] expected_dev_addr;
     process service_process;
+    bit policy_applied;
 
     completed = 1'b0;
     host_scenario_completed = 1'b0;
     serviced_request_count = 0;
     service_process = null;
+    deferred_unused_audits = 0;
     dut_ep0_ready = new("dut_ep0_ready");
     bus_reset_serviced = 1'b0;
     if (p_sequencer.host_sequencer == null) begin
@@ -777,6 +806,18 @@ class usb_init_seq extends usb_base_seq;
         service_ep0();
       end
     join
+
+    // Both producers have returned; retain every deferred pass without delaying another request.
+    while (deferred_unused_audits != 0) begin
+      `uvm_info("USB_LOCAL_INIT", $sformatf("Enumeration host/service join complete; auditing unused entries, passes remaining=%0d",
+        deferred_unused_audits), UVM_LOW)
+      update_generic_endpoint_policy(current_configuration, current_alternate_setting, policy_applied, 1'b1);
+      if (!policy_applied) return;
+      deferred_unused_audits--;
+    end
+    if (p_sequencer.cfg.local_placement.enabled) begin
+      `uvm_info("USB_LOCAL_INIT", "All deferred unused-entry checks complete; checking final enumeration state before completion", UVM_LOW)
+    end
 
     // USB 2.0 9.4.6: later requests use the assigned address. Read after those
     // SETUPs, not while the controller still exposes its staged address.

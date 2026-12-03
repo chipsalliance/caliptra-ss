@@ -89,6 +89,55 @@ class usb_env_cfg extends uvm_object;
   // DEV0 packet-memory byte offset of the endpoint list (EPLISTSTART).
   logic [31:0] endpoint_list_base = 32'h0000_0000;
 
+  typedef struct packed {
+    logic enabled;
+    logic [31:0] index;
+  } local_placement_policy_t;
+  typedef struct {
+    longint unsigned aperture;
+    longint unsigned window_bytes;
+    longint unsigned origin;
+  } local_placement_geometry_t;
+  local_placement_policy_t local_placement = '0;
+
+  // Resolve the opt-in geometry before narrowing any local byte address.
+  function local_placement_geometry_t resolve_local_placement();
+    local_placement_geometry_t geometry;
+
+    geometry = '{default:0};
+    if ($isunknown(local_placement)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement policy must be known")
+    if (!local_placement.enabled) return geometry;
+    if (!(local_placement.index inside {[0:2]})) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local origin index must be 0, 1 or 2")
+    if ($isunknown({USB_DEV0_RAM_DEPTH, USB_PACKET_RAM_DATA_WIDTH}) ||
+        USB_DEV0_RAM_DEPTH == 0 || USB_PACKET_RAM_DATA_WIDTH == 0 || USB_PACKET_RAM_DATA_WIDTH % 8 != 0) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Packet RAM geometry must be known, positive and byte divisible")
+    end
+    if (!(USB_PACKET_RAM_DATA_WIDTH === 64)) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement requires the existing 64-bit RAM row access helpers")
+    end
+    geometry.aperture = (64'(USB_DEV0_RAM_DEPTH) * 64'(USB_PACKET_RAM_DATA_WIDTH)) / 64'd8;
+    geometry.window_bytes = ((geometry.aperture / 64'd3) / 64'd256) * 64'd256;
+    geometry.origin = 64'(local_placement.index) * geometry.window_bytes;
+    if (geometry.aperture > 64'hffff_ffff || geometry.window_bytes == 0 ||
+        64'd3 * geometry.window_bytes > geometry.aperture ||
+        geometry.origin > geometry.aperture - geometry.window_bytes) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Three aligned local windows must fit the representable packet RAM aperture")
+    end
+    return geometry;
+  endfunction
+
+  // Apply only the selected list origin; CPU maps and the data page stay unchanged.
+  function void apply_local_placement();
+    local_placement_geometry_t geometry;
+
+    geometry = resolve_local_placement();
+    if (local_placement.enabled) begin
+      endpoint_list_base = 32'(geometry.origin);
+      `uvm_info("USB_LOCAL_LAYOUT_CFG", $sformatf("Static local placement index=%0d S=0x%0h W=0x%0h P=0x%0h data_page=0",
+        local_placement.index, geometry.aperture, geometry.window_bytes, geometry.origin), UVM_LOW)
+    end
+  endfunction
+
   // Bench-wide bounds. Adjust in usb_base_test::configure_env_cfg().
   //   reset_timeout            - usb_env manager reset release
   //   transfer_timeout         - every native and RAL access
@@ -218,6 +267,16 @@ class usb_env_cfg extends uvm_object;
   // the VIP or a sequence, so a mistake fails with its own diagnostic rather
   // than as an obscure VIP or CSR symptom.
   function void validate();
+    if (local_placement.enabled !== 1'b0) begin
+      local_placement_geometry_t geometry;
+
+      geometry = resolve_local_placement();
+      if ($isunknown(USB_DEV0_NBPHYSEP)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Endpoint list geometry must be known")
+      if ($isunknown(endpoint_list_base) || !(64'(endpoint_list_base) === geometry.origin) ||
+          64'(endpoint_list_bytes()) != (64'(USB_DEV0_NBPHYSEP) + 64'd2) * 64'd8) begin
+        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Endpoint list must match the selected origin and have a representable actual extent")
+      end
+    end
     if (!(speed inside {USB_SPEED_HIGH, USB_SPEED_FULL})) begin
       `uvm_fatal("USB_CFG", "Only direct-device HS and FS are supported")
     end
@@ -381,6 +440,7 @@ class usb_env_cfg extends uvm_object;
     speed = rhs_cfg.speed;
     device_address = rhs_cfg.device_address;
     endpoint_list_base = rhs_cfg.endpoint_list_base;
+    local_placement = rhs_cfg.local_placement;
     reset_timeout = rhs_cfg.reset_timeout;
     transfer_timeout = rhs_cfg.transfer_timeout;
     vbus_timeout = rhs_cfg.vbus_timeout;
@@ -417,6 +477,7 @@ class usb_env_cfg extends uvm_object;
         speed != rhs_cfg.speed ||
         device_address != rhs_cfg.device_address ||
         endpoint_list_base !== rhs_cfg.endpoint_list_base ||
+        local_placement !== rhs_cfg.local_placement ||
         reset_timeout != rhs_cfg.reset_timeout ||
         transfer_timeout != rhs_cfg.transfer_timeout ||
         vbus_timeout != rhs_cfg.vbus_timeout ||
@@ -456,7 +517,8 @@ class usb_env_cfg extends uvm_object;
       link_timeout,
       control_transfer_timeout,
       recovery_transfer_timeout,
-      describe_endpoint_cfgs()
+      {describe_endpoint_cfgs(), local_placement.enabled ?
+        $sformatf(" local_placement=enabled index=%0d", local_placement.index) : ""}
     );
   endfunction
 
@@ -468,6 +530,8 @@ class usb_env_cfg extends uvm_object;
     printer.print_string("resume_timing_policy", resume_timing_policy.name());
     printer.print_field_int("device_address", device_address, $bits(device_address), UVM_DEC);
     printer.print_field_int("endpoint_list_base", endpoint_list_base, $bits(endpoint_list_base), UVM_HEX);
+    printer.print_field_int("local_placement.enabled", local_placement.enabled, 1, UVM_BIN);
+    printer.print_field_int("local_placement.index", local_placement.index, 32, UVM_DEC);
     printer.print_time("reset_timeout", reset_timeout);
     printer.print_time("transfer_timeout", transfer_timeout);
     printer.print_time("vbus_timeout", vbus_timeout);

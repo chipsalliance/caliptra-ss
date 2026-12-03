@@ -31,6 +31,9 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_transfer_length_n256: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_transfer_length_sparse_upper: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_bulk_response_stress_n64: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_endpoint_rw: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_interrupt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_iso: { weight: 100 }
@@ -59,6 +62,9 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_transfer_length_n256: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_bulk_response_stress: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_bulk_response_stress_n64: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_bus_reset: { weight: 100 }
