@@ -366,15 +366,25 @@ aborts reception before the CRC16 check and does not itself generate a DATA
 CRC error report. SETUP CRC5, other link errors not reported as
 `ERROR_DATA_CRC`, control-read STATUS, and non-OCP traffic do not set `0x04`.
 
-The first error wins. Only a completed Recovery Agent `DEVICE_STATUS` read
-clears `PROT_ERROR`; firmware/EXT reads are non-destructive. The clear has
-priority over a new error in the same cycle.
-USB errors take priority over firmware GENERAL only when published to the
-latch on the same edge. Decoder error publication is registered: firmware
-GENERAL can fill an empty latch on the decoder's detection edge, before that
-USB error is published. The later USB error does not replace the first error.
-This publication-time precedence is the integration policy, not an OCP
-requirement for arbitration between internal producers.
+`DEVICE_STATUS.PROT_ERROR` retains the first nonzero error selected for
+storage; it is not a complete error history or a guarantee of the most
+specific diagnosis. Firmware GENERAL injection is independent of USB
+error-detection timing; no transaction-wide USB-over-firmware priority is
+guaranteed. GENERAL may therefore be reported when USB hardware also detects
+a more specific error. Host software must implement handling for all
+spec-defined error codes.
+
+USB errors take priority over firmware GENERAL when published to the latch
+on the same clock edge. Only a completed Recovery Agent `DEVICE_STATUS` read
+clears `PROT_ERROR`; firmware/EXT reads are non-destructive. The clear takes
+priority over coincident error sets. These arbitration rules are local
+integration policy, not an OCP requirement for arbitration between internal
+producers.
+
+**Implementation note:** USB decoder error publication is registered.
+Firmware GENERAL can fill an empty latch on the decoder's detection edge,
+before that USB error is published. The later USB error does not replace
+the first stored error.
 
 ### 3.5 CMS image FIFO
 
@@ -531,6 +541,10 @@ An accepted request fills an empty `DEVICE_STATUS.PROT_ERROR` latch subject to
 Section 3.4 arbitration. If a Device 0 OCP claim remains active, the arbiter also
 enters persistent protocol STALL. The stored request self-clears even when
 blocked; firmware must issue a new request later rather than expect replay.
+Successful register access and request-bit self-clear do not acknowledge
+hardware admission or guarantee that GENERAL was recorded. Software should read
+from the DEVICE_STATUS register to confirm that the requested protocol error was
+latched.
 
 `INDIRECT_FIFO_CTRL.RESET` atomically clears FIFO state and `BATCH_ABORTED`,
 sets `CALIPTRA_STATUS.REGION_RESET`, and self-clears for subsequent readback.
