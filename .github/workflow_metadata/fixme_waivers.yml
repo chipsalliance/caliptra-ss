@@ -6157,6 +6157,31 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: false
   owner: "Clayton Kuchta"
+- filename: ".github/workflows/pre-run-check.yml"
+  text: "  # Check for FIXMEs and TODOs in the design"
+  comment: "Intentional marker names identify the scanner workflow."
+  ok_for_release: true
+  owner: "Clayton Kuchta"
+- filename: ".github/workflows/pre-run-check.yml"
+  text: "    name: FIXME TODO Check"
+  comment: "Intentional marker names identify the scanner workflow."
+  ok_for_release: true
+  owner: "Clayton Kuchta"
+- filename: "tools/scripts/find_fixmes.py"
+  text: "MARKER_NAMES = (\"FIXME\", \"TODO\")"
+  comment: "Intentional marker literals are used by the scanner."
+  ok_for_release: true
+  owner: "Clayton Kuchta"
+- filename: "tools/scripts/find_fixmes.py"
+  text: "WORDS = {*MARKER_NAMES, \"TO-DO\", \"TO_DO\", \"FIX-ME\", \"FIX_ME\", \"T0DO\", \"TOD0\", \"T0D0\"}"
+  comment: "Intentional marker literals are used by the scanner."
+  ok_for_release: true
+  owner: "Clayton Kuchta"
+- filename: "tools/scripts/find_fixmes.py"
+  text: "    header = \"FIXME scanner report: \""
+  comment: "Intentional marker text labels scanner reports."
+  ok_for_release: true
+  owner: "Clayton Kuchta"
 
 # Owner: dharamvir-nxp
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
