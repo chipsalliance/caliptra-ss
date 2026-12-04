@@ -60,8 +60,8 @@ Supported API references are the installed VCS Y-2026.03-SP1 C Language Interfac
 - VHPI Information Model: SigDecl, IndexedName, ArrayTypeDecl, SubtypeDecl/SubtypeIndic, IntRange, EnumLiteral/EnumTypeDecl.
 - Dynamic Value Access, Vector Handling and Immediate Update: explicitly sized enum vectors and `vhpiForcePropagate`, which propagates a deposit without holding it against subsequent RTL writes.
 
-The installed documentation root is `/home/cad/tools/synopsys/vcs/Y-2026.03-SP1/doc/UserGuide/html/vcs_clang_inter_refguide/`.
-The installed VCS public API header `/home/cad/tools/synopsys/vcs-mx/Y-2026.03-SP1/linux64/include/mhpi_user.h` documents the MHPI initialization, exact lookup, PLI-kind check, VHPI conversion and parent-only release.
+The installed documentation root is `<vcs-root>/doc/UserGuide/html/vcs_clang_inter_refguide/`.
+The installed VCS public API header `<vcs-mx-root>/linux64/include/mhpi_user.h` documents the MHPI initialization, exact lookup, PLI-kind check, VHPI conversion and parent-only release.
 The bound UVM `src/dpi/uvm_hdl_vcs.c` VCSMX branch supplies direct SV-DPI mixed-handle prior art (`uvm_hdl_read`, including the dot-delimiter option).
 The VCS User Guide, Using SystemVerilog, Accessing HDL Registers Through UVM Backdoor, describes the required native read/write debug access, already covered by this model's `-debug_access+all`.
 The adapter includes the simulator header and calls its supported native APIs directly; it does not compile UVM with `VCSMX` or change the shared backend.
