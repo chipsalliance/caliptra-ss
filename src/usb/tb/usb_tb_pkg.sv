@@ -157,8 +157,10 @@ package usb_tb_pkg;
     USB_DIRECTION_IN
   } usb_direction_e;
 
-  // Direct-device USB 2.0 bus selection; UTMI PHY capability is independent.
+  // Hub_bypass USB 2.0 bus selection; UTMI PHY capability is independent.
   typedef enum int { USB_SPEED_HIGH, USB_SPEED_FULL } usb_speed_e;
+  typedef enum int { USB_HUB_IMAGE_MEMORY, USB_HUB_IMAGE_FRONTDOOR } usb_hub_image_init_mode_e;
+  typedef enum int { USB_HUB_IMAGE_LOCAL_MEMORY, USB_HUB_IMAGE_FRONTDOOR_READBACK } usb_hub_image_verify_mode_e;
 
   // USB 2.0 transfer type (endpoint descriptor bmAttributes "Transfer Type").
   // Distinct from the DEV0 endpoint-list "Endpoint Type" (T) bit, which
@@ -248,7 +250,13 @@ package usb_tb_pkg;
   `include "ral/usb_axi_user_override.svh"
   `include "ral/usb_axi_reg_adapter.svh"
   `include "env/usb_endpoint_cfg.svh"
+  `include "env/usb_hub_image_info.svh"
+  `include "env/usb_hub_image.svh"
+  `include "env/usb_hub_image_result.svh"
+  `include "env/usb_hub_image_checker.svh"
+  `include "env/usb_hub_image_access.svh"
   `include "env/usb_env_cfg.svh"
+  `include "env/usb_scenario_requirements.svh"
   `include "env/usb_vip_cfg_builder.svh"
   `include "env/usb_virtual_sequencer.svh"
   `include "env/usb_env.svh"
@@ -267,8 +275,13 @@ package usb_tb_pkg;
   `include "sequences/usb_bulk_in_host_seq.svh"
   `include "sequences/usb_interrupt_host_seq.svh"
   // EP0 discovery adapts native bytes to the shared descriptor checker type.
+  // Shared controller/hub INIT, mode-aware entry and native checks; headers are not compilation units.
   `include "sequences/usb_init_host_seq.svh"
+  `include "sequences/usb_hub_init_host_seq.svh"
   `include "sequences/usb_init_seq.svh"
+  `include "sequences/usb_hub_image_frontdoor_seq.svh"
+  `include "sequences/usb_hub_init_seq.svh"
+  `include "sequences/usb_initialize_seq.svh"
   `include "sequences/usb_lpm_capability_host_seq.svh"
   `include "sequences/usb_unsupported_request_host_seq.svh"
   `include "sequences/usb_unsupported_request_seq.svh"
@@ -322,6 +335,8 @@ package usb_tb_pkg;
   `include "tests/usb_axi_unsupported_access_test.svh"
   `include "tests/usb_endpoint_rw_test.svh"
   `include "tests/usb_init_test.svh"
+  `include "tests/usb_hub_init_test.svh"
+  `include "tests/usb_hub_dev0_init_test.svh"
   `include "tests/usb_test_packet_test.svh"
   `include "tests/usb_test_modes_test.svh"
   `include "tests/usb_unsupported_request_test.svh"

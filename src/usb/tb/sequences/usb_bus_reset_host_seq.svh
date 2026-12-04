@@ -364,7 +364,7 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
     end
     if (!$cast(default_address_cfg, usb_cfg.clone())) fail_reset("Unable to clone native host configuration");
     if (default_address_cfg.remote_device_cfg_size != 1 || default_address_cfg.remote_device_cfg[0] == null) begin
-      fail_reset("Reset fixture requires one direct native peer");
+      fail_reset("Reset fixture requires one hub_bypass native peer");
     end
     default_address_cfg.remote_device_cfg[0].device_address = 0;
     host_agent.reconfigure(default_address_cfg);

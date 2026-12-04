@@ -24,6 +24,10 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_endpoint_rw                                 
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_interrupt                        , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_iso                              , Directed       , Nightly       , L0  , L1  , usb_top_tb        , Promote        , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_init                                         , Directed       , Nightly       , L0  , L1  , usb_top_tb        , Promote        , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_init                                     , Directed       , Nightly       , L0  , L1  , usb_top_tb        , Promote        , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dev0_init                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_image_frontdoor_init                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_image_frontdoor_init                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_bringup                                     , Random         , Nightly       , L0  , L1  , usb_top_tb        , Promote        , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_cms_discovery                               , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_cms_discovery_count17                       , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
@@ -92,6 +96,8 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_utility_timeout                             
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt                                    , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso                                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init                                         , Directed       , Nightly       , L0  , L1  , usb_top_tb        , Promote        , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_init                                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dev0_init                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_dev_skip                                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_double_buffer_bulk                           , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_transfer_length                              , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100

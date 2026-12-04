@@ -12,7 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// DEV0 endpoint utilities for usb_base_seq. This file is included inside the
+// Controller-selected endpoint utilities for usb_base_seq, defaulting to DEV0.
+// Canonical DEV0 field geometry is checked when routing RAL operations to DEV1.
+// This file is included inside the
 // usb_base_seq class body and is not compiled on its own.
 //
 // Every routine addresses an endpoint through a usb_endpoint_cfg resolved from
@@ -107,13 +109,13 @@
   endfunction
 
   task write_endpoint_entry(usb_endpoint_cfg endpoint, usb_ep_entry_t entry, int unsigned buffer_select = 0);
-    write32(USB_DEV0_SRAM, endpoint_entry_address(endpoint, buffer_select), entry);
+    write32(device_sram_target(), endpoint_entry_address(endpoint, buffer_select), entry);
   endtask
 
   task read_endpoint_entry(usb_endpoint_cfg endpoint, output usb_ep_entry_t entry, input int unsigned buffer_select = 0);
     logic [31:0] word;
 
-    read32(USB_DEV0_SRAM, endpoint_entry_address(endpoint, buffer_select), word);
+    read32(device_sram_target(), endpoint_entry_address(endpoint, buffer_select), word);
     entry = word;
   endtask
 
@@ -136,7 +138,7 @@
   // byte_count in a partial final word are written as zero.
   task fill_endpoint_buffer(logic [31:0] buffer_offset, int unsigned byte_count, logic [31:0] fill_word);
     for (int unsigned offset = 0; offset < byte_count; offset += 4) begin
-      write32(USB_DEV0_SRAM, buffer_offset + offset, fill_word & byte_lane_mask(byte_count - offset));
+      write32(device_sram_target(), buffer_offset + offset, fill_word & byte_lane_mask(byte_count - offset));
     end
     `uvm_info("USB_EP", $sformatf("Filled %0d bytes at buffer 0x%03h with 0x%08h", byte_count, buffer_offset, fill_word), UVM_HIGH)
   endtask
@@ -222,7 +224,7 @@
               if (endpoint == null) begin
                 ral_read32(label, register_handle, final_value);
               end else begin
-                read32(USB_DEV0_SRAM, endpoint_entry_address(endpoint, buffer_select), final_value);
+                read32(device_sram_target(), endpoint_entry_address(endpoint, buffer_select), final_value);
               end
               if (usb_time_ps($realtime) >= usb_time_ps(poll_deadline)) break;
               if ((|(final_value & mask)) === want_set) begin
