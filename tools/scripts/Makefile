@@ -20,8 +20,17 @@ VERILATOR = verilator
 GCC_PREFIX = riscv64-unknown-elf
 BUILD_DIR = $(CURDIR)
 
+# Core clock (cptra_ss_clk_i) in MHz. Pin it with CALIPTRA_SS_CLK_FREQ=<MHz> on the make line (e.g. in the test yml).
+# Otherwise USB tests pick any TB frequency incl. 60 MHz (minimum without I3C, integration spec CSS_Clk_1) and
+# all other tests (incl. I3C, which needs >= 333 MHz) pick 333/400. The USB pick hashes seed + test name because
+# all tests of one regression share one seed.
 ifndef CALIPTRA_SS_CLK_FREQ
+ifneq ($(filter caliptra_ss_usb_% smoke_test_usb_%,$(TESTNAME)),)
+USB_CLK_FREQS := 60 333 400 500 1000
+CALIPTRA_SS_CLK_FREQ := $(word $(shell echo '$(PLAYBOOK_RANDOM_SEED) $(TESTNAME)' | cksum | awk '{print $$1 % $(words $(USB_CLK_FREQS)) + 1}'), $(USB_CLK_FREQS))
+else
 CALIPTRA_SS_CLK_FREQ := $(word $(shell echo $$(( ($(PLAYBOOK_RANDOM_SEED) & 1)+1 )) ), 333 400)
+endif
 endif
 
 # Ensure that RISC-V toolchain is installed

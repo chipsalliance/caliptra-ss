@@ -108,7 +108,6 @@ make -f tools/scripts/Makefile \
      TESTNAME=caliptra_ss_usb_hs_dev_int_iso_mix \
      CALIPTRA_TESTNAME=cptra_bringup \
      CALIPTRA_AUX=soc_ifc_ss \
-     CALIPTRA_SS_CLK_FREQ=400 \
      mcu_program.hex cptra_program.hex
 ```
 
