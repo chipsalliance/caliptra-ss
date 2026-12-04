@@ -62,7 +62,7 @@ PATTERN = "(" + "|".join(sorted(WORDS)) + ")s?"
 MARKER = re.compile(rb"\b(?P<token>" + PATTERN.encode() + rb")\b(?::owner=(?P<owner>[^:\x00-\x1f]+):)?", re.IGNORECASE)
 
 
-def git(repo, *args, allowed=(0,)):
+def run_git(repo, *args, allowed=(0,)):
     result = subprocess.run(["git", "-C", repo, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             env={**os.environ, "LC_ALL": "C"})
     if result.returncode not in allowed:
@@ -142,7 +142,7 @@ def repositories(root, excluded, prefix, subtree=Path(".")):
     include = "." if subtree == Path(".") else ":(top,literal)" + str(subtree)
     paths = ["--", include, *exclusions]
     yield repo, prefix, paths
-    for record in git(repo, "ls-files", "--stage", "-z", *paths).split(b"\0"):
+    for record in run_git(repo, "ls-files", "--stage", "-z", *paths).split(b"\0"):
         if record.startswith(b"160000 "):
             sub = prefix / os.fsdecode(record.split(b"\t", 1)[1])
             if not (root / sub / ".git").exists():
@@ -151,8 +151,8 @@ def repositories(root, excluded, prefix, subtree=Path(".")):
 
 
 def matched_lines(repo, paths):
-    data = git(repo, "grep", "--no-recurse-submodules", "--no-color", "--no-heading", "--no-break", "--no-column",
-               "-InHziwE", "-e", PATTERN, *paths, allowed=(0, 1))
+    data = run_git(repo, "grep", "--no-recurse-submodules", "--no-color", "--no-heading", "--no-break", "--no-column",
+                   "-InHziwE", "-e", PATTERN, *paths, allowed=(0, 1))
     files = defaultdict(list)
     # With -z, the filename and line number end in NUL, even for filenames containing newlines.
     for match in re.finditer(rb"([^\0]+)\0(\d+)\0([^\n]*)\n", data):
@@ -165,7 +165,7 @@ def blame(repo, path, lines):
     args = []
     for number, _ in lines:
         args.extend(("-L", f"{number},{number}"))
-    data = git(repo, "blame", "--line-porcelain", *args, "--", path)
+    data = run_git(repo, "blame", "--line-porcelain", *args, "--", path)
     owners = {}
     for line in data.split(b"\n"):
         if re.fullmatch(rb"[0-9a-f]{40,64} \d+ \d+( \d+)?", line):
@@ -204,7 +204,7 @@ def scan(repos, waivers):
             files = matched_lines(repo, paths)
             if not files:
                 continue
-            has_head = bool(git(repo, "rev-parse", "--verify", "-q", "HEAD", allowed=(0, 1)))
+            has_head = bool(run_git(repo, "rev-parse", "--verify", "-q", "HEAD", allowed=(0, 1)))
             owners_by_file = workers.map(lambda path: blame(repo, path, files[path]) if has_head else {}, files)
             for path, owners in zip(files, owners_by_file):
                 relative = prefix / path
@@ -242,7 +242,7 @@ def create_report_path(requested, root):
     stamp = datetime.now().strftime("fixme_report_%Y%m%d_%H%M%S")
     for i in count():
         directory = parent / (stamp if i == 0 else f"{stamp}_{i}")
-        if root in directory.parents and git(parent, "--literal-pathspecs", "ls-files", "-z", "--", directory.name):
+        if root in directory.parents and run_git(parent, "--literal-pathspecs", "ls-files", "-z", "--", directory.name):
             continue
         try:
             directory.mkdir()
@@ -319,13 +319,13 @@ def main():
             report_lines.append(row)
 
     try:
-        repo = Path(os.fsdecode(git(args.directory or Path.cwd(), "rev-parse", "--show-toplevel").removesuffix(b"\n")))
+        repo = Path(os.fsdecode(run_git(args.directory or Path.cwd(), "rev-parse", "--show-toplevel").removesuffix(b"\n")))
         root = repo
         directory = repo
         if args.directory is not None:
             directory = args.directory.resolve()
             # Submodule scans must use the same waiver file and filenames as a scan of the superproject.
-            while parent := git(root, "rev-parse", "--show-superproject-working-tree").removesuffix(b"\n"):
+            while parent := run_git(root, "rev-parse", "--show-superproject-working-tree").removesuffix(b"\n"):
                 root = Path(os.fsdecode(parent))
         scope = directory.relative_to(root)
         waiver_path = (args.waivers or root / WAIVERS).resolve()
