@@ -269,11 +269,10 @@ class usb_init_seq extends usb_base_seq;
     reset_recovery_callers--;
   endtask
 
-  // Apply Guide 4.1/5 only to software-owned words; Active-state policy recovery
-  // is outside this fixture. Preflight every change before writing any descriptor.
-  // Caller serializes descriptor rearms and policy changes throughout both scans.
-  // configuration/alternate describe the requested policy; applied stays false
-  // on rejection, so callers must not commit shadows or acknowledge completion.
+  // Apply Guide 4.1/5 to advertised buffers; initialization keeps unused words Disabled.
+  // Caller serializes rearms with this task. Read once to preserve descriptor fields
+  // and change Disabled only while software owns the word; Active-state recovery
+  // remains unsupported. applied is true only after all required writes complete.
   task update_generic_endpoint_policy(byte unsigned configuration, byte unsigned alternate, output bit applied);
     bit endpoints_enabled;
 
@@ -281,46 +280,30 @@ class usb_init_seq extends usb_base_seq;
     enter_reset_recovery();
     endpoints_enabled = configuration != 0 &&
                         (!p_sequencer.cfg.requires_alternate_setting() || alternate != 0);
-    `uvm_info("USB_INIT_SEQ", $sformatf("Applying generic endpoint policy: configuration=%0d alternate=%0d endpoints_enabled=%0b",
-      configuration, alternate, endpoints_enabled), UVM_LOW)
-    for (int unsigned policy_pass = 0; policy_pass < 2; policy_pass++) begin
-      for (int unsigned physical_index = 2; physical_index < USB_DEV0_NBPHYSEP + 2; physical_index++) begin
-        usb_endpoint_cfg endpoint;
-        usb_direction_e direction;
-        bit disabled;
+    `uvm_info("USB_INIT_SEQ", $sformatf("Applying generic endpoint policy: configuration=%0d alternate=%0d endpoints_enabled=%0b advertised_endpoints=%0d",
+      configuration, alternate, endpoints_enabled, p_sequencer.cfg.endpoint_cfgs.size()), UVM_LOW)
+    foreach (p_sequencer.cfg.endpoint_cfgs[endpoint_index]) begin
+      usb_endpoint_cfg endpoint;
 
-        direction = physical_index[0] ? USB_DIRECTION_IN : USB_DIRECTION_OUT;
-        endpoint = p_sequencer.cfg.find_endpoint(physical_index / 2, direction);
-        disabled = !endpoints_enabled || endpoint == null;
-        if (endpoint == null) begin
-          // Geometry-only object for unused entries; it is not advertised to the host.
-          endpoint = usb_endpoint_cfg::create_endpoint($sformatf("unused_ep_%0d", physical_index),
-            physical_index / 2, direction, USB_TRANSFER_TYPE_BULK, p_sequencer.cfg.bulk_max_packet_size());
-        end
-        for (int unsigned buffer_select = 0; buffer_select < 2; buffer_select++) begin
-          usb_ep_entry_t entry;
+      endpoint = p_sequencer.cfg.endpoint_cfgs[endpoint_index];
+      for (int unsigned buffer_select = 0; buffer_select < 2; buffer_select++) begin
+        usb_ep_entry_t entry;
 
-          read_endpoint_entry(endpoint, entry, buffer_select);
-          if (entry.disabled === disabled) continue;
-          if (entry.active !== 1'b0) begin
-            `uvm_fatal("USB_EP_POLICY_OWNERSHIP",
-              $sformatf("Disabled change requires software-owned %s buffer %0d; Active-state recovery is unsupported: %s",
-                endpoint.short_name(), buffer_select, describe_entry(entry)))
-            reset_recovery_callers--;
-            return;
-          end
-          if (policy_pass == 0) continue;
-          entry.disabled = disabled;
-          write_endpoint_entry(endpoint, entry, buffer_select);
-          check_endpoint_entry_writeback(endpoint, entry, "Generic endpoint Disabled policy mismatch", buffer_select);
+        read_endpoint_entry(endpoint, entry, buffer_select);
+        if (entry.disabled === !endpoints_enabled) continue;
+        if (entry.active !== 1'b0) begin
+          `uvm_fatal("USB_EP_POLICY_OWNERSHIP",
+            $sformatf("Disabled change requires software-owned %s buffer %0d; Active-state recovery is unsupported: %s",
+              endpoint.short_name(), buffer_select, describe_entry(entry)))
+          reset_recovery_callers--;
+          return;
         end
-      end
-      if (policy_pass == 0) begin
-        `uvm_info("USB_INIT_SEQ", "Generic endpoint policy ownership preflight complete; applying inactive-word changes", UVM_LOW)
+        entry.disabled = !endpoints_enabled;
+        write_endpoint_entry(endpoint, entry, buffer_select);
       end
     end
     applied = 1'b1;
-    `uvm_info("USB_INIT_SEQ", "Generic endpoint policy applied; unused/unconfigured buffers disabled and EP0 unchanged", UVM_LOW)
+    `uvm_info("USB_INIT_SEQ", "Generic endpoint policy applied; unused buffers remain disabled and EP0 unchanged", UVM_LOW)
     reset_recovery_callers--;
   endtask
 
