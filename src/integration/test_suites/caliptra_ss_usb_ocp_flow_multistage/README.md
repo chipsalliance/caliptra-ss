@@ -61,6 +61,50 @@ test must not be reported as production-ROM or signed-artifact coverage.
 
 ## Validation
 
+### Negative-injection variants (FLOW_007/008/009)
+
+Three independently selectable L1 directed cases reuse this loader, artifact
+builder, host sequence, and the full executable multistage valid-image control:
+
+| Testcase | Injection and expected handling |
+|----------|---------------------------------|
+| `caliptra_ss_usb_ocp_flow_activate_before_complete` | FLOW_007: activate after the first committed chunk, withhold the remaining bytes while checking Awaiting Image and no handoff, then finish the image. Firmware discards any pre-validation activation and requires a fresh activation after Recovery Pending. |
+| `caliptra_ss_usb_ocp_flow_auth_failure` | FLOW_008: flip one expected SHA-384 digest bit, preserving the valid header structure, payload and transfer size. Actual hardware verification must reject the image with Boot Failure, recovery reason `0x000F` and Authentication Error `0xD`. |
+| `caliptra_ss_usb_ocp_flow_invalid_image_format` | FLOW_009: flip a header-magic bit, preserving the payload, digest and total byte count. Header validation must reject the image with Boot Failure, recovery reason `0x000E` and Recovery Failed `0xC`, distinct from authentication failure. |
+
+Error codes come from OCP Recovery v1.1 Section 9.2 and Table 3. Firmware holds
+the rejection for host observation and accepts one explicitly acknowledged
+retry. Invalid artifacts must not reach booting, the following image stage,
+or success. Each rejection case then retries the original unmodified artifact
+and completes all three stages, including downloaded MCU execution and its
+fresh mailbox. The negative cases do not pass merely by timing out.
+
+The host selects these variants with `+flow_negative_case=7`, `8`, or `9`;
+omitting the plusarg retains FLOW_004. They exercise test-firmware rejection
+handling, not new hardware rejection logic or production signature verification.
+In particular, FLOW_008 is a hardware-digest-mismatch injection in the existing
+DV verification flow, not a signed-image authentication test.
+
+All three variants passed with seed 1:
+
+| Case | Run | Final simulated time (ns) |
+|------|-----|--------------------------|
+| FLOW_007 | `20261123.214424` | 4,161,157.500 |
+| FLOW_008 | `20261124.012622` | 5,358,977.500 |
+| FLOW_009 | `20261128.193205` | 5,358,382.500 |
+
+Each run reported `NEGATIVE_FLOW_PASS case=7`, `8`, or `9`, respectively,
+followed by `TESTCASE PASSED` and process return code 0. Each completed the
+executable valid-image control, MCU STOP and AXI drain, with one UVM warning,
+zero errors and zero fatals. FLOW_009 took 8,777 seconds of simulation wall time.
+Its earlier run `20261128.191216` was manually stopped and is not pass evidence.
+The FLOW_004-only result below predates the negative-injection changes; these
+three runs validate the shared valid-image path with the changed loader, not a
+separate rerun of the default FLOW_004 selection. No coverage delta or production
+signature-authentication coverage is claimed.
+
+### Previously validated FLOW_004 revision
+
 The corrected SHA-384 revision passed on upstream `6fed5199`, seed 1,
 run `20261121.190301`: **TESTCASE PASSED**, metadata returncode 0. All three
 576-byte artifacts completed with nine chunks each. Hardware SHA-384 verified

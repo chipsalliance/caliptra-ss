@@ -29,7 +29,13 @@ is a structurally valid, correctly-CRC'd packet that simply ends early. A
 short EOP is therefore never distinguishable from a normal end of transfer,
 and `pie_errortype` can never be driven to TR_EOP (0x8) by this stimulus.
 
-The test instead reports `0xf (DATA_IGNORED_WRONG_DATA01)`, for a reason
+The suite therefore expects `0xf (DATA_IGNORED_WRONG_DATA01)`
+(`+usb_expect_errortype=15`) and marks the VIP `rx_packet_routed_check` as
+EXPECTED, so it passes as a regression guard for this behaviour. It does NOT
+close the `tr_eop` bin. If a future usb2 release makes TR_EOP reachable, change
+the plusarg back to 8.
+
+The test reports `0xf (DATA_IGNORED_WRONG_DATA01)`, for a reason
 downstream of the same limitation rather than a separate bug: the DUT accepts
 the short packet as a legitimate completed transfer (confirmed in the log by
 `MCU: EP1 OUT completion 1 - received 1020 bytes (residual 4)`), which

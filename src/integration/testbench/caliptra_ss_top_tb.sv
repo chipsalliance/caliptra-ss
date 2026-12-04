@@ -98,7 +98,7 @@ module caliptra_ss_top_tb
     logic [3:0] cptra_ss_usb_utmi_vcontrol_o;
     logic cptra_ss_usb_USB_VBus_i, cptra_ss_usb_async_disable_i;
     logic cptra_ss_usb_ulpi_clk_i, cptra_ss_usb_ulpi_txenable_o, cptra_ss_usb_ulpi_dir_i, cptra_ss_usb_ulpi_stp_o;
-    logic cptra_ss_usb_ulpi_nxt_i, cptra_ss_usb_ulpi_ddr_sel_i;
+    logic cptra_ss_usb_ulpi_nxt_i;
     logic [7:0] cptra_ss_usb_ulpi_rxdata_i, cptra_ss_usb_ulpi_txdata_o;
 
     // USB Testbench
@@ -1831,6 +1831,10 @@ module caliptra_ss_top_tb
             .clk                    (core_clk                                  ),
             .utmi_clk               (cptra_ss_usb_utmi_clk_i                   ),
             .utmi_line_state        (usb_20_mac_if.utmi_dut_mac_if.LineState   ),
+            .utmi_rxactive          (cptra_ss_usb_utmi_rxactive_i                ),
+            .utmi_rxvalid           (cptra_ss_usb_utmi_rxvalid_i                 ),
+            .utmi_rxerror           (cptra_ss_usb_utmi_rxerror_i                 ),
+            .utmi_rxdata            (cptra_ss_usb_utmi_rxdata_i                  ),
             .mem_cs                 (cptra_ss_usb_dev0_mem_cs_o                ),
             .mem_web_out            (cptra_ss_usb_dev0_mem_web_out_o           ),
             .mem_word_addr          (cptra_ss_usb_dev0_mem_a_o                 ),
@@ -2129,7 +2133,6 @@ module caliptra_ss_top_tb
     assign cptra_ss_usb_ulpi_rxdata_i  = '0;       // TODO: connect to USB VIP
     assign cptra_ss_usb_ulpi_dir_i     = '0;       // TODO: connect to USB VIP
     assign cptra_ss_usb_ulpi_nxt_i     = '0;       // TODO: connect to USB VIP
-    assign cptra_ss_usb_ulpi_ddr_sel_i = '0;       // TODO: connect to USB VIP
 
     // USB AXI USER filtering policy is driven by caliptra_ss_top_tb_soc_bfm
     assign cptra_ss_usb_async_disable_i = 1'b0;
@@ -2529,7 +2532,6 @@ module caliptra_ss_top_tb
         .cptra_ss_usb_ulpi_dir_i        (cptra_ss_usb_ulpi_dir_i),
         .cptra_ss_usb_ulpi_stp_o        (cptra_ss_usb_ulpi_stp_o),
         .cptra_ss_usb_ulpi_nxt_i        (cptra_ss_usb_ulpi_nxt_i),
-        .cptra_ss_usb_ulpi_ddr_sel_i    (cptra_ss_usb_ulpi_ddr_sel_i),
 
         .cptra_ss_usb_USB_VBus_i        (cptra_ss_usb_USB_VBus_i),
         .cptra_ss_usb_async_disable_i   (cptra_ss_usb_async_disable_i),

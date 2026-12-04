@@ -20,13 +20,22 @@ contents:
         - ../tests/usb_hs_dev_skip.yml
         - ../tests/usb_dev_skip_during_rx.yml
         - ../tests/usb_hs_double_buffer_bulk.yml
+        - ../tests/usb_hs_transfer_length_n1.yml
+        - ../tests/usb_hs_transfer_length_n256.yml
+        - ../tests/usb_hs_transfer_length_sparse_upper.yml
+        - ../tests/usb_hs_bulk_response_stress_n64.yml
         - ../tests/usb_endpoint_rw.yml
         - ../tests/usb_high_bandwidth_interrupt.yml
         - ../tests/usb_high_bandwidth_iso.yml
         - ../tests/usb_hs_init.yml
+        - ../tests/usb_hs_hub_init.yml
+        - ../tests/usb_hs_hub_dev0_init.yml
+        - ../tests/usb_hs_hub_image_frontdoor_init.yml
+        - ../tests/usb_fs_hub_image_frontdoor_init.yml
         - ../tests/usb_ocp_ep0_retry.yml
         - ../tests/usb_ocp_ep0_retry_control.yml
         - ../tests/usb_ocp_ep0_retry_read.yml
+        - ../tests/usb_ocp_ep0_final_in_ack_status.yml
         - ../tests/usb_ocp_ep0_retry_write.yml
         - ../tests/usb_test_j.yml
         - ../tests/usb_test_k.yml
@@ -41,10 +50,18 @@ contents:
         - ../tests/usb_hs_interrupt.yml
         - ../tests/usb_hs_iso.yml
         - ../tests/usb_fs_init.yml
+        - ../tests/usb_fs_hub_init.yml
+        - ../tests/usb_fs_hub_dev0_init.yml
         - ../tests/usb_fs_dev_skip.yml
         - ../tests/usb_fs_double_buffer_bulk.yml
+        - ../tests/usb_fs_transfer_length_n1.yml
+        - ../tests/usb_fs_transfer_length_n256.yml
+        - ../tests/usb_fs_bulk_response_stress.yml
+        - ../tests/usb_fs_bulk_response_stress_n64.yml
         - ../tests/usb_fs_interrupt.yml
         - ../tests/usb_fs_iso.yml
+        - ../tests/usb_fs_l1_bus_reset.yml
+        - ../tests/usb_fs_l2_bus_reset.yml
         - ../tests/usb_fs_l1_host_resume.yml
         - ../tests/usb_fs_l2_host_resume.yml
         - ../tests/usb_fs_l1_remote_wake.yml

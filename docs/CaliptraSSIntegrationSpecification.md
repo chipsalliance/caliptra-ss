@@ -553,7 +553,6 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | input     | 1 | `cptra_ss_usb_ulpi_dir_i` | PHY direction signal indicating who drives the shared data bus during active operation; also used in low-power wake detection. **Clock:** `cptra_ss_usb_ulpi_clk_i`. |
 | External | output    | 1 | `cptra_ss_usb_ulpi_stp_o` | Stop signal from the controller to the PHY during active operation; also used to request wakeup while the ULPI clock is stopped. **Clock:** `cptra_ss_usb_ulpi_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_ulpi_nxt_i` | PHY handshake signal for transferring the next data byte. **Clock:** `cptra_ss_usb_ulpi_clk_i`. |
-| External | input     | 1 | `cptra_ss_usb_ulpi_ddr_sel_i` | Static selection of double-data-rate operation. Set to match the PHY mode. **Clock:** `cptra_ss_usb_ulpi_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_USB_VBus_i` | Indicates that USB VBus power is present. Connect to the VBus detector. |
 | External | output    | 1 | `cptra_ss_usb_frametoggle_o` | USB frame/microframe timing toggle. Toggles every 1 ms at full speed or 125 us at high speed. If SOF is not seen, a timer will force the signal to toggle. **Clock:** `cptra_ss_usb_utmi_clk_i` (`cptra_ss_usb_ulpi_clk_i` in ULPI mode). |
 | External | input     | 64    | `cptra_ss_mci_generic_input_wires_i` | Generic input wires for MCI              |

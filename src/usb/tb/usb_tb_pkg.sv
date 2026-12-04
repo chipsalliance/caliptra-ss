@@ -157,8 +157,10 @@ package usb_tb_pkg;
     USB_DIRECTION_IN
   } usb_direction_e;
 
-  // Direct-device USB 2.0 bus selection; UTMI PHY capability is independent.
+  // Hub_bypass USB 2.0 bus selection; UTMI PHY capability is independent.
   typedef enum int { USB_SPEED_HIGH, USB_SPEED_FULL } usb_speed_e;
+  typedef enum int { USB_HUB_IMAGE_MEMORY, USB_HUB_IMAGE_FRONTDOOR } usb_hub_image_init_mode_e;
+  typedef enum int { USB_HUB_IMAGE_LOCAL_MEMORY, USB_HUB_IMAGE_FRONTDOOR_READBACK } usb_hub_image_verify_mode_e;
 
   // USB 2.0 transfer type (endpoint descriptor bmAttributes "Transfer Type").
   // Distinct from the DEV0 endpoint-list "Endpoint Type" (T) bit, which
@@ -248,7 +250,13 @@ package usb_tb_pkg;
   `include "ral/usb_axi_user_override.svh"
   `include "ral/usb_axi_reg_adapter.svh"
   `include "env/usb_endpoint_cfg.svh"
+  `include "env/usb_hub_image_info.svh"
+  `include "env/usb_hub_image.svh"
+  `include "env/usb_hub_image_result.svh"
+  `include "env/usb_hub_image_checker.svh"
+  `include "env/usb_hub_image_access.svh"
   `include "env/usb_env_cfg.svh"
+  `include "env/usb_scenario_requirements.svh"
   `include "env/usb_vip_cfg_builder.svh"
   `include "env/usb_virtual_sequencer.svh"
   `include "env/usb_env.svh"
@@ -267,8 +275,13 @@ package usb_tb_pkg;
   `include "sequences/usb_bulk_in_host_seq.svh"
   `include "sequences/usb_interrupt_host_seq.svh"
   // EP0 discovery adapts native bytes to the shared descriptor checker type.
+  // Shared controller/hub INIT, mode-aware entry and native checks; headers are not compilation units.
   `include "sequences/usb_init_host_seq.svh"
+  `include "sequences/usb_hub_init_host_seq.svh"
   `include "sequences/usb_init_seq.svh"
+  `include "sequences/usb_hub_image_frontdoor_seq.svh"
+  `include "sequences/usb_hub_init_seq.svh"
+  `include "sequences/usb_initialize_seq.svh"
   `include "sequences/usb_lpm_capability_host_seq.svh"
   `include "sequences/usb_unsupported_request_host_seq.svh"
   `include "sequences/usb_unsupported_request_seq.svh"
@@ -282,6 +295,8 @@ package usb_tb_pkg;
   `include "sequences/usb_bad_pid_packet_seq.svh"
   `include "sequences/usb_bad_pid_seq.svh"
   `include "sequences/usb_packet_buffer_seq.svh"
+  `include "sequences/usb_bulk_transfer_base_seq.svh"
+  `include "sequences/usb_transfer_length_seq.svh"
   `include "sequences/usb_double_buffer_bulk_seq.svh"
   `include "sequences/usb_periodic_host_seq.svh"
   `include "sequences/usb_periodic_seq.svh"
@@ -301,6 +316,8 @@ package usb_tb_pkg;
   // Common native L1/L2 host-resume engines for both configured USB2 speeds.
   `include "sequences/usb_host_resume_host_seq.svh"
   `include "sequences/usb_host_resume_seq.svh"
+  `include "sequences/usb_bus_reset_host_seq.svh"
+  `include "sequences/usb_bus_reset_seq.svh"
 
   // Whole-test guards use the shared scenarios' request counts, not fixed waits.
   localparam time USB_FS_ENUMERATION_BUDGET = USB_FS_LINK_TIMEOUT +
@@ -318,6 +335,8 @@ package usb_tb_pkg;
   `include "tests/usb_axi_unsupported_access_test.svh"
   `include "tests/usb_endpoint_rw_test.svh"
   `include "tests/usb_init_test.svh"
+  `include "tests/usb_hub_init_test.svh"
+  `include "tests/usb_hub_dev0_init_test.svh"
   `include "tests/usb_test_packet_test.svh"
   `include "tests/usb_test_modes_test.svh"
   `include "tests/usb_unsupported_request_test.svh"
@@ -326,6 +345,7 @@ package usb_tb_pkg;
   `include "tests/usb_bad_pid_test.svh"
   `include "tests/usb_l2_host_resume_test.svh"
   `include "tests/usb_l1_host_resume_test.svh"
+  `include "tests/usb_bus_reset_test.svh"
   `include "tests/usb_double_buffer_bulk_test.svh"
   `include "tests/usb_axi_during_usb_traffic_test.svh"
   `include "tests/usb_bulk_ping_test.svh"
@@ -361,10 +381,15 @@ package usb_tb_pkg;
   `include "checkers/usb_ocp_ep0_retry_observer.svh"
   `include "checkers/usb_ocp_ep0_retry_callback.svh"
   `include "checkers/usb_ocp_ep0_retry_packet_callback.svh"
+  `include "checkers/usb_ocp_write_crc_callback.svh"
   `include "checkers/usb_ocp_base_transfer_callback.svh"
   `include "checkers/usb_ocp_base_axi_callback.svh"
   `include "checkers/usb_ocp_base_epn_model.svh"
   `include "checkers/usb_ocp_protocol_stall_model.sv"
+  `include "checkers/usb_ocp_protocol_error_model.svh"
+  `include "checkers/usb_ocp_unsupported_parameter_model.svh"
+  `include "checkers/usb_ocp_write_crc_observer.svh"
+  `include "checkers/usb_ocp_crc_timeout_catcher.svh"
   `include "checkers/usb_ocp_predictor.svh"
   `include "checkers/usb_ocp_suspend_model.svh"
   `include "checkers/usb_ocp_reset_model.svh"
@@ -377,13 +402,18 @@ package usb_tb_pkg;
   `include "checkers/usb_ocp_fifo_backpressure_epn_checker.sv"
   `include "sequences/usb_ocp_base_mcu_seq.svh"
   `include "sequences/usb_ocp_protocol_stall_mcu_seq.sv"
+  `include "sequences/usb_ocp_unsupported_parameter_mcu_seq.svh"
   `include "sequences/usb_ocp_base_soc_seq.svh"
   `include "sequences/usb_ocp_base_caliptra_seq.svh"
+  `include "sequences/usb_ocp_cms_discovery_caliptra_seq.svh"
+  `include "sequences/usb_ocp_unsupported_parameter_caliptra_seq.svh"
   `include "sequences/usb_ocp_fifo_backpressure_ep0_caliptra_seq.sv"
   `include "sequences/usb_ocp_fifo_backpressure_epn_caliptra_seq.sv"
   `include "sequences/usb_ocp_reset_reinit_mcu_seq.svh"
   `include "sequences/usb_ocp_reset_reinit_caliptra_seq.svh"
   `include "sequences/usb_ocp_base_host_seq.svh"
+  `include "sequences/usb_ocp_cms_discovery_host_seq.svh"
+  `include "sequences/usb_ocp_unsupported_parameter_host_seq.svh"
   `include "sequences/usb_ocp_suspend_service_seq.svh"
   `include "sequences/usb_ocp_suspend_clear_seq.svh"
   `include "sequences/usb_ocp_suspend_resume_host_seq.svh"
@@ -398,6 +428,14 @@ package usb_tb_pkg;
   `include "sequences/usb_ocp_base_replacement_host_seq.svh"
   `include "sequences/usb_ocp_base_epn_host_seq.svh"
   `include "sequences/usb_ocp_bringup_seq.svh"
+  `include "sequences/usb_ocp_unsupported_parameter_seq.svh"
+  `include "sequences/usb_ocp_protocol_error_caliptra_seq.svh"
+  `include "sequences/usb_ocp_protocol_error_host_seq.svh"
+  `include "sequences/usb_ocp_protocol_error_seq.svh"
+  `include "sequences/usb_ocp_fifo_length_error_host_seq.svh"
+  `include "sequences/usb_ocp_fifo_length_error_seq.svh"
+  `include "sequences/usb_ocp_write_crc_error_host_seq.svh"
+  `include "sequences/usb_ocp_write_crc_error_seq.svh"
   `include "sequences/usb_ocp_ep0_retry_host_seq.svh"
   `include "sequences/usb_ocp_ep0_retry_mcu_seq.svh"
   `include "sequences/usb_ocp_ep0_retry_caliptra_seq.svh"
@@ -429,6 +467,9 @@ package usb_tb_pkg;
   `include "sequences/usb_ocp_mixed_traffic_host_seq.svh"
   `include "sequences/usb_ocp_mixed_traffic_seq.svh"
   `include "tests/usb_ocp_base_test.svh"
+  `include "tests/usb_ocp_unsupported_parameter_test.svh"
+  `include "tests/usb_ocp_fifo_length_error_test.svh"
+  `include "tests/usb_ocp_write_crc_error_test.svh"
   `include "tests/usb_ocp_fifo_backpressure_ep0_test.sv"
   `include "tests/usb_ocp_fifo_backpressure_epn_test.sv"
   `include "tests/usb_ocp_reset_reinit_test.svh"

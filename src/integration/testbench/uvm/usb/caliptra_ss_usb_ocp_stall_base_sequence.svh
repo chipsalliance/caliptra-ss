@@ -173,7 +173,8 @@ class caliptra_ss_usb_ocp_stall_base_sequence
         end
     endtask
 
-    protected task ocp_stall_do_read_and_check_device_status(input string label);
+    protected task ocp_stall_do_read_and_check_device_status(
+        input string label, input bit allow_optional_crc = 1'b0);
         bit [7:0] status_bytes[$];
         logic [15:0] generation;
         ocp_arb_open_observation_window(generation);
@@ -184,7 +185,7 @@ class caliptra_ss_usb_ocp_stall_base_sequence
             `uvm_fatal("OCP_STALL", {label, ": status code not returned."})
         end
         void'(stall_model.check_status_code(
-            status_bytes[OCP_OFF_DS_PROT_ERROR], label));
+            status_bytes[OCP_OFF_DS_PROT_ERROR], label, allow_optional_crc));
     endtask
 
     protected function bit ocp_stall_check_snapshot_length(
@@ -351,16 +352,26 @@ class caliptra_ss_usb_ocp_stall_base_sequence
                                                             input ocp_protocol_error_e expected_code,
                                                             input string label,
                                                             input bit require_out_data = 1'b0);
-        bit [7:0] rc_before[$], fc_before[$], fs_before[$];
+        bit [7:0] rc_expected[$], fc_before[$], fs_before[$];
         bit [7:0] rc_after[$], fc_after[$], fs_after[$];
-        ocp_stall_do_read_and_check_command_state(rc_before, fc_before, fs_before, {label, "_BEFORE"});
+        ocp_stall_do_read_and_check_command_state(rc_expected, fc_before, fs_before, {label, "_BEFORE"});
+        // Local scalar contract: accepted DATA commits before parameter-error STATUS STALL.
+        if (!dir_in && (command == OCP_CMD_RECOVERY_CTRL) &&
+            (expected_code == OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER)) begin
+            if ((requested_length != OCP_SPEC_LEN_RECOVERY_CTRL) ||
+                (payload.size() != OCP_SPEC_LEN_RECOVERY_CTRL))
+                `uvm_fatal("OCP_STALL", {label, ": unsupported-parameter prediction requires complete scalar DATA."})
+            rc_expected = payload;
+        end
         ocp_stall_do_request_and_check_stall(dir_in, command, requested_length, payload, expected_code, label, require_out_data);
         ocp_stall_do_read_and_check_device_status({label, "_CODE"});
         ocp_stall_do_read_and_check_device_status({label, "_CLEAR"});
         ocp_stall_do_read_and_check_command_state(rc_after, fc_after, fs_after, {label, "_AFTER"});
-        if ((rc_before != rc_after) || (fc_before != fc_after) ||
+        if ((rc_expected != rc_after) || (fc_before != fc_after) ||
             (fs_before != fs_after))
-            `uvm_error("OCP_STALL", {label, ": rejected request changed command/FIFO state."})
+            `uvm_error("OCP_STALL",
+                $sformatf("%s: command/FIFO state differs from prediction; RECOVERY_CTRL expected=%p actual=%p.",
+                    label, rc_expected, rc_after))
         ocp_stall_note_check_completed(label);
     endtask
 

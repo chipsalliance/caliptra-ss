@@ -105,6 +105,12 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     end
     if (retry.kind == usb_ocp_ep0_retry_control::READ_RETRY) read_cases++;
     else if (!status_probe) write_cases++;
+    if (retry.final_ack_status) begin
+      retry.ocp_check_final_ack_status();
+      wait (retry.final_ack_retired);
+      retry.original = null;
+      return;
+    end
     if (status_probe) begin
       retry.ocp_check_status_probe();
       return;
@@ -129,6 +135,11 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
       end
     join
     if (!retired) begin
+      if (retry.final_ack_status)
+        `uvm_fatal("OCP_FINAL_IN_STATUS", $sformatf(
+          "OUT STATUS did not retire before watchdog: armed=%0b IN_DATA=%0d host_ACK=%0d OUT_ZLP=%0b DUT_accept=%0b",
+          retry.final_ack_armed,retry.data_packets,retry.data_acks,
+          retry.final_status_data,retry.status_acked))
       retry.ocp_check_completion();
       `uvm_fatal("OCP_EP0_RETRY_TIMEOUT", $sformatf(
         "Selected CONTROL retry did not recover within its independent %0t watchdog",
@@ -173,10 +184,13 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
         (nak_mode == "in" && mode != "read") ||
         (nak_mode inside {"out","status"} && mode != "write"))
       `uvm_fatal("OCP_EP0_RETRY_NAK", "Native NAK variants require their read/write retry mode")
-    if (!(mode inside {"both","read","write","control"}) || ocp_cfg.full_speed)
-      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Select both/read/write/control in the direct HS topology")
+    if (!(mode inside {"both","read","write","control","final_ack_status"}) || ocp_cfg.full_speed)
+      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Select both/read/write/control/final_ack_status in hub_bypass HS")
     retry = usb_ocp_ep0_retry_control::type_id::create("retry");
+    retry.final_ack_status = mode == "final_ack_status";
     retry.skip_loss = $test$plusargs("usb_ocp_ep0_retry_skip_loss");
+    if (retry.final_ack_status && retry.skip_loss)
+      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Final-ACK STATUS mode requires DUT-side ACK corruption")
     watchdog_canary = $test$plusargs("usb_ocp_ep0_retry_watchdog_canary");
     if (retry.skip_loss && mode == "control")
       `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Missing-injection canary requires a retry experiment")
@@ -202,7 +216,7 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     uvm_report_cb::delete(host_agent.prot,timeout_catcher);
     uvm_callbacks#(svt_usb_link_monitor,svt_usb_link_monitor_callback)::delete(
       host_agent.link_mon,packet_callback);
-    if (read_cases != (mode inside {"both","read"}) ||
+    if (read_cases != (mode inside {"both","read","final_ack_status"}) ||
         write_cases != (mode inside {"both","write"}))
       `uvm_fatal("OCP_EP0_RETRY_COVERAGE", "Selected native retry experiment did not complete")
     `uvm_info("OCP_EP0_RETRY_COMPLETE", $sformatf(

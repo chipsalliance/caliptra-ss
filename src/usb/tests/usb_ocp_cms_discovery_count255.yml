@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_ocp_cms_discovery_count255
+plusargs:
+  - '+UVM_TESTNAME=usb_ocp_bringup_test'
+  - '+usb_ocp_cms_discovery=check'
+  - '+usb_ocp_cms_count=255'
+  - '+usb_ocp_cov'

@@ -15,8 +15,8 @@
 // Replaces the subsystem USB INIT firmware with UVM frontdoor activity. This
 // sequence implements the DUT-facing half of the enumeration scenario:
 //
-//   1. Initialize EP0 packet-memory entries and DEV0 control/interrupt CSRs.
-//   2. Start DEV0 reset/EP0 service, wait for VBUS, then enable/connect.
+//   1. Initialize EP0 packet-memory entries and controller control/interrupt CSRs.
+//   2. Start controller reset/EP0 service, wait for VBUS, then enable/connect.
 //   3. Run usb_init_host_seq through native link readiness and discovery.
 //   4. Service device/configuration discovery, status, address assignment,
 //      configuration selection, and configuration readback.
@@ -24,11 +24,11 @@
 //      the configured device address, advertised configuration, and every
 //      expected SETUP packet.
 //
-// usb_base_seq provides CSR RAL, native DEV0 packet-SRAM accesses, and the
-// generic endpoint-list and per-endpoint interrupt mechanics. Other scenarios
-// that need an enumerated device start this sequence as a child. Scenario
-// waits and native accesses are bounded, and each unsupported or malformed
-// request fails rather than receiving a fallback response.
+// usb_base_seq provides selected-controller CSR RAL, packet-SRAM accesses, and
+// the generic endpoint-list and per-endpoint interrupt mechanics. Other
+// scenarios that need an enumerated device start this sequence as a child.
+// Scenario waits and native accesses are bounded, and each unsupported or
+// malformed request fails rather than receiving a fallback response.
 class usb_init_seq extends usb_base_seq;
   `uvm_object_utils(usb_init_seq)
 
@@ -85,17 +85,116 @@ class usb_init_seq extends usb_base_seq;
   usb_endpoint_cfg ep0_out_endpoint;
   usb_endpoint_cfg ep0_in_endpoint;
 
-  // Track protocol state independently from the underlying DEV0 CSR fields.
+  // Track protocol state independently from the selected controller CSR fields.
   byte unsigned device_address_shadow;
   byte unsigned current_configuration;
   byte unsigned current_alternate_setting;
   int unsigned serviced_request_count;
   bit host_scenario_completed;
+  // Persistent completion notification for software recovery, not host bringup.
+  uvm_event dut_ep0_ready;
+  bit bus_reset_serviced;
+  // An opt-in observation epoch excludes every reset/EP0 service caller.
+  protected bit reset_observation_active;
+  protected int unsigned reset_recovery_callers;
+  protected int unsigned ep0_service_callers;
+  protected int unsigned reset_observation_epoch;
+  protected time reset_observation_timeout;
+  protected process reset_observation_watchdog;
 
   // Constructs the sequence; body() coordinates DUT and host enumeration.
   function new(string name = "usb_init_seq");
     super.new(name);
   endfunction
+
+  // Copy only static fixture inputs, not protocol shadows, descriptors or completion.
+  // Hub callers' inherited fixture defaults are the baseline for their controllers.
+  function void copy_fixture_configuration(usb_init_seq source);
+    if (source == null) `uvm_fatal("USB_INIT_PROFILE", "Fixture configuration source is null")
+    setup_buffer_offset = source.setup_buffer_offset;
+    ep0_out_buffer_offset = source.ep0_out_buffer_offset;
+    ep0_in_buffer_offset = source.ep0_in_buffer_offset;
+    lpm_supported = source.lpm_supported;
+    remote_wakeup_supported = source.remote_wakeup_supported;
+  endfunction
+
+  // Plain controller children retain their type and enforce the fixture at entry.
+  virtual task pre_start();
+    super.pre_start();
+    p_sequencer.cfg.validate_init_fixture();
+    if (!p_sequencer.cfg.active_devices[device_index]) begin
+      `uvm_fatal("USB_INIT_PROFILE", $sformatf("DEV%0d is not selected for common INIT", device_index))
+    end
+  endtask
+
+  // Address follows the selected topology without editing shared cfg.
+  function bit [6:0] enumeration_address();
+    return p_sequencer.cfg.init_device_address(device_index);
+  endfunction
+
+  // Wait before ANY caller can acknowledge status or modify EP0 recovery state.
+  task wait_for_reset_observation();
+    bit released;
+
+    if (!reset_observation_active) return;
+    released = 1'b0;
+    `uvm_info("USB_INIT_EPOCH", $sformatf("Recovery caller paused for raw observation epoch %0d", reset_observation_epoch), UVM_LOW)
+    fork begin
+      fork
+        begin
+          wait (!reset_observation_active);
+          released = 1'b1;
+        end
+        begin
+          #(reset_observation_timeout);
+        end
+      join_any
+      disable fork;
+    end join
+    if (!released) `uvm_fatal("USB_INIT_EPOCH", "Raw observation did not release the reset/EP0 recovery gate")
+  endtask
+
+  // Account nested/direct writer calls so arming cannot bisect pending work.
+  task enter_reset_recovery();
+    wait_for_reset_observation();
+    reset_recovery_callers++;
+  endtask
+
+  // Arm only at a retired EP0 boundary; never race an already-running caller.
+  task begin_reset_observation(time timeout);
+    if (reset_observation_active || reset_recovery_callers != 0 || ep0_service_callers != 0 ||
+        dut_ep0_ready == null || timeout == 0) begin
+      `uvm_fatal("USB_INIT_EPOCH", "Observation requires quiescent reset/EP0 callers, a readiness event and a positive bound")
+    end
+    reset_observation_timeout = timeout;
+    reset_observation_epoch++;
+    reset_observation_active = 1'b1;
+    bus_reset_serviced = 1'b0;
+    dut_ep0_ready = new($sformatf("dut_ep0_ready_epoch_%0d", reset_observation_epoch));
+    `uvm_info("USB_INIT_EPOCH", $sformatf("Armed raw epoch %0d before reset; ALL reset/EP0 recovery callers gated, timeout=%0t",
+      reset_observation_epoch, timeout), UVM_LOW)
+    fork
+      begin
+        reset_observation_watchdog = process::self();
+        #(reset_observation_timeout);
+        `uvm_fatal("USB_INIT_EPOCH", "Raw observation epoch expired before recovery was released")
+      end
+    join_none
+    wait (reset_observation_watchdog != null);
+  endtask
+
+  // Release only after the owner has captured native completion and fresh CSR data.
+  task end_reset_observation();
+    if (!reset_observation_active) `uvm_fatal("USB_INIT_EPOCH", "No active raw observation epoch to release")
+    reset_observation_watchdog.kill();
+    reset_observation_watchdog = null;
+    reset_observation_active = 1'b0;
+    `uvm_info("USB_INIT_EPOCH", $sformatf("Raw epoch %0d captured; software recovery may now write", reset_observation_epoch), UVM_LOW)
+  endtask
+
+  // Default-no-op extension point, before address/configuration or hardware writes.
+  virtual task before_bus_reset_recovery(logic [31:0] command);
+  endtask
 
   // Number of SETUP requests the selected enumeration scenario services.
   virtual function int unsigned expected_setup_request_count();
@@ -108,9 +207,7 @@ class usb_init_seq extends usb_base_seq;
   function void build_descriptors();
     int unsigned total_length;
 
-    total_length = CONFIGURATION_DESCRIPTOR_LENGTH + INTERFACE_DESCRIPTOR_LENGTH +
-                   (p_sequencer.cfg.requires_alternate_setting() ? INTERFACE_DESCRIPTOR_LENGTH : 0) +
-                   ENDPOINT_DESCRIPTOR_LENGTH * p_sequencer.cfg.endpoint_cfgs.size();
+    total_length = p_sequencer.cfg.init_configuration_bytes();
     // The shared fixture uses one EP0 packet and a 64-byte IN buffer.
     if (ep0_in_endpoint.max_packet_size != 64 || total_length > 64) begin
       `uvm_fatal("USB_INIT_SEQ", "Descriptor fixture requires 64-byte EP0 and configuration data fitting in 64 bytes")
@@ -177,70 +274,60 @@ class usb_init_seq extends usb_base_seq;
     uvm_reg_field dev_addr_field;
     logic [31:0] dev_addr_mask;
 
+    enter_reset_recovery();
     dev_addr_field = p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR;
     dev_addr_mask = ral_field_mask(dev_addr_field);
     value = (value & ~dev_addr_mask) | ral_field_value(dev_addr_field, device_address_shadow);
     ral_write32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, value);
+    reset_recovery_callers--;
   endtask
 
   // Arm EP0 OUT for the next SETUP packet and clear both control-transfer
   // descriptor words used for OUT status and IN data stages.
   task initialize_ep0_entries();
+    enter_reset_recovery();
     write_endpoint_entry(ep0_out_endpoint, endpoint_entry(1'b1, 1'b0, 8, ep0_out_buffer_offset));
     write_endpoint_entry(ep0_out_endpoint, endpoint_entry(1'b0, 1'b0, 0, setup_buffer_offset), SETUP_ENTRY_SELECT);
     write_endpoint_entry(ep0_in_endpoint, endpoint_entry(1'b0, 1'b0, 0, ep0_in_buffer_offset));
+    reset_recovery_callers--;
   endtask
 
-  // Apply Guide 4.1/5 only to software-owned words; Active-state policy recovery
-  // is outside this fixture. Preflight every change before writing any descriptor.
-  // Caller serializes descriptor rearms and policy changes throughout both scans.
-  // configuration/alternate describe the requested policy; applied stays false
-  // on rejection, so callers must not commit shadows or acknowledge completion.
+  // Apply Guide 4.1/5 to advertised buffers; initialization keeps unused words Disabled.
+  // Caller serializes rearms with this task. Read once to preserve descriptor fields
+  // and change Disabled only while software owns the word; Active-state recovery
+  // remains unsupported. applied is true only after all required writes complete.
   task update_generic_endpoint_policy(byte unsigned configuration, byte unsigned alternate, output bit applied);
     bit endpoints_enabled;
 
     applied = 1'b0;
+    enter_reset_recovery();
     endpoints_enabled = configuration != 0 &&
                         (!p_sequencer.cfg.requires_alternate_setting() || alternate != 0);
-    `uvm_info("USB_INIT_SEQ", $sformatf("Applying generic endpoint policy: configuration=%0d alternate=%0d endpoints_enabled=%0b",
-      configuration, alternate, endpoints_enabled), UVM_LOW)
-    for (int unsigned policy_pass = 0; policy_pass < 2; policy_pass++) begin
-      for (int unsigned physical_index = 2; physical_index < USB_DEV0_NBPHYSEP + 2; physical_index++) begin
-        usb_endpoint_cfg endpoint;
-        usb_direction_e direction;
-        bit disabled;
+    `uvm_info("USB_INIT_SEQ", $sformatf("Applying generic endpoint policy: configuration=%0d alternate=%0d endpoints_enabled=%0b advertised_endpoints=%0d",
+      configuration, alternate, endpoints_enabled, p_sequencer.cfg.endpoint_cfgs.size()), UVM_LOW)
+    foreach (p_sequencer.cfg.endpoint_cfgs[endpoint_index]) begin
+      usb_endpoint_cfg endpoint;
 
-        direction = physical_index[0] ? USB_DIRECTION_IN : USB_DIRECTION_OUT;
-        endpoint = p_sequencer.cfg.find_endpoint(physical_index / 2, direction);
-        disabled = !endpoints_enabled || endpoint == null;
-        if (endpoint == null) begin
-          // Geometry-only object for unused entries; it is not advertised to the host.
-          endpoint = usb_endpoint_cfg::create_endpoint($sformatf("unused_ep_%0d", physical_index),
-            physical_index / 2, direction, USB_TRANSFER_TYPE_BULK, p_sequencer.cfg.bulk_max_packet_size());
-        end
-        for (int unsigned buffer_select = 0; buffer_select < 2; buffer_select++) begin
-          usb_ep_entry_t entry;
+      endpoint = p_sequencer.cfg.endpoint_cfgs[endpoint_index];
+      for (int unsigned buffer_select = 0; buffer_select < 2; buffer_select++) begin
+        usb_ep_entry_t entry;
 
-          read_endpoint_entry(endpoint, entry, buffer_select);
-          if (entry.disabled === disabled) continue;
-          if (entry.active !== 1'b0) begin
-            `uvm_fatal("USB_EP_POLICY_OWNERSHIP",
-              $sformatf("Disabled change requires software-owned %s buffer %0d; Active-state recovery is unsupported: %s",
-                endpoint.short_name(), buffer_select, describe_entry(entry)))
-            return;
-          end
-          if (policy_pass == 0) continue;
-          entry.disabled = disabled;
-          write_endpoint_entry(endpoint, entry, buffer_select);
-          check_endpoint_entry_writeback(endpoint, entry, "Generic endpoint Disabled policy mismatch", buffer_select);
+        read_endpoint_entry(endpoint, entry, buffer_select);
+        if (entry.disabled === !endpoints_enabled) continue;
+        if (entry.active !== 1'b0) begin
+          `uvm_fatal("USB_EP_POLICY_OWNERSHIP",
+            $sformatf("Disabled change requires software-owned %s buffer %0d; Active-state recovery is unsupported: %s",
+              endpoint.short_name(), buffer_select, describe_entry(entry)))
+          reset_recovery_callers--;
+          return;
         end
-      end
-      if (policy_pass == 0) begin
-        `uvm_info("USB_INIT_SEQ", "Generic endpoint policy ownership preflight complete; applying inactive-word changes", UVM_LOW)
+        entry.disabled = !endpoints_enabled;
+        write_endpoint_entry(endpoint, entry, buffer_select);
       end
     end
     applied = 1'b1;
-    `uvm_info("USB_INIT_SEQ", "Generic endpoint policy applied; unused/unconfigured buffers disabled and EP0 unchanged", UVM_LOW)
+    `uvm_info("USB_INIT_SEQ", "Generic endpoint policy applied; unused buffers remain disabled and EP0 unchanged", UVM_LOW)
+    reset_recovery_callers--;
   endtask
 
   // Prepare packet memory and interrupt service while the controller is disconnected.
@@ -248,12 +335,13 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] interrupt_enable_value;
     usb_ep_entry_t disabled_entry;
 
+    enter_reset_recovery();
     interrupt_enable_value = ral_field_value(
                                p_sequencer.reg_model.combo.dev0_csr.INTEN.EP_INT_EN,
                                ep0_out_endpoint.csr_bit_mask() | ep0_in_endpoint.csr_bit_mask()
                              ) |
                              ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTEN.DEV_INT_EN);
-    `uvm_info("USB_INIT_SEQ", "Initializing DEV0 endpoint list and control registers", UVM_LOW)
+    `uvm_info("USB_INIT_SEQ", $sformatf("Initializing DEV%0d endpoint list and control registers", device_index), UVM_LOW)
     device_address_shadow = 0;
     current_configuration = 0;
     current_alternate_setting = 0;
@@ -262,16 +350,18 @@ class usb_init_seq extends usb_base_seq;
     // Compound guide 4.1/5: all generic buffers start Disabled, not merely inactive.
     disabled_entry = '0;
     disabled_entry.disabled = 1'b1;
-    write32(USB_DEV0_SRAM, endpoint_list_base() + 32'h00c, 0);
+    write32(device_sram_target(), endpoint_list_base() + 32'h00c, 0);
     for (logic [31:0] offset = 32'h010; offset < p_sequencer.cfg.endpoint_list_bytes(); offset += 4) begin
-      write32(USB_DEV0_SRAM, endpoint_list_base() + offset, disabled_entry);
+      write32(device_sram_target(), endpoint_list_base() + offset, disabled_entry);
     end
 
     ral_write32("EPLISTSTART", p_sequencer.reg_model.combo.dev0_csr.EPLISTSTART, endpoint_list_base());
     ral_write32("DATABUFSTART", p_sequencer.reg_model.combo.dev0_csr.DATABUFSTART, 0);
     ral_write32("INTEN", p_sequencer.reg_model.combo.dev0_csr.INTEN, interrupt_enable_value);
-    ral_write32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, USB_DEV0_ROUTE_MASK);
-    `uvm_info("USB_INIT_SEQ", "DEV0 packet memory and interrupts prepared; starting service before connection", UVM_LOW)
+    ral_write32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT,
+      device_index == 0 ? USB_DEV0_ROUTE_MASK : USB_DEV1_ROUTE_MASK);
+    `uvm_info("USB_INIT_SEQ", $sformatf("DEV%0d packet memory and interrupts prepared; starting service before connection", device_index), UVM_LOW)
+    reset_recovery_callers--;
   endtask
 
   // Connect only after preparation and service startup. SVT owns automatic PHY
@@ -282,6 +372,7 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] vbus_mask;
     bit vbus_detected;
 
+    enter_reset_recovery();
     enable_connect_value = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_EN) |
                            ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DCON);
     if (lpm_supported) enable_connect_value |= ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.LPM_SUP);
@@ -317,7 +408,8 @@ class usb_init_seq extends usb_base_seq;
     if (!((command & enable_connect_value) === enable_connect_value)) begin
       `uvm_fatal("USB_INIT_SEQ", $sformatf("Device did not enable/connect; DEVCMDSTAT=0x%08h", command))
     end
-    `uvm_info("USB_INIT_SEQ", "DEV0 connected; concurrent service handles reset while the host waits for native ENABLED", UVM_LOW)
+    `uvm_info("USB_INIT_SEQ", $sformatf("DEV%0d connected; concurrent service handles reset while the host waits for native ENABLED", device_index), UVM_LOW)
+    reset_recovery_callers--;
   endtask
 
   // Acknowledge a detected USB reset, restore address/configuration protocol
@@ -327,11 +419,15 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] reset_change_mask;
     bit policy_applied;
 
+    enter_reset_recovery();
     dev_addr_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR);
     reset_change_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DRES_C);
     if (!(command & reset_change_mask)) begin
+      reset_recovery_callers--;
       return;
     end
+    before_bus_reset_recovery(command);
+    bus_reset_serviced = 1'b0;
     `uvm_info("USB_INIT_SEQ", "Handling USB bus reset", UVM_LOW)
     device_address_shadow = 0;
     current_configuration = 0;
@@ -339,12 +435,18 @@ class usb_init_seq extends usb_base_seq;
     remote_wakeup_enabled = 1'b0;
     write_devcmdstat(command | reset_change_mask);
     update_generic_endpoint_policy(current_configuration, current_alternate_setting, policy_applied);
-    if (!policy_applied) return;
+    if (!policy_applied) begin
+      reset_recovery_callers--;
+      return;
+    end
     initialize_ep0_entries();
     ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
     command &= ~dev_addr_mask;
     write_devcmdstat(command);
+    dut_ep0_ready.trigger();
     `uvm_info("USB_INIT_SEQ", "USB reset handled and EP0 rearmed; controller service continues", UVM_LOW)
+    bus_reset_serviced = 1'b1;
+    reset_recovery_callers--;
   endtask
 
   // Decode the two little-endian words written by hardware into the EP0 SETUP
@@ -359,8 +461,8 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] word0;
     logic [31:0] word1;
 
-    read32(USB_DEV0_SRAM, setup_buffer_offset, word0);
-    read32(USB_DEV0_SRAM, setup_buffer_offset + 4, word1);
+    read32(device_sram_target(), setup_buffer_offset, word0);
+    read32(device_sram_target(), setup_buffer_offset + 4, word1);
     request_type = word0[7:0];
     request = word0[15:8];
     value = word0[31:16];
@@ -373,6 +475,7 @@ class usb_init_seq extends usb_base_seq;
   task send_ep0_data(byte unsigned data_bytes[$], int unsigned byte_count);
     logic [31:0] word;
 
+    enter_reset_recovery();
     if (byte_count == 0 || byte_count > data_bytes.size() || byte_count > ep0_in_endpoint.max_packet_size) begin
       `uvm_fatal("USB_INIT_SEQ", "Invalid EP0 data response length")
     end
@@ -382,20 +485,25 @@ class usb_init_seq extends usb_base_seq;
       for (int unsigned lane = 0; lane < 4 && byte_index + lane < byte_count; lane++) begin
         word[lane * 8 +: 8] = data_bytes[byte_index + lane];
       end
-      write32(USB_DEV0_SRAM, ep0_in_buffer_offset + byte_index, word);
+      write32(device_sram_target(), ep0_in_buffer_offset + byte_index, word);
     end
     write_endpoint_entry(ep0_in_endpoint, endpoint_entry(1'b1, 1'b0, byte_count, ep0_in_buffer_offset));
+    reset_recovery_callers--;
   endtask
 
   // Arm a zero-length EP0 IN packet for a no-data request, without waiting for
   // USB completion; the host sequence validates that completion separately.
   task send_ep0_zlp();
+    enter_reset_recovery();
     write_endpoint_entry(ep0_in_endpoint, endpoint_entry(1'b1, 1'b0, 0, ep0_in_buffer_offset));
+    reset_recovery_callers--;
   endtask
 
   // Return EP0 OUT ownership to hardware for the next status or SETUP packet.
   task arm_ep0_out();
+    enter_reset_recovery();
     write_endpoint_entry(ep0_out_endpoint, endpoint_entry(1'b1, 1'b0, 0, ep0_out_buffer_offset));
+    reset_recovery_callers--;
   endtask
 
   // Acknowledge the SETUP latch while preserving the shadowed device address.
@@ -403,9 +511,11 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] command;
     logic [31:0] setup_mask;
 
+    enter_reset_recovery();
     setup_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.SETUP);
     ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
     write_devcmdstat(command | setup_mask);
+    reset_recovery_callers--;
   endtask
 
   // Validate and service one latched standard device request. Each supported
@@ -425,6 +535,7 @@ class usb_init_seq extends usb_base_seq;
     byte unsigned response_bytes[$];
     int unsigned response_length;
 
+    enter_reset_recovery();
     ep0in_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTSTAT.EP0IN);
     intonnak_ci_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.INTONNAK_CI);
     intonnak_co_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.INTONNAK_CO);
@@ -494,7 +605,10 @@ class usb_init_seq extends usb_base_seq;
           `uvm_fatal("USB_INIT_SEQ", "Unexpected SET_CONFIGURATION request")
         end
         update_generic_endpoint_policy(value[7:0], 0, policy_applied);
-        if (!policy_applied) return;
+        if (!policy_applied) begin
+          reset_recovery_callers--;
+          return;
+        end
         current_configuration = value[7:0];
         current_alternate_setting = 0;
         // This fixture clears permission on configuration selection; wake scenarios authorize afterward.
@@ -516,7 +630,10 @@ class usb_init_seq extends usb_base_seq;
           `uvm_fatal("USB_INIT_SEQ", "Unexpected SET_INTERFACE request")
         end
         update_generic_endpoint_policy(current_configuration, value[7:0], policy_applied);
-        if (!policy_applied) return;
+        if (!policy_applied) begin
+          reset_recovery_callers--;
+          return;
+        end
         current_alternate_setting = value[7:0];
         send_ep0_zlp();
         arm_ep0_out();
@@ -543,6 +660,7 @@ class usb_init_seq extends usb_base_seq;
 
     clear_setup_bit();
     serviced_request_count++;
+    reset_recovery_callers--;
     `uvm_info(
       "USB_INIT_SEQ",
       $sformatf(
@@ -567,12 +685,26 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] ep0out_mask;
     logic [31:0] interrupt_status;
     logic [31:0] setup_mask;
+    realtime deadline;
+    realtime next_progress;
 
+    // Cover caller-owned INTSTAT W1C too, even when handle_bus_reset is a no-op.
+    wait_for_reset_observation();
+    ep0_service_callers++;
+    deadline = $realtime + 4 * p_sequencer.cfg.link_timeout + 2 * request_count * p_sequencer.cfg.control_transfer_timeout;
+    next_progress = $realtime + p_sequencer.cfg.link_timeout;
     dev_int_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTSTAT.DEV_INT);
     ep0out_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTSTAT.EP0OUT);
     setup_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.SETUP);
     `uvm_info("USB_INIT_SEQ", "Starting concurrent bus-reset and EP0 SETUP service", UVM_LOW)
     while (serviced_request_count < request_count) begin
+      if ($realtime >= deadline) `uvm_fatal("USB_INIT_SEQ", $sformatf("DEV%0d EP0 service timed out at %0d/%0d requests",
+        device_index, serviced_request_count, request_count))
+      if ($realtime >= next_progress) begin
+        `uvm_info("USB_INIT_SEQ", $sformatf("DEV%0d EP0 service waiting: serviced=%0d/%0d",
+          device_index, serviced_request_count, request_count), UVM_LOW)
+        next_progress += p_sequencer.cfg.link_timeout;
+      end
       ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
       handle_bus_reset(command);
       ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, interrupt_status);
@@ -600,6 +732,7 @@ class usb_init_seq extends usb_base_seq;
       $sformatf("All %0d EP0 SETUP requests were serviced", request_count),
       UVM_LOW
     )
+    ep0_service_callers--;
   endtask
 
   // Run the speed-neutral host flow; concurrent reset/EP0 service remains active.
@@ -607,9 +740,21 @@ class usb_init_seq extends usb_base_seq;
     usb_init_host_seq host_sequence;
 
     host_scenario_completed = 1'b0;
+    if (p_sequencer.cfg.hub_enabled) begin
+      usb_hub_init_host_seq port_sequence;
+      port_sequence = usb_hub_init_host_seq::type_id::create("port_sequence");
+      port_sequence.topology = p_sequencer.cfg;
+      port_sequence.control_endpoint = ep0_out_endpoint;
+      port_sequence.operation = usb_hub_init_host_seq::RESET_PORT;
+      port_sequence.port_index = device_index;
+      port_sequence.start(p_sequencer.host_sequencer);
+      if (!port_sequence.completed) `uvm_fatal("USB_INIT_SEQ", "Downstream port reset did not complete")
+    end
     host_sequence = usb_init_host_seq::type_id::create("host_sequence");
     host_sequence.control_endpoint = ep0_out_endpoint;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = enumeration_address();
+    host_sequence.device_anchor_index = p_sequencer.cfg.init_device_anchor(device_index);
+    host_sequence.start_sof = !p_sequencer.cfg.hub_enabled;
     host_sequence.link_timeout = p_sequencer.cfg.link_timeout;
     host_sequence.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
     host_sequence.start(p_sequencer.host_sequencer);
@@ -632,11 +777,14 @@ class usb_init_seq extends usb_base_seq;
     host_scenario_completed = 1'b0;
     serviced_request_count = 0;
     service_process = null;
+    dut_ep0_ready = new("dut_ep0_ready");
+    bus_reset_serviced = 1'b0;
     if (p_sequencer.host_sequencer == null) begin
       `uvm_fatal("USB_INIT_SEQ", "INIT requires the SVT host virtual sequencer")
     end
 
-    `uvm_info("USB_INIT_SEQ", "Starting standalone USB INIT scenario", UVM_LOW)
+    `uvm_info("USB_INIT_SEQ", $sformatf("Starting standalone USB INIT scenario: hub=%b DEV%0d address=%0d",
+      p_sequencer.cfg.hub_enabled, device_index, enumeration_address()), UVM_LOW)
     ep0_out_endpoint = get_endpoint(0, USB_DIRECTION_OUT);
     ep0_in_endpoint = get_endpoint(0, USB_DIRECTION_IN);
     build_descriptors();
@@ -664,15 +812,15 @@ class usb_init_seq extends usb_base_seq;
     // USB 2.0 9.4.6: later requests use the assigned address. Read after those
     // SETUPs, not while the controller still exposes its staged address.
     dev_addr_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR);
-    expected_dev_addr = ral_field_value(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR, p_sequencer.cfg.device_address);
+    expected_dev_addr = ral_field_value(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR, enumeration_address());
     ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
     if ((command & dev_addr_mask) !== expected_dev_addr) begin
       `uvm_fatal("USB_INIT_SEQ",
                  $sformatf("Hardware DEV_ADDR readback mismatch: DEVCMDSTAT=0x%08h expected address=%0d",
-                           command, p_sequencer.cfg.device_address))
+                           command, enumeration_address()))
     end
     `uvm_info("USB_INIT_SEQ",
-              $sformatf("Hardware DEV_ADDR readback verified: address=%0d DEVCMDSTAT=0x%08h", p_sequencer.cfg.device_address, command),
+              $sformatf("Hardware DEV_ADDR readback verified: DEV%0d address=%0d DEVCMDSTAT=0x%08h", device_index, enumeration_address(), command),
               UVM_LOW)
 
     check_device_speed("Enumeration");
@@ -680,7 +828,7 @@ class usb_init_seq extends usb_base_seq;
                 serviced_request_count == expected_setup_request_count() &&
                 current_configuration == CONFIGURATION_VALUE &&
                 current_alternate_setting == (p_sequencer.cfg.requires_alternate_setting() ? 1 : 0) &&
-                device_address_shadow == p_sequencer.cfg.device_address;
+                device_address_shadow == enumeration_address();
     if (!completed) begin
       `uvm_fatal(
         "USB_INIT_SEQ",
@@ -690,11 +838,13 @@ class usb_init_seq extends usb_base_seq;
           serviced_request_count,
           expected_setup_request_count(),
           device_address_shadow,
-          p_sequencer.cfg.device_address,
+          enumeration_address(),
           current_configuration
         )
       )
     end
     `uvm_info("USB_INIT_SEQ", $sformatf("USB control scenario completed with %0d real transfers", expected_setup_request_count()), UVM_LOW)
+    `uvm_info("USB_INIT_SEQ", $sformatf("DEV%0d initialization complete: address=%0d configuration=%0d serviced=%0d",
+      device_index, enumeration_address(), current_configuration, serviced_request_count), UVM_LOW)
   endtask
 endclass

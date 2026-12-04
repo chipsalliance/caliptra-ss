@@ -133,6 +133,8 @@ ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_fifo_async_simple.sv
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_gf_mult.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/usb_compound_pkg.sv
+${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_pulse_synchronizer.sv
+${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_toggle_bus_synchronizer.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/generated/usb_ocp_recovery_reg_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/generated/usb_ocp_recovery_reg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/../../third_party/usb2/src/integration/rtl/usb_ocp_recovery_pkg.sv
@@ -179,6 +181,7 @@ ${CALIPTRA_SS_ROOT}/src/usb/tb/ral/generated/usb_dev1_mem_ral_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/agents/usb_axi_user_filter/usb_axi_user_filter_if.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/agents/usb_axi_user_filter/usb_axi_user_filter_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_ocp_recovery_if.sv
+${CALIPTRA_SS_ROOT}/src/usb/tb/usb_hub_image_control_if.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_tb_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_axi_manager_connection.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_top_tb.sv

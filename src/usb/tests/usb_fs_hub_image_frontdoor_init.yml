@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Explicit FS checked architectural image programming, both embedded controllers.
+---
+seed: 1
+testname: usb_fs_hub_image_frontdoor_init
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_init_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_hub_image_init=frontdoor'
+  - '+usb_hub_image_verify=frontdoor'
+  - '+UVM_TIMEOUT=200000000,YES'

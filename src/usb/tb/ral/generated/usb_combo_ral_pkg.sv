@@ -731,7 +731,7 @@ package usb_combo_ral_pkg;
 
         virtual function void build();
             this.HEARTBEAT = new("HEARTBEAT");
-            this.HEARTBEAT.configure(this, 16, 0, "RO", 1, 'h0, 1, 1, 0);
+            this.HEARTBEAT.configure(this, 16, 0, "RW", 0, 'h0, 1, 1, 0);
             this.VENDOR_STATUS_LENGTH = new("VENDOR_STATUS_LENGTH");
             this.VENDOR_STATUS_LENGTH.configure(this, 8, 16, "RO", 1, 'h0, 1, 1, 0);
             this.VENDOR_STATUS_0 = new("VENDOR_STATUS_0");

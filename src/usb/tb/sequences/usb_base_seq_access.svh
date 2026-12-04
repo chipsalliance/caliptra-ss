@@ -411,8 +411,8 @@
     write32(target, address, (old_data & ~mask) | (write_data & mask), user_override);
   endtask
 
-  // Bound a COMBO RAL register operation, including sequencer arbitration.
-  // Keep INIT's route and USER extension; no access counters change.
+  // Bound a controller or hub RAL operation, including sequencer arbitration.
+  // Resolve the per-sequence controller route and retain its USER extension.
   protected task ral_access32(
     string label, uvm_reg register_handle, bit is_write,
     logic [31:0] write_data, output logic [31:0] read_data,
@@ -427,7 +427,11 @@
     bit operation_done;
 
     effective_user = usb_axi_user_override::resolve(user_override);
+    register_handle = controller_register(register_handle);
     target_map = map_for(USB_DEV0_CSR);
+    if (register_handle != null && register_handle.get_parent() == p_sequencer.reg_model.dev1_csr) begin
+      target_map = map_for(USB_DEV1_CSR);
+    end
     timeout = transfer_timeout();
     deadline = $realtime + timeout;
     operation_done = 1'b0;
@@ -436,7 +440,8 @@
       `uvm_fatal("USB_RAL", $sformatf("RAL register handle is missing for %s", label))
       return;
     end
-    `uvm_info("USB_RAL", $sformatf("Starting RAL %s %s through combo map; timeout=%0t", is_write ? "write" : "read", label, timeout), UVM_HIGH)
+    `uvm_info("USB_RAL", $sformatf("Starting RAL %s %s through %s; timeout=%0t",
+      is_write ? "write" : "read", label, target_map.get_full_name(), timeout), UVM_HIGH)
     fork
       begin
         fork
@@ -467,14 +472,14 @@
     `uvm_info("USB_RAL", $sformatf("Completed RAL %s %s data=0x%08h", is_write ? "write" : "read", label, is_write ? write_data : read_data), UVM_HIGH)
   endtask
 
-  // Write through the bounded COMBO RAL path, preserving the USER override.
+  // Write through the bounded selected RAL path, preserving the USER override.
   task ral_write32(string label, uvm_reg register_handle, logic [31:0] data, input usb_axi_user_override user_override = null);
     logic [31:0] unused_read_data;
 
     ral_access32(label, register_handle, 1'b1, data, unused_read_data, user_override);
   endtask
 
-  // Return a register's low 32 bits through the bounded COMBO RAL path.
+  // Return a register's low 32 bits through the bounded selected RAL path.
   task ral_read32(string label, uvm_reg register_handle, output logic [31:0] data, input usb_axi_user_override user_override = null);
     ral_access32(label, register_handle, 1'b0, '0, data, user_override);
   endtask

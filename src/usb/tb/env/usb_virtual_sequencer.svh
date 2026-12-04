@@ -20,6 +20,7 @@ class usb_virtual_sequencer extends uvm_sequencer #(uvm_sequence_item);
   // Supplies the endpoint configurations so sequences resolve endpoints by
   // protocol identity instead of embedding anchor or physical indices.
   usb_env_cfg cfg;
+  usb_hub_image_access hub_image_access;
   aaxi_sequencer combo_sequencer;
   aaxi_sequencer dev0_memory_sequencer;
   aaxi_sequencer dev1_csr_sequencer;
