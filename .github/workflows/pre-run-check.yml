@@ -200,6 +200,23 @@ jobs:
             $GITHUB_WORKSPACE/.github/scripts/find_unused_tests.sh $GITHUB_WORKSPACE 
       
 
+  # Check for FIXMEs and TODOs in the design
+  fixme_check:
+    name: FIXME TODO Check
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout RTL repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: 'recursive'
+
+      - name: Install scanner dependency
+        run: python3 -m pip install PyYAML==6.0.2
+
+      - name: Run Source Marker Check
+        run: python3 $GITHUB_WORKSPACE/tools/scripts/find_fixmes.py --waivers $GITHUB_WORKSPACE/.github/workflow_metadata/fixme_waivers.yml
+
   # Check test YMLs match CSV source file
   verify_tests_added_check:
     name: Verify regression YAML files are up-to-date

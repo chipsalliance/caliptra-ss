@@ -63,14 +63,19 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
     logic [63:0] rx_data = 0;
     logic rx_valid = 0, end_transfer = 0, success = 0, sent_nak = 0;
     logic dma_valid = 0;
+    logic dma_tx_valid = 0;
+    localparam logic [63:0] DMA_TX_WORD = 64'hC35A_79E1_8426_BD0F;
     logic ready = 0, claim_abort = 0, fw_protocol_error_req = 0;
     logic ep_valid, ep_active, ep_stall;
     logic [14:0] ep_bytes;
+    logic ep_toggle;
+    logic [63:0] tx_data;
     logic [2:0] arb_state;
     logic [1:0] dev_selected = LOCAL_DEV0_SELECTOR;
     logic [31:0] in_data = 0;
     logic [3:0] in_be = 4'hF;
     logic in_valid = 0, in_last = 0, in_ready, tx_fetched = 0, tx_valid, decoder_done;
+    logic [6:0] response_bytes = 7'(OCP_SPEC_LEN_PROT_CAP);
     logic setup_valid, setup_owner, decoder_abort, length_error;
     logic [63:0] published_setup;
     logic [63:0] observed_setup;
@@ -152,8 +157,8 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         .epinfo_sync_ratefeedbackmode_dma(1'b0),
         .epinfo_sync_nbytes_dma(15'b0),
         .epinfo_sync_maxpacket_dma(2'b00),
-        .epinfo_sync_txdata_dma(64'b0),
-        .epinfo_sync_txdata_valid_dma(1'b0),
+        .epinfo_sync_txdata_dma(DMA_TX_WORD),
+        .epinfo_sync_txdata_valid_dma(dma_tx_valid),
         .sync_sieint_epinfo_req_o(),
         .sync_sieint_epinfo_epnr_o(),
         .sync_sieint_epinfo_epdir_o(),
@@ -171,13 +176,13 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         .epinfo_sync_valid_o(ep_valid),
         .epinfo_sync_active_o(ep_active),
         .epinfo_sync_disabled_o(),
-        .epinfo_sync_toggle_o(),
+        .epinfo_sync_toggle_o(ep_toggle),
         .epinfo_sync_stall_o(ep_stall),
         .epinfo_sync_iso_o(),
         .epinfo_sync_ratefeedbackmode_o(),
         .epinfo_sync_nbytes_o(ep_bytes),
         .epinfo_sync_maxpacket_o(),
-        .epinfo_sync_txdata_o(),
+        .epinfo_sync_txdata_o(tx_data),
         .epinfo_sync_txdata_valid_o(tx_valid),
         .setup_pkt_vld(setup_valid),
         .setup_pkt(published_setup),
@@ -193,7 +198,7 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         .ctrl_in_vld(in_valid),
         .ctrl_in_last(in_last),
         .ctrl_in_rdy(in_ready),
-        .ctrl_in_resp_bytes(7'(OCP_SPEC_LEN_PROT_CAP)),
+        .ctrl_in_resp_bytes(response_bytes),
         .ctrl_in_resp_known(1'b1),
         .ctrl_set_stall(1'b0),
         .ctrl_xfer_done(decoder_done),
@@ -402,8 +407,10 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         bus_reset = 0; local_port_reset = 0; connected = 1;
         req = 0; setup_token = 0; setup_received = 0; dir_in = 0; epnr = 0;
         rx_valid = 0; end_transfer = 0; success = 0; sent_nak = 0;
-        dma_valid = 0; ready = 0; claim_abort = 0; permit_data = 0;
+        dma_valid = 0; dma_tx_valid = 0;
         fw_protocol_error_req = 0;
+        response_bytes = 7'(OCP_SPEC_LEN_PROT_CAP);
+        ready = 0; claim_abort = 0; permit_data = 0;
         usbreg_setup = 0;
         dev_selected = LOCAL_DEV0_SELECTOR;
         in_data = 0; in_be = 4'hF; in_valid = 0; in_last = 0; tx_fetched = 0;
@@ -471,6 +478,8 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         rx_bytes = 12'(payload_bytes);
         dir_in = read_request; setup_token = 0; epnr = 0; req = 1;
         tick();
+        if (ep_valid !== 1'b1 || tx_valid !== 1'b0)
+            fail("OCP request did not publish metadata-valid without TX-valid on its capture edge.");
         for (int unsigned n = 0; n < POLL_CYCLES; n++) begin
             if (ep_valid === 1'b1) begin
                 if (ep_stall !== 1'b0 || ep_active !== active_expected)
@@ -866,6 +875,141 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         finish_case();
     endtask
 
+    task automatic check_tx_word(input int unsigned beat, input int unsigned bytes);
+        logic [63:0] expected;
+        expected = 0;
+        for (int unsigned b = 0; b < 8; b++)
+            if (beat * 8 + b < bytes)
+                expected[b * 8 +: 8] = chosen_byte(beat * 8 + b);
+        if (tx_valid !== 1'b1 || tx_data !== expected || ep_toggle !== 1'b1)
+            fail($sformatf("IN beat %0d valid/data/toggle=%b/%016h/%b expected=%016h.",
+                beat, tx_valid, tx_data, ep_toggle, expected));
+    endtask
+
+    task automatic response_read_case(input int unsigned bytes);
+        // Packet-interface vectors exercise storage sizes, not command-length
+        // conformance: the real decoder is absent from this fixture.
+        reset_case($sformatf("RESPONSE_MUX_READ_%0d", bytes), bytes, 0);
+        response_bytes = 7'(bytes);
+        setup_request(OCP_CMD_PROT_CAP, LOCAL_PROFILE_BYTES, 1);
+        tick(3);
+        dma_tx_valid = 1;
+        request_stage(1, 0);
+        for (int unsigned word_index = 0; word_index < (bytes + 3) / 4; word_index++) begin
+            if (in_ready !== 1'b1) fail("Missing response producer readiness.");
+            in_valid = 1;
+            in_last = word_index + 1 == (bytes + 3) / 4;
+            in_data = chosen_word(word_index);
+            in_be = in_last && bytes % 4 != 0 ? 4'((1 << (bytes % 4)) - 1) : 4'hF;
+            tick();
+        end
+        in_valid = 0; in_last = 0; in_be = 4'hF;
+        tick(3);
+        if (ep_active !== 1'b0 || tx_valid !== 1'b0)
+            fail("Producer completion changed the NAK-selected response.");
+        end_transfer = 1; success = 0;
+        tick(); end_transfer = 0;
+        tick(2);
+        request_stage(1);
+        tick();
+        if (ep_bytes !== 15'(bytes)) fail("Snapshot did not advertise supplied response size.");
+        if (bytes == LOCAL_PROFILE_BYTES) begin
+            // Exercise the guard with a live old owner and a nonfinal cursor.
+            tx_fetched = 1; req = 1;
+            tick(); req = 0; tx_fetched = 0;
+            if (tx_valid !== 1'b0) fail("Request did not suppress OCP TX-valid.");
+            tick();
+            check_tx_word(0, bytes);
+        end
+        for (int unsigned beat = 0; beat < (bytes + 7) / 8; beat++) begin
+            check_tx_word(beat, bytes);
+            tx_fetched = 1;
+            tick();
+        end
+        // Fetching the last beat must hold the cursor inside storage.
+        tx_fetched = 0;
+        tick(2);
+        check_tx_word((bytes - 1) / 8, bytes);
+        end_transfer = 1;
+        tick(); end_transfer = 0;
+        tick(2);
+        // Request and fetch coincide: the replay cursor must not skip word zero.
+        tx_fetched = 1;
+        request_stage(1);
+        tx_fetched = 0;
+        tick();
+        for (int unsigned beat = 0; beat < (bytes + 7) / 8; beat++) begin
+            check_tx_word(beat, bytes);
+            tx_fetched = 1;
+            tick();
+        end
+        tx_fetched = 0;
+        if (bytes == LOCAL_PROFILE_BYTES) begin
+            // Peer SETUP may present DMA valid even with old OCP ownership.
+            // Device 0 SETUP instead requires DMA idle on its request edge.
+            dev_selected = 2'b10;
+            dma_valid = 1; req = 1; setup_token = 1; dir_in = 0;
+            tick();
+            if (ep_valid !== 1'b1 || tx_valid !== 1'b1 || tx_data !== DMA_TX_WORD)
+                fail("Replacement SETUP did not publish the DMA response.");
+            req = 0;
+            tick();
+            dma_valid = 0; dma_tx_valid = 0;
+        end
+        finish_case();
+    endtask
+
+    task automatic response_priority_case();
+        reset_case("RESPONSE_MUX_DMA_STALL_TEARDOWN", LOCAL_PROFILE_BYTES, 0);
+        dev_selected = 2'b10; dir_in = 1; req = 1;
+        dma_valid = 1; dma_tx_valid = 1;
+        tick();
+        if (ep_valid !== 1'b1 || tx_valid !== 1'b1 || tx_data !== DMA_TX_WORD)
+            fail("Peer request masked DMA valid or data.");
+        req = 0;
+        tick();
+        dma_valid = 0; dma_tx_valid = 0;
+        tick(3);
+        dev_selected = LOCAL_DEV0_SELECTOR;
+        setup_request(OCP_CMD_PROT_CAP, LOCAL_PROFILE_BYTES, 1);
+        tick(3);
+        fw_protocol_error_req = 1;
+        tick(); fw_protocol_error_req = 0;
+        dma_tx_valid = 1; dir_in = 1; req = 1;
+        tick();
+        if (ep_valid !== 1'b1 || tx_valid !== 1'b0 ||
+            ep_stall !== 1'b1 || ep_active !== 1'b0)
+            fail("First STALL response did not use the request-edge snapshot.");
+        req = 0;
+        tick();
+        // Non-EP0 DMA request supersedes a retained OCP response.
+        epnr = 1; req = 1; dma_valid = 1;
+        tick();
+        if (tx_valid !== 1'b0)
+            fail("Request guard did not suppress the pre-edge OCP TX-valid.");
+        req = 0;
+        tick();
+        if (ep_valid !== 1'b1 || tx_valid !== 1'b1 || tx_data !== DMA_TX_WORD)
+            fail("Non-EP0 response did not switch to DMA.");
+        dma_valid = 0; dma_tx_valid = 0; epnr = 0;
+        tick(3);
+        req = 1; dir_in = 1; end_transfer = 1;
+        tick(); req = 0; end_transfer = 0;
+        if (ep_valid !== 1'b1 || ep_stall !== 1'b1)
+            fail("OCP STALL response was not restored after DMA handoff.");
+        // Teardown coincides with a non-SETUP OCP request. Old valid may
+        // persist for one HCLK; cleanup must not publish a fresh response.
+        req = 1; claim_abort = 1;
+        tick();
+        if (tx_valid !== 1'b0 || ep_valid !== 1'b1)
+            fail("Teardown request changed the retained valid-flop priority.");
+        req = 0; claim_abort = 0;
+        tick();
+        if (ep_valid !== 1'b0 || tx_valid !== 1'b0)
+            fail("Stale response survived teardown cleanup.");
+        finish_case();
+    endtask
+
     task automatic run_cases();
         int unsigned retained_destination;
         full_request(OCP_CMD_INDIRECT_FIFO_DATA, "FIFO_NORMAL_64", LOCAL_PROFILE_DWORDS);
@@ -1034,6 +1178,10 @@ module caliptra_ss_usb_ocp_rx_drain_unit #(
         dma_setup_mask_case();
         ocp_do_check_read_status();
         ocp_do_check_firmware_error_priority();
+        response_read_case(4);
+        response_read_case(OCP_SPEC_LEN_PROT_CAP);
+        response_read_case(LOCAL_PROFILE_BYTES);
+        response_priority_case();
     endtask
 
     initial begin

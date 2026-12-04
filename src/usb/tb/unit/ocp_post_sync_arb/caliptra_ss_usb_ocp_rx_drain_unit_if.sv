@@ -30,7 +30,7 @@ interface caliptra_ss_usb_ocp_rx_drain_unit_if;
     import usb_ocp_post_sync_arb_unit_pkg::*;
     `include "uvm_macros.svh"
 
-    localparam int unsigned EXPECTED_CASES = 85;
+    localparam int unsigned EXPECTED_CASES = 89;
     localparam int unsigned EXPECTED_FIFO_BOUND_CHECKS = 3;
     localparam int unsigned EXPECTED_NOTIFICATION_CHECKS = 72;
     localparam int unsigned EXPECTED_RESET_BOUNDARY_CHECKS = 110;
