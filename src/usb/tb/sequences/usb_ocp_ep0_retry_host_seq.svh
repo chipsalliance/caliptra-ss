@@ -185,7 +185,7 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
         (nak_mode inside {"out","status"} && mode != "write"))
       `uvm_fatal("OCP_EP0_RETRY_NAK", "Native NAK variants require their read/write retry mode")
     if (!(mode inside {"both","read","write","control","final_ack_status"}) || ocp_cfg.full_speed)
-      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Select both/read/write/control/final_ack_status in direct HS")
+      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Select both/read/write/control/final_ack_status in hub_bypass HS")
     retry = usb_ocp_ep0_retry_control::type_id::create("retry");
     retry.final_ack_status = mode == "final_ack_status";
     retry.skip_loss = $test$plusargs("usb_ocp_ep0_retry_skip_loss");

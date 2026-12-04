@@ -28,6 +28,13 @@ class usb_double_buffer_bulk_test extends usb_base_test;
     test_timeout = 3ms;
   endfunction
 
+  // Require the single DEV0 hub_bypass fixture.
+  virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
+    super.configure_scenario_requirements(requirements);
+    requirements.require_hub_bypass();
+    requirements.require_active_devices(2'b01, 2'b01);
+  endfunction
+
   // Parse a positive decimal count without truncation or accepting partial text.
   function int unsigned parse_random_iterations(string text);
     int unsigned value;
@@ -142,7 +149,7 @@ class usb_double_buffer_bulk_test extends usb_base_test;
         out_endpoint = cfg.get_endpoint(1, USB_DIRECTION_OUT);
         if (!(cfg.speed === USB_SPEED_HIGH) || !(out_endpoint.max_packet_size === 512) || !(in_endpoint.max_packet_size === 512) ||
             !(out_endpoint.transfer_type === USB_TRANSFER_TYPE_BULK) || !(in_endpoint.transfer_type === USB_TRANSFER_TYPE_BULK)) begin
-          `uvm_fatal("USB_BULK_MODE", "Sparse upper knob is enabled only for direct HS512 EP1 bulk")
+          `uvm_fatal("USB_BULK_MODE", "Sparse upper knob is enabled only for hub_bypass HS512 EP1 bulk")
         end
         out_endpoint.transfer_log2_transaction = usb_transfer_length_seq::UPPER_VIP_LOG2_TRANSACTIONS;
         out_endpoint.transfer_log2_transaction_valid = 1'b1;

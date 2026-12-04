@@ -18,9 +18,9 @@
 //
 //   - usb_base_seq_access.svh: native 32-bit AXI transfers, COMBO register
 //     accesses through RAL, 64-bit packet-memory rows, and RAL field geometry.
-//   - usb_base_seq_endpoint.svh: DEV0 endpoint-list entry encode/decode,
-//     endpoint-configuration-driven entry addressing, per-endpoint
-//     INTEN/INTSTAT/EPSKIP control, and bounded CSR polling.
+//   - usb_base_seq_endpoint.svh: controller-selected endpoint-list
+//     encode/decode, endpoint-configuration-driven entry addressing,
+//     per-endpoint INTEN/INTSTAT/EPSKIP control, and bounded CSR polling.
 //   - usb_base_seq_filter.svh: AXI USER filter enables and allowlists driven
 //     through the filter policy agents.
 //
@@ -42,6 +42,37 @@ class usb_base_seq extends uvm_sequence;
   int unsigned ral_memory_writes[USB_TARGET_COUNT];
   int unsigned ral_memory_reads[USB_TARGET_COUNT];
 
+  // Per-sequence controller context; concurrent children never mutate cfg.
+  // DEV0 handles describe the common register layout. controller_register()
+  // resolves the same named register on DEV1 and verifies field geometry.
+  int unsigned device_index = 0;
+
+  // Packet memory belonging to the selected controller.
+  function usb_target_e device_sram_target();
+    return device_index == 0 ? USB_DEV0_SRAM : USB_DEV1_SRAM;
+  endfunction
+
+  // Resolve a canonical DEV0 register against this sequence's controller.
+  // Hub/recovery registers and explicitly supplied DEV1 handles are unchanged.
+  function uvm_reg controller_register(uvm_reg canonical);
+    uvm_reg selected;
+    uvm_reg_field fields[$];
+    if (device_index == 0 || canonical == null ||
+        canonical.get_parent() != p_sequencer.reg_model.combo.dev0_csr) return canonical;
+    selected = p_sequencer.reg_model.dev1_csr.get_reg_by_name(canonical.get_name());
+    if (selected == null) `uvm_fatal("USB_SEQ", "Selected controller lacks a shared INIT register")
+    canonical.get_fields(fields);
+    foreach (fields[i]) begin
+      uvm_reg_field peer;
+      peer = selected.get_field_by_name(fields[i].get_name());
+      if (peer == null) `uvm_fatal("USB_SEQ", "Selected controller lacks a shared INIT field")
+      if (peer.get_lsb_pos() != fields[i].get_lsb_pos() || peer.get_n_bits() != fields[i].get_n_bits()) begin
+        `uvm_fatal("USB_SEQ", "DEV0/DEV1 register field geometry differs; cannot reuse canonical field encoding")
+      end
+    end
+    return selected;
+  endfunction
+
   // Create a sequence with cleared native-access and RAL-memory counters.
   function new(string name = "usb_base_seq");
     super.new(name);
@@ -62,6 +93,9 @@ class usb_base_seq extends uvm_sequence;
         p_sequencer.host_sequencer == null) begin
       `uvm_fatal("USB_SEQ", "USB virtual sequencer is missing required RAL, configuration, or Avery handles")
     end
+    if (device_index > 1 || (device_index == 1 && !p_sequencer.cfg.hub_enabled)) begin
+      `uvm_fatal("USB_SEQ", "DEV1 sequence context requires hub mode and device_index 0 or 1")
+    end
   endtask
 
   // Bench-wide bound for one native or RAL access, from usb_env_cfg.
@@ -69,7 +103,7 @@ class usb_base_seq extends uvm_sequence;
     return p_sequencer.cfg.transfer_timeout;
   endfunction
 
-  // DEV0 endpoint list base in packet memory, from usb_env_cfg;
+  // Per-controller endpoint list base in its packet memory, from usb_env_cfg;
   // usb_init_seq programs EPLISTSTART to match.
   function logic [31:0] endpoint_list_base();
     return p_sequencer.cfg.endpoint_list_base;

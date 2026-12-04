@@ -76,6 +76,9 @@ class usb_init_host_seq extends usb_host_base_seq;
   // individual control transfer.
   usb_endpoint_cfg control_endpoint;
   bit [6:0] device_address = USB_DEFAULT_DEVICE_ADDRESS;
+  // Hub_bypass defaults. Hub children keep their own stable VIP anchor.
+  int unsigned device_anchor_index = 0;
+  bit start_sof = 1'b1;
   time link_timeout = USB_DEFAULT_LINK_TIMEOUT;
   time control_transfer_timeout = USB_DEFAULT_CONTROL_TRANSFER_TIMEOUT;
 
@@ -310,7 +313,8 @@ class usb_init_host_seq extends usb_host_base_seq;
     string label,
     byte unsigned expected_payload[$],
     bit discover_descriptor = 1'b0,
-    svt_usb_types::setup_data_bmrequesttype_recipient_enum recipient = svt_usb_types::BMREQ_DEVICE
+    svt_usb_types::setup_data_bmrequesttype_recipient_enum recipient = svt_usb_types::BMREQ_DEVICE,
+    svt_usb_types::setup_data_bmrequesttype_type_enum request_type = svt_usb_types::STANDARD
   );
     svt_usb_transfer request_transfer;
     uvm_sequence_item response;
@@ -321,7 +325,7 @@ class usb_init_host_seq extends usb_host_base_seq;
     bit aligned_control;
     int unsigned control_max_packet_size;
 
-    control_max_packet_size = usb_cfg.remote_device_cfg[0].endpoint_cfg[control_endpoint.anchor_index].max_packet_size;
+    control_max_packet_size = usb_cfg.remote_device_cfg[device_anchor_index].endpoint_cfg[control_endpoint.anchor_index].max_packet_size;
     if (control_max_packet_size == 0) `uvm_fatal("USB_INIT_HOST", "Native EP0 has no discovered/bootstrap packet size")
     aligned_control = length != 0 && length % control_max_packet_size == 0;
     transfer_label = $sformatf("Step %0d %s", step_number, label);
@@ -344,12 +348,12 @@ class usb_init_host_seq extends usb_host_base_seq;
     request_transfer.cfg = usb_cfg;
     // Pin the device, control endpoint, and ustream configuration indices.
     // SVT disables their randomization so the request keeps these selections.
-    request_transfer.fix_anchors(0, control_endpoint.anchor_index, 0);
+    request_transfer.fix_anchors(device_anchor_index, control_endpoint.anchor_index, 0);
     if (!request_transfer.randomize() with {
           xfer_type == svt_usb_transfer::CONTROL_TRANSFER;
           device_address == local::device_address;
           setup_data_bmrequesttype_dir == direction;
-          setup_data_bmrequesttype_type == svt_usb_types::STANDARD;
+          setup_data_bmrequesttype_type == local::request_type;
           setup_data_bmrequesttype_recipient == local::recipient;
           setup_data_brequest == request;
           setup_data_w_value == value;
@@ -396,7 +400,7 @@ class usb_init_host_seq extends usb_host_base_seq;
       label,
       completed_object,
       direction,
-      svt_usb_types::STANDARD,
+      request_type,
       recipient,
       request,
       value,
@@ -408,20 +412,45 @@ class usb_init_host_seq extends usb_host_base_seq;
     );
   endtask
 
-  // Reuse SVT's device-descriptor validator on the complete bus response.
+  // Reuse SVT's standard-descriptor validator on a complete bus response.
+  // Configuration callers must preflight tree bounds before native parsing.
   // See get_descriptor_system_virtual_sequence::validate_descriptor_data and
   // virtual_sequencer::get_err_check in the installed USB SVT class reference.
-  function void validate_device_descriptor(logic [7:0] payload[$]);
+  function bit validate_standard_descriptor(byte unsigned payload[$],
+      svt_usb_types::setup_data_descriptor_type_enum descriptor_type, bit fatal_on_invalid = 1'b1);
     svt_usb_device_framework_get_descriptor_system_virtual_sequence validator;
     svt_usb_configuration remote_cfg;
     svt_usb_agent_configuration device_cfg;
     svt_err_check checks;
     svt_usb_device_framework_sc framework_checks;
+    svt_usb_agent_configuration validation_cfg;
+    svt_usb_device_configuration validation_device;
     bit [7:0] descriptor_data[];
+    bit valid;
+    string label;
 
+    if (!(descriptor_type inside {svt_usb_types::DESC_TYPE_DEVICE, svt_usb_types::DESC_TYPE_CONFIGURATION})) begin
+      `uvm_fatal("USB_INIT_HOST", "Unsupported standard descriptor validation request")
+    end
+    label = descriptor_type == svt_usb_types::DESC_TYPE_DEVICE ? "device" : "configuration";
+    if (payload.size() < (descriptor_type == svt_usb_types::DESC_TYPE_DEVICE ? 18 : 9)) begin
+      `uvm_fatal("USB_INIT_HOST", "Native descriptor validation requires a complete descriptor header")
+    end
     if (!uvm_config_db#(svt_usb_configuration)::get(host_agent, "", "remote_cfg", remote_cfg) ||
         !$cast(device_cfg, remote_cfg) || device_cfg == null) begin
       `uvm_fatal("USB_INIT_HOST", "Descriptor validation requires the configured remote device PHY context")
+    end
+    if (device_anchor_index != 0) begin
+      // The physical upstream peer is the hub, not this embedded function.
+      // Give the native validator an isolated local-device view of this slot.
+      if (device_anchor_index >= usb_cfg.remote_device_cfg.size() ||
+          !$cast(validation_cfg, device_cfg.clone()) ||
+          !$cast(validation_device, usb_cfg.remote_device_cfg[device_anchor_index].clone())) begin
+        `uvm_fatal("USB_INIT_HOST", "Cannot construct native downstream descriptor validation context")
+      end
+      validation_cfg.local_device_cfg = '{validation_device};
+      validation_cfg.local_device_cfg_size = 1;
+      device_cfg = validation_cfg;
     end
     checks = p_sequencer.get_err_check(this);
     if (!$cast(framework_checks, p_sequencer.get_err_check(this, "device_framework_checks")) ||
@@ -431,12 +460,27 @@ class usb_init_host_seq extends usb_host_base_seq;
     descriptor_data = new[payload.size()];
     foreach (payload[index]) descriptor_data[index] = payload[index];
     validator = svt_usb_device_framework_get_descriptor_system_virtual_sequence::type_id::create("descriptor_validator");
-    `uvm_info("USB_INIT_HOST", $sformatf("Invoking native device descriptor validation: bytes=%0d", payload.size()), UVM_LOW)
-    if (!(validator.validate_descriptor_data(svt_usb_types::DESC_TYPE_DEVICE, descriptor_data,
-          {DEVICE_DESCRIPTOR_TYPE, 8'h00}, device_cfg, checks, framework_checks, 0) === 1'b1)) begin
-      `uvm_fatal("USB_INIT_HOST", "Native validation rejected the device descriptor")
+    `uvm_info("USB_INIT_HOST", $sformatf("Invoking native %s descriptor validation: bytes=%0d", label, payload.size()), UVM_LOW)
+    valid = validator.validate_descriptor_data(descriptor_type, descriptor_data,
+      {8'(descriptor_type), 8'h00}, device_cfg, checks, framework_checks, 0) === 1'b1;
+    if (!valid) begin
+      if (fatal_on_invalid) begin
+        `uvm_fatal("USB_INIT_HOST", $sformatf("Native validation rejected the %s descriptor", label))
+      end else begin
+        `uvm_error("USB_DESCRIPTOR_NATIVE", $sformatf("Native validation rejected the %s descriptor; continuing transport diagnostics", label))
+      end
+    end else begin
+      `uvm_info("USB_INIT_HOST", $sformatf("Native %s descriptor validation completed: bytes=%0d", label, payload.size()), UVM_LOW)
     end
-    `uvm_info("USB_INIT_HOST", $sformatf("Native device descriptor validation completed: bytes=%0d", payload.size()), UVM_LOW)
+    return valid;
+  endfunction
+
+  // Preserve the existing hub_bypass validation policy and call interface.
+  function void validate_device_descriptor(logic [7:0] payload[$]);
+    byte unsigned native_payload[$];
+    // Keep the shared 4-state call interface; native descriptor validation takes 2-state bytes.
+    foreach (payload[index]) native_payload.push_back(payload[index]);
+    void'(validate_standard_descriptor(native_payload, svt_usb_types::DESC_TYPE_DEVICE));
   endfunction
 
   // Discover the populated alternate of this single-interface fixture. The
@@ -498,14 +542,14 @@ class usb_init_host_seq extends usb_host_base_seq;
 
     // Bring up periodic USB framing before issuing the first EP0 request.
     wait_for_link_enabled(link_timeout);
-    begin
+    if (start_sof) begin
       svt_usb_protocol_service_20_sof_on_sequence sof_sequence;
       sof_sequence = svt_usb_protocol_service_20_sof_on_sequence::type_id::create("sof_sequence");
       sof_sequence.start(p_sequencer.prot_service_sequencer);
       `uvm_info("USB_INIT_HOST", "SOF generation started", UVM_LOW)
     end
     // Device service starts before connection; native reset recovery owns admission.
-    prepare_ep0_discovery(0);
+    prepare_ep0_discovery(device_anchor_index);
 
     // Steps 1-3 discover the default-address device, inspect its status, and
     // request the transition from address 0 to device_address.
@@ -525,7 +569,7 @@ class usb_init_host_seq extends usb_host_base_seq;
     // 4-state checker type rather than passing incompatible queue types.
     descriptor_prefix.delete();
     foreach (discovered_payload[index]) descriptor_prefix.push_back(discovered_payload[index]);
-    apply_ep0_discovery(0, descriptor_prefix);
+    apply_ep0_discovery(device_anchor_index, descriptor_prefix);
     run_control_transfer(
       svt_usb_types::DEVICE_TO_HOST,
       svt_usb_types::GET_STATUS,
@@ -564,7 +608,7 @@ class usb_init_host_seq extends usb_host_base_seq;
       if (!$cast(addressed_cfg, usb_cfg.clone())) begin
         `uvm_fatal("USB_INIT_HOST", "Unable to clone the SVT host configuration")
       end
-      addressed_cfg.remote_device_cfg[0].device_address = device_address;
+      addressed_cfg.remote_device_cfg[device_anchor_index].device_address = device_address;
       host_agent.reconfigure(addressed_cfg);
       usb_cfg = addressed_cfg;
     end
