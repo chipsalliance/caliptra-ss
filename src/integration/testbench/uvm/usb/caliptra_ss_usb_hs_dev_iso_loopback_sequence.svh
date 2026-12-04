@@ -63,8 +63,15 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
 
     // Number of transactions needed for total_bytes (a zero-length transfer
     // still takes one packet).
-    function int unsigned num_packets(int unsigned total_bytes);
-        return (total_bytes == 0) ? 1 : ((total_bytes + ISO_PKT_BYTES - 1) / ISO_PKT_BYTES);
+    // OUT: ceil(N/1024) packets (the device accepts a single 1024 byte packet).
+    // IN: the device derives the packet count from NBYTES[11:10] (usb_pie
+    // load_iso_transact_cnt_down), i.e. floor(N/1024)+1 packets, with the last
+    // one carrying N%1024 bytes (zero-length when N is a multiple of 1024),
+    // except N=3072 which is 3 full packets. The host must expect the same.
+    function int unsigned num_packets(int unsigned total_bytes, bit is_out);
+        if (is_out)
+            return (total_bytes == 0) ? 1 : ((total_bytes + ISO_PKT_BYTES - 1) / ISO_PKT_BYTES);
+        return (total_bytes >= 3 * ISO_PKT_BYTES) ? 3 : (total_bytes / ISO_PKT_BYTES + 1);
     endfunction
 
     // One isochronous transfer of total_bytes, split into transactions inside a
@@ -85,7 +92,7 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
         int unsigned target_uframe;
         int          xfer_kind;
 
-        n_pkts        = num_packets(total_bytes);
+        n_pkts        = num_packets(total_bytes, is_out);
         target_uframe = status_h.local_host_status.micro_frame_count + 2;
         xfer_kind     = is_out ? svt_usb_transfer::ISOCHRONOUS_OUT_TRANSFER
                                : svt_usb_transfer::ISOCHRONOUS_IN_TRANSFER;
@@ -238,7 +245,7 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
         if (!uvm_config_db#(int)::get(null, "*", "usb_iso_size", iso_size_i))
             `uvm_fatal("USB_HS_ISO_LB_SEQ", "usb_iso_size not set by the test")
         iso_size = iso_size_i;
-        n_pkts   = num_packets(iso_size);
+        n_pkts   = num_packets(iso_size, 1'b1);
 
         wait_for_link_enabled(shared_status, "HS host link");
         start_sof_generation();

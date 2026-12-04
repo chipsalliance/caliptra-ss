@@ -48,7 +48,9 @@ class caliptra_ss_usb_hs_dev_iso_loopback_test extends caliptra_ss_usb_base_test
         int unsigned n_pkts;
         int unsigned mult;
         int          plus_val;
+        int unsigned in_pkts;
         svt_usb_endpoint_configuration::isoc_mult_enum mult_enum;
+        svt_usb_endpoint_configuration::isoc_mult_enum in_mult_enum;
 
         `uvm_info("build_phase", "Entered...", UVM_LOW)
         super.build_phase(phase);
@@ -71,6 +73,15 @@ class caliptra_ss_usb_hs_dev_iso_loopback_test extends caliptra_ss_usb_base_test
             default: mult_enum = svt_usb_endpoint_configuration::ISOC_MULT_TWO;
         endcase
 
+        // IN: the device derives the packet count from NBYTES[11:10]
+        // (floor(N/1024)+1, max 3), see usb_pie.m.vhdl.
+        in_pkts = (iso_size >= 3 * ISO_PKT_BYTES) ? 3 : (iso_size / ISO_PKT_BYTES + 1);
+        case (in_pkts - 1)
+            0:       in_mult_enum = svt_usb_endpoint_configuration::ISOC_MULT_ZERO;
+            1:       in_mult_enum = svt_usb_endpoint_configuration::ISOC_MULT_ONE;
+            default: in_mult_enum = svt_usb_endpoint_configuration::ISOC_MULT_TWO;
+        endcase
+
         `uvm_info("build_phase",
             $sformatf("ISO loopback size=%0d bytes, %0d transaction(s) per microframe, isoc_mult=%0d",
                       iso_size, n_pkts, mult), UVM_LOW)
@@ -90,7 +101,7 @@ class caliptra_ss_usb_hs_dev_iso_loopback_test extends caliptra_ss_usb_base_test
         cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[1].max_burst_size  = 0;
         cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[1].max_packet_size = ISO_PKT_BYTES;
         cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[1].speed           = svt_usb_types::HS;
-        cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[1].isoc_mult       = mult_enum;
+        cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[1].isoc_mult       = in_mult_enum;
         cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[1].usb_20_isoc_without_first_last_transaction = 0;
 
         cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[2].ep_number       = 2;
@@ -115,6 +126,12 @@ class caliptra_ss_usb_hs_dev_iso_loopback_test extends caliptra_ss_usb_base_test
         cfg.apply_nak_retry_budget();
 
         `uvm_info("build_phase", "Exiting...", UVM_LOW)
+    endfunction
+
+    // The sequence stops the MCU explicitly; this is only the safety net so a
+    // hung run ends quickly instead of waiting the 100 ms default.
+    virtual function time get_mcu_halt_timeout();
+        return 3_000_000ns;  // 3 ms after the sequence completes
     endfunction
 
 endclass
