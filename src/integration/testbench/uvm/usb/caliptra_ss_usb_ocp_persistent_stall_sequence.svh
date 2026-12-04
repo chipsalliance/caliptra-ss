@@ -253,6 +253,7 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
     virtual task body();
         bit [7:0] payload[$];
         bit [7:0] response[$];
+        bit [7:0] rc_expected[$];
         bit [7:0] rc_before[$], fc_before[$], fs_before[$];
         bit [7:0] rc_after[$], fc_after[$], fs_after[$];
         ocp_stall_do_initialize_and_check_transport();
@@ -283,18 +284,21 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         ocp_stall_do_read_and_check_command_state(rc_after, fc_after, fs_after, "CLEAN_CRC_AFTER");
         if ((rc_before != rc_after) || (fc_before != fc_after) || (fs_before != fs_after))
             `uvm_error("OCP_STALL", "Corrupt SETUP changed command/FIFO state.")
-        // Repeat persistence and unchanged-state checks for invalid DATA contents.
+        // Accepted scalar DATA commits before parameter-error STATUS STALL.
         ocp_stall_do_read_and_check_command_state(rc_before, fc_before, fs_before, "DATA_BASELINE");
         payload = '{8'h00, RESERVED_IMAGE_SELECTION, 8'h00};
+        rc_expected = payload;
         ocp_stall_do_request_and_check_stall(0, OCP_CMD_RECOVERY_CTRL, payload.size(), payload,
             OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER, "DATA_DECODE_STALL", 1);
         ocp_stall_do_probe_and_check_all_tokens("DATA_DECODE");
         ocp_stall_do_read_and_check_device_status("DATA_DECODE_RETAINED_CODE");
         ocp_stall_do_read_and_check_device_status("DATA_DECODE_CODE_CLEAR");
         ocp_stall_do_read_and_check_command_state(rc_after, fc_after, fs_after, "DATA_AFTER");
-        if ((rc_before != rc_after) || (fc_before != fc_after) ||
+        if ((rc_expected != rc_after) || (fc_before != fc_after) ||
             (fs_before != fs_after))
-            `uvm_error("OCP_STALL", "Rejected DATA-stage command changed command/FIFO state.")
+            `uvm_error("OCP_STALL",
+                $sformatf("Scalar command/FIFO state differs from prediction; RECOVERY_CTRL expected=%p actual=%p.",
+                    rc_expected, rc_after))
 
         // Accepted CLEAR_FEATURE SETUP clears the prior STALL; its status stage may still STALL.
         payload = '{8'h00};
