@@ -319,5 +319,6 @@ defines **26 simulation test targets** totaling **1,278 simulation seeds** (plus
 
 ## Testplan
 
+*   [UART Verification Testplan Table](doc/uart_testplan.md)
 *   [UART Testplan](../data/uart_testplan.hjson)
 *   [UART Security Countermeasures Testplan](../data/uart_sec_cm_testplan.hjson)
