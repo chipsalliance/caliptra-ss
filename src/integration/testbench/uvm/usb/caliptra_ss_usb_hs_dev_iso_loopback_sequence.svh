@@ -51,6 +51,11 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
     localparam bit [3:0]    ISO_SET_SIZE_OPCODE = 4'hA;
     // Firmware must boot to its event loop before it can acknowledge.
     localparam realtime     ISO_SET_SIZE_ACK_MAX = 5000us;
+    // MCU STOP handshake, same opcode and channel as the other USB tests.
+    // The firmware has a bounded serve window as a fallback, so a missing ack
+    // is reported but not failed.
+    localparam bit [3:0]    MCU_STOP_OPCODE      = 4'h7;
+    localparam realtime     MCU_STOP_ACK_MAX     = 200us;
 
     function new(string name = "caliptra_ss_usb_hs_dev_iso_loopback_sequence");
         super.new(name);
@@ -182,6 +187,38 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
         `uvm_info("USB_HS_ISO_LB_SEQ", "Firmware acknowledged the ISO size.", UVM_LOW)
     endtask
 
+    // Tell the firmware the loopback is finished so it can halt, and wait for
+    // its ack. The ISO IN has no completion event on the device side, so this
+    // is the only way the firmware learns the host is done.
+    protected task request_mcu_stop();
+        virtual caliptra_ss_usb_legacy_ep0_observer_if observer_vif;
+        bit acknowledged;
+
+        if (!uvm_config_db#(
+                virtual caliptra_ss_usb_legacy_ep0_observer_if)::get(
+                    null, "uvm_test_top.env",
+                    "usb_legacy_ep0_observer_if", observer_vif)) begin
+            `uvm_info("USB_HS_ISO_LB_SEQ",
+                "No legacy EP0 observer interface: MCU STOP skipped, the firmware falls back to its serve window.",
+                UVM_LOW)
+            return;
+        end
+
+        observer_vif.issue_mcu_command_bounded(
+            .opcode(MCU_STOP_OPCODE),
+            .generation(16'h0001),
+            .expected_legacy_dispatch_delta(4'h0),
+            .timeout(MCU_STOP_ACK_MAX),
+            .acknowledged(acknowledged));
+
+        if (acknowledged)
+            `uvm_info("USB_HS_ISO_LB_SEQ", "MCU STOP acknowledged.", UVM_LOW)
+        else
+            `uvm_info("USB_HS_ISO_LB_SEQ",
+                $sformatf("MCU STOP not acknowledged within %0t. Not failed: the firmware halts on its own serve window.",
+                          MCU_STOP_ACK_MAX), UVM_LOW)
+    endtask
+
     virtual task body();
         svt_usb_agent         host_agent_h;
         svt_usb_configuration usb_cfg;
@@ -255,9 +292,10 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
                 $sformatf("ISO loopback FAILED: %0d/%0d bytes mismatched.",
                           err_cnt, iso_size))
 
-        // Keep the objection until the firmware has finished its serve window
-        // and halted.
-        #4000us;
+        // Tell the firmware to halt now that the loopback is complete, then
+        // keep the objection briefly so the MCU halt is observed.
+        request_mcu_stop();
+        #50us;
         `uvm_info("USB_HS_ISO_LB_SEQ", "ISO loopback sequence complete.", UVM_LOW)
     endtask
 

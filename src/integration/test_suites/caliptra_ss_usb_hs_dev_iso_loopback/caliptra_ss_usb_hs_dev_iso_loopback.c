@@ -112,6 +112,26 @@ static bool usb_iso_size_cmd_seen(void) {
     return true;
 }
 
+// Has the host told us it is finished? Same MCI generic-wire command channel
+// and decode as the other USB tests (opcode USB_LEGACY_EP0_COMMAND_STOP). The
+// ack goes back on GENERIC_OUTPUT_WIRES_1. The host holds the command asserted
+// until it sees the ack, so this poll cannot miss it.
+static bool usb_host_stop_seen(void) {
+    uint32_t command = lsu_read_32(SOC_MCI_TOP_MCI_REG_GENERIC_INPUT_WIRES_1);
+
+    if ((command >> USB_LEGACY_EP0_COMMAND_MAGIC_SHIFT) !=
+            USB_LEGACY_EP0_COMMAND_MAGIC)
+        return false;
+    if (((command >> USB_LEGACY_EP0_COMMAND_OPCODE_SHIFT) &
+            USB_LEGACY_EP0_COMMAND_NIBBLE_MASK) != USB_LEGACY_EP0_COMMAND_STOP)
+        return false;
+
+    lsu_write_32(SOC_MCI_TOP_MCI_REG_GENERIC_OUTPUT_WIRES_1,
+        ((uint32_t)USB_LEGACY_EP0_COMMAND_ACK_MAGIC <<
+         USB_LEGACY_EP0_COMMAND_MAGIC_SHIFT) | (command & 0x00FFFFFFu));
+    return true;
+}
+
 static void usb_ep2_out_arm(void) {
     uint32_t ep2_out = USB_EP_ENTRY_ACTIVE
                      | USB_EP_ENTRY_TYPE_PERIODIC
@@ -167,6 +187,7 @@ void main(void) {
     bool     out_done      = false;
     bool     all_done      = false;
     uint32_t wait_start    = 0;
+    bool     host_stop_seen = false;
 
     VPRINTF(LOW,
         "=================\nMCU: USB HS device ISO loopback test (size from testbench)\n=================\n\n");
@@ -240,13 +261,23 @@ void main(void) {
             wait_start = poll_count;
         }
 
+        // Normal exit: the host finished the ISO IN and sent STOP.
+        if (out_done && usb_host_stop_seen()) {
+            host_stop_seen = true;
+            all_done       = true;
+        }
+
+        // Fallback exit if STOP never arrives.
         if (out_done && (poll_count - wait_start) >= IN_SERVE_WINDOW_ITERS) {
             all_done = true;
         }
     }
 
-    if (out_done)
-        VPRINTF(LOW, "MCU: USB HS dev ISO loopback (%d bytes) - OUT verified, IN data served\n",
+    if (host_stop_seen)
+        VPRINTF(LOW, "MCU: host STOP received after %d poll iterations; halting\n",
+                poll_count);
+    else if (out_done)
+        VPRINTF(LOW, "MCU: USB HS dev ISO loopback (%d bytes) - OUT verified, no host STOP, serve window expired\n",
                 iso_size);
     else if (!size_known)
         VPRINTF(LOW, "MCU: USB HS dev ISO loopback - TIMEOUT, size command never received\n");
