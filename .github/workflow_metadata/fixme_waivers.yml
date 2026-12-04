@@ -1,6 +1,3 @@
-# Temporary baseline waivers, grouped by the Git owner of each source line.
-# UNCOMMITTED means Git has no committed author for the line.
-
 # Owner: andrea-caforio
 - filename: "third_party/caliptra-rtl/src/sha3/rtl/sha3_reg.rdl"
   text: "        // TODO add error events"
