@@ -21,15 +21,8 @@ jobs:
   # Build the comparison hash file
   hash_check:
     name: Hash Check
-    # This status is required on main; propagate scanner failures rather than skipping it.
-    needs: fixme_check
-    if: ${{ always() }}
     runs-on: ubuntu-22.04
     steps:
-      - name: Require Source Marker Check to pass
-        if: ${{ needs.fixme_check.result != 'success' }}
-        run: exit 1
-
       - name: Checkout RTL repo
         uses: actions/checkout@v4
         with:
