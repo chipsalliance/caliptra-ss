@@ -18,9 +18,10 @@
 // Derived from caliptra_ss_usb_hs_dev_iso_out_test. A single iteration:
 //   ISO OUT of N bytes on EP2, firmware check, ISO IN of N bytes on EP2.
 //
-// N is given by the plusarg +usb_iso_size=<0..3072> (default 1024). The same
-// value MUST be compiled into the firmware (BUILD_CFLAGS=-DISO_XFER_BYTES=N in
-// the suite yml); the two are not linked automatically.
+// N is given by the plusarg +usb_iso_size=<0..3072> (default 1024). It is the
+// only place the size is set: the sequence sends it to the firmware over the
+// MCI generic-wire command channel (opcode 0xA, size in generation[15:0]), so
+// the firmware needs no compile-time size.
 //
 // N is split by the host sequence into ceil(N/1024) transactions pinned to a
 // single microframe. The endpoint isoc_mult is set to ceil(N/1024)-1 so the

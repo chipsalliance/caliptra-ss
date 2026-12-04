@@ -1,10 +1,9 @@
 # HS device isochronous loopback with a selectable transfer size.
 #
-# The size (0..3072 bytes) is set in TWO places that must always be changed
-# together:
-#   1. Firmware build : BUILD_CFLAGS="-DISO_XFER_BYTES=<N>"   (pre-exec below)
-#   2. Testbench      : '+usb_iso_size=<N>'                   (plusargs below)
-# A mismatch fails as a data/size error rather than as a clear message.
+# The size (0..3072 bytes) is set ONLY by the testbench plusarg
+# '+usb_iso_size=<N>' below. The UVM sequence sends it to the firmware over the
+# MCI generic-wire command channel (opcode 0xA), so the firmware build does not
+# depend on it and no BUILD_CFLAGS are needed.
 #
 # Sizes of interest: 0, 512, 1023, 1024, 1025, 2047, 2048, 2049, 3071, 3072.
 seed: 1
@@ -17,7 +16,6 @@ pre-exec: |
        CALIPTRA_TESTNAME=cptra_bringup \
        CALIPTRA_AUX=soc_ifc_ss \
        CALIPTRA_SS_CLK_FREQ=400 \
-       BUILD_CFLAGS="-DISO_XFER_BYTES=1024" \
        mcu_program.hex \
        cptra_program.hex
 plusargs:

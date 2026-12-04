@@ -43,6 +43,15 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
     localparam int          ISO_IN_ANCHOR  = 1;
     localparam int          ISO_OUT_ANCHOR = 2;
 
+    // "Set ISO size" command sent to the firmware over the legacy EP0 MCU
+    // command channel (MCI GENERIC_INPUT_WIRES_1), the same channel as the MCU
+    // STOP handshake. generation[15:0] carries the size in bytes. Must match
+    // USB_ISO_CMD_SET_SIZE in caliptra_ss_usb_hs_dev_iso_loopback.c. Opcodes
+    // 0x1..0x9 are used by caliptra_ss_usb_legacy_ep0_observer_if.
+    localparam bit [3:0]    ISO_SET_SIZE_OPCODE = 4'hA;
+    // Firmware must boot to its event loop before it can acknowledge.
+    localparam realtime     ISO_SET_SIZE_ACK_MAX = 5000us;
+
     function new(string name = "caliptra_ss_usb_hs_dev_iso_loopback_sequence");
         super.new(name);
     endfunction
@@ -146,6 +155,33 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
         end
     endtask
 
+    // Send the transfer size to the firmware and wait for its acknowledgement.
+    protected task send_iso_size_to_firmware(int unsigned size);
+        virtual caliptra_ss_usb_legacy_ep0_observer_if observer_vif;
+        bit acknowledged;
+
+        if (!uvm_config_db#(
+                virtual caliptra_ss_usb_legacy_ep0_observer_if)::get(
+                    null, "uvm_test_top.env",
+                    "usb_legacy_ep0_observer_if", observer_vif))
+            `uvm_fatal("USB_HS_ISO_LB_SEQ",
+                "No legacy EP0 observer interface: cannot send the ISO size to the firmware")
+
+        `uvm_info("USB_HS_ISO_LB_SEQ",
+            $sformatf("Sending ISO size %0d to the firmware.", size), UVM_LOW)
+        observer_vif.issue_mcu_command_bounded(
+            .opcode(ISO_SET_SIZE_OPCODE),
+            .generation(16'(size)),
+            .expected_legacy_dispatch_delta(4'h0),
+            .timeout(ISO_SET_SIZE_ACK_MAX),
+            .acknowledged(acknowledged));
+        if (!acknowledged)
+            `uvm_fatal("USB_HS_ISO_LB_SEQ",
+                $sformatf("Firmware did not acknowledge the ISO size within %0t. Check the firmware was rebuilt with the SET_SIZE command.",
+                          ISO_SET_SIZE_ACK_MAX))
+        `uvm_info("USB_HS_ISO_LB_SEQ", "Firmware acknowledged the ISO size.", UVM_LOW)
+    endtask
+
     virtual task body();
         svt_usb_agent         host_agent_h;
         svt_usb_configuration usb_cfg;
@@ -170,6 +206,9 @@ class caliptra_ss_usb_hs_dev_iso_loopback_sequence extends caliptra_ss_usb_base_
         wait_for_link_enabled(shared_status, "HS host link");
         start_sof_generation();
         #20us;
+        // Tell the firmware the size before enumeration; it arms EP2 OUT only
+        // once it knows it.
+        send_iso_size_to_firmware(iso_size);
         enumerate_hub_and_usbdc0(host_agent_h, usb_cfg);
         `uvm_info("USB_HS_ISO_LB_SEQ", "HS enumeration complete.", UVM_LOW)
         #10us;
