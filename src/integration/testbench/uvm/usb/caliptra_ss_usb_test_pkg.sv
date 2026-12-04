@@ -257,6 +257,8 @@ package caliptra_ss_usb_test_pkg;
 //  `include "caliptra_ss_usb_hs_dev_sof_test.svh"
   `include "caliptra_ss_usb_hs_dev_iso_out_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_iso_out_test.svh"
+  `include "caliptra_ss_usb_hs_dev_iso_loopback_sequence.svh"
+  `include "caliptra_ss_usb_hs_dev_iso_loopback_test.svh"
   `include "caliptra_ss_usb_hs_host_bulk_out_sequence.svh"
   `include "caliptra_ss_usb_hs_host_bulk_out_test.svh"
   `include "caliptra_ss_usb_hs_host_iso_out_sequence.svh"
