@@ -103,6 +103,21 @@ module usb_top_tb;
   logic dev1_memory_request;
   logic dev1_memory_write_enable_n;
 
+  // Match the existing subsystem VHDL-port probe technique; only this top-level plumbing knows the compound instance hierarchy.
+  usb_address_dma_if address_dma_if(bus_clk, bus_reset_n);
+  always_comb begin
+    address_dma_if.request = dut.u_hub_compound.usb_dma_1.dma_req;
+    address_dma_if.grant = dut.u_hub_compound.usb_dma_1.dma_gnt;
+    address_dma_if.write = dut.u_hub_compound.usb_dma_1.dma_write;
+    address_dma_if.address = dut.u_hub_compound.usb_dma_1.dma_addr;
+    address_dma_if.list_program = {dut.u_hub_compound.usb_dma_1.usbreg_ep_list_start, 8'b0};
+    address_dma_if.data_program = {dut.u_hub_compound.usb_dma_1.usbreg_data_buffer_start, 17'b0};
+    address_dma_if.physical_address = 32'(dev0_memory_address) << 3;
+    address_dma_if.memory_request = dev0_memory_request;
+    address_dma_if.memory_write = ~dev0_memory_write_enable_n;
+    address_dma_if.traffic_active = dut_utmi_txvalid | usb_20_mac_if.utmi_dut_mac_if.RXActive;
+  end
+
   // --------------------------------------------------------------------------
   // Testbench interfaces
   // --------------------------------------------------------------------------
@@ -508,6 +523,7 @@ module usb_top_tb;
     uvm_config_db#(virtual aaxi_intf)::set(null, "*.env", "dev1_csr_vif", dev1_csr_manager_vif);
     uvm_config_db#(virtual aaxi_intf)::set(null, "*.env", "dev1_memory_vif", dev1_memory_manager_vif);
     uvm_config_db#(virtual svt_usb_if)::set(null, "*.env", "usb_20_mac_if", usb_20_mac_if);
+    uvm_config_db#(virtual usb_address_dma_if)::set(null, "*.env", "address_dma_vif", address_dma_if);
     uvm_config_db#(virtual usb_ocp_recovery_if)::set(null, "*.env", "ocp_recovery_vif", ocp_recovery_if);
     uvm_config_db#(virtual usb_hub_image_control_if)::set(null, "*.env.hub_image_access", "control_vif", hub_image_control);
     uvm_config_db#(usb_combo_filter_vif_t)::set(null, "*.env", "combo_filter_vif", combo_filter_if);

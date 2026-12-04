@@ -1,3 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
 +define+UVM_REG_DATA_TYPE=logic
 +define+UVM_REG_DATA_WIDTH=128
 +incdir+${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/rtl
@@ -182,6 +196,7 @@ ${CALIPTRA_SS_ROOT}/src/usb/tb/agents/usb_axi_user_filter/usb_axi_user_filter_if
 ${CALIPTRA_SS_ROOT}/src/usb/tb/agents/usb_axi_user_filter/usb_axi_user_filter_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_ocp_recovery_if.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_hub_image_control_if.sv
+${CALIPTRA_SS_ROOT}/src/usb/tb/usb_address_dma_if.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_tb_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_axi_manager_connection.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_top_tb.sv

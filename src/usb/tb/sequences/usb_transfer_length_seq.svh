@@ -219,7 +219,8 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
                     init_sequence.setup_buffer_offset, init_sequence.ep0_out_buffer_offset, init_sequence.ep0_in_buffer_offset})) begin
       `uvm_fatal("USB_LENGTH", "All packet-memory locations must be known")
     end
-    if ((!local_enabled && !(p_sequencer.cfg.endpoint_list_base === 32'b0)) || out_buffer < GUARD_BYTES || in_buffer < GUARD_BYTES ||
+    if ((!local_enabled && p_sequencer.cfg.address_epochs == null && !(p_sequencer.cfg.endpoint_list_base === 32'b0)) ||
+        out_buffer < GUARD_BYTES || in_buffer < GUARD_BYTES ||
         !(capacity % PACKET_POINTER_BYTES === 0) ||
         !(out_buffer[5:0] === 6'b0) || !(in_buffer[5:0] === 6'b0)) begin
       `uvm_fatal("USB_LENGTH", "Require the existing zero list base and aligned bulk buffers with space for leading guards")
@@ -392,8 +393,8 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     logic [31:0] observed_list;
     logic [31:0] observed_data;
 
-    if (p_sequencer.cfg.local_placement.enabled) begin
-      check_packet_layout_registers("After enumeration", 32'(local_geometry.origin), 0, observed_list, observed_data);
+    if (p_sequencer.cfg.local_placement.enabled || p_sequencer.cfg.address_epochs != null) begin
+      check_packet_layout_registers("After enumeration", programmed_list_base(), programmed_data_base(), observed_list, observed_data);
     end
     endpoint_mask = out_endpoint.csr_bit_mask() | in_endpoint.csr_bit_mask();
     ral_read32("EPBUFCFG", p_sequencer.reg_model.combo.dev0_csr.EPBUFCFG, mode_value);
@@ -486,8 +487,9 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     if (!((mode_value & interrupt_mask) === 32'b0)) `uvm_fatal("USB_LENGTH", "EP1 interrupts remain enabled after teardown")
     ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, mode_value);
     if (!((mode_value & endpoint_mask) === 32'b0)) `uvm_fatal("USB_LENGTH", "EP1 status remains pending after teardown")
+    if (p_sequencer.cfg.local_placement.enabled || p_sequencer.cfg.address_epochs != null)
+      check_packet_layout_registers("After cleanup before origin credit", programmed_list_base(), programmed_data_base(), observed_list, observed_data);
     if (p_sequencer.cfg.local_placement.enabled) begin
-      check_packet_layout_registers("After cleanup before origin credit", 32'(local_geometry.origin), 0, observed_list, observed_data);
       local_origin_hits[p_sequencer.cfg.speed === USB_SPEED_FULL][p_sequencer.cfg.local_placement.index][USB_DIRECTION_OUT] = 1;
       local_origin_hits[p_sequencer.cfg.speed === USB_SPEED_FULL][p_sequencer.cfg.local_placement.index][USB_DIRECTION_IN] = 1;
       `uvm_info("USB_LOCAL_LAYOUT",

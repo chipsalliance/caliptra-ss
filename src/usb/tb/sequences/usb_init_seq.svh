@@ -355,8 +355,8 @@ class usb_init_seq extends usb_base_seq;
       write32(device_sram_target(), endpoint_list_base() + offset, disabled_entry);
     end
 
-    ral_write32("EPLISTSTART", p_sequencer.reg_model.combo.dev0_csr.EPLISTSTART, endpoint_list_base());
-    ral_write32("DATABUFSTART", p_sequencer.reg_model.combo.dev0_csr.DATABUFSTART, 0);
+    ral_write32("EPLISTSTART", p_sequencer.reg_model.combo.dev0_csr.EPLISTSTART, programmed_list_base());
+    ral_write32("DATABUFSTART", p_sequencer.reg_model.combo.dev0_csr.DATABUFSTART, programmed_data_base());
     ral_write32("INTEN", p_sequencer.reg_model.combo.dev0_csr.INTEN, interrupt_enable_value);
     ral_write32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT,
       device_index == 0 ? USB_DEV0_ROUTE_MASK : USB_DEV1_ROUTE_MASK);

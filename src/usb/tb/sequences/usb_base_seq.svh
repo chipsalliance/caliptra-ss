@@ -109,6 +109,16 @@ class usb_base_seq extends uvm_sequence;
     return p_sequencer.cfg.endpoint_list_base;
   endfunction
 
+  // Logical DMA bases may alias CPU-local RAM, but only through the explicitly enabled epoch contract.
+  function logic [31:0] programmed_list_base();
+    return p_sequencer.cfg.address_epochs == null ? endpoint_list_base() : p_sequencer.cfg.address_list_base;
+  endfunction
+
+  // Data-page low bits are never supplied by this helper; descriptor offsets remain CPU-local.
+  function logic [31:0] programmed_data_base();
+    return p_sequencer.cfg.address_epochs == null ? 0 : p_sequencer.cfg.address_data_base;
+  endfunction
+
   // Clear accumulated per-target traffic and comparison counts without
   // changing the DUT, register model, or sequencer configuration.
   function void initialize_target_stats();

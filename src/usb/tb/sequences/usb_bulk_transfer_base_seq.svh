@@ -82,6 +82,8 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
   int unsigned zlp_buffer_checks;
   int unsigned executed_ops;
   bit completed;
+  // Optional joined enumeration context supports an explicitly quiesced continuation without another protocol bringup.
+  usb_init_seq initialized_context;
 
   // Only concrete factory-created leaves invoke this constructor through super.
   function new(string name = "usb_bulk_transfer_base_seq");
@@ -363,10 +365,14 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
     `uvm_info("USB_BULK_FLOW", {get_type_name(), " starting common bulk session; resolving endpoints and enumeration"}, UVM_LOW)
     out_endpoint = get_endpoint(1, USB_DIRECTION_OUT);
     in_endpoint = get_endpoint(1, USB_DIRECTION_IN);
-    init_sequence = usb_init_seq::type_id::create("init_sequence");
+    init_sequence = initialized_context;
+    if (init_sequence == null) init_sequence = usb_init_seq::type_id::create("init_sequence");
     preflight(init_sequence);
-    init_sequence.start(m_sequencer, this);
+    if (initialized_context == null) init_sequence.start(m_sequencer, this);
+    else if (p_sequencer.cfg.address_epochs == null || !(initialized_context.completed === 1'b1))
+      `uvm_fatal("USB_BULK_FLOW", "Continuation requires a completed enumeration and the enabled quiescent epoch contract")
     if (!(init_sequence.completed === 1'b1)) `uvm_fatal(report_id(), "Enumeration incomplete")
+    if (p_sequencer.cfg.address_epochs != null) initialized_context = init_sequence;
     out_host_sequence = usb_bulk_out_host_seq::type_id::create("out_host_sequence");
     in_host_sequence = usb_bulk_in_host_seq::type_id::create("in_host_sequence");
     default_out_host_timeout = out_host_sequence.bulk_transfer_timeout;

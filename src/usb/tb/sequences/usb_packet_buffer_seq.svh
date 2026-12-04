@@ -147,11 +147,18 @@ class usb_packet_buffer_seq extends usb_base_seq;
     usb_ep_entry_t observed;
     usb_ep_entry_t expected;
     usb_ep_entry_t active_mask;
+    usb_ep_entry_t status_mask;
+    usb_ep_entry_t stable;
     logic [31:0] observed_word;
+    logic [31:0] memory_bytes;
+    logic [31:0] cursor;
     realtime remaining;
     bit poll_completed;
 
     expected = retired_packet_entry(armed, bytes);
+    status_mask = '1;
+    stable = 'x;
+    if (p_sequencer.cfg.address_epochs != null) status_mask.buffer_offset = '0;
     active_mask = '0;
     active_mask.active = 1'b1;
     remaining = deadline - $realtime;
@@ -176,6 +183,7 @@ class usb_packet_buffer_seq extends usb_base_seq;
               .endpoint(endpoint),
               .buffer_select(buffer_select)
             );
+            if (p_sequencer.cfg.address_epochs != null) read_endpoint_entry(endpoint, stable, buffer_select);
             poll_completed = usb_time_ps($realtime) < usb_time_ps(deadline);
           end
           begin
@@ -186,11 +194,20 @@ class usb_packet_buffer_seq extends usb_base_seq;
       end
     join
     observed = observed_word;
-    if (!poll_completed || !(observed === expected)) begin
+    if (!poll_completed || !((observed & status_mask) === (expected & status_mask))) begin
       `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s writeback mismatch or deadline expired: observed=%s expected=%s",
         label, describe_entry(observed), describe_entry(expected)))
     end
-    `uvm_info("USB_PACKET_BUFFER", $sformatf("%s buffer=%0d exact writeback verified", label, buffer_select), UVM_LOW)
+    if (p_sequencer.cfg.address_epochs != null) begin
+      memory_bytes = sram_implemented_bytes(USB_DEV0_SRAM);
+      cursor = entry_buffer_byte_offset(observed);
+      if ($isunknown({observed,stable,memory_bytes}) || !(stable === observed) ||
+          cursor >= memory_bytes || 32'(observed.nbytes) > memory_bytes - cursor)
+        `uvm_fatal("USB_PACKET_BUFFER", "Address epoch retirement requires known status/residual, RAM range and two-read software-owned stability")
+      `uvm_info("USB_PACKET_BUFFER", $sformatf("%s buffer=%0d status/residual/range/stability checked; exact cursor progression unqualified",
+        label, buffer_select), UVM_LOW)
+    end else
+      `uvm_info("USB_PACKET_BUFFER", $sformatf("%s buffer=%0d exact writeback verified", label, buffer_select), UVM_LOW)
   endtask
 
   // Preserve the relative-time API while using the shared exact retirement path.
