@@ -21,8 +21,15 @@ jobs:
   # Build the comparison hash file
   hash_check:
     name: Hash Check
+    # This status is required on main; propagate scanner failures rather than skipping it.
+    needs: fixme_check
+    if: ${{ always() }}
     runs-on: ubuntu-22.04
     steps:
+      - name: Require Source Marker Check to pass
+        if: ${{ needs.fixme_check.result != 'success' }}
+        run: exit 1
+
       - name: Checkout RTL repo
         uses: actions/checkout@v4
         with:
@@ -199,6 +206,23 @@ jobs:
             echo "Running unused tests check..."
             $GITHUB_WORKSPACE/.github/scripts/find_unused_tests.sh $GITHUB_WORKSPACE 
       
+
+  # Check for FIXMEs and TODOs in the design
+  fixme_check:
+    name: FIXME TODO Check
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout RTL repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: 'recursive'
+
+      - name: Install scanner dependency
+        run: python3 -m pip install PyYAML==6.0.2
+
+      - name: Run Source Marker Check
+        run: python3 tools/scripts/find_fixmes.py
 
   # Check test YMLs match CSV source file
   verify_tests_added_check:

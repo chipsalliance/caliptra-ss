@@ -16,6 +16,105 @@
 Internal hands-on README describing use of Microsoft Playbook to build Caliptra project.
 External integrators: review README.md at Repository root.
 
+## Tracked work markers
+
+`find_fixmes.py` requires PyYAML and scans the working-tree text of Git-tracked files, including
+initialized nested submodules. There is no extension filter. It reports one row
+per marker with its path, line, byte column, spelling, Git line author, matching
+waiver file and entry line (or `-`), and the exact source line. Waived rows also
+show the waiver's `comment` and `ok_for_release` flag. Uncommitted lines are
+labeled `UNCOMMITTED`. Use full Git history for accurate authors in CI.
+Stdout groups findings under `UNWAIVED`, `WAIVED`, and `UNUSED WAIVERS`, in that
+order. Empty sections show `None.`. `TOTALS` follows, then report paths (if
+requested) and the exit code. The main report uses the same layout.
+
+```sh
+./tools/scripts/find_fixmes.py
+./tools/scripts/find_fixmes.py -d src/integration/
+./tools/scripts/find_fixmes.py -r
+./tools/scripts/find_fixmes.py -r findings.txt --exclude third_party --exclude docs/CaliptraSSIntegrationSpecification.md
+./tools/scripts/find_fixmes.py --strict
+```
+
+`-d DIR` scans only `DIR` and its descendants. A subdirectory run prints a
+warning and checks only waivers whose repo-relative filenames are under that
+directory, including for unused entries and `--strict`. Paths and waivers for
+nested submodules use the same superproject root as a full scan. Without `-d`,
+the entire current repository is scanned.
+
+`-r` saves all reports together in a new `fixme_report_YYYYMMDD_HHMMSS/`
+directory, using local time: `fixme_report.txt`
+contains all findings, waiver diagnostics and the scan exit code; `unwaived.txt`
+contains only unwaived findings; `owner-*.txt` has separate unwaived and waived
+sections for each owner. If a directory for the same second already exists,
+the next run appends `_1`, `_2`, etc. and leaves earlier reports untouched.
+Pass an existing directory to `-r` to create the timestamped directory there,
+or pass a filename such as `-r findings.txt` to name the main report inside it.
+The scanner prints the absolute report directory and main report path immediately
+before the exit code, including when findings cause a policy failure.
+Without `-r`, the scanner writes no reports.
+
+The original Git author stays on every row. Owner reports group confirmed aliases
+using `OWNER_ALIASES` in `tools/scripts/find_fixmes.py`; add an entry only after
+the identities have been confirmed. Different emails are not merged on name
+similarity alone. By default, uncommitted lines have their own `UNCOMMITTED` report.
+
+To reassign all findings from one author, add a mapping to `OWNER_OVERRIDES`
+in the script, for example `"Nilesh Patel": "Clayton Kuchta"`. The source is
+the exact canonical Git contact (`Name <email>`) or display name; the contact
+wins if both are configured. To reassign just one marker, append
+`:owner=someone:` immediately after the marker, before its description. This
+overrides the table for that marker only, even when a line has several markers.
+Use a unique confirmed owner's display name or a full Git contact to route
+findings to that person's report; other labels create their own owner report.
+Reassigned rows show `owner` and `git_author`. Reassignment does not waive
+the finding or change the waiver owner; adding an inline directive changes
+the exact source text, so any waiver for the old line must be updated.
+
+Each `--exclude` is a literal repo-relative path,
+not a glob. An uninitialized submodule must be initialized or explicitly
+excluded. Binary files, symlinks, untracked files and the active waiver file
+are not scanned. Matching is case-insensitive and includes plurals, adjacent
+transpositions, doubled letters, zero-for-O substitutions and hyphen/underscore
+forms. It is not a general spellchecker.
+
+To waive a finding, add a list entry to `.github/workflow_metadata/fixme_waivers.yml`
+(or `--waivers PATH`). Copy the quoted `filename` and `text` values from the report,
+explain the waiver in `comment`, and set the boolean `ok_for_release`:
+
+```yaml
+- filename: "src/example.c"
+  text: "\treturn 0; // TODO: handle timeout  "
+  comment: "Timeout handling is deferred until the register map is reviewed."
+  ok_for_release: false
+  owner: "Firmware team"
+```
+
+`filename`, `text`, `comment`, and `ok_for_release` are required. `owner` is optional:
+use a nonempty string to identify the person or team responsible for the waiver.
+It appears as `waiver_owner` in reports. When multiple waivers match the same
+filename and exact text, the scanner prefers one labeled with the Git author
+or their confirmed alias. Otherwise it uses the first matching entry. This lets
+each owner have one section without changing which lines qualify for a waiver.
+Use `ok_for_release: true` for a waiver approved for release. A waiver with
+`ok_for_release: false` still applies in a normal scan but fails strict mode.
+Here `\t` means one tab, and the two
+spaces before the closing quote are part of the match. Code, comments, case
+and all whitespace must match; only the line ending is ignored. The line can
+move anywhere within the same file. One waiver covers all markers on one
+occurrence of that line; repeat the entry to waive a second identical line.
+
+The scanner exits **1** if a finding is unwaived or any loaded waiver is unused.
+This includes extra duplicate entries and waivers inside the scan directory
+whose paths are explicitly skipped with `--exclude`.
+`--strict` also exits **1** for any `ok_for_release: false` waiver, even if it matches.
+Policy failures appear in stdout and in the optional report. A clean run exits
+**0**. Malformed waivers (including a missing or blank `comment` or a missing
+or non-boolean `ok_for_release`), input errors, and Git errors exit **2** in both
+modes. The last line prints the exit code and `PASS` or `FAIL`. On failure it
+lists every failed policy with its count, or gives the specific error. The
+same line ends the saved report when it can be written.
+
 ## UVM RAL generation
 
 `gen_ral.py` generates interface-local UVM packages or include files, plus a
