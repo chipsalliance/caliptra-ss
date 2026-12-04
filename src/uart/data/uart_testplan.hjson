@@ -1,0 +1,333 @@
+// Copyright 2026 Google LLC (chipsalliance project).
+// Licensed under the Apache License, Version 2.0, see LICENSE for details.
+// SPDX-License-Identifier: Apache-2.0
+{
+  name: "uart"
+  import_testplans: ["tools/dvsim/testplans/csr_testplan.hjson",
+                     //"tools/dvsim/testplans/alert_test_testplan.hjson",
+                     "tools/dvsim/testplans/intr_test_testplan.hjson",
+                     //"tools/dvsim/testplans/tl_device_access_types_testplan.hjson",
+                     //"tools/dvsim/testplans/stress_all_with_reset_testplan.hjson",
+                     "src/uart/data/uart_sec_cm_testplan.hjson"]
+  testpoints: [
+    {
+      name: smoke
+      desc: '''
+            - UART smoke test verifying basic full-duplex TX/RX asynchronously and in parallel
+              with scoreboard checks (one TX/RX byte at a time across randomized baud/parity).
+            - Verify partial-word WDATA writes (wstrb = 4'b0001), CSR/FIFO storage isolation,
+              scoreboard corruption self-checks, and unexpected-TX-while-CTRL.TX==0 detection
+              (keeping en_tx_checks active when TX is disabled).'''
+      stage: V1
+      tests: ["uart_smoke"]
+    }
+    {
+      name: base_random_seq
+      desc: '''
+            - Base randomized full-duplex sequence extended by most UART tests:
+              - TX: write WDATA with randomized delays whenever TX FIFO is not full.
+              - RX: drive serial bytes on cio_rx_i when RX FIFO is not full and read RDATA
+                concurrently when RX FIFO is not empty, with mid-frame STATUS/FIFO_STATUS reads.
+            - Verify TX FIFO queuing while CTRL.TX == 0 (draining cleanly on re-enable) and
+              CTRL.NCO == 0 baud-tick gating.'''
+      stage: V2
+      tests: ["uart_tx_rx"]
+    }
+    {
+      name: parity
+      desc: '''
+            - Send and receive valid frames with parity enabled (CTRL.PARITY_EN = 1) across
+              randomized even (CTRL.PARITY_ODD = 0) and odd (CTRL.PARITY_ODD = 1) modes.
+            - Verify TX appends the expected parity bit and RX accepts valid frames without
+              flagging rx_parity_err.'''
+      stage: V2
+      tests: ["uart_smoke", "uart_tx_rx"]
+    }
+    {
+      name: parity_error
+      desc: '''
+            - Enable parity and randomly select even or odd parity mode.
+            - Inject corrupted parity bits on cio_rx_i (~20% randomized plus guaranteed injection)
+              while crossing FIFO watermark and overflow traffic.
+            - Verify intr_rx_parity_err_o and INTR_STATE.rx_parity_err assert and clear via W1C.'''
+      stage: V2
+      tests: ["uart_rx_parity_err", "uart_intr"]
+    }
+    {
+      name: watermark
+      desc: '''
+            - Program FIFO_CTRL.RXILVL across valid levels 0..6 (1, 2, 4, 8, 16, 32, 62 bytes on
+              the 64-byte RX FIFO) and FIFO_CTRL.TXILVL across encodings 0..7 (1, 2, 4, 8, 16 bytes
+              on the 32-byte TX FIFO; reserved encodings 5..7 saturate to 16).
+            - Verify status-type (level-sensitive, read-only) tx_watermark (TXLVL < TXILVL),
+              rx_watermark (RXLVL >= RXILVL), and tx_empty (TXLVL == 0) interrupts deassert only
+              when FIFO occupancy crosses the threshold (not via INTR_STATE writes).
+            - Verify event-type (W1C) tx_done asserts when TX FIFO empties and shifting finishes.'''
+      stage: V2
+      tests: ["uart_tx_rx", "uart_intr"]
+    }
+    {
+      name: fifo_full
+      desc: '''
+            - Stream up to 100 bytes on TX and RX while pausing whenever STATUS.TXFULL == 1
+              (32-byte TX FIFO) or STATUS.RXFULL == 1 (64-byte RX FIFO), verifying full-capacity
+              boundary handling and zero byte loss without overflowing.'''
+      stage: V2
+      tests: ["uart_fifo_full"]
+    }
+    {
+      name: fifo_overflow
+      desc: '''
+            - Extend uart_fifo_full_vseq without waiting for FIFO-not-full, driving > 32 bytes to
+              TX WDATA and > 64 bytes on cio_rx_i.
+            - Verify incoming RX bytes past 64 are dropped, intr_rx_overflow_o /
+              INTR_STATE.rx_overflow assert, and the first 64 RX and 32 TX bytes drain intact.'''
+      stage: V2
+      tests: ["uart_fifo_overflow"]
+    }
+    {
+      name: fifo_reset
+      desc: '''
+            - Extend uart_fifo_overflow_vseq to populate TX (0..32B) and RX (0..64B) FIFOs across
+              every occupancy level (including full and overflow), then pulse FIFO_CTRL.TXRST
+              and/or FIFO_CTRL.RXRST (reseed: 300 closing tx_fifo_level_cg and rx_fifo_level_cg).
+            - Verify FIFOs clear immediately to 0 depth, stale queued bytes are discarded, and
+              in-flight transfers complete without hanging.'''
+      stage: V2
+      tests: ["uart_fifo_reset"]
+    }
+    {
+      name: rx_frame_err
+      desc: '''
+            - Inject stop-bit=0 framing errors in both parity-enabled and parity-disabled modes,
+              including good-bad-good sequences and the near-full RXLVL == 63 boundary.
+            - Verify frame-error bytes are excluded from the RX FIFO (no spurious rx_overflow),
+              surrounding valid bytes are preserved, and intr_rx_frame_err_o /
+              INTR_STATE.rx_frame_err assert.'''
+      stage: V2
+      tests: ["uart_intr"]
+    }
+    {
+      name: rx_break_err
+      desc: '''
+            - Program CTRL.RXBLVL across all 4 character-count thresholds (break2 = 2, break4 = 4,
+              break8 = 8, break16 = 16 consecutive character times).
+            - Hold cio_rx_i LOW for durations both below and above the programmed threshold,
+              verifying rx_break_err stays 0 below threshold and asserts above threshold.'''
+      stage: V2
+      tests: ["uart_intr"]
+    }
+    {
+      name: rx_timeout
+      desc: '''
+            - Enable TIMEOUT_CTRL.EN = 1 across small, medium, and large TIMEOUT_CTRL.VAL settings
+              plus boundary values (VAL = 0 and 24'hFF_FFFF).
+            - Verify rx_timeout does not fire before expiry, fires on expiry, resets on RDATA read
+              or new accepted RX byte, and is not restarted by a dropped overflow byte when RX FIFO
+              is full.'''
+      stage: V2
+      tests: ["uart_intr"]
+    }
+    {
+      name: perf
+      desc: '''
+            - Run uart_fifo_full_vseq with +zero_delays=1, zero inter-byte and FIFO-access delays,
+              and baud_rate >= 115.2 kbps to verify sustained high-throughput streaming.'''
+      stage: V2
+      tests: ["uart_perf"]
+    }
+    {
+      name: sys_loopback
+      desc: '''
+            - Enable system loopback (CTRL.SLPBK = 1) and transmit randomized bytes via WDATA.
+            - Verify external cio_tx_o stays idle HIGH (1) while TX data loops internally into the
+              RX FIFO and matches RDATA readback.'''
+      stage: V2
+      tests: ["uart_loopback"]
+    }
+    {
+      name: line_loopback
+      desc: '''
+            - Enable line loopback (CTRL.LLPBK = 1) and drive randomized waveforms on cio_rx_i.
+            - Verify cio_tx_o directly echoes cio_rx_i without a synchronizer stage while internal
+              RX sees constant 1 and RX FIFO remains isolated (RXEMPTY = 1, RXLVL = 0).'''
+      stage: V2
+      tests: ["uart_loopback"]
+    }
+    {
+      name: rx_noise_filter
+      desc: '''
+            - Verify the 3-tap majority RX noise filter (CTRL.NF = 1) on the core clock:
+              - Sweep 1-core-clock glitches across all 16 oversample bit positions (pos 0..15) plus
+                mid-bit start/stop slots during active frames and verify glitch rejection with zero
+                RxFrameErr or data corruption.
+              - Run idle pulse-width boundary sweep: CTRL.NF = 1 rejects a 1-core-clock pulse
+                (STATUS.RXIDLE stays 1) and accepts a 2-core-clock pulse (2-of-3 majority boundary,
+                STATUS.RXIDLE drops to 0); CTRL.NF = 0 accepts a 1-core-clock pulse.'''
+      stage: V2
+      tests: ["uart_noise_filter"]
+    }
+    {
+      name: rx_start_bit_filter
+      desc: '''
+            - Verify always-enabled start-bit glitch filtering using uart_if::drive_uart_rx_glitch
+              to pull cio_rx_i LOW for <= 0.4 baud periods (< 0.5 baud period) followed by >= 0.8
+              baud periods HIGH recovery before a normal RX byte.
+            - Verify runt start bits are dropped with STATUS.RXIDLE = 1, RXEMPTY = 1, RXLVL = 0.'''
+      stage: V2
+      tests: ["uart_rx_start_bit_filter"]
+    }
+    {
+      name: tx_overide
+      desc: '''
+            - Between TX frames (with concurrent RX running), deterministically sweep all 4
+              {OVRD.TXVAL, OVRD.TXEN} states (01, 11, 00, 10) plus 1..5 randomized pairs, checking
+              that cio_tx_o directly mirrors OVRD.TXVAL when OVRD.TXEN = 1 and cleanly resumes
+              normal TX when OVRD = 0.'''
+      stage: V2
+      tests: ["uart_tx_ovrd"]
+    }
+    {
+      name: rx_oversample
+      desc: '''
+            - Run with +zero_delays=1 at <= 9600 baud, synchronize to the center of the 16x
+              oversample clock via VAL polling, drive randomized 16-bit patterns on cio_rx_i at 16x
+              baud rate, and verify bit-for-bit readback in VAL.RX[15:0].'''
+      stage: V2
+      tests: ["uart_rx_oversample"]
+    }
+    {
+      name: long_b2b_transfer
+      desc: '''
+            - Stream 101..1,000 continuous TX and RX bytes with zero inter-frame delay
+              (+zero_delays=1) at baud_rate > 230.4 kbps.
+            - Verify accumulated sender/receiver clock offset never exceeds 1/4 of a bit period
+              with zero dropped bytes or bit slips.'''
+      stage: V2
+      tests: ["uart_long_xfer_wo_dly"]
+    }
+    {
+      name: stress_all
+      desc: '''
+            - Randomly chain 3..6 sub-sequences across 14 UART vseqs (including smoke, tx_rx,
+              fifo_full/overflow/reset, intr, intr_test, noise/start-bit filter, parity_err,
+              tx_ovrd, perf, long_xfer, and loopback; excluding CSR suites and zero-delay
+              rx_oversample) with randomized inter-sequence resets.'''
+      stage: V2
+      tests: ["uart_stress_all"]
+    }
+    {
+      name: stress_all_with_rand_reset
+      desc: '''
+            - Run stress_all while injecting asynchronous hardware resets (rst_ni) at random
+              intervals across active TX/RX bit positions and AXI4/TL-UL transfers (reseed: 100
+              closing uart_reset_cg across all TX/RX bit positions).'''
+      stage: V2
+      tests: ["uart_stress_all_with_rand_reset"]
+    }
+    {
+      name: reg_access_err
+      desc: '''
+            - Verify AXI4 SLVERR responses for unmapped register offsets (>= 0x30), disallowed
+              sub-word byte enables (UART_PERMIT), read-only register writes, unaligned addresses,
+              and exclusive accesses.
+            - Exercise simultaneous AR/AW arbitration, FIFO reset under load, sized and
+              backpressured reads/writes, partial-word WDATA (wstrb = 4'b0001) with no-reset
+              follow-up transfers, CDC random delay, and TL-UL integrity checks.'''
+      stage: V2
+      tests: ["uart_reg_access_err", "uart_smoke"]
+    }
+    {
+      name: axi_toggle
+      desc: '''
+            - Exercise AXI4 read/write burst types (FIXED, INCR, WRAP), burst lengths, transfer
+              sizes, handshake stall cycles, full address/data bus toggles, sub2tlul FSM
+              transitions, skidbuffer backpressure, FIFO pointer wrap, and shared axi_agent
+              self-checks (null cloning, invalid ID reporting/wire-masked routing, en_assert
+              active-width SVA masking).'''
+      stage: V2
+      tests: ["uart_axi_toggle"]
+    }
+    {
+      name: baud_tolerance_and_boundary_regs
+      desc: '''
+            - Verify continuous +/-3% (+/-2% at 1 Mbps on <48 MHz clocks) baud-rate tolerance
+              across 8N1/8E1/8O1 and multiple baud rates plus negative +8.5% drift detection.
+            - Verify TX FIFO queuing while CTRL.TX == 0 and boundary register values
+              (TIMEOUT_CTRL.VAL = 0 / 24'hFF_FFFF, CTRL.NCO = 0).'''
+      stage: V2
+      tests: ["uart_tx_rx", "uart_long_xfer_wo_dly", "uart_intr"]
+    }
+  ]
+
+  covergroups: [
+    {
+      name: rx_fifo_level_cg
+      desc: '''Covers all RX FIFO occupancy levels (0..64) and RX FIFO resets across levels.'''
+    }
+    {
+      name: tx_fifo_level_cg
+      desc: '''Covers all TX FIFO occupancy levels (0..32) and TX FIFO resets across levels.'''
+    }
+    {
+      name: baud_rate_w_core_clk_cg
+      desc: '''Covers all supported baud rates crossed with core clock frequencies.'''
+    }
+    {
+      name: tx_watermark_cg
+      desc: '''Covers TX watermark interrupt assertion across all programmable txilvl settings.'''
+    }
+    {
+      name: rx_watermark_cg
+      desc: '''Covers RX watermark interrupt assertion across all programmable rxilvl settings.'''
+    }
+    {
+      name: rx_break_err_cg
+      desc: '''Covers RX line break error interrupt across all programmable rxblvl settings.'''
+    }
+    {
+      name: rx_timeout_cg
+      desc: '''Covers RX character timeout interrupt across small, medium, and large timeout values.'''
+    }
+    {
+      name: rx_parity_err_cg
+      desc: '''Covers RX parity error interrupt across even and odd parity modes.'''
+    }
+    {
+      name: noise_filter_cg
+      desc: '''Covers all 3-sample majority voting combinations in the RX noise filter when CTRL.NF=1.'''
+    }
+    {
+      name: intr_test_cg
+      desc: '''Covers software-forced interrupts via INTR_TEST across all 9 UART interrupt bits (strictly separated from natural hardware interrupt covergroups).'''
+    }
+    {
+      name: uart_cg
+      desc: '''Covers UART serial direction (TX/RX), data byte bins, parity enable/mode, and baud rate.'''
+    }
+    {
+      name: uart_reset_cg
+      desc: '''Covers mid-frame asynchronous reset across start, data, parity, and stop bits for TX and RX.'''
+    }
+    {
+      name: axi_monitor_ar_cg
+      desc: '''Covers AXI4 read address channel burst types, sizes, lengths, stall cycles, and burst-length crosses.'''
+    }
+    {
+      name: axi_monitor_aw_cg
+      desc: '''Covers AXI4 write address channel burst types, sizes, lengths, stall cycles, and burst-length crosses.'''
+    }
+    {
+      name: axi_monitor_w_cg
+      desc: '''Covers AXI4 write data channel byte strobes (wstrb), wlast, and stall cycles.'''
+    }
+    {
+      name: axi_monitor_b_cg
+      desc: '''Covers AXI4 write response statuses (OKAY, SLVERR) and stall cycles.'''
+    }
+    {
+      name: axi_monitor_r_cg
+      desc: '''Covers AXI4 read response statuses (OKAY, SLVERR), rlast, and stall cycles.'''
+    }
+  ]
+}
