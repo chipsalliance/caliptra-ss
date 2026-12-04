@@ -36,11 +36,16 @@
 //
 // NXP IP_3511HS EP command/status entry bit fields (Integration Guide 4.2.3):
 //   [31] A   = Active
-//   [26] T   = 1 for periodic (isochronous/interrupt) on OUT entries
+//   [26] T   = 1 for periodic (isochronous/interrupt); needed on BOTH the OUT
+//              and the IN entry of a multi-packet ISO endpoint (see below)
 //   [27] RF  = 0 for isochronous (when T=1)
 //   [25:11]  = NBytes
 //   [10:0]   = AddrOffset (buffer byte address >> 6)
-//   NOTE: bit 26 on IN entries is the data Toggle bit, NOT the Type bit.
+//   NOTE: the data Toggle also lives in bit 26 on IN entries, but the RTL
+//   (usb_dma.m.vhdl CHECK_EPINFO) takes the endpoint max packet size from
+//   epinfo_periodic / epinfo_rf_tv: T=1,RF=0 gives 3072 (HBW ISO), otherwise
+//   512 (bulk). An IN entry without T=1 therefore never exceeds 512 bytes per
+//   transfer. Single-packet IN tests (<= 512 bytes) do not notice.
 
 #include "soc_address_map.h"
 #include "printf.h"
@@ -146,10 +151,16 @@ static void usb_ep2_out_arm(void) {
 }
 
 // Arm EP2 IN from the shared buffer, single entry carrying the whole size.
-// No Type bit on IN entries (bit 26 is the toggle). ISO IN has no host ACK, so
-// the hardware does not set INTSTAT EP2IN nor clear Active: do not wait on them.
+// The Type bit MUST be set (T=1, RF=0) even on an IN entry: usb_dma.m.vhdl
+// selects the endpoint max packet size from epinfo_periodic, so without it the
+// IN endpoint behaves as bulk (max packet 512, DATA0) and a transfer larger
+// than 512 bytes is cut to a 512 byte packet instead of 1 to 3 ISO packets
+// (MDATA/MDATA/DATA2). The other HBW ISO IN tests set it the same way. ISO IN
+// has no host ACK, so do not wait on INTSTAT EP2IN.
 static void usb_ep2_in_arm(void) {
     uint32_t ep2_in = USB_EP_ENTRY_ACTIVE
+                    | USB_EP_ENTRY_TYPE_PERIODIC
+                    | USB_EP_ENTRY_RF_ISO
                     | USB_EP_ENTRY_NBYTES(iso_size)
                     | USB_EP_ENTRY_ABS_ADDR(USB_DMA_BASE_ADDR + USB_SRAM_ISO_BUF_OFFSET);
     lsu_write_32(USB_DMA_BASE_ADDR + USB_EP_LIST_EP2_IN_BUF0_OFFSET, ep2_in);
