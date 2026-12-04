@@ -87,7 +87,7 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
     completed = 1'b0;
     raw_snapshot_captured = 1'b0;
     if (!(p_sequencer.cfg.speed === USB_SPEED_FULL) || p_sequencer.cfg.device_address == 0) begin
-      `uvm_fatal("USB_BUS_RESET", "This admitted-reset batch requires a direct FS device with a nonzero enumeration address")
+      `uvm_fatal("USB_BUS_RESET", "This admitted-reset batch requires a hub_bypass FS device with a nonzero enumeration address")
     end
     `uvm_info("USB_BUS_RESET", $sformatf("Starting admitted FS L%0d reset: cycle_bound=%0t whole_bound=%0t; initial init runs once",
       l1 ? 1 : 2, suspend_timeout, scenario_timeout), UVM_LOW)

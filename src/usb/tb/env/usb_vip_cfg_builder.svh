@@ -50,6 +50,7 @@ class usb_vip_cfg_builder extends uvm_object;
     device_phy_cfg = new();
     configure_topology();
     configure_endpoints(cfg);
+    if (cfg.hub_enabled) configure_hub_devices(cfg);
     configure_timers();
     configure_resume_timers(cfg);
     configure_lpm_timers(cfg);
@@ -60,7 +61,39 @@ class usb_vip_cfg_builder extends uvm_object;
       bus_speed.name(), host_cfg.speed.name(), device_phy_cfg.speed.name(), host_cfg.tinactivity, cfg.resume_timing_policy.name()), UVM_LOW)
   endfunction
 
-  // One local HS/FS host and one remote device, with no hub between.
+  // Describe remote identities, not additional PHY drivers. USB SVT's
+  // remote_device_cfg and fix_anchors APIs keep hub/port identities separate.
+  // Inactive ports retain parked metadata but never receive INIT traffic.
+  protected virtual function void configure_hub_devices(usb_env_cfg cfg);
+    svt_usb_device_configuration child;
+    svt_usb_endpoint_configuration status_endpoint;
+    for (int unsigned index = 0; index < 2; index++) begin
+      if (!$cast(child, device_phy_cfg.local_device_cfg[0].clone())) begin
+        `uvm_fatal("USB_CFG", "Cannot clone downstream USB device configuration")
+      end
+      child.device_address = cfg.init_parked_address(index);
+      child.connected_hub_device_address = cfg.device_address;
+      child.hub_port_number = index + 1;
+      host_cfg.remote_device_cfg.push_back(child);
+    end
+    host_cfg.remote_device_cfg_size = host_cfg.remote_device_cfg.size();
+    // Reserve a status endpoint manager at build time. This provisional
+    // binding is never used for traffic; runtime discovery replaces its
+    // metadata without changing native endpoint-manager cardinality.
+    status_endpoint = new();
+    status_endpoint.ep_number = 1;
+    status_endpoint.direction = svt_usb_types::IN;
+    status_endpoint.ep_type = svt_usb_types::INTERRUPT;
+    status_endpoint.speed = host_cfg.speed;
+    status_endpoint.max_packet_size = 1;
+    status_endpoint.interval = status_endpoint.get_endpoint_cfg_interval(bus_speed == USB_SPEED_FULL ? 8'hff : 8'd12);
+    device_phy_cfg.local_device_cfg[0].endpoint_cfg = '{device_phy_cfg.local_device_cfg[0].endpoint_cfg[0], status_endpoint};
+    device_phy_cfg.local_device_cfg[0].num_endpoints = 2;
+    `uvm_info("USB_CFG", $sformatf("Hub topology ready: hub_anchor=0 DEV0_anchor=1 DEV1_anchor=2 active_devices=%02b",
+      cfg.active_devices), UVM_LOW)
+  endfunction
+
+  // One local HS/FS host and one remote upstream peer (device or hub).
   // Both sides use 8-bit USB 2.0 only; the host uses TLM and the remote
   // device connects through UTMI. The device starts at the default address
   // zero for enumeration.
@@ -147,6 +180,13 @@ class usb_vip_cfg_builder extends uvm_object;
     vip_endpoint.interval = endpoint.interval;
     vip_endpoint.max_packet_size = endpoint.max_packet_size;
     vip_endpoint.speed = host_cfg.speed;
+    if (endpoint.transfer_type == USB_TRANSFER_TYPE_CONTROL) begin
+      // USB2 8.5.3.1: busy status NAKs are flow control, not a ten-packet failure.
+      // Make SVT's count cap non-limiting; native device, transfer-watch and test deadlines stay bounded.
+      vip_endpoint.max_retry_due_to_nak = '1;
+      `uvm_info("USB_EP0_NAK_CFG", $sformatf("EP0 NAK count policy=%0d; native device/transfer/test deadlines unchanged",
+        vip_endpoint.max_retry_due_to_nak), UVM_LOW)
+    end
     if (bus_speed == USB_SPEED_FULL &&
         endpoint.transfer_type inside {USB_TRANSFER_TYPE_INTERRUPT, USB_TRANSFER_TYPE_ISOCHRONOUS}) begin
       vip_endpoint.interval = vip_endpoint.get_endpoint_cfg_interval(8'(endpoint.interval));

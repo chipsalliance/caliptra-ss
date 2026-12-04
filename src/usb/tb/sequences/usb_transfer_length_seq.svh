@@ -268,7 +268,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
       `uvm_fatal("USB_LENGTH", "Random iterations must be in [1,256]")
     end
     if (!(p_sequencer.cfg.speed inside {USB_SPEED_HIGH, USB_SPEED_FULL})) begin
-      `uvm_fatal("USB_LENGTH", "Length profile supports only direct HS and FS")
+      `uvm_fatal("USB_LENGTH", "Length profile supports only hub_bypass HS and FS")
     end
     mps = p_sequencer.cfg.speed === USB_SPEED_FULL ? 64 : 512;
     if (!(out_endpoint.transfer_type === USB_TRANSFER_TYPE_BULK) || !(in_endpoint.transfer_type === USB_TRANSFER_TYPE_BULK) ||
@@ -277,7 +277,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
       `uvm_fatal("USB_LENGTH", "Require default EP1 bulk MPS and profile-specific IN exact-count permission")
     end
     if (sparse_upper && !(p_sequencer.cfg.speed === USB_SPEED_HIGH)) begin
-      `uvm_fatal("USB_LENGTH_UPPER", "Sparse upper lengths are enabled only for direct HS512")
+      `uvm_fatal("USB_LENGTH_UPPER", "Sparse upper lengths are enabled only for hub_bypass HS512")
     end
     allocations = capacity_ledger(mps, sparse_upper);
     capacity = allocations.small_bytes;

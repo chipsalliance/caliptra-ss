@@ -39,8 +39,14 @@ module usb_top_tb;
   // Clock, reset, and global testbench control.
   logic bus_clk = 0;
   logic phy_clk = 0;
-  logic bus_reset_n = 0;
+  logic bus_reset_n;
   logic phy_clock_locked = 0;
+  usb_hub_image_control_if hub_image_control(bus_clk, bus_reset_n);
+
+  // IEEE 1800-2023 14.10: this event follows the reset's active/NBA effects in Observed.
+  // It synchronizes bootstrap without waiting for a bus-clock edge or advancing time.
+  clocking reset_asserted_cb @(negedge bus_reset_n);
+  endclocking
 
   // UTMI connections between the DUT and the SVT USB VIP.
   logic [7:0] dut_utmi_txdata;
@@ -459,9 +465,11 @@ module usb_top_tb;
     `uvm_info("USB_TOP", "SVT PHY owns suspend-gated UTMI CLK; DUT wakeup is required", UVM_LOW)
   end
 
-  // FUTUREFIX: Pass bus_reset_n and phy_clock_locked to UVM through a USB control VIF so tests can control reset and PHY lock sequencing.
+  // Preserve the time-zero reset/bootstrap owner.
   initial begin
-    `uvm_info("USB_TOP", "Reset asserted; starting bus and UTMI PHY clocks", UVM_LOW)
+    // Schedule a real time-zero reset edge after all initial event controls are armed.
+    bus_reset_n <= 1'b0;
+    `uvm_info("USB_TOP", "Time-zero reset assertion scheduled; starting bus and UTMI PHY clocks", UVM_LOW)
     // Establish PHY lock before releasing the AXI reset.
     repeat (8) @(negedge bus_clk);
     phy_clock_locked = 1'b1;
@@ -471,6 +479,12 @@ module usb_top_tb;
   end
 
   initial begin
+    `uvm_info("USB_TOP", "Waiting for time-zero reset initialization before UVM bootstrap", UVM_LOW)
+    @(reset_asserted_cb);
+    if ($realtime != 0.0 || !(bus_reset_n === 1'b0)) begin
+      `uvm_fatal("USB_CONFIG", "Reset initialization must settle at time zero before UVM bootstrap")
+    end
+    `uvm_info("USB_TOP", "Time-zero reset initialization settled; starting UVM without advancing time", UVM_LOW)
     // The native Avery interfaces are macro-sized and must agree with the
     // parameterized AXI interfaces connected to the DUT.
     if (AAXI_DATA_WIDTH != USB_AXI_DATA_WIDTH ||
@@ -495,6 +509,7 @@ module usb_top_tb;
     uvm_config_db#(virtual aaxi_intf)::set(null, "*.env", "dev1_memory_vif", dev1_memory_manager_vif);
     uvm_config_db#(virtual svt_usb_if)::set(null, "*.env", "usb_20_mac_if", usb_20_mac_if);
     uvm_config_db#(virtual usb_ocp_recovery_if)::set(null, "*.env", "ocp_recovery_vif", ocp_recovery_if);
+    uvm_config_db#(virtual usb_hub_image_control_if)::set(null, "*.env.hub_image_access", "control_vif", hub_image_control);
     uvm_config_db#(usb_combo_filter_vif_t)::set(null, "*.env", "combo_filter_vif", combo_filter_if);
     uvm_config_db#(usb_dev1_filter_vif_t)::set(null, "*.env", "dev1_filter_vif", dev1_filter_if);
     run_test();

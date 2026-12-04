@@ -23,8 +23,8 @@ Usage: $(basename "$0") [CALIPTRA_SS_ROOT]
 Verify that regression YAML files are in sync with the generation script.
 
 This script:
-  1. Backs up current regression YAML files
-  2. Runs the generation script (gen_caliptra_ss_regression_ymls.py)
+  1. Copies regression YAMLs and master CSVs from src/*/stimulus
+  2. Runs gen_caliptra_ss_regression_ymls.py on temporary copies
   3. Compares the generated files with the originals
   4. Fails if any differences are found
 
@@ -80,14 +80,24 @@ if [ ! -d "$CALIPTRA_SS_ROOT" ]; then
     exit 1
 fi
 
-STIMULUS_DIR="$CALIPTRA_SS_ROOT/src/integration/stimulus"
+CALIPTRA_SS_ROOT=$(cd "$CALIPTRA_SS_ROOT" && pwd)
 GEN_SCRIPT="$CALIPTRA_SS_ROOT/tools/scripts/gen_caliptra_ss_regression_ymls.py"
 
 # Validate required paths exist
-if [ ! -d "$STIMULUS_DIR" ]; then
-    echo "Error: Stimulus directory not found: $STIMULUS_DIR" >&2
+shopt -s nullglob
+MASTER_CSVS=("$CALIPTRA_SS_ROOT"/src/*/stimulus/testsuites/*.csv)
+if [ ${#MASTER_CSVS[@]} -eq 0 ]; then
+    echo "Error: No master test CSVs found under src/*/stimulus/testsuites" >&2
     exit 1
 fi
+
+STIMULUS_DIRS=()
+for testsuite_dir in "$CALIPTRA_SS_ROOT"/src/*/stimulus/testsuites; do
+    csv_files=("$testsuite_dir"/*.csv)
+    if [ ${#csv_files[@]} -gt 0 ]; then
+        STIMULUS_DIRS+=("$(dirname "$testsuite_dir")")
+    fi
+done
 
 if [ ! -f "$GEN_SCRIPT" ]; then
     echo "Error: Generation script not found: $GEN_SCRIPT" >&2
@@ -104,24 +114,33 @@ echo "=================================================="
 echo "Regression YAML Verification"
 echo "=================================================="
 echo "CALIPTRA_SS_ROOT: $CALIPTRA_SS_ROOT"
-echo "Stimulus Dir:     $STIMULUS_DIR"
+printf 'Stimulus Dir:     %s\n' "${STIMULUS_DIRS[@]}"
 echo "Generation Script: $GEN_SCRIPT"
 echo ""
 
 # Create a temporary directory
 TEMP_DIR=$(mktemp -d)
-trap "rm -rf $TEMP_DIR" EXIT
+trap 'rm -rf -- "$TEMP_DIR"' EXIT
 
 # Copy current YAML files to temp directory for comparison
-echo "Backing up current YAML files..."
-cp "$STIMULUS_DIR"/*.yml "$TEMP_DIR/" 2>/dev/null || {
-    echo -e "${RED}ERROR: No YAML files found in $STIMULUS_DIR${NC}"
-    exit 1
-}
+echo "Copying current YAML and CSV files..."
+for stimulus_dir in "${STIMULUS_DIRS[@]}"; do
+    relative_dir="${stimulus_dir#"$CALIPTRA_SS_ROOT"/}"
+    mkdir -p "$TEMP_DIR/$relative_dir/testsuites"
+    cp "$stimulus_dir"/testsuites/*.csv "$TEMP_DIR/$relative_dir/testsuites/"
+    yaml_files=("$stimulus_dir"/*.yml)
+    if [ ${#yaml_files[@]} -gt 0 ]; then
+        cp "${yaml_files[@]}" "$TEMP_DIR/$relative_dir/"
+    fi
+done
 
 # Run the generation script
 echo "Running generation script..."
-if ! python3 "$GEN_SCRIPT"; then
+if ! (
+    cd "$TEMP_DIR"
+    export CALIPTRA_SS_ROOT="$TEMP_DIR"
+    python3 "$GEN_SCRIPT"
+); then
     echo -e "${RED}ERROR: Generation script failed${NC}"
     exit 1
 fi
@@ -133,34 +152,38 @@ echo "Checking for changes in YAML files..."
 echo "--------------------------------------------------"
 DIFF_FOUND=0
 
-for backup_file in "$TEMP_DIR"/*.yml; do
-    filename=$(basename "$backup_file")
-    current_file="$STIMULUS_DIR/$filename"
+for stimulus_dir in "${STIMULUS_DIRS[@]}"; do
+    relative_dir="${stimulus_dir#"$CALIPTRA_SS_ROOT"/}"
+    generated_dir="$TEMP_DIR/$relative_dir"
+    for current_file in "$stimulus_dir"/*.yml; do
+        filename=$(basename "$current_file")
+        generated_file="$generated_dir/$filename"
 
-    if [ ! -f "$current_file" ]; then
-        echo -e "${RED}✗ File removed: $filename${NC}"
-        DIFF_FOUND=1
-        continue
-    fi
+        if [ ! -f "$generated_file" ]; then
+            echo -e "${RED}ERROR: File removed: $relative_dir/$filename${NC}"
+            DIFF_FOUND=1
+            continue
+        fi
 
-    if ! diff -q "$backup_file" "$current_file" > /dev/null; then
-        echo -e "${RED}✗ File modified: $filename${NC}"
-        echo "  Differences:"
-        diff -u "$backup_file" "$current_file" | head -20
-        echo ""
-        DIFF_FOUND=1
-    else
-        echo -e "${GREEN}✓ No changes: $filename${NC}"
-    fi
-done
+        if ! diff -q "$current_file" "$generated_file" > /dev/null; then
+            echo -e "${RED}ERROR: File modified: $relative_dir/$filename${NC}"
+            echo "  Differences:"
+            diff -u "$current_file" "$generated_file" | head -20
+            echo ""
+            DIFF_FOUND=1
+        else
+            echo -e "${GREEN}OK: No changes: $relative_dir/$filename${NC}"
+        fi
+    done
 
-# Check for newly created files
-for current_file in "$STIMULUS_DIR"/*.yml; do
-    filename=$(basename "$current_file")
-    if [ ! -f "$TEMP_DIR/$filename" ]; then
-        echo -e "${RED}✗ New file created: $filename${NC}"
-        DIFF_FOUND=1
-    fi
+    # Check for newly created files
+    for generated_file in "$generated_dir"/*.yml; do
+        filename=$(basename "$generated_file")
+        if [ ! -f "$stimulus_dir/$filename" ]; then
+            echo -e "${RED}ERROR: New file created: $relative_dir/$filename${NC}"
+            DIFF_FOUND=1
+        fi
+    done
 done
 
 echo "=================================================="
@@ -173,7 +196,7 @@ else
     echo "To fix this issue:"
     echo "  1. Review the changes above"
     echo "  2. Add/remove the appropriate tests in the CSV file:"
-    echo "     $STIMULUS_DIR/testsuites/caliptra_ss_master_test_list.csv"
+    printf '     %s\n' "${MASTER_CSVS[@]}"
     echo "  3. Run the generation script to update YAML files:"
     echo "     python3 $GEN_SCRIPT"
     echo "  4. Commit both the updated CSV and YAML files"
