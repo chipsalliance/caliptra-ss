@@ -103,4 +103,6 @@ $ vcs -sverilog -full64 -ntb_opts uvm-1.2 -timescale=1ns/1ps \
 ```
 
 ## Testplan
+* [SPI_HOST Verification Testplan Table](doc/spi_host_testplan.md)
 * [`src/spi_host/data/spi_host_testplan.hjson`](../data/spi_host_testplan.hjson)
+* [`src/spi_host/data/spi_host_sec_cm_testplan.hjson`](../data/spi_host_sec_cm_testplan.hjson)
