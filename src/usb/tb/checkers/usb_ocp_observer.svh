@@ -41,9 +41,13 @@ class usb_ocp_observer extends uvm_component;
   usb_ocp_base_service_callback service_callback;
   usb_ocp_suspend_link_callback l2_link_callback;
   localparam int unsigned QUEUE_LIMIT = 16384;
+  // Optional passive fanout for non-OCP consumers; legacy queues remain default.
+  uvm_analysis_port #(usb_ocp_event) observed_ap;
+  bit stream_only;
 
   function new(string name = "usb_ocp_observer", uvm_component parent = null);
     super.new(name, parent);
+    observed_ap = new("observed_ap", this);
     next_order = 0;
     packet_count = 0;
     transfer_count = 0;
@@ -102,13 +106,18 @@ class usb_ocp_observer extends uvm_component;
       `uvm_fatal("OCP_SETUP_ENCODING", "SETUP 1/2/5-bit encoding self-check failed")
   endfunction
 
-  function void ocp_publish_snapshot(usb_ocp_event item);
+  virtual function void ocp_publish_snapshot(usb_ocp_event item);
     if (item == null || pending.size() >= QUEUE_LIMIT) begin
       `uvm_fatal("OCP_OBSERVER", "Null snapshot or bounded observation queue overflow")
     end
     item.order = next_order++;
     item.observed_at = $realtime;
-    pending.push_back(item);
+    observed_ap.write(item);
+    if (!stream_only) pending.push_back(item);
+  endfunction
+
+  // Specialized passive consumers can preserve additional native packet metadata.
+  virtual function void ocp_configure_packet_snapshot(svt_usb_packet pkt, usb_ocp_event item, logic host_tx);
   endfunction
 
   function void ocp_capture_packet(svt_usb_packet pkt, logic host_tx);
@@ -140,6 +149,7 @@ class usb_ocp_observer extends uvm_component;
       item.bytes.push_back(pkt.payload.get_byte_val(pkt.payload_offset + i));
     end
     packet_count++;
+    ocp_configure_packet_snapshot(pkt, item, host_tx);
     ocp_publish_snapshot(item);
   endfunction
 
@@ -168,6 +178,7 @@ class usb_ocp_observer extends uvm_component;
     item = usb_ocp_event::type_id::create("transfer_snapshot");
     item.kind = usb_ocp_event::USB_TRANSFER;
     item.address = xfer.device_address;
+    item.device_slot = xfer.dev_ix_anchor;
     item.endpoint = xfer.endpoint_number;
     item.transfer_type = xfer.xfer_type;
     if (xfer.xfer_type != svt_usb_transfer::CONTROL_TRANSFER)
@@ -206,7 +217,7 @@ class usb_ocp_observer extends uvm_component;
     ocp_configure_transfer_snapshot(xfer,item);
     transfer_count++;
     ocp_publish_snapshot(item);
-    completions.push_back(item);
+    if (!stream_only) completions.push_back(item);
     completion_version++;
   endfunction
 

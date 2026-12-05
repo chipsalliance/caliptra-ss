@@ -490,4 +490,18 @@ package usb_tb_pkg;
   `include "tests/usb_ocp_dev1_epn_overlap_test.svh"
   `include "tests/usb_ocp_dev1_epn_fs_overlap_test.svh"
   `include "tests/usb_ocp_mixed_traffic_test.svh"
+  // Address consumers reuse native callback snapshots; refresh this owner after completion/reset-gate repairs.
+  `include "env/usb_address_env_cfg.svh"
+  `include "checkers/usb_address_probe_policy.svh"
+  `include "checkers/usb_address_observer.svh"
+  `include "checkers/usb_address_packet_callback.svh"
+  `include "checkers/usb_address_setter_fifo.svh"
+  `include "checkers/usb_address_evidence.svh"
+  `include "checkers/usb_address_coverage.svh"
+  `include "checkers/usb_address_scoreboard.svh"
+  `include "env/usb_address_env.svh"
+  `include "sequences/usb_address_service_seq.svh"
+  `include "sequences/usb_address_randomization_host_seq.svh"
+  `include "sequences/usb_address_randomization_seq.svh"
+  `include "tests/usb_address_randomization_test.svh"
 endpackage

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) Microsoft Corporation. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Description: Exercise all four address patterns for the high-speed hub and
+# devices 0 and 1, checking identities, stale-address silence, recovery timing,
+# and final reset cleanup with passive checking and functional coverage.
+---
+seed: 1
+testname: usb_hs_address_randomization
+plusargs:
+  - '+UVM_TESTNAME=usb_address_randomization_test'
+  - '+usb_speed=HS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+UVM_TIMEOUT=2000000000,YES'
