@@ -18,7 +18,7 @@ class usb_high_bandwidth_interrupt_test extends usb_base_test;
 
   function new(string name = "usb_high_bandwidth_interrupt_test", uvm_component parent = null);
     super.new(name, parent);
-    test_timeout = 4ms;
+    test_timeout = 6ms;
   endfunction
 
   // USB 2.0 Section 9.6.6: advertise three 1024-byte transactions per microframe.

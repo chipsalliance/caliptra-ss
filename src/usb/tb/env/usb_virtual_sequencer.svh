@@ -20,6 +20,8 @@ class usb_virtual_sequencer extends uvm_sequencer #(uvm_sequence_item);
   // Supplies the endpoint configurations so sequences resolve endpoints by
   // protocol identity instead of embedding anchor or physical indices.
   usb_env_cfg cfg;
+  // Existing public DUT-MAC UTMI boundary for scoped passive observation.
+  virtual svt_usb_if usb_20_mac_if;
   usb_hub_image_access hub_image_access;
   aaxi_sequencer combo_sequencer;
   aaxi_sequencer dev0_memory_sequencer;

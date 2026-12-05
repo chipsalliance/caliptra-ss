@@ -173,11 +173,13 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
     process completion_observer;
     process exit_observer;
     process ack_observer;
+    process sof_observer;
     process watchdog;
     bit entered;
     bit requested;
     bit lpm_requested;
     bit lpm_ack;
+    bit post_reset_sof_done;
     realtime reset_started_at;
 
     completed = 1'b0;
@@ -207,6 +209,9 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
       fail_reset("A reset interval was already active before the target epoch");
     end
     configure_native_gate_diag();
+    if (l1 && host_agent.link.NOTIFY_TX_PACKET_ENDED == null) begin
+      fail_reset("Post-L1-reset SOF synchronization requires native TX packet completion");
+    end
     reset_service_ended = new("reset_service_ended");
     if (native_gate_diag_enabled) begin
       native_gate_fresh_armed = 1'b0;
@@ -301,14 +306,35 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
         end
       end
       begin
+        uvm_object observed_object;
+        svt_usb_packet packet;
+
+        sof_observer = process::self();
+        if (l1) begin
+          `uvm_info(report_id(), "Arming native TX completion listener before L1 entry/reset; pre-reset packets are excluded", UVM_LOW)
+          while (!post_reset_sof_done) begin
+            // SVT0.0.11 svt_usb_link: ENDED proves transmission, not queueing/start.
+            host_agent.link.NOTIFY_TX_PACKET_ENDED.wait_trigger_data(observed_object);
+            if (reset_intervals == 1 && !host_agent.link.NOTIFY_DRIVING_PROTOCOL_RESET.is_on()) begin
+              if (!$cast(packet, observed_object) || packet == null) fail_reset("Native TX completion lacks a USB packet");
+              if (packet.get_pid_name_val() === svt_usb_packet::SOF) begin
+                post_reset_sof_done = 1'b1;
+                `uvm_info(report_id(), "First target post-reset SOF transmission completed; SOF-OFF may follow reset status proof", UVM_LOW)
+              end
+            end
+          end
+        end
+      end
+      begin
         watchdog = process::self();
         #(scenario_timeout);
-        fail_reset($sformatf("Reset/recovery timed out: entry=%b ACK=%b drive/end/complete/exit=%0d/%0d/%0d/%0d state=%s",
-          entered, lpm_ack, reset_intervals, reset_interval_ends, native_completions, reset_exits, shared_status.link_usb_20_state.name()));
+        fail_reset($sformatf("Reset/recovery timed out: entry=%b ACK=%b post_reset_sof_done=%b drive/end/complete/exit=%0d/%0d/%0d/%0d state=%s",
+          entered, lpm_ack, post_reset_sof_done, reset_intervals, reset_interval_ends,
+          native_completions, reset_exits, shared_status.link_usb_20_state.name()));
       end
     join_none
     wait (entry_observer != null && drive_observer != null && completion_observer != null &&
-          exit_observer != null && ack_observer != null && watchdog != null);
+          exit_observer != null && ack_observer != null && sof_observer != null && watchdog != null);
 
     // Restore only SVT's intended service-response suppression for this lifetime:
     // its slash-less ".*" catcher pattern is treated as a glob by UVM1800.2.
@@ -358,6 +384,9 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
     if (native_gate_diag_enabled) native_gate_checkpoint("GATE_RESET_DONE");
     if (l1) begin
       // LPM leaves the native SOF processor ON; the unchanged consumer owns SOF-ON.
+      // Do not cancel its automatic restart while the first SOF still owns link access.
+      `uvm_info(report_id(), "Waiting for first post-reset SOF TX completion before SOF-OFF under the existing scenario deadline", UVM_LOW)
+      wait (post_reset_sof_done);
       sof_off = svt_usb_protocol_service_20_sof_off_sequence::type_id::create("post_reset_sof_off");
       run_protocol_service(sof_off, "Post-L1-reset SOF-OFF before the unchanged enumeration consumer");
       if (native_gate_diag_enabled) native_gate_checkpoint("GATE_SOF_OFF_DONE");
@@ -383,6 +412,7 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
     completion_observer.kill();
     exit_observer.kill();
     ack_observer.kill();
+    sof_observer.kill();
     watchdog.kill();
     stop_native_gate_observers();
     completed = 1'b1;

@@ -327,6 +327,7 @@ class usb_env extends uvm_env;
     end
     virtual_sequencer.reg_model = reg_model;
     virtual_sequencer.cfg = cfg;
+    virtual_sequencer.usb_20_mac_if = usb_20_mac_if;
     virtual_sequencer.hub_image_access = hub_image_access;
     virtual_sequencer.combo_sequencer = combo_manager.sequencer;
     virtual_sequencer.dev0_memory_sequencer = dev0_memory_manager.sequencer;

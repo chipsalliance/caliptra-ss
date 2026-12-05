@@ -292,6 +292,7 @@ package usb_tb_pkg;
   `include "sequences/usb_bad_packet_crc_seq.svh"
   `include "sequences/usb_bad_crc5_seq.svh"
   `include "sequences/usb_bad_crc16_seq.svh"
+  `include "checkers/usb_utmi_silence_checker.svh"
   `include "sequences/usb_bad_pid_packet_seq.svh"
   `include "sequences/usb_bad_pid_seq.svh"
   `include "sequences/usb_packet_buffer_seq.svh"

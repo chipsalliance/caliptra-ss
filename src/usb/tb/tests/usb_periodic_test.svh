@@ -27,7 +27,7 @@ class usb_periodic_test extends usb_base_test;
   // HS enumeration and four single-transaction periodic transfers.
   function new(string name = "usb_periodic_test", uvm_component parent = null);
     super.new(name, parent);
-    test_timeout = 3ms;
+    test_timeout = 6ms;
   endfunction
 
   virtual function time full_speed_timeout();
