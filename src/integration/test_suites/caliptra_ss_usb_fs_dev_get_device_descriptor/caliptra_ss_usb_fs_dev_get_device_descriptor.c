@@ -41,8 +41,15 @@
 #include "usb.h"
 #include "stdint.h"
 #include "veer-csr.h"
+#include "caliptra_ss_clk_freq.h"
 
+// 9000 polls were sized at 400 MHz. The loop is core-clock bound, so keep
+// the same sim-time window at faster core clocks.
+#if CALIPTRA_SS_CLK_FREQ > 400
+#define USB_POLL_TIMEOUT (9000 * CALIPTRA_SS_CLK_FREQ / 400)
+#else
 #define USB_POLL_TIMEOUT 9000
+#endif
 
 volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
 
@@ -125,7 +132,12 @@ void main(void) {
         // is cleared.
         if (intstat & DEV0_CSR_INTSTAT_EP0OUT_MASK) {
             lsu_write_32(USB_DEV_INTSTAT, DEV0_CSR_INTSTAT_EP0OUT_MASK);
-            if (reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) {
+            // reg_data predates the INTSTAT read, so a SETUP that lands right
+            // behind a status-stage OUT shares this EP0OUT interrupt but is
+            // missing from reg_data (slow core clocks widen that window).
+            // Re-read DEVCMDSTAT before treating it as a status-stage OUT.
+            if ((reg_data & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) ||
+                (lsu_read_32(USB_DEV_DEVCMDSTAT) & DEV0_CSR_DEVCMDSTAT_SETUP_MASK)) {
                 usb_handle_control_transfer();
                 transfers_handled++;
             } else {
