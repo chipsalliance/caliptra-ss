@@ -21,12 +21,15 @@
 // and supported link/physical checking. Endpoint protocol checks are unsupported
 // in this UTMI 4-stack topology and are not credited here.
 // Explicit DUT error/descriptor checks establish rejection without consumption;
-// EPSKIP returns ownership before cleanup, and the bulk helper checks recovery.
+// a public UTMI TXValid observer also enforces silence. EPSKIP returns ownership
+// before cleanup, and the bulk helper checks recovery.
 class usb_bad_pid_seq extends usb_resume_recovery_seq;
   `uvm_object_utils(usb_bad_pid_seq)
 
   localparam logic [3:0] ERROR_PID_ENCODING = 4'h1;
   localparam logic [31:0] READY_IN_BUFFER_OFFSET = 32'h0000_0240;
+  // Exceeds the retained VIP 1700 ns diagnostic horizon; observation only, not a normative USB2 duration.
+  localparam time BAD_PID_SILENCE_INTERVAL = 2us;
 
   time status_timeout = 500us;
   bit completed;
@@ -36,7 +39,7 @@ class usb_bad_pid_seq extends usb_resume_recovery_seq;
     recovery_payload_base = 8'hb0;
   endfunction
 
-  // USB 2.0 Section 8.1 requires the high PID nibble to complement the low.
+  // USB 2.0 Section 8.3.1 requires the high PID nibble to complement the low.
   task inject_bad_pid();
     usb_bad_pid_packet_seq packet_sequence;
 
@@ -58,6 +61,7 @@ class usb_bad_pid_seq extends usb_resume_recovery_seq;
     svt_usb_protocol_service_20_sof_off_sequence sof_off_sequence;
     svt_usb_protocol_service_20_sof_on_sequence sof_on_sequence;
     uvm_action saved_sequencer_warning_action;
+    usb_utmi_silence_checker silence_observer;
 
     completed = 1'b0;
     `uvm_info("USB_BAD_PID", "Starting bad PID encoding scenario; running enumeration first", UVM_LOW)
@@ -65,6 +69,10 @@ class usb_bad_pid_seq extends usb_resume_recovery_seq;
     init_sequence.start(m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_BAD_PID", "Enumeration did not complete")
+    end
+    // Native expected-timeout handling is not a silence oracle; this scenario requires the scoped UTMI check.
+    if (!p_sequencer.cfg.vip_disable_expected_timeout_check || p_sequencer.usb_20_mac_if == null) begin
+      `uvm_fatal("USB_BAD_PID", "Bad-PID rejection requires the public DUT UTMI interface to check for silence")
     end
 
     in_endpoint = get_endpoint(1, USB_DIRECTION_IN);
@@ -84,11 +92,13 @@ class usb_bad_pid_seq extends usb_resume_recovery_seq;
         p_sequencer.host_sequencer.prot_service_sequencer);
     // Let any already-started SOF finish before injecting the malformed-PID token.
     #1us;
+    silence_observer = usb_utmi_silence_checker::type_id::create("silence_observer");
+    silence_observer.start_window(p_sequencer.usb_20_mac_if, "Malformed EP1 IN PID");
     inject_bad_pid();
+    `uvm_info("USB_BAD_PID", $sformatf("Malformed token ended; holding SOFs off and DUT TXValid low for at least %0t", BAD_PID_SILENCE_INTERVAL), UVM_LOW)
+    #(BAD_PID_SILENCE_INTERVAL);
+    `uvm_info("USB_BAD_PID", "Minimum post-token silence hold elapsed; observer remains armed through AXI checks/cleanup", UVM_LOW)
     wait_for_sie_error_code(ERROR_PID_ENCODING, status_timeout, "bad PID encoding");
-    // Allow more than one HS inter-packet turnaround window before checking
-    // that the armed IN descriptor was not consumed by the malformed IN token.
-    #1us;
     read_endpoint_entry(in_endpoint, in_entry);
     if (in_entry.active !== 1'b1 ||
         in_entry.nbytes !== recovery_bytes ||
@@ -114,6 +124,7 @@ class usb_bad_pid_seq extends usb_resume_recovery_seq;
     write_endpoint_entry(in_endpoint, '0, skipped_buffer);
     check_endpoint_entry_writeback(in_endpoint, '0, "Bad-PID cleanup did not clear the retired IN descriptor", skipped_buffer);
     `uvm_info("USB_BAD_PID", "Bad-PID IN cleanup verified: skip retired ownership and descriptor cleared", UVM_LOW)
+    silence_observer.finish_window();
     sof_on_sequence =
         svt_usb_protocol_service_20_sof_on_sequence::type_id::create(
             "sof_on_sequence");
