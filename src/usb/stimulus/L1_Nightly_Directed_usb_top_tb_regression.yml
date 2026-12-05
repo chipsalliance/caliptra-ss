@@ -36,6 +36,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_iso: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_init: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_address_randomization: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dev0_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dev1_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_image_frontdoor_init: { weight: 100 }
@@ -59,6 +60,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_init: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_address_randomization: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dev0_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dev1_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_dev_skip: { weight: 100 }
