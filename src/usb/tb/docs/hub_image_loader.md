@@ -136,7 +136,10 @@ The reusable image checker owns complete-word comparisons and counts.
 
 ## Enumeration profiles
 
-The HS/FS both-device and DEV0-only profiles inherit the memory-only common default.
-Explicit HS/FS both-device frontdoor selectors use the existing `usb_hub_init_test`.
-All six profiles enumerate the DUT hub and selected child controllers using native host discovery and DUT-facing checks.
+The HS/FS both-device, DEV0-only and DEV1-only profiles use `usb_hub_init_test` and inherit the memory-only common default.
+Runtime `+usb_active_devices=1/2/3` selects DEV0/DEV1/both; without an override both are selected.
+Hub bypass and empty selections are rejected, not repaired.
+Explicit HS/FS frontdoor selectors retain both-device defaults and FRONTDOOR/FRONTDOOR_READBACK.
+All eight profiles enumerate the DUT hub and selected child controllers using native host discovery and DUT-facing checks.
 They remain registered in L1/strict L1; L0 includes the HS both-device memory profile.
+The derived address-randomization test still requires both children and rejects subset overrides.

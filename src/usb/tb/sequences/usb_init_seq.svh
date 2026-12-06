@@ -118,13 +118,18 @@ class usb_init_seq extends usb_base_seq;
     remote_wakeup_supported = source.remote_wakeup_supported;
   endfunction
 
-  // Plain controller children retain their type and enforce the fixture at entry.
-  virtual task pre_start();
-    super.pre_start();
-    p_sequencer.cfg.validate_init_fixture();
+  // Controller children require their own active bit; coordinators specialize this context check.
+  virtual function void validate_init_context();
     if (!p_sequencer.cfg.active_devices[device_index]) begin
       `uvm_fatal("USB_INIT_PROFILE", $sformatf("DEV%0d is not selected for common INIT", device_index))
     end
+  endfunction
+
+  // Retain common startup and fixture validation for controllers and coordinators.
+  virtual task pre_start();
+    super.pre_start();
+    p_sequencer.cfg.validate_init_fixture();
+    validate_init_context();
   endtask
 
   // Address follows the selected topology without editing shared cfg.
