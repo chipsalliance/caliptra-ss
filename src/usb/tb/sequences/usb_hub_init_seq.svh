@@ -39,6 +39,12 @@ class usb_hub_init_seq extends usb_init_seq;
     super.new(name);
   endfunction
 
+  // Root context selects hub resources, not an obligation to initialize DEV0.
+  virtual function void validate_init_context();
+    if (!p_sequencer.cfg.hub_enabled) `uvm_fatal("USB_HUB_INIT", "Hub coordinator requires opt-in configuration")
+    if (device_index != 0) `uvm_fatal("USB_INIT_PROFILE", "Hub coordinator requires root controller context")
+  endfunction
+
   // Run one shared hub operation and require actual checked USB completion.
   task run_hub_operation(usb_hub_init_host_seq::operation_e operation,
                          bit [1:0] connected = 0, bit [1:0] enabled = 0);
@@ -237,12 +243,11 @@ class usb_hub_init_seq extends usb_init_seq;
   virtual task body();
     usb_init_seq child;
     usb_hub_init_seq invalid_child;
+    uvm_reg inactive_register;
     logic [31:0] command;
     logic [31:0] inactive_mask;
     completed = 0;
     initialized_devices = 0;
-    if (!p_sequencer.cfg.hub_enabled) `uvm_fatal("USB_HUB_INIT", "Hub coordinator requires opt-in configuration")
-    if (device_index != 0) `uvm_fatal("USB_INIT_PROFILE", "Hub coordinator requires root controller context")
     p_sequencer.cfg.validate_init_fixture();
     `uvm_info("USB_HUB_INIT", $sformatf("Starting hub INIT: speed=%s active_devices=%02b hub_address=%0d",
       p_sequencer.cfg.speed.name(), p_sequencer.cfg.active_devices, p_sequencer.cfg.device_address), UVM_LOW)
@@ -273,13 +278,18 @@ class usb_hub_init_seq extends usb_init_seq;
         index, initialized_devices), UVM_LOW)
     end
     // Supplemental CSR evidence; actual USB port audits above own topology checks.
-    if (!p_sequencer.cfg.active_devices[1]) begin
-      inactive_mask = ral_field_mask(p_sequencer.reg_model.dev1_csr.DEVCMDSTAT.DEV_EN) |
-                      ral_field_mask(p_sequencer.reg_model.dev1_csr.DEVCMDSTAT.DCON) |
-                      ral_field_mask(p_sequencer.reg_model.dev1_csr.DEVCMDSTAT.DEV_ADDR);
-      ral_read32("INACTIVE_DEV1", p_sequencer.reg_model.dev1_csr.DEVCMDSTAT, command);
-      if (!((command & inactive_mask) === 32'b0)) `uvm_fatal("USB_HUB_INIT", "Inactive DEV1 became enabled, connected or addressed")
-      `uvm_info("USB_HUB_INIT", "DEV1 inactivity verified by USB port status and controller CSR", UVM_LOW)
+    for (int unsigned index = 0; index < 2; index++) begin
+      if (p_sequencer.cfg.active_devices[index]) continue;
+      if (index == 0) inactive_register = p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT;
+      else inactive_register = p_sequencer.reg_model.dev1_csr.DEVCMDSTAT;
+      inactive_mask = ral_field_mask(inactive_register.get_field_by_name("DEV_EN")) |
+                      ral_field_mask(inactive_register.get_field_by_name("DCON")) |
+                      ral_field_mask(inactive_register.get_field_by_name("DEV_ADDR"));
+      ral_read32($sformatf("INACTIVE_DEV%0d", index), inactive_register, command);
+      if (!((command & inactive_mask) === 32'b0)) begin
+        `uvm_fatal("USB_HUB_INIT", $sformatf("Inactive DEV%0d became enabled, connected or addressed", index))
+      end
+      `uvm_info("USB_HUB_INIT", $sformatf("DEV%0d inactivity verified by USB port status and controller CSR", index), UVM_LOW)
     end
     completed = initialized_devices === p_sequencer.cfg.active_devices && initialized_devices != 0 && $time > 0;
     if (!completed) `uvm_fatal("USB_HUB_INIT", "Hub INIT completion accounting failed")

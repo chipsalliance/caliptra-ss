@@ -293,7 +293,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
       port_index, topology.init_device_anchor(port_index)), UVM_LOW)
   endtask
 
-  // Audit the topology through USB, including the inactive DEV1 port.
+  // Audit both USB ports, including either inactive child.
   task audit_ports();
     for (int unsigned index = 0; index < 2; index++) begin
       get_port_status(index + 1);

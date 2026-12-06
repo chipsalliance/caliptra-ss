@@ -289,8 +289,8 @@ class usb_env_cfg extends uvm_object;
   // Explain fixture-only limits without rejecting otherwise valid generic cfgs.
   function string init_fixture_error();
     if ((!hub_enabled && active_devices !== 2'b01) ||
-        (hub_enabled && !(active_devices inside {2'b01, 2'b11}))) begin
-      return "Common INIT supports hub_bypass DEV0, hub DEV0, or hub DEV0+DEV1";
+        (hub_enabled && !(active_devices inside {2'b01, 2'b10, 2'b11}))) begin
+      return "Common INIT supports hub_bypass DEV0, hub DEV0, hub DEV1, or hub DEV0+DEV1";
     end
     if (hub_enabled && device_address > 123) return "Common hub INIT requires base address 1-123 for its address allocation";
     if (hub_enabled && active_devices[1] &&
