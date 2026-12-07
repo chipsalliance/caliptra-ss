@@ -160,9 +160,6 @@ void read_image_from_fifo(uint32_t fw_image_size) {
 
     ss_mci_sram_base_addr = lsu_read_32(CLP_SOC_IFC_REG_SS_MCI_BASE_ADDR_L) + (SOC_MCI_TOP_MCU_SRAM_BASE_ADDR - SOC_MCI_TOP_BASE_ADDR);
 
-    //-- FIXME : mcu initialization required for SRAM 
-    // mcu_set_fw_sram_exec_region_size(args.mcu_fw_sram_exec_reg_size); 
-
     // Program DMA to read the payload from the FIFO
     VPRINTF(LOW, "CPTRA: Programming DMA to read DWORDS : 'h %0x , 'd %0d \n", fw_image_size, fw_image_size);
     soc_ifc_axi_dma_send_axi_to_axi(SOC_I3CCSR_I3C_EC_SECFWRECOVERYIF_INDIRECT_FIFO_DATA, 1, ss_mci_sram_base_addr, 0, fw_image_size*4, dma_block_size, 0, 0);

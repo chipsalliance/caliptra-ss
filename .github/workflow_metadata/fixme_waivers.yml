@@ -3782,11 +3782,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/cptra_test_rom_streaming_boot_mcu_sram/cptra_test_rom_streaming_boot_mcu_sram.c"
-  text: "    //-- FIXME : mcu initialization required for SRAM "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 - filename: "src/integration/test_suites/libs/caliptra_ss_lib/caliptra_ss_lib.c"
   text: "        update_pqc_key_type(); //-- FIXME : should have separate config"
   comment: "Existing finding at baseline; temporarily waived for owner review."
