@@ -2132,7 +2132,7 @@
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "//                                                                    uvm_reg_field_cb::add(soc_ifc_reg_rm.SS_DBG_SERVICE_REG_REQ.MANUF_DBG_UNLOCK_REQ       , soc_ifc_reg_fuse_cb); // TODO these all need better CB for we/swwe behavior"
   comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_axi_response_delay_callback.svh"
   text: "// TODO: Evaluate replacing this callback with Avery's built-in delay"
