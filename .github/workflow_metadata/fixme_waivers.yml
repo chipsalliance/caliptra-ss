@@ -3787,11 +3787,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .security_state(), // TODO: Remove this since we do not need it anymore, thanks to MCI"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 - filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
   text: "    bit          [31:0]         mem_signature_begin = 32'd0; // TODO:"
   comment: "Existing finding at baseline; temporarily waived for owner review."

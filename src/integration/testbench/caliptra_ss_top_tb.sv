@@ -1480,8 +1480,8 @@ module caliptra_ss_top_tb
         .imem_addr (cptra_ss_cptra_core_imem_addr_o ),
         .imem_rdata(cptra_ss_cptra_core_imem_rdata_i),
 
-        // Security State
-        .security_state(), // TODO: Remove this since we do not need it anymore, thanks to MCI
+        // MCI supplies the DUT security state in Caliptra-SS.
+        .security_state(), // https://github.com/chipsalliance/caliptra-rtl/issues/1582
 
         //Scan mode
         .scan_mode(cptra_ss_cptra_core_scan_mode_i),
