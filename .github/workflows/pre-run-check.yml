@@ -215,7 +215,7 @@ jobs:
         run: python3 -m pip install PyYAML==6.0.2
 
       - name: Run Source Marker Check
-        run: python3 $GITHUB_WORKSPACE/tools/scripts/find_fixmes.py --waivers $GITHUB_WORKSPACE/.github/workflow_metadata/fixme_waivers.yml
+        run: python3 $GITHUB_WORKSPACE/tools/scripts/find_fixmes.py --release 2.1 --waivers $GITHUB_WORKSPACE/.github/workflow_metadata/fixme_waivers.yml
 
   # Check test YMLs match CSV source file
   verify_tests_added_check:
