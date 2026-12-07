@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Image transport follows the common default without a per-profile override.
+# Full-speed hub discovery/configuration and DEV0 initialization; DEV1 stays inactive.
+---
+seed: 1
+testname: usb_fs_hub_dev0_init
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_dev0_init_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=1'
+  - '+UVM_TIMEOUT=200000000,YES'

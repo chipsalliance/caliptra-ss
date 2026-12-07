@@ -46,6 +46,7 @@ class usb_env extends uvm_env;
   svt_usb_agent host_agent;
   svt_sequence_item_report usb_sequence_item_report;
   usb_virtual_sequencer virtual_sequencer;
+  usb_hub_image_access hub_image_access;
 
   // AXI USER filter policy agents for the Combo (DEV0 CSR/HUB, DEV0 SRAM) and
   // DEV1 (CSR, SRAM) policies.
@@ -192,6 +193,7 @@ class usb_env extends uvm_env;
     end
 
     virtual_sequencer  = usb_virtual_sequencer::type_id::create("virtual_sequencer", this);
+    hub_image_access = usb_hub_image_access::type_id::create("hub_image_access", this);
     resolve_axi_delay_policy();
     combo_config       = create_manager_config("combo", "combo_vif");
     dev0_memory_config = create_manager_config("dev0_memory", "dev0_memory_vif");
@@ -304,6 +306,7 @@ class usb_env extends uvm_env;
     // -------------------------------------------------------------------------
 
     if (virtual_sequencer == null ||
+        hub_image_access == null ||
         reg_model == null ||
         cfg == null ||
         combo_filter_agent == null ||
@@ -324,6 +327,8 @@ class usb_env extends uvm_env;
     end
     virtual_sequencer.reg_model = reg_model;
     virtual_sequencer.cfg = cfg;
+    virtual_sequencer.usb_20_mac_if = usb_20_mac_if;
+    virtual_sequencer.hub_image_access = hub_image_access;
     virtual_sequencer.combo_sequencer = combo_manager.sequencer;
     virtual_sequencer.dev0_memory_sequencer = dev0_memory_manager.sequencer;
     virtual_sequencer.dev1_csr_sequencer = dev1_csr_manager.sequencer;

@@ -14,6 +14,7 @@ contents:
         - ../tests/usb_endpoint_rw.yml
         - ../tests/usb_high_bandwidth_iso.yml
         - ../tests/usb_hs_init.yml
+        - ../tests/usb_hs_hub_init.yml
         - ../tests/usb_ocp_bringup.yml
         - ../tests/usb_ocp_dev0_epn_overlap.yml
         - ../tests/usb_ocp_dev1_ep0_overlap.yml

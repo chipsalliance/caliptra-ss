@@ -23,6 +23,13 @@ class usb_bus_reset_test extends usb_base_test;
     super.new(name, parent);
   endfunction
 
+  // Require the single DEV0 hub_bypass fixture.
+  virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
+    super.configure_scenario_requirements(requirements);
+    requirements.require_hub_bypass();
+    requirements.require_active_devices(2'b01, 2'b01);
+  endfunction
+
   // Resolve the scenario before native VIP construction; reject unsupported origins.
   virtual function void configure_env_cfg(usb_env_cfg cfg);
     string origin;

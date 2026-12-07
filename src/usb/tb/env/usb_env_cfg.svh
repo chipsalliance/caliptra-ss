@@ -41,6 +41,11 @@ class usb_env_cfg extends uvm_object;
   } usb_resume_timing_policy_e;
   usb_resume_timing_policy_e resume_timing_policy = USB_RESUME_TIMING_DEFAULT;
 
+  // Flag used when disabling expected-timeout in the VIP to engage scoped UTMI
+  // silence checking. Note that the VIP knob has impacts on all expectations
+  // and should be used with care.
+  bit vip_disable_expected_timeout_check = 1'b0;
+
   // VIP anchor of the control endpoint. SVT requires endpoint_cfg[0] to be
   // the default control endpoint and models it as one bidirectional entry,
   // so both EP0 direction objects carry this anchor.
@@ -82,9 +87,33 @@ class usb_env_cfg extends uvm_object;
   // Negotiated bus selection; translated to vendor types only in the builder.
   usb_speed_e speed = USB_SPEED_HIGH;
 
-  // Address the host assigns with SET_ADDRESS. Every host and device
-  // sequence takes the enumerated address from here.
+  // Hub_bypass device (or upstream hub) address assigned by SET_ADDRESS.
   bit [6:0] device_address = USB_DEFAULT_DEVICE_ADDRESS;
+
+  // Opt-in compound topology; disabled selects hub_bypass. Bit 0 selects DEV0,
+  // bit 1 selects DEV1. device_address identifies the hub in this mode;
+  // children use the next two addresses. The upper two USB addresses park
+  // unenumerated VIP slots.
+  bit hub_enabled = 1'b0;
+  bit [1:0] active_devices = 2'b01;
+  // Common baseline is memory-only; explicit FRONTDOOR remains the programming-coverage/rollback selection.
+  usb_hub_image_init_mode_e hub_image_init = USB_HUB_IMAGE_MEMORY;
+  usb_hub_image_verify_mode_e hub_image_verify = USB_HUB_IMAGE_LOCAL_MEMORY;
+
+  // Return the address assigned by INIT, independently of DUT reset state.
+  function bit [6:0] init_device_address(int unsigned index);
+    return hub_enabled ? 7'(int'(device_address) + index + 1) : device_address;
+  endfunction
+
+  // Stable VIP slots preserve physical port identity throughout enumeration.
+  function int unsigned init_device_anchor(int unsigned index);
+    return hub_enabled ? index + 1 : 0;
+  endfunction
+
+  // These addresses are never used in USB requests.
+  static function bit [6:0] init_parked_address(int unsigned index);
+    return 7'(127 - index);
+  endfunction
 
   // DEV0 packet-memory byte offset of the endpoint list (EPLISTSTART).
   logic [31:0] endpoint_list_base = 32'h0000_0000;
@@ -218,8 +247,23 @@ class usb_env_cfg extends uvm_object;
   // the VIP or a sequence, so a mistake fails with its own diagnostic rather
   // than as an obscure VIP or CSR symptom.
   function void validate();
+    if (!(hub_image_init === USB_HUB_IMAGE_MEMORY) && !(hub_image_init === USB_HUB_IMAGE_FRONTDOOR)) begin
+      `uvm_fatal("USB_HUB_IMAGE_MODE", "Invalid hub image transport enum")
+    end
+    if (!(hub_image_verify === USB_HUB_IMAGE_LOCAL_MEMORY) && !(hub_image_verify === USB_HUB_IMAGE_FRONTDOOR_READBACK)) begin
+      `uvm_fatal("USB_HUB_IMAGE_MODE", "Invalid hub image verification enum")
+    end
+    if (hub_image_init === USB_HUB_IMAGE_FRONTDOOR && hub_image_verify === USB_HUB_IMAGE_LOCAL_MEMORY) begin
+      `uvm_fatal("USB_HUB_IMAGE_MODE", "FRONTDOOR requires FRONTDOOR_READBACK")
+    end
     if (!(speed inside {USB_SPEED_HIGH, USB_SPEED_FULL})) begin
-      `uvm_fatal("USB_CFG", "Only direct-device HS and FS are supported")
+      `uvm_fatal("USB_CFG", "Only HS and FS are supported")
+    end
+    if (!hub_enabled && active_devices[1]) begin
+      `uvm_fatal("USB_CFG", "DEV1 cannot be upstream-active in hub_bypass topology")
+    end
+    if (hub_enabled && device_address inside {init_parked_address(0), init_parked_address(1)}) begin
+      `uvm_fatal("USB_CFG", "Hub address collides with reserved remote-device parking metadata")
     end
     validate_endpoint_cfgs();
     if (device_address == 0) begin
@@ -235,6 +279,39 @@ class usb_env_cfg extends uvm_object;
         control_transfer_timeout == 0 || recovery_transfer_timeout == 0) begin
       `uvm_fatal("USB_CFG", $sformatf("Every bench timeout must be nonzero: %s", convert2string()))
     end
+  endfunction
+
+  // USB2 configuration + interface(s) + endpoints emitted by the common INIT fixture.
+  function int unsigned init_configuration_bytes();
+    return 9 + 9 + (requires_alternate_setting() ? 9 : 0) + 7 * endpoint_cfgs.size();
+  endfunction
+
+  // Explain fixture-only limits without rejecting otherwise valid generic cfgs.
+  function string init_fixture_error();
+    if ((!hub_enabled && active_devices !== 2'b01) ||
+        (hub_enabled && !(active_devices inside {2'b01, 2'b11}))) begin
+      return "Common INIT supports hub_bypass DEV0, hub DEV0, or hub DEV0+DEV1";
+    end
+    if (hub_enabled && device_address > 123) return "Common hub INIT requires base address 1-123 for its address allocation";
+    if (hub_enabled && active_devices[1] &&
+        (USB_DEV1_NBPHYSEP != USB_DEV0_NBPHYSEP || USB_DEV1_RAM_DEPTH != USB_DEV0_RAM_DEPTH)) begin
+      return "Common INIT shared layout requires equal DEV0/DEV1 endpoint and SRAM geometry";
+    end
+    if (ep0_out_cfg == null || ep0_in_cfg == null) return "Common INIT requires both control endpoint configurations";
+    if (ep0_out_cfg.max_packet_size !== 64 || ep0_in_cfg.max_packet_size !== 64 || init_configuration_bytes() > 64) begin
+      return "Common INIT requires 64-byte EP0 and configuration data fitting in 64 bytes";
+    end
+    return "";
+  endfunction
+
+  // Apply generic safety first, then the explicit common initialization profile.
+  function void validate_init_fixture();
+    string reason;
+    validate();
+    reason = init_fixture_error();
+    if (reason != "") `uvm_fatal("USB_INIT_PROFILE", reason)
+    `uvm_info("USB_INIT_PROFILE", $sformatf("Common INIT profile valid: hub=%b active_devices=%02b configuration_bytes=%0d",
+      hub_enabled, active_devices, init_configuration_bytes()), UVM_LOW)
   endfunction
 
   function void validate_endpoint_cfgs();
@@ -271,6 +348,11 @@ class usb_env_cfg extends uvm_object;
       physical_index = endpoint.physical_index();
       if (physical_index >= USB_DEV0_NBPHYSEP + 2) begin
         `uvm_fatal("USB_CFG", $sformatf("%s exceeds the DEV0 physical endpoint count of %0d (NBPHYSEP=%0d plus EP0 OUT/IN)", endpoint.convert2string(), USB_DEV0_NBPHYSEP + 2, USB_DEV0_NBPHYSEP))
+      end
+      // Common VIP advertises these endpoints on an active downstream DEV1 too.
+      // Different bank geometry is legal generically only when each endpoint fits.
+      if (hub_enabled && active_devices[1] && physical_index >= USB_DEV1_NBPHYSEP + 2) begin
+        `uvm_fatal("USB_CFG", $sformatf("%s exceeds active DEV1 physical endpoint capacity", endpoint.convert2string()))
       end
       if (physical_index_used.exists(physical_index)) begin
         `uvm_fatal("USB_CFG", $sformatf("%s duplicates an endpoint already claiming physical index %0d", endpoint.convert2string(), physical_index))
@@ -375,11 +457,16 @@ class usb_env_cfg extends uvm_object;
     foreach (rhs_cfg.endpoint_cfgs[index]) begin
       endpoint_cfgs.push_back(clone_endpoint(rhs_cfg.endpoint_cfgs[index]));
     end
+    vip_disable_expected_timeout_check = rhs_cfg.vip_disable_expected_timeout_check;
     axi_delay_random = rhs_cfg.axi_delay_random;
     lpm_timing_policy = rhs_cfg.lpm_timing_policy;
     resume_timing_policy = rhs_cfg.resume_timing_policy;
     speed = rhs_cfg.speed;
     device_address = rhs_cfg.device_address;
+    hub_enabled = rhs_cfg.hub_enabled;
+    active_devices = rhs_cfg.active_devices;
+    hub_image_init = rhs_cfg.hub_image_init;
+    hub_image_verify = rhs_cfg.hub_image_verify;
     endpoint_list_base = rhs_cfg.endpoint_list_base;
     reset_timeout = rhs_cfg.reset_timeout;
     transfer_timeout = rhs_cfg.transfer_timeout;
@@ -411,11 +498,16 @@ class usb_env_cfg extends uvm_object;
         !compare_endpoint(ep0_out_cfg, rhs_cfg.ep0_out_cfg, comparer) ||
         !compare_endpoint(ep0_in_cfg, rhs_cfg.ep0_in_cfg, comparer) ||
         endpoint_cfgs.size() != rhs_cfg.endpoint_cfgs.size() ||
+        vip_disable_expected_timeout_check !== rhs_cfg.vip_disable_expected_timeout_check ||
         axi_delay_random != rhs_cfg.axi_delay_random ||
         lpm_timing_policy !== rhs_cfg.lpm_timing_policy ||
         resume_timing_policy !== rhs_cfg.resume_timing_policy ||
         speed != rhs_cfg.speed ||
         device_address != rhs_cfg.device_address ||
+        hub_enabled != rhs_cfg.hub_enabled ||
+        active_devices !== rhs_cfg.active_devices ||
+        hub_image_init !== rhs_cfg.hub_image_init ||
+        hub_image_verify !== rhs_cfg.hub_image_verify ||
         endpoint_list_base !== rhs_cfg.endpoint_list_base ||
         reset_timeout != rhs_cfg.reset_timeout ||
         transfer_timeout != rhs_cfg.transfer_timeout ||
@@ -442,13 +534,19 @@ class usb_env_cfg extends uvm_object;
 
   virtual function string convert2string();
     return $sformatf(
-      {"speed=%s axi_delay_random=%0b lpm_timing_policy=%s resume_timing_policy=%s device_address=%0d endpoint_list_base=0x%08h ",
-       "reset_timeout=%0t transfer_timeout=%0t vbus_timeout=%0t link_timeout=%0t control_transfer_timeout=%0t recovery_transfer_timeout=%0t endpoints: %s"},
+      {{"speed=%s axi_delay_random=%0b lpm_timing_policy=%s resume_timing_policy=%s ",
+       "device_address=%0d hub=%0b active_devices=%02b image_requested=%s/%s endpoint_list_base=0x%08h ",
+       "reset_timeout=%0t transfer_timeout=%0t vbus_timeout=%0t link_timeout=%0t ",
+       "control_transfer_timeout=%0t recovery_transfer_timeout=%0t endpoints: %s"}},
       speed.name(),
       axi_delay_random,
       lpm_timing_policy.name(),
       resume_timing_policy.name(),
       device_address,
+      hub_enabled,
+      active_devices,
+      hub_image_init.name(),
+      hub_image_verify.name(),
       endpoint_list_base,
       reset_timeout,
       transfer_timeout,
@@ -467,6 +565,10 @@ class usb_env_cfg extends uvm_object;
     printer.print_string("lpm_timing_policy", lpm_timing_policy.name());
     printer.print_string("resume_timing_policy", resume_timing_policy.name());
     printer.print_field_int("device_address", device_address, $bits(device_address), UVM_DEC);
+    printer.print_field_int("hub_enabled", hub_enabled, 1, UVM_BIN);
+    printer.print_field_int("active_devices", active_devices, 2, UVM_BIN);
+    printer.print_string("hub_image_init_requested", hub_image_init.name());
+    printer.print_string("hub_image_verify_requested", hub_image_verify.name());
     printer.print_field_int("endpoint_list_base", endpoint_list_base, $bits(endpoint_list_base), UVM_HEX);
     printer.print_time("reset_timeout", reset_timeout);
     printer.print_time("transfer_timeout", transfer_timeout);
