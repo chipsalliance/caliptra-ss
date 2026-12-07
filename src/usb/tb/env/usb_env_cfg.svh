@@ -41,6 +41,11 @@ class usb_env_cfg extends uvm_object;
   } usb_resume_timing_policy_e;
   usb_resume_timing_policy_e resume_timing_policy = USB_RESUME_TIMING_DEFAULT;
 
+  // Flag used when disabling expected-timeout in the VIP to engage scoped UTMI
+  // silence checking. Note that the VIP knob has impacts on all expectations
+  // and should be used with care.
+  bit vip_disable_expected_timeout_check = 1'b0;
+
   // VIP anchor of the control endpoint. SVT requires endpoint_cfg[0] to be
   // the default control endpoint and models it as one bidirectional entry,
   // so both EP0 direction objects carry this anchor.
@@ -452,6 +457,7 @@ class usb_env_cfg extends uvm_object;
     foreach (rhs_cfg.endpoint_cfgs[index]) begin
       endpoint_cfgs.push_back(clone_endpoint(rhs_cfg.endpoint_cfgs[index]));
     end
+    vip_disable_expected_timeout_check = rhs_cfg.vip_disable_expected_timeout_check;
     axi_delay_random = rhs_cfg.axi_delay_random;
     lpm_timing_policy = rhs_cfg.lpm_timing_policy;
     resume_timing_policy = rhs_cfg.resume_timing_policy;
@@ -492,6 +498,7 @@ class usb_env_cfg extends uvm_object;
         !compare_endpoint(ep0_out_cfg, rhs_cfg.ep0_out_cfg, comparer) ||
         !compare_endpoint(ep0_in_cfg, rhs_cfg.ep0_in_cfg, comparer) ||
         endpoint_cfgs.size() != rhs_cfg.endpoint_cfgs.size() ||
+        vip_disable_expected_timeout_check !== rhs_cfg.vip_disable_expected_timeout_check ||
         axi_delay_random != rhs_cfg.axi_delay_random ||
         lpm_timing_policy !== rhs_cfg.lpm_timing_policy ||
         resume_timing_policy !== rhs_cfg.resume_timing_policy ||
