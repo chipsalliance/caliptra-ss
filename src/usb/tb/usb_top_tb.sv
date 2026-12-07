@@ -325,7 +325,7 @@ module usb_top_tb;
     .dev0_usb_fiq(),
     .dev1_usb_irq(),
     .dev1_usb_fiq(),
-    .usb_frametoggle(), // FIXME: DV add functionality
+    .usb_frametoggle(),
     .payload_available     (ocp_payload_available),
     .ocp_firmware_activated(ocp_image_activated),
     // Device-mode VBus indication comes from SVT.

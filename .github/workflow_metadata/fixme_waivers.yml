@@ -5984,11 +5984,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
-- filename: "src/usb/tb/usb_top_tb.sv"
-  text: "    .usb_frametoggle(), // FIXME: DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "    // FIXME"
   comment: "Existing finding at baseline; temporarily waived for owner review."
