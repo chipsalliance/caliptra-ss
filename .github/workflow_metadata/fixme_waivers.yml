@@ -5989,11 +5989,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
-- filename: "src/mci/rtl/mcu_mbox.sv"
-  text: "    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "src/usb/tb/usb_top_tb.sv"
   text: "    .usb_frametoggle(), // FIXME: DV add functionality"
   comment: "Existing finding at baseline; temporarily waived for owner review."
