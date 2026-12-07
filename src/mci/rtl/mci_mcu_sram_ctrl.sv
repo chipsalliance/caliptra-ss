@@ -109,9 +109,9 @@ logic exec_region_req;
 logic prot_region_req;
 
 // Memory region mapping
-logic [28:0]                    exec_region_base; // TODO: Report to status register?
+logic [28:0]                    exec_region_base;
 logic [28:0]                    exec_region_end_calc;  
-logic [28:0]                    exec_region_end;  // TODO: Report to status register?
+logic [28:0]                    exec_region_end;
 logic                           exec_region_overflow;
 // fw_sram_exec_region_size size is 16 bits so the max size 
 // the exec region can be is (0xFFFF + 1) << 12 =  10_000_000
