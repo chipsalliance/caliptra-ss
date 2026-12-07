@@ -5929,11 +5929,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .cptra_ss_usb_frametoggle_o     (), // FIXME: NXP DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "src/mci/rtl/mci_mcu_sram_ctrl.sv"
   text: "logic [28:0]                    exec_region_base; // TODO: Report to status register?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -9662,6 +9657,11 @@
   owner: "paolopiscopo"
 - filename: "src/integration/test_suites/caliptra_ss_usb_hs_hub_endpoint_halt/README.md"
   text: "`usb_ep0_handler.m.vhdl` carries three identical designer TODOs at the"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "paolopiscopo"
+- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
+  text: "        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "paolopiscopo"

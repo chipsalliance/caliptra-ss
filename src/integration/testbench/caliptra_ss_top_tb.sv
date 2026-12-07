@@ -2536,7 +2536,7 @@ module caliptra_ss_top_tb
         .cptra_ss_usb_USB_VBus_i        (cptra_ss_usb_USB_VBus_i),
         .cptra_ss_usb_async_disable_i   (cptra_ss_usb_async_disable_i),
 
-        .cptra_ss_usb_frametoggle_o     (), // FIXME: NXP DV add functionality
+        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality
 
         .cptra_ss_usb_recovery_payload_available_o  (cptra_ss_usb_recovery_payload_available_o),
         .cptra_ss_usb_recovery_payload_available_i  (cptra_ss_usb_recovery_payload_available_o),
