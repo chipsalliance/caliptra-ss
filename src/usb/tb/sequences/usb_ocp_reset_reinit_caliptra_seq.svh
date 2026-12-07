@@ -83,6 +83,14 @@ class usb_ocp_reset_reinit_caliptra_seq extends usb_ocp_base_caliptra_seq;
     else reset_model.snapshot_ready = 1;
   endtask
 
+  virtual task ocp_do_check_initial_payload_boundary();
+    // DEV1/PARTIAL pauses the host below publication until this snapshot.
+    if (reset_model.cfg.attempt == 0 &&
+        reset_model.cfg.stage == usb_ocp_reset_control::PARTIAL &&
+        !reset_model.cfg.ocp_check_recovery_affected())
+      ocp_do_check_dma_boundary();
+  endtask
+
   virtual task ocp_do_check_dma_boundary();
     if (reset_model.cfg.attempt != 0 || reset_model.snapshot_ready ||
         reset_model.cfg.stage != usb_ocp_reset_control::PARTIAL) return;

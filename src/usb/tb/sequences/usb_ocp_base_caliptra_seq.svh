@@ -90,6 +90,9 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
   virtual task ocp_do_check_activation_boundary();
   endtask
 
+  virtual task ocp_do_check_initial_payload_boundary();
+  endtask
+
   virtual task ocp_do_check_dma_boundary();
   endtask
 
@@ -148,7 +151,6 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
     logic [31:0] control;
     logic [31:0] activation;
     time deadline;
-    time poll_interval;
     int unsigned batch_words;
     int unsigned burst_words;
     ocp_write_register("CALIPTRA_CTRL",0);
@@ -168,21 +170,25 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
       (32'(OCP_REC_REASON_FORCED_RECOVERY)<<16) | OCP_DEVICE_STATUS_RECOVERY_MODE);
     ocp_cfg.prepared[2] = 1;
     deadline = $time + ocp_cfg.actor_timeout;
-    poll_interval = ocp_cfg.service_poll;
-    do begin
-      if (ocp_check_attempt_abort()) return;
-      if (ocp_cfg.stop_requested === 1'b1)
-        `uvm_fatal("OCP_TEARDOWN", "Teardown before recovery image consumption")
-      if ($time >= deadline) `uvm_fatal("OCP_CALIPTRA", "Image-size register timeout")
-      ocp_read_register("INDIRECT_FIFO_CTRL_1",size_words);
-      if ($time >= deadline) `uvm_fatal("OCP_CALIPTRA", "Image-size register timeout")
-      if (size_words !== 32'b0) break;
-      ocp_wait_service_interval(poll_interval,deadline,"OCP_CALIPTRA","Image-size register timeout");
-      poll_interval = ocp_get_next_idle_poll(poll_interval);
-    end while (1);
-    if ($isunknown(size_words) || size_words > 1024)
-      `uvm_fatal("OCP_CALIPTRA", "Image-size register exceeds bounded test envelope")
+    if (ocp_check_attempt_abort()) return;
+    if (ocp_cfg.stop_requested === 1'b1)
+      `uvm_fatal("OCP_TEARDOWN", "Teardown before recovery image consumption")
+    ocp_do_check_initial_payload_boundary();
+    if (ocp_check_attempt_abort()) return;
+    ocp_poll_dma_ready(0,deadline);
+    if (ocp_check_attempt_abort()) return;
+    if (ocp_cfg.stop_requested === 1'b1)
+      `uvm_fatal("OCP_TEARDOWN", "Teardown before recovery image consumption")
+    `uvm_info("OCP_IMAGE_READY","Payload available; reading image controls",UVM_LOW)
+    ocp_read_register("INDIRECT_FIFO_CTRL_1",size_words);
+    if (ocp_check_attempt_abort()) return;
     ocp_read_register("INDIRECT_FIFO_CTRL_0",control);
+    if (ocp_check_attempt_abort()) return;
+    if (ocp_cfg.stop_requested === 1'b1)
+      `uvm_fatal("OCP_TEARDOWN", "Teardown before recovery image consumption")
+    if ($time >= deadline) `uvm_fatal("OCP_CALIPTRA", "Image-control register timeout")
+    if ($isunknown(size_words) || size_words == 0 || size_words > 1024)
+      `uvm_fatal("OCP_CALIPTRA", "Published image size is zero/unknown or exceeds bounded test envelope")
     while (drained_words < size_words) begin
       if (ocp_check_attempt_abort()) return;
       if (ocp_cfg.stop_requested === 1'b1)
