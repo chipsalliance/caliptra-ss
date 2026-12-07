@@ -5944,11 +5944,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
-- filename: "src/mci/rtl/mci_mcu_sram_ctrl.sv"
-  text: "    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "src/mci/rtl/mci_reg.rdl"
   text: "    // TODO: Add datavalue and lockable scratch registers in the future"
   comment: "Existing finding at baseline; temporarily waived for owner review."
