@@ -2136,38 +2136,38 @@
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_axi_response_delay_callback.svh"
   text: "// TODO: Evaluate replacing this callback with Avery's built-in delay"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "  // TODO: Replace this native Avery agent with a UVMF/Avery adapter agent declared in environment YAML."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "  // TODO: Replace this native Avery agent with a UVMF/Avery adapter agent declared in environment YAML."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "  // TODO: Replace this native Avery agent with a UVMF/Avery adapter agent declared in environment YAML."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "  // TODO: Replace this native Avery agent with a UVMF/Avery adapter agent declared in environment YAML."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "  // TODO: Replace this native Avery agent with a UVMF/Avery adapter agent declared in environment YAML."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  // TODO: convert predictor to aaxi_slave_tr. This temporary boundary"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: ".github/workflows/pre-run-check.yml"
   text: "  # Check for FIXMEs and TODOs in the design"
