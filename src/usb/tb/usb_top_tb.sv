@@ -356,13 +356,13 @@ module usb_top_tb;
     .ulpi_stp(),
     .ulpi_nxt(1'b0),
     .ulpi_ddr_sel(1'b0),
-    .usb_needclk(), // FIXME: DV add functionality
+    .usb_needclk(),
     // System wake/test policy is not modeled by this standalone harness.
-    .sys_donotwakeup_n(1'b1), // FIXME: DV add functionality
-    .sys_dev_wakeup_n(1'b1), // FIXME: DV add functionality
+    .sys_donotwakeup_n(1'b1),
+    .sys_dev_wakeup_n(1'b1),
     .sys_utmi_clkin_lock(phy_clock_locked),
-    .USB_EnableHub(1'b0), // FIXME: DV add functionality
-    .USB_self_powered(1'b1), // FIXME: DV add functionality
+    .USB_EnableHub(1'b0),
+    .USB_self_powered(1'b1),
     .testmode(1'b0),
     .async_disable(1'b0)
   );

@@ -5994,26 +5994,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
-- filename: "src/usb/tb/usb_top_tb.sv"
-  text: "    .usb_needclk(), // FIXME: DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
-- filename: "src/usb/tb/usb_top_tb.sv"
-  text: "    .sys_donotwakeup_n(1'b1), // FIXME: DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
-- filename: "src/usb/tb/usb_top_tb.sv"
-  text: "    .sys_dev_wakeup_n(1'b1), // FIXME: DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
-- filename: "src/usb/tb/usb_top_tb.sv"
-  text: "    .USB_EnableHub(1'b0), // FIXME: DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "    // FIXME"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -9636,13 +9616,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Nilesh Patel"
-
-# Owner: O'Neill, Will
-- filename: "src/usb/tb/usb_top_tb.sv"
-  text: "    .USB_self_powered(1'b1), // FIXME: DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "O'Neill, Will"
 
 # Owner: paolopiscopo
 - filename: "src/integration/test_suites/caliptra_ss_usb_fs_hub_endpoint_halt/README.md"
