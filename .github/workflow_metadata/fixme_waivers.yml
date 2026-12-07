@@ -3757,11 +3757,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/cptra_test_rom_streaming_boot_mcu_sram/cptra_test_rom_streaming_boot_mcu_sram.c"
-  text: "    // img_size = 0x00000045; //-- FIXME -- in bytes 0x114"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "// numbers as defined in caliptra_defines.h.... TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
