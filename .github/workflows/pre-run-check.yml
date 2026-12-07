@@ -219,6 +219,9 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/scripts/find_fixmes.py"
           --release 2.1
           --waivers "$GITHUB_WORKSPACE/.github/workflow_metadata/fixme_waivers.yml"
+          --exclude .github
+          --exclude tools/scripts/find_fixmes.py
+          --exclude tools/scripts/README.md
           --exclude third_party/usb2/submodules/caliptra-rtl
           --exclude third_party/i3c-core/third_party/caliptra-rtl
 
