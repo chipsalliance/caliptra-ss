@@ -3807,11 +3807,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Nilesh Patel"
-- filename: "src/integration/testbench/sv_tests/ai3c/cptra_ss_i3c_core_base_test.svh"
-  text: "            // TODO: for specify CCC, give special value, EXP. SETMRL ..."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 - filename: "src/integration/testbench/sv_tests/ai3c/i3c_reg_rd_wr.svh"
   text: "\t\t//-- FIXME: https://github.com/chipsalliance/i3c-core/issues/36"
   comment: "Existing finding at baseline; temporarily waived for owner review."
