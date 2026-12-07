@@ -22,23 +22,23 @@ External integrators: review README.md at Repository root.
 initialized nested submodules. There is no extension filter. It reports one row
 per marker with its path, line, byte column, spelling, Git line author, matching
 waiver file and entry line (or `-`), and the exact source line. Waived rows also
-show the waiver's `comment` and `ok_for_release` flag. Uncommitted lines are
+show the waiver's `comment` and `ok_for_release` number. Uncommitted lines are
 labeled `UNCOMMITTED`. Use full Git history for accurate authors in CI.
 Stdout groups findings under `UNWAIVED`, `WAIVED`, and `UNUSED WAIVERS`, in that
 order. Empty sections show `None.`. `TOTALS` follows, then report paths (if
 requested) and the exit code. The main report uses the same layout.
 
 ```sh
-./tools/scripts/find_fixmes.py
-./tools/scripts/find_fixmes.py -d src/integration/
-./tools/scripts/find_fixmes.py -r
-./tools/scripts/find_fixmes.py -r findings.txt --exclude third_party --exclude docs/CaliptraSSIntegrationSpecification.md
-./tools/scripts/find_fixmes.py --strict
+./tools/scripts/find_fixmes.py --release 2.1
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/
+./tools/scripts/find_fixmes.py --release 2.1 -r
+./tools/scripts/find_fixmes.py --release 2.1 -r findings.txt --exclude third_party --exclude docs/CaliptraSSIntegrationSpecification.md
 ```
 
-`-d DIR` scans only `DIR` and its descendants. A subdirectory run prints a
+`--release MAJOR.MINOR` is required. Update this value in `.github/workflows/pre-run-check.yml`
+for each new release. `-d DIR` scans only `DIR` and its descendants. A subdirectory run prints a
 warning and checks only waivers whose repo-relative filenames are under that
-directory, including for unused entries and `--strict`. Paths and waivers for
+directory, including unused and expired entries. Paths and waivers for
 nested submodules use the same superproject root as a full scan. Without `-d`,
 the entire current repository is scanned.
 
@@ -80,13 +80,13 @@ forms. It is not a general spellchecker.
 
 To waive a finding, add a list entry to `.github/workflow_metadata/fixme_waivers.yml`
 (or `--waivers PATH`). Copy the quoted `filename` and `text` values from the report,
-explain the waiver in `comment`, and set the boolean `ok_for_release`:
+explain the waiver in `comment`, and set the release number in `ok_for_release`:
 
 ```yaml
 - filename: "src/example.c"
   text: "\treturn 0; // TODO: handle timeout  "
   comment: "Timeout handling is deferred until the register map is reviewed."
-  ok_for_release: false
+  ok_for_release: 2.1
   owner: "Firmware team"
 ```
 
@@ -96,22 +96,24 @@ It appears as `waiver_owner` in reports. When multiple waivers match the same
 filename and exact text, the scanner prefers one labeled with the Git author
 or their confirmed alias. Otherwise it uses the first matching entry. This lets
 each owner have one section without changing which lines qualify for a waiver.
-Use `ok_for_release: true` for a waiver approved for release. A waiver with
-`ok_for_release: false` still applies in a normal scan but fails strict mode.
+A waiver applies only if `ok_for_release` is at least the requested release.
+Major and minor components are compared as integers, so `2.10` comes after `2.2`.
+When a waiver expires, resolve the finding and remove the waiver, or review it
+and update `ok_for_release` to the new release number.
 Here `\t` means one tab, and the two
 spaces before the closing quote are part of the match. Code, comments, case
 and all whitespace must match; only the line ending is ignored. The line can
 move anywhere within the same file. One waiver covers all markers on one
 occurrence of that line; repeat the entry to waive a second identical line.
 
-The scanner exits **1** if a finding is unwaived or any loaded waiver is unused.
+The scanner exits **1** if a finding is unwaived or any loaded waiver is unused
+or older than the requested release. Findings with expired waivers are unwaived.
 This includes extra duplicate entries and waivers inside the scan directory
 whose paths are explicitly skipped with `--exclude`.
-`--strict` also exits **1** for any `ok_for_release: false` waiver, even if it matches.
 Policy failures appear in stdout and in the optional report. A clean run exits
 **0**. Malformed waivers (including a missing or blank `comment` or a missing
-or non-boolean `ok_for_release`), input errors, and Git errors exit **2** in both
-modes. The last line prints the exit code and `PASS` or `FAIL`. On failure it
+or invalid `ok_for_release`), input errors, and Git errors exit **2**.
+The last line prints the exit code and `PASS` or `FAIL`. On failure it
 lists every failed policy with its count, or gives the specific error. The
 same line ends the saved report when it can be written.
 
