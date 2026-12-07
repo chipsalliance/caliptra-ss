@@ -29,11 +29,14 @@ order. Empty sections show `None.`. `TOTALS` follows, then report paths (if
 requested) and the exit code. The main report uses the same layout.
 
 ```sh
-./tools/scripts/find_fixmes.py --release 2.1
+./tools/scripts/find_fixmes.py --release 2.1 --exclude third_party/usb2/submodules/caliptra-rtl --exclude third_party/i3c-core/third_party/caliptra-rtl
 ./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/
-./tools/scripts/find_fixmes.py --release 2.1 -r
-./tools/scripts/find_fixmes.py --release 2.1 -r findings.txt --exclude third_party --exclude docs/CaliptraSSIntegrationSpecification.md
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r findings.txt
 ```
+
+The first command mirrors CI: it skips the Caliptra RTL copies nested in USB2
+and I3C, but still scans `third_party/caliptra-rtl`.
 
 `--release MAJOR.MINOR` is required. Update this value in `.github/workflows/pre-run-check.yml`
 for each new release. `-d DIR` scans only `DIR` and its descendants. A subdirectory run prints a
