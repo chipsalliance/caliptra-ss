@@ -28,6 +28,8 @@ class usb_ocp_write_crc_error_host_seq extends usb_ocp_protocol_error_host_seq;
 
   function new(string name = "usb_ocp_write_crc_error_host_seq");
     super.new(name);
+    // Normal image discovery and firmware service can each idle for up to 1ms.
+    control_progress_timeout = 4ms;
   endfunction
 
   // A second image DWORD after the corrupted write makes any duplicate or

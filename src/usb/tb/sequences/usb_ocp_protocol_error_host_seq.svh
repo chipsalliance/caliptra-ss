@@ -12,6 +12,7 @@ class usb_ocp_protocol_error_host_seq extends usb_ocp_base_host_seq;
   `uvm_object_utils(usb_ocp_protocol_error_host_seq)
   usb_ocp_scoreboard scoreboard;
   usb_ocp_protocol_error_model error_model;
+  time control_progress_timeout = 500us;
 
   function new(string name = "usb_ocp_protocol_error_host_seq");
     super.new(name);
@@ -79,7 +80,7 @@ class usb_ocp_protocol_error_host_seq extends usb_ocp_base_host_seq;
     if (scoreboard == null || error_model == null ||
         scoreboard.model.error_model != error_model)
       `uvm_fatal("OCP_ERROR_GUARD", "Host and checker do not share the experiment")
-    ocp_cfg.control_transfer_timeout = 500us;
+    ocp_cfg.control_transfer_timeout = control_progress_timeout;
     recovery_status_timeout = 5ms;
     super.body();
   endtask
