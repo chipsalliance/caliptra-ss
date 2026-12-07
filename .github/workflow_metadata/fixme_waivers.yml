@@ -3752,26 +3752,6 @@
   owner: "Mojtaba Bisheh Niasar"
 
 # Owner: Nilesh Patel
-- filename: "src/integration/config/compile.yml"
-  text: "        #FIXME : remve this Note suppression"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/config/compile.yml"
-  text: "        #FIXME : remve this warning suppression"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/config/compile.yml"
-  text: "        #FIXME implicit-wire-no-fanin and port-connection-width-mismatch warnings from i3c_core"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/config/compile.yml"
-  text: "        #FIXME unique case violations in i3c_core"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 - filename: "src/integration/rtl/caliptra_ss_top.sv"
   text: "        .cptra_obf_uds_seed_vld     (uds_field_entrpy_valid), //TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."

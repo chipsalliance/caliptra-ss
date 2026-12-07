@@ -1837,7 +1837,7 @@ module caliptra_ss_top_tb
             .utmi_rxdata            (cptra_ss_usb_utmi_rxdata_i                  ),
             .mem_cs                 (cptra_ss_usb_dev0_mem_cs_o                ),
             .mem_web_out            (cptra_ss_usb_dev0_mem_web_out_o           ),
-            .mem_word_addr          (cptra_ss_usb_dev0_mem_a_o                 ),
+            .mem_word_addr          (9'(cptra_ss_usb_dev0_mem_a_o)             ),
             .mem_write_data         (cptra_ss_usb_dev0_mem_d_o                 ),
             .mem_byte_select        (cptra_ss_usb_dev0_mem_bsel_o              ),
             .fw_snapshot_data       (cptra_ss_mci_generic_output_wires_o[31:0] ),
