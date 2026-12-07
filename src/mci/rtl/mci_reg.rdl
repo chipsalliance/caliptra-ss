@@ -1842,7 +1842,6 @@ regfile intr_block_t {
     error_agg_error_fatal29_intr_count_r.cnt -> resetsignal = mci_pwrgood;
     error_agg_error_fatal30_intr_count_r.cnt -> resetsignal = mci_pwrgood;
     error_agg_error_fatal31_intr_count_r.cnt -> resetsignal = mci_pwrgood;
-    // TODO: Use this same reset for the error incrementor pulse too?
 
     /* ---- Interrupt Event Dynamic Assignments ---- */
     error0_internal_intr_r.error_internal_sts     -> enable = error0_intr_en_r.error_internal_en;

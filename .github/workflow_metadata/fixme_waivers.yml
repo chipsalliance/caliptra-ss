@@ -6004,11 +6004,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
-- filename: "src/mci/rtl/mci_reg.rdl"
-  text: "    // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "src/mci/rtl/mci_reg_top.sv"
   text: "assign  mci_reg_hwif_in.intr_block_rf.error0_internal_intr_r.error_internal_sts.hwset  = '0; // TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
