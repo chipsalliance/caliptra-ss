@@ -1824,8 +1824,8 @@
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/fuse_reg_axi_user_test.svh"
   text: "    read_reg_trans(GET_AXI, rdtrans); // FIXME."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale FIXME: the test already checks lock readback. Remove this waiver when Caliptra-SS picks up the future Caliptra RTL cleanup."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/tools/scripts/reg_doc_gen.py"
   text: "    # This was going to print a svh file, but need to fix the address output so it looks like svh TODO"
