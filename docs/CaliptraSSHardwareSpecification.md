@@ -1672,7 +1672,8 @@ MCI internal hardware fatal errors are reported in HW\_ERROR\_FATAL and can be m
 
 Clearing a fatal status bit does not deassert `all_error_fatal`; reset is required. For fsm\_error, follow the reset-then-W1C steps in [CSS-BootFSM Glitch Protection](#css-bootfsm-glitch-protection).
 
-Aggregate error register assignments are documented in the register specification: **TODO:** Add a link to rdl -> html file
+Aggregate error register assignments are documented in the
+[MCI register specification](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg).
 
 Regions of 6 bits in the aggregate error registers are reserved for each component.
 MCU and Caliptra errors are connected to appropriate severity levels.
