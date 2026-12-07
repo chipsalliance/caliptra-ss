@@ -201,8 +201,8 @@ def canonical_owner(author):
     return OWNER_ALIASES.get(author.casefold(), author)
 
 
-def finding_owner(author, inline_owner):
-    assigned = inline_owner.decode("utf-8", errors="replace").strip() if inline_owner else ""
+def finding_owner(author, inline_owner, waiver_owner=""):
+    assigned = waiver_owner.strip() or (inline_owner.decode("utf-8", errors="replace").strip() if inline_owner else "")
     if not assigned:
         contact = canonical_owner(author)
         assigned = OWNER_OVERRIDES.get(contact) or OWNER_OVERRIDES.get(contact.rsplit(" <", 1)[0])
@@ -245,7 +245,7 @@ def scan(repos, waivers, release):
                     for marker in MARKER.finditer(text):
                         if waiver:
                             waiver.used = True
-                        owner = finding_owner(author, marker["owner"])
+                        owner = finding_owner(author, marker["owner"], waiver.owner if waiver else "")
                         provenance = f"\tgit_author={author}" if owner != author else ""
                         row = (f"{status}\t{relative}:{number}:{marker.start() + 1}\tmarker={marker['token'].decode()}\towner={owner}{provenance}"
                                f"\twaiver={waiver or '-'}{waiver_status}\t{fields}")
@@ -317,10 +317,11 @@ def main():
     examples = " or ".join(f"{name}:owner=someone:" for name in MARKER_NAMES)
     parser = ScanArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=(
         "Owner overrides:\n"
+        "  Waiver: a matching entry's owner field takes precedence over every other assignment.\n"
         f"  Inline: {examples} assigns just that marker to someone.\n"
         "  Blanket: add an entry to OWNER_OVERRIDES in tools/scripts/find_fixmes.py,\n"
         '  e.g. "Nilesh Patel": "Clayton Kuchta", to reassign all of that author\'s findings.\n'
-        "  An inline owner takes precedence over a blanket override.\n\n"
+        "  An inline owner takes precedence over a blanket override; otherwise use the Git line author.\n\n"
         "Exit codes: 0 clean, 1 unwaived finding or waiver policy failure, 2 invalid input or Git error."
     ))
     parser.add_argument("-d", "--directory", type=Path, help="scan only this directory and its descendants (default: entire current repository)")

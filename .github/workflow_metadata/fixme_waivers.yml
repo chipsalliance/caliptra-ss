@@ -10,498 +10,6 @@
   ok_for_release: 2.1
   owner: "andrea-caforio"
 
-# Owner: Anjana Parthasarathy
-- filename: "third_party/caliptra-rtl/src/axi/rtl/axi_if.sv"
-  text: "        // TODO: handle IDs?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/axi/rtl/axi_if.sv"
-  text: "        // TODO handle ID"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_edn_req.sv"
-  text: "    // TODO: Is it worth to check req & ack pair?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_fifo_async.sv"
-  text: "  // TODO: assertions on full, empty"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "// Lock the UDS_FLOW_DONE & FE_FLOW_DONE status once the flow is done. Bit is reset only on cold reset on '1. FIXME: add an assertion"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "        .s_cpuif_rd_err      (/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "        .s_cpuif_wr_err      (/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_reg.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_dsa_ctrl.sv"
-  text: "    // TODO add other interrupt hwset signals (errors)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_reg.rdl"
-  text: "            // TODO: Add en, sts, trig, cnt for all tracked errors"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_reg.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac_reg.rdl"
-  text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac_reg.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "    //TODO knupadhy: make op only reset or normal op (single and multi will be processed in same task)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "  //TODO add cycle ctr later"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
-  text: "  //TODO: pass these parameters from their architecture into here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
-  text: "  //TODO: add disable condition based on doe cmd reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
-  text: "//FIXME TIE OFFS"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
-  text: "assign kv_error_intr = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
-  text: "assign kv_notif_intr = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
-  text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
-  text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
-  text: "    // TODO other init tasks? (interrupts later)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
-  text: "    //Check the reset reason FIXME (as soc_ifc fn)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
-  text: "        //TODO: Enhancement - Check the integrity of the firmware"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// numbers as defined in caliptra_defines.h.... TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// TODO args to control per-component enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            // (TODO) in a loop until all interrupts at current priority level"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            } while (0); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL( 0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); /*FIXME*/                                                                 \\"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); /*FIXME */                                                                \\"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/rand_test_dma/rand_test_dma.c"
-  text: "            //TODO: Read RESET_REASON register"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
-  text: "        // TODO Test SRAM single-bit errors alongside SHA accel operation to ensure write-back works correctly"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
-  text: "        // TODO Test SRAM single-bit errors corrected during a mailbox protocol operation"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/sequences/src/caliptra_top_rand_sequence.svh"
-  text: "  // TODO: To add new sequences to the randomized portion of this test:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_rand_test.svh"
-  text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/verification_ip/environment_packages/caliptra_top_env_pkg/src/caliptra_top_env_configuration.svh"
-  text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO!!!!!!!!! A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this message after the covergroup has been reviewed.\", UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/lc_ctrl/rtl/lc_ctrl_state_pkg.sv"
-  text: "  //TODO: Temporary rename of RndCnstRawUnlockToken to RndCnstRawUnlockTokenDefault"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/libs/rtl/interrupt_regs.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha256/rtl/sha256_reg.rdl"
-  text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha256/rtl/sha256_reg.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error0_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error1_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512_reg.rdl"
-  text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512_reg.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
-  text: "    .single_ecc_error(sram_single_ecc_error), // TODO use to flag write-back"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
-  text: "    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
-  text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_external_reg.rdl"
-  text: "//FIXME: Should LOCK be W1 here?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_internal_reg.rdl"
-  text: "    // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/fuse_reg_axi_user_test.svh"
-  text: "    read_reg_trans(GET_AXI, rdtrans); // FIXME."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
-  text: "  //TODO: Delete APB parameters"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
-  text: "             .BootFSM_BrkPoint(1'b0), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "            \"INTR_BRF_ERROR_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "            \"INTR_BRF_NOTIF_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "            axi_user_locked = curr_data & get_mask(addr_name); // TODO. TRNG registers may need exclusion "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "          \"CPTRA_WDT_TIMER1_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "          \"CPTRA_WDT_TIMER2_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_rand_test_sequence.svh"
-  text: "  // TODO: To add new sequences to the randomized portion of this test:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_rand_test_sequence.svh"
-  text: "  // FIXME we're also running multiple iterations of this testcase in the regression."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_trng_test_sequence.svh"
-  text: "    // FIXME we're also running multiple iterations of this testcase in the regression."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_trng_test_sequence.svh"
-  text: "    if (1) // TODO -- how to properly choose which to print?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/tests/src/soc_ifc_rand_test.svh"
-  text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/tests/src/soc_ifc_trng_test.svh"
-  text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_interference_handler_sequence.svh"
-  text: "                // TODO also mix in some reg accesses?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_sequence_base.svh"
-  text: "// TODO these functions are all intended to be overridden by inheriting sequence"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/trng/soc_ifc_env_top_trng_reset_sequence.svh"
-  text: "  /*if (!std::randomize(delay_clks) with {delay_clks < 10;}) begin // FIXME - need to randomize this to be less than the time it takes for SoC to respond with TRNG data"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/trng/soc_ifc_env_top_trng_reset_sequence.svh"
-  text: "        // FIXME - should probably not rely on this - instead, any subsequent sequence"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/soc_ifc_env_pkg.sv"
-  text: "  // TODO: Also declare the 'typedef'"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_configuration.svh"
-  text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO!!!!!!!!! A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this message after the covergroup has been reviewed.\", UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
-  text: "            // Todo check for breakpoint assertion and flag an expected AHB write to clear it"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
-  text: "                // Only expect a status transaction if this fuse download is occuring during boot sequence // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
-  text: "                              ahb_lite_slave_0_params::AHB_RDATA_WIDTH)     ahb_expected_q       [$]; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
-  text: "  bit end_of_test_empty_check=1; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
-  text: "  bit wait_for_scoreboard_empty; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/tools/scripts/reg_doc_gen.py"
-  text: "    # This was going to print a svh file, but need to fix the address output so it looks like svh TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/tools/scripts/run_verilator_l0_regression.py"
-  text: "        # TODO: Parse output for status?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "      repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Anjana Parthasarathy"
-
 # Owner: Avirup Mullick
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .dcls_en             (1'b0/*TODO*/),"
@@ -2112,6 +1620,161 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/axi/rtl/axi_if.sv"
+  text: "        // TODO: handle IDs?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/axi/rtl/axi_if.sv"
+  text: "        // TODO handle ID"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_edn_req.sv"
+  text: "    // TODO: Is it worth to check req & ack pair?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_fifo_async.sv"
+  text: "  // TODO: assertions on full, empty"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
+  text: "        //TODO: Enhancement - Check the integrity of the firmware"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/rand_test_dma/rand_test_dma.c"
+  text: "            //TODO: Read RESET_REASON register"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/sequences/src/caliptra_top_rand_sequence.svh"
+  text: "  // TODO: To add new sequences to the randomized portion of this test:"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_rand_test.svh"
+  text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/verification_ip/environment_packages/caliptra_top_env_pkg/src/caliptra_top_env_configuration.svh"
+  text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO!!!!!!!!! A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this message after the covergroup has been reviewed.\", UVM_NONE)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/lc_ctrl/rtl/lc_ctrl_state_pkg.sv"
+  text: "  //TODO: Temporary rename of RndCnstRawUnlockToken to RndCnstRawUnlockTokenDefault"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/libs/rtl/interrupt_regs.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/sha256/rtl/sha256_reg.rdl"
+  text: "        // TODO add error events"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/sha256/rtl/sha256_reg.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_rand_test_sequence.svh"
+  text: "  // TODO: To add new sequences to the randomized portion of this test:"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_rand_test_sequence.svh"
+  text: "  // FIXME we're also running multiple iterations of this testcase in the regression."
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_trng_test_sequence.svh"
+  text: "    // FIXME we're also running multiple iterations of this testcase in the regression."
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_trng_test_sequence.svh"
+  text: "    if (1) // TODO -- how to properly choose which to print?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/tests/src/soc_ifc_rand_test.svh"
+  text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/tests/src/soc_ifc_trng_test.svh"
+  text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_interference_handler_sequence.svh"
+  text: "                // TODO also mix in some reg accesses?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_sequence_base.svh"
+  text: "// TODO these functions are all intended to be overridden by inheriting sequence"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/trng/soc_ifc_env_top_trng_reset_sequence.svh"
+  text: "  /*if (!std::randomize(delay_clks) with {delay_clks < 10;}) begin // FIXME - need to randomize this to be less than the time it takes for SoC to respond with TRNG data"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/trng/soc_ifc_env_top_trng_reset_sequence.svh"
+  text: "        // FIXME - should probably not rely on this - instead, any subsequent sequence"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/soc_ifc_env_pkg.sv"
+  text: "  // TODO: Also declare the 'typedef'"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_configuration.svh"
+  text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO!!!!!!!!! A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this message after the covergroup has been reviewed.\", UVM_NONE)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
+  text: "            // Todo check for breakpoint assertion and flag an expected AHB write to clear it"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
+  text: "                // Only expect a status transaction if this fuse download is occuring during boot sequence // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
+  text: "                              ahb_lite_slave_0_params::AHB_RDATA_WIDTH)     ahb_expected_q       [$]; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
+  text: "  bit end_of_test_empty_check=1; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
+  text: "  bit wait_for_scoreboard_empty; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/tools/scripts/run_verilator_l0_regression.py"
+  text: "        # TODO: Parse output for status?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
 
 # Owner: Clayton Kuchta
 - filename: "src/integration/rtl/caliptra_ss_top.sv"
@@ -2168,6 +1831,16 @@
   text: "  // TODO: convert predictor to aaxi_slave_tr. This temporary boundary"
   comment: "SOC_IFC testbench improvements are not required for release 2.2."
   ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/fuse_reg_axi_user_test.svh"
+  text: "    read_reg_trans(GET_AXI, rdtrans); // FIXME."
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/tools/scripts/reg_doc_gen.py"
+  text: "    # This was going to print a svh file, but need to fix the address output so it looks like svh TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Clayton Kuchta"
 
 # Owner: dharamvir-nxp
@@ -2845,6 +2518,41 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "    //TODO knupadhy: make op only reset or normal op (single and multi will be processed in same task)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
+  text: "    // TODO other init tasks? (interrupts later)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
+  text: "    //Check the reset reason FIXME (as soc_ifc fn)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "      repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
 
 # Owner: Krzysztof Boronski
 - filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
@@ -3287,6 +2995,221 @@
   owner: "Michael Norris"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "        .DW(64), //-- FIXME : Assign a common paramter,"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
+  text: "// Lock the UDS_FLOW_DONE & FE_FLOW_DONE status once the flow is done. Bit is reset only on cold reset on '1. FIXME: add an assertion"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
+  text: "        .s_cpuif_rd_err      (/*TODO*/),"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
+  text: "        .s_cpuif_wr_err      (/*TODO*/),"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_reg.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
+  text: "  //TODO: pass these parameters from their architecture into here"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
+  text: "  //TODO: add disable condition based on doe cmd reg"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
+  text: "//FIXME TIE OFFS"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
+  text: "        // FIXME hardcoded address indices?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
+  text: "        // FIXME hardcoded address indices?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "// numbers as defined in caliptra_defines.h.... TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "// TODO args to control per-component enables"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    // TODO error interrupt enables"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    // TODO error interrupt enables"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    // TODO error interrupt enables"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    // TODO error interrupt enables"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "            // (TODO) in a loop until all interrupts at current priority level"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "            } while (0); // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL( 0xfb); //FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL(0xfb); /*FIXME*/                                                                 \\"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
+  text: "    SEND_STDOUT_CTRL(0xfc); /*FIXME */                                                                \\"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
+  text: "        // TODO Test SRAM single-bit errors alongside SHA accel operation to ensure write-back works correctly"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
+  text: "        // TODO Test SRAM single-bit errors corrected during a mailbox protocol operation"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
+  text: "    .single_ecc_error(sram_single_ecc_error), // TODO use to flag write-back"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
+  text: "    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
+  text: "        // TODO add error events"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
+  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
+  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_external_reg.rdl"
+  text: "//FIXME: Should LOCK be W1 here?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_internal_reg.rdl"
+  text: "    // TODO: Use this same reset for the error incrementor pulse too?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
+  text: "  //TODO: Delete APB parameters"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
+  text: "             .BootFSM_BrkPoint(1'b0), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "            \"INTR_BRF_ERROR_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "            \"INTR_BRF_NOTIF_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "            axi_user_locked = curr_data & get_mask(addr_name); // TODO. TRNG registers may need exclusion "
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "          \"CPTRA_WDT_TIMER1_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "          \"CPTRA_WDT_TIMER2_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
@@ -3791,6 +3714,81 @@
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/tools/scripts/reg_gen.py"
   text: "    # TODO just make a new exporter template instead of scrubbing?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_dsa_ctrl.sv"
+  text: "    // TODO add other interrupt hwset signals (errors)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_reg.rdl"
+  text: "            // TODO: Add en, sts, trig, cnt for all tracked errors"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_reg.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac.sv"
+  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac_reg.rdl"
+  text: "        // TODO add error events"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac_reg.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "  //TODO add cycle ctr later"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
+  text: "assign kv_error_intr = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
+  text: "assign kv_notif_intr = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
+  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error0_sts.hwset = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
+  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error1_sts.hwset = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
+  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
+  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512_reg.rdl"
+  text: "        // TODO add error events"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Mojtaba Bisheh Niasar"
+- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512_reg.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Mojtaba Bisheh Niasar"

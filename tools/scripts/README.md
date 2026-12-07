@@ -66,14 +66,15 @@ similarity alone. By default, uncommitted lines have their own `UNCOMMITTED` rep
 To reassign all findings from one author, add a mapping to `OWNER_OVERRIDES`
 in the script, for example `"Nilesh Patel": "Clayton Kuchta"`. The source is
 the exact canonical Git contact (`Name <email>`) or display name; the contact
-wins if both are configured. To reassign just one marker, append
-`:owner=someone:` immediately after the marker, before its description. This
-overrides the table for that marker only, even when a line has several markers.
+wins if both are configured. To reassign just one marker in the source, append
+`:owner=someone:` immediately after the marker, before its description.
+The effective owner is the matching waiver's `owner` if set, then the inline
+owner, then a configured blanket override, and finally the Git line author.
 Use a unique confirmed owner's display name or a full Git contact to route
 findings to that person's report; other labels create their own owner report.
-Reassigned rows show `owner` and `git_author`. Reassignment does not waive
-the finding or change the waiver owner; adding an inline directive changes
+Reassigned rows show `owner` and `git_author`. Adding an inline directive changes
 the exact source text, so any waiver for the old line must be updated.
+Changing a waiver's `owner` reassigns the finding without editing the source.
 
 Each `--exclude` is a literal repo-relative path,
 not a glob. An uninitialized submodule must be initialized or explicitly
@@ -95,8 +96,9 @@ explain the waiver in `comment`, and set the release number in `ok_for_release`:
 ```
 
 `filename`, `text`, `comment`, and `ok_for_release` are required. `owner` is optional:
-use a nonempty string to identify the person or team responsible for the waiver.
-It appears as `waiver_owner` in reports. When multiple waivers match the same
+use a nonempty string to assign all markers on the matched line to that person or team.
+It also appears as `waiver_owner` in reports. The assignment still applies if
+the waiver has expired; it does not make the finding waived. When multiple waivers match the same
 filename and exact text, the scanner prefers one labeled with the Git author
 or their confirmed alias. Otherwise it uses the first matching entry. This lets
 each owner have one section without changing which lines qualify for a waiver.
