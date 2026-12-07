@@ -78,6 +78,13 @@ def repo_path(value):
     return path
 
 
+def path_regex(value):
+    try:
+        return re.compile(value)
+    except re.error as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+
+
 def quoted(value):
     return yaml.safe_dump(value, default_style='"', width=float("inf")).rstrip("\n")
 
@@ -212,7 +219,7 @@ def finding_owner(author, inline_owner, waiver_owner=""):
     return contacts.pop() if len(contacts) == 1 else canonical_owner(assigned)
 
 
-def scan(repos, waivers, release):
+def scan(repos, waivers, release, exclude_regexes=()):
     remaining = defaultdict(list)
     for waiver in waivers:
         remaining[waiver.filename, waiver.text].append(waiver)
@@ -220,6 +227,11 @@ def scan(repos, waivers, release):
     with ThreadPoolExecutor(max_workers=4) as workers:
         for repo, prefix, paths in repos:
             files = matched_lines(repo, paths)
+            if exclude_regexes:
+                files = {
+                    path: lines for path, lines in files.items()
+                    if not any(pattern.search((prefix / path).as_posix()) for pattern in exclude_regexes)
+                }
             if not files:
                 continue
             has_head = bool(run_git(repo, "rev-parse", "--verify", "-q", "HEAD", allowed=(0, 1)))
@@ -327,6 +339,7 @@ def main():
     parser.add_argument("-d", "--directory", type=Path, help="scan only this directory and its descendants (default: entire current repository)")
     parser.add_argument("-r", "--report", nargs="?", const=DEFAULT_REPORT, type=Path, help="save all reports in fixme_report_YYYYMMDD_HHMMSS/; optionally specify a parent directory or main report path", metavar="PATH")
     parser.add_argument("--exclude", action="append", default=[], metavar="PATH", help="skip an exact repo-relative file or directory, including its descendants (repeatable)")
+    parser.add_argument("--exclude-regex", action="append", default=[], type=path_regex, metavar="REGEX", help="skip files whose repo-relative path matches a Python regex search (repeatable)")
     parser.add_argument("--waivers", type=Path, help=f"YAML exact-line waiver file (default: repo's {WAIVERS} if present)")
     parser.add_argument("--release", required=True, metavar="MAJOR.MINOR", help="minimum release number a waiver must be approved for (e.g. 2.1)")
     args = parser.parse_args()
@@ -367,7 +380,7 @@ def main():
         unwaived = 0
         waived_rows = []
         emit("--- UNWAIVED ---")
-        for owner, is_waived, row in scan(repos, waivers, release):
+        for owner, is_waived, row in scan(repos, waivers, release, args.exclude_regex):
             if is_waived:
                 waived_rows.append(row)
             else:

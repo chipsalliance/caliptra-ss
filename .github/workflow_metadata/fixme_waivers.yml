@@ -1610,16 +1610,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .AW(32), //-- FIXME : Assign a common paramter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .DW(64), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_if.sv"
   text: "        // TODO: handle IDs?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -2019,18 +2009,6 @@
   ok_for_release: 2.1
   owner: "Emre Karabulut"
 
-# Owner: Gabriele Adragna
-- filename: "src/integration/test_suites/caliptra_ss_usb_hs_hub_int_ep_status_change/README.md"
-  text: "the unimplemented `-- TODO : Add code to clear active bit if it was still set !!`"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Gabriele Adragna"
-- filename: "src/integration/test_suites/caliptra_ss_usb_hs_hub_int_ep_status_change/README.md"
-  text: "at line 310, and that TODO's guard `ep_clear_buffer(0)` is tied off by"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Gabriele Adragna"
-
 # Owner: Harry Callahan
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/caliptra_top_bench.yaml"
   text: "      #TODO ADD JTAG, I3C agents"
@@ -2079,16 +2057,6 @@
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_reg_block.sv"
   text: "  // TODO: Remove this in future - this is really a property of the physical interface that is used"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Harry Callahan"
-- filename: "third_party/caliptra-rtl/tools/dv-classes/dv_lib/README.md"
-  text: "TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Harry Callahan"
-- filename: "third_party/caliptra-rtl/tools/dv-classes/dv_lib/README.md"
-  text: "TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Harry Callahan"
@@ -2988,16 +2956,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .AW(32), //-- FIXME : Assign a common paramter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .DW(64), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
   text: "// Lock the UDS_FLOW_DONE & FE_FLOW_DONE status once the flow is done. Bit is reset only on cold reset on '1. FIXME: add an assertion"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -3870,46 +3828,6 @@
   ok_for_release: 2.1
   owner: "Nilesh Patel"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .AW(32), //-- FIXME : Assign a common paramter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .DW(32), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .DW(64), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .AW(32), //-- FIXME : Assign a common paramter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .DW(64), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "    //     .AW(32), //-- FIXME : Assign a common paramter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "    //     .DW(64), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .DW(32), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "        .security_state(), // TODO: Remove this since we do not need it anymore, thanks to MCI"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
@@ -3944,43 +3862,13 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Nilesh Patel"
-- filename: "tools/scripts/syn/README"
-  text: "TODO: "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 - filename: "tools/scripts/syn/fc.tcl"
   text: "#TODO: Add the correct libs"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .AW(32), //-- FIXME : Assign a common paramter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .DW(64), //-- FIXME : Assign a common paramter,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .AW(32), //-- FIXME : Assign a common paramter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 
 # Owner: paolopiscopo
-- filename: "src/integration/test_suites/caliptra_ss_usb_fs_hub_endpoint_halt/README.md"
-  text: "`usb_ep0_handler.m.vhdl` carries three identical designer TODOs at the"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "paolopiscopo"
-- filename: "src/integration/test_suites/caliptra_ss_usb_hs_hub_endpoint_halt/README.md"
-  text: "`usb_ep0_handler.m.vhdl` carries three identical designer TODOs at the"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "paolopiscopo"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality"
   comment: "Existing finding at baseline; temporarily waived for owner review."

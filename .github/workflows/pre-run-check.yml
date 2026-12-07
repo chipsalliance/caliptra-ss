@@ -221,7 +221,7 @@ jobs:
           --waivers "$GITHUB_WORKSPACE/.github/workflow_metadata/fixme_waivers.yml"
           --exclude .github
           --exclude tools/scripts/find_fixmes.py
-          --exclude tools/scripts/README.md
+          --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
           --exclude third_party/usb2/submodules/caliptra-rtl
           --exclude third_party/i3c-core/third_party/caliptra-rtl
 

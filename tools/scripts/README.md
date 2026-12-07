@@ -29,14 +29,14 @@ order. Empty sections show `None.`. `TOTALS` follows, then report paths (if
 requested) and the exit code. The main report uses the same layout.
 
 ```sh
-./tools/scripts/find_fixmes.py --release 2.1 --exclude .github --exclude tools/scripts/find_fixmes.py --exclude tools/scripts/README.md --exclude third_party/usb2/submodules/caliptra-rtl --exclude third_party/i3c-core/third_party/caliptra-rtl
-./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/
-./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r
-./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r findings.txt
+./tools/scripts/find_fixmes.py --release 2.1 --exclude .github --exclude tools/scripts/find_fixmes.py --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z' --exclude third_party/usb2/submodules/caliptra-rtl --exclude third_party/i3c-core/third_party/caliptra-rtl
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r findings.txt --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
 ```
 
 The first command mirrors CI: it skips the root `.github` directory, the scanner
-script, this README, and the Caliptra RTL copies nested in USB2 and I3C. It still
+script, all README files, and the Caliptra RTL copies nested in USB2 and I3C. It still
 scans `third_party/caliptra-rtl`.
 
 `--release MAJOR.MINOR` is required. Update this value in `.github/workflows/pre-run-check.yml`
@@ -76,9 +76,11 @@ Reassigned rows show `owner` and `git_author`. Adding an inline directive change
 the exact source text, so any waiver for the old line must be updated.
 Changing a waiver's `owner` reassigns the finding without editing the source.
 
-Each `--exclude` is a literal repo-relative path,
-not a glob. An uninitialized submodule must be initialized or explicitly
-excluded. Binary files, symlinks, untracked files and the active waiver file
+Each `--exclude` is a literal repo-relative path, not a glob.
+Each `--exclude-regex` searches the full repo-relative file path, including its
+submodule prefix, using a Python regular expression. Both options are repeatable.
+Only `--exclude` can skip an uninitialized submodule. Binary files, symlinks,
+untracked files and the active waiver file
 are not scanned. Matching is case-insensitive and includes plurals, adjacent
 transpositions, doubled letters, zero-for-O substitutions and hyphen/underscore
 forms. It is not a general spellchecker.
@@ -115,7 +117,7 @@ occurrence of that line; repeat the entry to waive a second identical line.
 The scanner exits **1** if a finding is unwaived or any loaded waiver is unused
 or older than the requested release. Findings with expired waivers are unwaived.
 This includes extra duplicate entries and waivers inside the scan directory
-whose paths are explicitly skipped with `--exclude`.
+whose paths are skipped with `--exclude` or `--exclude-regex`.
 Policy failures appear in stdout and in the optional report. A clean run exits
 **0**. Malformed waivers (including a missing or blank `comment` or a missing
 or invalid `ok_for_release`), input errors, and Git errors exit **2**.
