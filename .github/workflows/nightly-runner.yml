@@ -38,3 +38,47 @@ jobs:
               $DVSIM_CMD
             '
 
+  dvsim-mci:
+    name: DVSIM (mci)
+    runs-on: [caliptra-ss]
+
+    steps:
+      - name: Setup repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Nix environment
+        run: |
+          nix flake update --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl"
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --quiet \
+            --command true
+
+      - name: Run MCI tests
+        # Temporary: allow expected compile failure until MCI owners fix pre-existing
+        # issues in mci_lcc_st_trans.sv and mci_lcc_st_trans_tb.sv (TODO: link tracking issue).
+        continue-on-error: true
+        env:
+          DVSIM_CMD: dvsim src/mci/dv/mci_lcc_st_trans_sim_cfg.hjson -t vcs -i nightly --cov
+        run: |
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --command bash -c '
+              set -euo pipefail
+              export PATH=/usr/bin:/bin:$PATH
+              $DVSIM_CMD --scratch-root "$PWD/scratch"
+            '
+
+      - name: Upload DVSim logs and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dvsim-mci-nightly-reports
+          if-no-files-found: ignore
+          path: |
+            scratch/**/cov_report/**
+            scratch/**/*.log
+            scratch/**/reports/**
+

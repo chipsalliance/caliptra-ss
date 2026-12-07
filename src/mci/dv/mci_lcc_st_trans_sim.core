@@ -1,0 +1,59 @@
+CAPI=2:
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+name: "caliptra:dv:mci_lcc_st_trans_sim:0.1"
+description: "MCI LCC state translator unit-level DV simulation target"
+
+filesets:
+  files_rtl:
+    files:
+      - ../../../third_party/caliptra-rtl/src/integration/rtl/config_defines.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/integration/rtl/caliptra_reg/caliptra_reg_defines.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/integration/rtl/caliptra_reg/caliptra_reg_field_defines.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/libs/rtl/caliptra_sva.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert.sv: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert_standard_macros.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert_dummy_macros.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert_yosys_macros.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert_sec_cm.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_macros.sv: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_util_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_mubi_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/lc_ctrl/rtl/lc_ctrl_reg_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/lc_ctrl/rtl/lc_ctrl_state_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/lc_ctrl/rtl/lc_ctrl_pkg.sv
+      - ../../ast/rtl/ast_pkg.sv
+      - ../../fuse_ctrl/rtl/prim_generic_otp_pkg.sv
+      - ../../fuse_ctrl/rtl/otp_ctrl_reg_pkg.sv
+      - ../../fuse_ctrl/rtl/otp_ctrl_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_pkg.sv
+      - ../rtl/mci_pkg.sv
+      - ../rtl/mci_lcc_st_trans.sv
+    file_type: systemVerilogSource
+
+  files_dv:
+    files:
+      - ../tb/mci_lcc_st_trans_tb.sv
+    file_type: systemVerilogSource
+
+targets:
+  sim: &sim_target
+    toplevel: mci_lcc_st_trans_tb
+    filesets:
+      - files_rtl
+      - files_dv
+    default_tool: vcs
+
+  lint:
+    <<: *sim_target

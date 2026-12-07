@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+{
+  // Name of the sim cfg - matches the DUT module.
+  name: mci_lcc_st_trans
+
+  // Top level DUT name (sv module).
+  dut: mci_lcc_st_trans
+
+  // Top level testbench name (sv module).
+  tb: mci_lcc_st_trans_tb
+
+  // Simulator used for this block.
+  tool: vcs
+
+  // FuseSoC core file used for building the file list.
+  fusesoc_core: "caliptra:dv:mci_lcc_st_trans_sim:0.1"
+
+  // Required so FuseSoC resolves relative paths outside src/mci/dv without copying.
+  sv_flist_gen_flags: ["--no-export"]
+
+  // Import project-wide common sim cfg file (symlinked into tools/dvsim by flake.nix).
+  import_cfgs: [
+    "{proj_root}/tools/dvsim/common_sim_cfg.hjson",
+  ]
+
+  // Default iterations for all tests.
+  reseed: 1
+
+  // Directed non-UVM testbench: keep UVM fields empty and strip UVM plusargs below.
+  uvm_test: ""
+  uvm_test_seq: ""
+
+  // Note: +define+CLP_ASSERT_ON enables RTL SVAs; once compile issues are fixed,
+  // mci_lcc_st_trans_tb.sv stimulus (apply_reset() sequencing / ss_dbg_manuf_enable_i)
+  // must also be updated to pass assertions (or +define+CLP_ASSERT_ON temporarily removed).
+  build_opts: [
+    "+define+CLP_ASSERT_ON",
+    "+incdir+{proj_root}/third_party/caliptra-rtl/src/integration/rtl",
+    "+incdir+{proj_root}/third_party/caliptra-rtl/src/integration/rtl/caliptra_reg",
+    "+incdir+{proj_root}/third_party/caliptra-rtl/src/libs/rtl",
+    "+incdir+{proj_root}/third_party/caliptra-rtl/src/caliptra_prim/rtl",
+    "+incdir+{proj_root}/src/mci/rtl",
+  ]
+
+  // Note: run_pass_patterns is inherited from common_sim_cfg.hjson
+  // ("^TEST PASSED (UVM_)?CHECKS$"). Once compilation is fixed, mci_lcc_st_trans_tb.sv
+  // must call $display("TEST PASSED CHECKS"); before $finish; (or override
+  // run_pass_patterns in overrides:) for DVSim to report PASS.
+  // Catch $fatal and non-UVM assertion failures in addition to common_sim_cfg/vcs fail patterns.
+  run_fail_patterns: [
+    "^Fatal:.*$",
+    "CALIPTRA_ASSERT FAILED",
+  ]
+
+  // List of test specifications.
+  tests: [
+    {
+      name: mci_lcc_st_trans_smoke
+      reseed: 1
+    }
+  ]
+
+  // List of regressions.
+  regressions: [
+    {
+      name: smoke
+      reseed: 1
+      tests: [
+        "mci_lcc_st_trans_smoke",
+      ]
+    }
+    {
+      name: nightly
+      en_sim_modes: ["cov"]
+      tests: [
+        "mci_lcc_st_trans_smoke",
+      ]
+    }
+  ]
+
+  overrides: [
+    {
+      // Skip compile-to-core repo scan; our minimal .core file is self-contained.
+      name: pre_build_cmds
+      value: [
+        "true",
+      ]
+    }
+    {
+      // Scope FuseSoC discovery to src/mci/dv (avoids missing tools/dv-classes on main).
+      name: sv_flist_gen_opts
+      value: [
+        "--cores-root={proj_root}/src/mci/dv",
+        "run",
+        "{sv_flist_gen_flags}",
+        "--target=sim",
+        "--work-root={sv_flist_gen_dir}",
+        "--setup",
+        "{fusesoc_core}",
+      ]
+    }
+    {
+      // Non-UVM directed TB: strip +UVM_TESTNAME / +UVM_TEST_SEQ from vcs.hjson defaults.
+      name: run_opts
+      value: [
+        "-licqueue",
+        "-ucli -do {run_script}",
+        "+ntb_random_seed={svseed}",
+        "-xlrm hier_inst_seed",
+        "-assert nopostproc",
+      ]
+    }
+    {
+      name: default_vcs_cov_cfg_file
+      value: "-cm_hier {dv_root}/tools/vcs/cover.cfg+{dv_root}/tools/vcs/common_cov_excl.cfg+{proj_root}/src/mci/dv/cov/mci_lcc_st_trans_cover.cfg"
+    }
+  ]
+}
