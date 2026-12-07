@@ -5924,11 +5924,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
-- filename: "src/integration/test_suites/smoke_test_jtag_prod_dbg/smoke_test_jtag_prod_dbg.tcl"
-  text: "#NOTE, FIXME: Actual ROM is not available. When ROM is available uncomment the below code"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "src/mci/rtl/mci_mcu_sram_ctrl.sv"
   text: "logic [28:0]                    exec_region_base; // TODO: Report to status register?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -6164,6 +6159,11 @@
   text: "    // TODO: probably should add all partitions with keymgr material here."
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
+  owner: "Emre Karabulut"
+- filename: "src/integration/test_suites/smoke_test_jtag_prod_dbg/smoke_test_jtag_prod_dbg.tcl"
+  text: "#NOTE, FIXME:owner=Emre Karabulut: Actual ROM is not available. When ROM is available uncomment the below code"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.2
   owner: "Emre Karabulut"
 - filename: "src/integration/testbench/aaxi4_interconnect.sv"
   text: "        slave[`CSS_INTC_SINTF_CPTRA_SOC_IFC_IDX].cfg_info.limit_address[0] = 64'(`SOC_MBOX_CSR_BASE_ADDR) + 64'h2_0000; // FIXME hardcoded to match the soc_ifc limit"
