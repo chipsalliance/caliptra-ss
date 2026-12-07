@@ -1829,8 +1829,8 @@
   owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/tools/scripts/reg_doc_gen.py"
   text: "    # This was going to print a svh file, but need to fix the address output so it looks like svh TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The additional SystemVerilog header output is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Clayton Kuchta"
 
 # Owner: dharamvir-nxp
