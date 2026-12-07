@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from typing import NamedTuple
 
 import yaml
 
@@ -81,19 +82,34 @@ def quoted(value):
     return yaml.safe_dump(value, default_style='"', width=float("inf")).rstrip("\n")
 
 
+class Release(NamedTuple):
+    major: int
+    minor: int
+
+    def __str__(self):
+        return f"{self.major}.{self.minor}"
+
+
+def parse_release(value, field):
+    match = re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", value)
+    if not match:
+        raise ValueError(f"{field} must be a release number in MAJOR.MINOR format (e.g. 2.1)")
+    return Release(int(match[1]), int(match[2]))
+
+
 @dataclass
 class Waiver:
     filename: Path
     text: bytes
     location: str
     comment: str
-    ok_for_release: bool
+    ok_for_release: Release
     owner: str = ""
     used: bool = False
 
     def __str__(self):
         owner_field = f"\twaiver_owner={quoted(self.owner)}" if self.owner else ""
-        return f"{self.location}\tcomment={quoted(self.comment)}\tok_for_release={str(self.ok_for_release).lower()}{owner_field}"
+        return f"{self.location}\tcomment={quoted(self.comment)}\tok_for_release={self.ok_for_release}{owner_field}"
 
 
 def load_waivers(path, root, scope):
@@ -122,12 +138,14 @@ def load_waivers(path, root, scope):
                     raise ValueError(f"{location}: text and comment must be nonempty strings")
                 if "owner" in entry and not (isinstance(entry["owner"], str) and entry["owner"].strip()):
                     raise ValueError(f"{location}: owner must be a nonempty string when specified")
-                if type(entry["ok_for_release"]) is not bool:
-                    raise ValueError(f"{location}: ok_for_release must be a YAML boolean (true or false)")
+                # Use the scalar spelling to distinguish releases such as 2.10 and 2.1.
+                release_node = next(value for key, value in node.value if key.value == "ok_for_release")
+                release_text = release_node.value if isinstance(release_node, yaml.ScalarNode) else ""
+                release = parse_release(release_text, f"{location}: ok_for_release")
                 text = entry["text"].encode("utf-8", errors="surrogateescape")
                 if b"\n" in text:
                     raise ValueError(f"{location}: text must contain one source line")
-                result.append(Waiver(filename, text, location, entry["comment"], entry["ok_for_release"], owner=entry.get("owner", "")))
+                result.append(Waiver(filename, text, location, entry["comment"], release, owner=entry.get("owner", "")))
         finally:
             loader.dispose()
     return result
@@ -194,7 +212,7 @@ def finding_owner(author, inline_owner):
     return contacts.pop() if len(contacts) == 1 else canonical_owner(assigned)
 
 
-def scan(repos, waivers):
+def scan(repos, waivers, release):
     remaining = defaultdict(list)
     for waiver in waivers:
         remaining[waiver.filename, waiver.text].append(waiver)
@@ -219,7 +237,9 @@ def scan(repos, waivers):
                             labels = {author, canonical, author.rsplit(" <", 1)[0], canonical.rsplit(" <", 1)[0]}
                             index = next((i for i, entry in enumerate(entries) if entry.owner in labels), 0)
                         waiver = entries.pop(index)
-                    status = "WAIVED" if waiver else "UNWAIVED"
+                    is_waived = waiver is not None and waiver.ok_for_release >= release
+                    status = "WAIVED" if is_waived else "UNWAIVED"
+                    waiver_status = "\twaiver_status=EXPIRED" if waiver and not is_waived else ""
                     source = quoted(text.decode("utf-8", errors="surrogateescape"))
                     fields = f"filename={quoted(str(relative))} text={source}"
                     for marker in MARKER.finditer(text):
@@ -228,8 +248,8 @@ def scan(repos, waivers):
                         owner = finding_owner(author, marker["owner"])
                         provenance = f"\tgit_author={author}" if owner != author else ""
                         row = (f"{status}\t{relative}:{number}:{marker.start() + 1}\tmarker={marker['token'].decode()}\towner={owner}{provenance}"
-                               f"\twaiver={waiver or '-'}\t{fields}")
-                        yield owner, waiver is not None, row
+                               f"\twaiver={waiver or '-'}{waiver_status}\t{fields}")
+                        yield owner, is_waived, row
 
 
 def create_report_path(requested, root):
@@ -307,7 +327,7 @@ def main():
     parser.add_argument("-r", "--report", nargs="?", const=DEFAULT_REPORT, type=Path, help="save all reports in fixme_report_YYYYMMDD_HHMMSS/; optionally specify a parent directory or main report path", metavar="PATH")
     parser.add_argument("--exclude", action="append", default=[], metavar="PATH", help="skip an exact repo-relative file or directory, including its descendants (repeatable)")
     parser.add_argument("--waivers", type=Path, help=f"YAML exact-line waiver file (default: repo's {WAIVERS} if present)")
-    parser.add_argument("--strict", action="store_true", help="also fail for any waiver with ok_for_release: false")
+    parser.add_argument("--release", required=True, metavar="MAJOR.MINOR", help="minimum release number a waiver must be approved for (e.g. 2.1)")
     args = parser.parse_args()
     report = None
     report_lines = []
@@ -319,6 +339,7 @@ def main():
             report_lines.append(row)
 
     try:
+        release = parse_release(args.release, "--release")
         repo = Path(os.fsdecode(run_git(args.directory or Path.cwd(), "rev-parse", "--show-toplevel").removesuffix(b"\n")))
         root = repo
         directory = repo
@@ -345,7 +366,7 @@ def main():
         unwaived = 0
         waived_rows = []
         emit("--- UNWAIVED ---")
-        for owner, is_waived, row in scan(repos, waivers):
+        for owner, is_waived, row in scan(repos, waivers, release):
             if is_waived:
                 waived_rows.append(row)
             else:
@@ -379,17 +400,16 @@ def main():
         emit(f"  Waived: {len(waived_rows)}")
         emit(f"  Waivers checked: {len(waivers)}")
         emit(f"  Unused waivers: {len(unused)}")
+        expired = [waiver for waiver in waivers if waiver.ok_for_release < release]
+        emit(f"  Waivers not approved for release {release}: {len(expired)}")
+        for waiver in expired:
+            emit(f"    NOT APPROVED FOR RELEASE {release}\twaiver={waiver}\tfilename={quoted(str(waiver.filename))}")
         if unwaived:
             reasons.append(f"unwaived findings: {unwaived}")
         if unused:
             reasons.append(f"unused waivers: {len(unused)}")
-        if args.strict:
-            not_approved = [waiver for waiver in waivers if not waiver.ok_for_release]
-            emit(f"  Waivers not approved for release: {len(not_approved)}")
-            for waiver in not_approved:
-                emit(f"    NOT APPROVED FOR RELEASE (strict)\twaiver={waiver}\tfilename={quoted(str(waiver.filename))}")
-            if not_approved:
-                reasons.append(f"waivers not approved for release (ok_for_release=false): {len(not_approved)}")
+        if expired:
+            reasons.append(f"waivers not approved for release {release}: {len(expired)}")
         code = int(bool(reasons))
         if report:
             write_detail_reports(report.parent, findings, warning)
