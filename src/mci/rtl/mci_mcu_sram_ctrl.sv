@@ -445,7 +445,7 @@ rvecc_decode ecc_decode (
     .ecc_in          (sram_rdata_ecc       ),
     .dout            (sram_rdata_cor       ),
     .ecc_out         (                     ), // Unused in today's design
-    .single_ecc_error(sram_single_ecc_error), // TODO use to flag write-back
+    .single_ecc_error(sram_single_ecc_error),
     .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error
 );
 
