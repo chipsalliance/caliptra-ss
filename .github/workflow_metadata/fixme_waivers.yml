@@ -2892,33 +2892,33 @@
 # Owner: Kinza Qamar Zaman
 - filename: "src/spi_host/model/spiflash.sv"
   text: "  // TODO: Add WP"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SPI Host is not integrated in Caliptra-SS 2.2; standalone flash model improvements are not required for this release."
+  ok_for_release: 2.2
   owner: "Kinza Qamar Zaman"
 - filename: "src/spi_host/model/spiflash.sv"
   text: "    // FIXME: Appropriate SFDP table rather than random data"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SPI Host is not integrated in Caliptra-SS 2.2; standalone flash model improvements are not required for this release."
+  ok_for_release: 2.2
   owner: "Kinza Qamar Zaman"
 - filename: "src/spi_host/model/spiflash.sv"
   text: "      // TODO: SectorErase"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SPI Host is not integrated in Caliptra-SS 2.2; standalone flash model improvements are not required for this release."
+  ok_for_release: 2.2
   owner: "Kinza Qamar Zaman"
 - filename: "src/spi_host/model/spiflash.sv"
   text: "      // TODO: BlockErase32"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SPI Host is not integrated in Caliptra-SS 2.2; standalone flash model improvements are not required for this release."
+  ok_for_release: 2.2
   owner: "Kinza Qamar Zaman"
 - filename: "src/spi_host/model/spiflash.sv"
   text: "      // TODO: BlockErase64"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SPI Host is not integrated in Caliptra-SS 2.2; standalone flash model improvements are not required for this release."
+  ok_for_release: 2.2
   owner: "Kinza Qamar Zaman"
 - filename: "src/spi_host/model/spiflash.sv"
   text: "    // TODO: Set only when CSb is deasserted right after 8th beat"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SPI Host is not integrated in Caliptra-SS 2.2; standalone flash model improvements are not required for this release."
+  ok_for_release: 2.2
   owner: "Kinza Qamar Zaman"
 
 # Owner: Kiran Upadhyayula
