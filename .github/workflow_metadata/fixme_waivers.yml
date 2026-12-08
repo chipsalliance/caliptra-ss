@@ -307,8 +307,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_dma_ctrl.sv"
   text: "      .clr_i   (ctrl_fsm_ps == DMA_IDLE), // TODO clear with debugUnlock_or_scan_mode_switch while allowing AXI to end gracefully?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Complex fix -- no current requirement for this capability"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_dma_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
@@ -502,11 +502,6 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .cptra_csr_hmac_key         ('0/* TODO */                                                     ),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .ss_ocp_lock_en(1'b0), // TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
