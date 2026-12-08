@@ -357,7 +357,7 @@ Hardware registers size is fixed to multiple of 4 bytes, so that firmware can re
 
 **Note:** Accessing the same address for INDIRECT_FIFO_DATA register will write or read the FIFO. It will not be available to access randomly as specified by the specification.
 
-**TODO:** Add a link to rdl -> html file
+See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf). The register map uses example subsystem addresses.
 
 ### Streaming Boot (Recovery) Interface Wires
 
