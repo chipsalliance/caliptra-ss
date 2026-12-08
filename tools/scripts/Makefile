@@ -13,9 +13,20 @@
 # limitations under the License.
 #
 
-PLAYBOOK_RANDOM_SEED ?= $(shell date +%s)
+# Command-line seeds take precedence over Playbook run configuration and the environment.
+_test_seed_args :=
+ifeq ($(origin PLAYBOOK_RANDOM_SEED),command line)
+_test_seed_args := --seed='$(subst ','"'"',$(PLAYBOOK_RANDOM_SEED))'
+endif
+_test_seed := $(shell python3 "$(CALIPTRA_SS_ROOT)/tools/scripts/resolve_test_seed.py" $(_test_seed_args))
+ifneq ($(.SHELLSTATUS),0)
+$(error Failed to resolve LOCAL_TEST_SEED)
+endif
+LOCAL_TEST_SEED := $(_test_seed)
+export LOCAL_TEST_SEED
+
 BUILD_CFLAGS ?=
-TEST_CFLAGS = -g -O3 -DMY_RANDOM_SEED=$(PLAYBOOK_RANDOM_SEED) $(BUILD_CFLAGS)
+TEST_CFLAGS = -g -O3 -DMY_RANDOM_SEED=$(LOCAL_TEST_SEED) $(BUILD_CFLAGS)
 VERILATOR = verilator
 GCC_PREFIX = riscv64-unknown-elf
 BUILD_DIR = $(CURDIR)
@@ -31,9 +42,9 @@ CALIPTRA_SS_CLK_FREQ_SEL ?= 60 333 400 500 1000
 CALIPTRA_SS_CLK_FREQ_PICK ?= test
 ifndef CALIPTRA_SS_CLK_FREQ
 ifeq ($(CALIPTRA_SS_CLK_FREQ_PICK),run)
-CALIPTRA_SS_CLK_FREQ := $(word $(shell echo $$(( $(PLAYBOOK_RANDOM_SEED) % $(words $(CALIPTRA_SS_CLK_FREQ_SEL)) + 1 )) ), $(CALIPTRA_SS_CLK_FREQ_SEL))
+CALIPTRA_SS_CLK_FREQ := $(word $(shell echo $$(( $(LOCAL_TEST_SEED) % $(words $(CALIPTRA_SS_CLK_FREQ_SEL)) + 1 )) ), $(CALIPTRA_SS_CLK_FREQ_SEL))
 else
-CALIPTRA_SS_CLK_FREQ := $(word $(shell echo '$(PLAYBOOK_RANDOM_SEED) $(TESTNAME)' | cksum | awk '{print $$1 % $(words $(CALIPTRA_SS_CLK_FREQ_SEL)) + 1}'), $(CALIPTRA_SS_CLK_FREQ_SEL))
+CALIPTRA_SS_CLK_FREQ := $(word $(shell echo '$(LOCAL_TEST_SEED) $(TESTNAME)' | cksum | awk '{print $$1 % $(words $(CALIPTRA_SS_CLK_FREQ_SEL)) + 1}'), $(CALIPTRA_SS_CLK_FREQ_SEL))
 endif
 endif
 
