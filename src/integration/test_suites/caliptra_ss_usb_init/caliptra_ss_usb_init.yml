@@ -7,7 +7,7 @@ pre-exec: |
        TESTNAME=caliptra_ss_usb_init \
        CALIPTRA_TESTNAME=cptra_bringup \
        CALIPTRA_AUX=soc_ifc_ss \
-       CALIPTRA_SS_CLK_FREQ_PROMOTE=400 \
+       CALIPTRA_SS_CLK_FREQ=400 \
        mcu_program.hex \
        cptra_program.hex
 plusargs:
