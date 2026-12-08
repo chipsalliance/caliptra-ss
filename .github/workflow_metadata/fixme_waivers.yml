@@ -302,8 +302,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_dma_ctrl.sv"
   text: "        .write_offset(/*kv_data_write_offset*/), // TODO use this?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Potential future hardening - compare wr offset with fifo depth to mitigate injections"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_dma_ctrl.sv"
   text: "      .clr_i   (ctrl_fsm_ps == DMA_IDLE), // TODO clear with debugUnlock_or_scan_mode_switch while allowing AXI to end gracefully?"
