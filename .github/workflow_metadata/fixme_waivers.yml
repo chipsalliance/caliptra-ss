@@ -2532,6 +2532,61 @@
   comment: "Low priority TB cleanup."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/coverage/soc_ifc_cov_if.sv"
+  text: "// Not covered and TODO.   "
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/rvtime_reg_test.svh"
+  text: "      // TODO. Randomize "
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
+  text: "        // TODO. Make sure this is superfluous (implemented in package) before deleting"
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "  // TODO. These are crutches; should be static var inside a class"
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "    // \"INTR_BRF_NOTIF_GEN_IN_TOGGLE_INTR_COUNT_R\"    // TODO. Check for saturation!"
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "              _exp_register_data_dict[\"CPTRA_RESET_REASON\"] = 32'h1;  //TODO. Ignoring warm reset for now "
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "        // FIXME. This needs a better change. If a write to a register modified register model"
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
+  text: "          // TODO. Same issue related to FIXME above."
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_reg_test.svh"
+  text: "      // TODO. Randomize "
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_reg_test.svh"
+  text: "      //FIXME. Need to add test for delayed cross modification of INTERNAL_ICCM_LOCK  "
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_reg_test.svh"
+  text: "      //FIXME. Need to add test for delayed cross modification of INTERNAL_ICCM_LOCK  "
+  comment: "SOC_IFC testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
 
 # Owner: dharamvir-nxp
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
@@ -3181,63 +3236,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Maciej Kurc"
-
-# Owner: Mahmud Hassan
-- filename: "third_party/caliptra-rtl/src/soc_ifc/coverage/soc_ifc_cov_if.sv"
-  text: "// Not covered and TODO.   "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/rvtime_reg_test.svh"
-  text: "      // TODO. Randomize "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
-  text: "        // TODO. Make sure this is superfluous (implemented in package) before deleting"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "  // TODO. These are crutches; should be static var inside a class"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "    // \"INTR_BRF_NOTIF_GEN_IN_TOGGLE_INTR_COUNT_R\"    // TODO. Check for saturation!"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "              _exp_register_data_dict[\"CPTRA_RESET_REASON\"] = 32'h1;  //TODO. Ignoring warm reset for now "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "        // FIXME. This needs a better change. If a write to a register modified register model"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
-  text: "          // TODO. Same issue related to FIXME above."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_reg_test.svh"
-  text: "      // TODO. Randomize "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_reg_test.svh"
-  text: "      //FIXME. Need to add test for delayed cross modification of INTERNAL_ICCM_LOCK  "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_reg_test.svh"
-  text: "      //FIXME. Need to add test for delayed cross modification of INTERNAL_ICCM_LOCK  "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mahmud Hassan"
 
 # Owner: Michael Norris
 - filename: "docs/CaliptraSSHardwareSpecification.md"
