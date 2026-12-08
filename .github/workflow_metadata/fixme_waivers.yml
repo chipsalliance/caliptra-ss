@@ -1887,6 +1887,531 @@
   comment: "The additional SystemVerilog header output is not required for release 2.2."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/Makefile"
+  text: "# TODO: Connect to version selection in tools/simulators/"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/Makefile"
+  text: "# TODO: Enable full coverage flow"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/axi-vip/common/sim/vip_lib/axi_uvc/axi_driver.svh"
+  text: "         cfg.axi_vi.cb.bresp  <= 2'b00; // TODO: Inject errors"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/axi-vip/common/sim/vip_lib/axi_uvc/axi_monitor.svh"
+  text: "            // TODO: add else for random data if no mem"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/common.py"
+  text: "    # TODO: This timing is used to allow I3C devices to disable I2C Spike filter"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
+  text: "            # TODO: Handle NACKs"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
+  text: "        # TODO: Send start and I3C address header?"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
+  text: "        # TODO: expand semantics of i3c_ccc_read to allow querying multiple addresses"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Add the condition upon which the target should terminate / NACK"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Handle full / empty cases. Currently will overwrite the data."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "            * TODO: START recognition misses time-checking the `DS_OD` and `SU_OD` timings"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Handle NACKing incoming requests. Requires adding a condition upon which they"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Handle CCCs."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Investigate `Sr` detection after private write-read sequence with no `STOP` condition."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "            state. See also: FIXME in the test_recovery."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Add error recovery - illegal sequence will cause a simulation fail."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        address: int = None,  # TODO: Should be assigned with dynamic address assignment"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        max_read_length: int = 2,  # TODO: Should be controlled with CCC"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        # TODO: Add timing check, as the `sda` should be raised no earlier than `ds_od`"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        # TODO: Ensure that the sent bit was propagated on the bus"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/tests/test_hdr.py"
+  text: "    TODO: Send rising SCL in the middle of HDR Exit pattern to check behavior"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/third_party/cocotbext-i3c/tests/test_recovery.py"
+  text: "    FIXME: Test fails due to incorrect handling of repeated start in transfer:"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/cocotb_helpers/src/cocotb_helpers.py"
+  text: "    TODO: Rename to pulse"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/cocotb_helpers/src/cocotb_helpers.py"
+  text: "    TODO: this function duplicates functionality of expect_with_timeout,"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/i3c_config/common.py"
+  text: "            case int():  # TODO: Maybe could also handle widths?"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/simulators/Makefile.questa"
+  text: "# TODO: Confirm that this Makefile works"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/simulators/Makefile.vcs"
+  text: "# TODO: Confirm that this Makefile works"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/simulators/Makefile.vcs"
+  text: "# TODO: Check if all are needed"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/timing/timing.py"
+  text: "# TODO: From discrete settings calculate physical values on bus to validate them (min,max)"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/timing/timing.py"
+  text: "# TODO: Finish i3c timings"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/timing/timing.py"
+  text: "    TODO: Calculate values (partially calculated in previous functions - consolidate data)"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/timing/timing.py"
+  text: "    # TODO: Allow setting clock frequency with a script parameter"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/tools/uvm/install-uvm.sh"
+  text: "# TODO: Connect to Makefiles' installation directory variable,"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/axi_adapter_id_filter/test_bus_stress.py"
+  text: "                # TODO: Won't it cause a deadlock?"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/axi_adapter_id_filter/test_seq_csr_access.py"
+  text: "    # TODO: Compare with generated register values from `reg_map.py`"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/axi_adapter_id_filter/test_seq_csr_access.py"
+  text: "    # TODO: Compare with generated register values from `reg_map.py`"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/hci_queues_axi/test_burst.py"
+  text: "# TODO: Add AXI <-> HCI QUEUES test cases to utilize burst functionality"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_adapter/test_csr_sw_access.py"
+  text: "    # TODO: Compare with generated register values from `reg_map.py`"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_adapter/test_csr_sw_access.py"
+  text: "    # TODO: Compare with generated register values from `reg_map.py`"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
+  text: "# FIXME: TODO: This test fails due to the presence of N-to-8 data width converter"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
+  text: "    # TODO: Enable start threshold test once it's added to the design"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
+  text: "    # TODO: Enable start threshold test once it's added to the design"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
+  text: "    # TODO: Enable start threshold test once it's added to the design"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
+  text: "    # TODO: Enable start threshold test once it's added to the design"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/tti_queues.py"
+  text: "# TODO: Merge `tti_queues.py` with `hci_queues.py` by creating a common class"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/common/bus2csr.py"
+  text: "        # TODO: Investigate if there's a neater solution"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/common/hci.py"
+  text: "# TODO: obtain numbers from RDL description"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/common/i2c.py"
+  text: "    # TODO: Calculate timing values compatible with specification:"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/boot.py"
+  text: "    Standby Controller Mode by default, TODO: add Active Controller Mode procedure"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/boot.py"
+  text: "    TODO: Check supported config"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/boot.py"
+  text: "    TODO: Current implementation is a stub. Expand."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/test_bypass.py"
+  text: "    # TODO: For now test with all timings set to 0."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/test_i3c_target.py"
+  text: "    # TODO: For now test with all timings set to 0."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/test_recovery.py"
+  text: "    # TODO: For now test with all timings set to 0."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/alert_esc_seq_item.sv"
+  text: "  // TODO: temp constraint, will support soon"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/alert_monitor.sv"
+  text: "                  // TODO: could use \"wait_alert()\" but right now scb needs to be cycle accurate to"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/cip_lib/cip_base_scoreboard.sv"
+  text: "    // TODO: We should infer byte enable support from the adapter attached to the interface (i.e."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
+  text: "    // TODO: need to remove the frontdoor to switch back to the default,"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
+  text: "            // TODO: need to remove the frontdoor to switch back to the default,"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
+  text: "            // TODO: need to remove the frontdoor to switch back to the default,"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
+  text: "            // TODO: need to remove the frontdoor to switch back to the default,"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/dv_base_reg_block.sv"
+  text: "  // TODO: These are ideally passed via `build` method."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/dv_base_reg_block.sv"
+  text: "  // TODO: Remove this in future - this is really a property of the physical interface that is used"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_agent_cov.sv"
+  text: "  //TODO: instantiate all covergroups here"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_if.sv"
+  text: "  // TODO(#21887) Re-strengthen checks when detecting S/Sr/P conditions on the bus"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_if.sv"
+  text: "  // TODO(#21887) Re-strengthen checks when detecting ACK/NACK on the bus"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_if.sv"
+  text: "  // TODO(#21887) Re-strengthen checks"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_base_vseq.sv"
+  text: "    // TODO: It is NOT possible to clear this interrupt by a simple INTR_STATE write now!"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_base_vseq.sv"
+  text: "    // TODO: It is NOT possible to clear this interrupt by a simple INTR_STATE write now!"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_host_fifo_watermark_vseq.sv"
+  text: "          // TODO: Decide on the bounds here; FIFO could have been drained somewhat by the point"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_target_hrst_vseq.sv"
+  text: "    // TODO(): Cleanup?"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_tlul/tl_agent_cov.sv"
+  text: "  // TODO(#16840): may need to disable it for spi_device and hmac even they support 2 oustanding"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
+  text: "  // TODO: The above typedefs violate the name rule, which is fixed below. Cleanup the codebase to"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
+  text: "      // TODO #3838: shell pipes are bad 'mkay?"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
+  text: "  // TODO: Add support for non-contiguous memory."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
+  text: "  // TODO: Add support for ECC bits."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
+  text: "  // TODO: Add support for non-BUS_DW sized VMEM data."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/esc_monitor.sv"
+  text: "  // TODO: maybe use separate esc and ping enum to avoid adding this `ping_triggered` input."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/esc_receiver_driver.sv"
+  text: "        // TODO: missed int_err case at first cycle of the esc_p = 1"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_core/i2c_controller_fsm.sv"
+  text: "  // TODO: Handle the assertion below"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_core/i2c_pkg.sv"
+  text: "  // TODO(#22028) encode this more efficiently in the ACQ FIFO. Each entry in the"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_core/i2c_target_fsm.sv"
+  text: "      // TODO: Add an assertion."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_csr_assert_fpv.sv"
+  text: "// TODO: This automation currently only support register without HW write access"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_device_seq.sv"
+  text: "  // TODO: for bidirectional mode, there may be a need for the returned device data to be"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_driver_lib.sv"
+  text: "        // TODO: this may be needed in future: while (!`CB.valid) @(`CB);"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_if.sv"
+  text: "  // TODO: The following two assertions make a rather important assumption about the req/ack"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_if.sv"
+  text: "  // TODO: Add support for async clock domains."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_monitor.sv"
+  text: "  // TODO : sample covergroups"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_monitor.sv"
+  text: "  // TODO: This assumes requests cannot be dropped, and might need to be fixed"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_monitor.sv"
+  text: "        // TODO: sample any covergroups"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/str_utils_pkg.sv"
+  text: "  // TODO: Add support for global replacement."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/str_utils_pkg.sv"
+  text: "  // TODO: allow arbitrary length delimiter."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i2c/tb.sv"
+  text: "  // TODO: Remove this unused interface."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env.sv"
+  text: "  // TODO: add AXI agent"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env.sv"
+  text: "    //TODO: add AXI sequencer"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env_cfg.sv"
+  text: "  // TODO: add AXI agent cfg"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env_cfg.sv"
+  text: "    // TODO: add AXI config initialization"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_virtual_sequencer.sv"
+  text: "  // TODO: add AXI sequencer"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/tb_i3c_core.sv"
+  text: "  // TODO: add AXI interface"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/tb_i3c_core.sv"
+  text: "    // TODO: add AXI connections"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/tb_i3c_core.sv"
+  text: "    // TODO: add AXI interface to environment"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
+  text: "# TODO i3c_core - currently unimplemented."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
+  text: "# TODO Coverage Collection"
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
+  text: "# TODO INCOMPLETE."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
+  text: "# TODO INCOMPLETE."
+  comment: "Low priority TB cleanup."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
 
 # Owner: dharamvir-nxp
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
@@ -2187,26 +2712,6 @@
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/xcelium.hjson"
   text: "      // TODO: Add build and run options to enable zero delay loop detection."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Harry Callahan"
-- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
-  text: "# TODO i3c_core - currently unimplemented."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Harry Callahan"
-- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
-  text: "# TODO Coverage Collection"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Harry Callahan"
-- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
-  text: "# TODO INCOMPLETE."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Harry Callahan"
-- filename: "third_party/i3c-core/verification/uvm_i3c/noxfile.py"
-  text: "# TODO INCOMPLETE."
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Harry Callahan"
@@ -2583,248 +3088,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Krzysztof Boronski"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
-  text: "            # TODO: Handle NACKs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Krzysztof Boronski"
-
-# Owner: Maciej Dudek
-- filename: "third_party/i3c-core/verification/uvm_i2c/alert_esc_seq_item.sv"
-  text: "  // TODO: temp constraint, will support soon"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/alert_monitor.sv"
-  text: "                  // TODO: could use \"wait_alert()\" but right now scb needs to be cycle accurate to"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/cip_lib/cip_base_scoreboard.sv"
-  text: "    // TODO: We should infer byte enable support from the adapter attached to the interface (i.e."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
-  text: "    // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
-  text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
-  text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/csr_utils_pkg.sv"
-  text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/dv_base_reg_block.sv"
-  text: "  // TODO: These are ideally passed via `build` method."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_base/dv_base_reg_block.sv"
-  text: "  // TODO: Remove this in future - this is really a property of the physical interface that is used"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_agent_cov.sv"
-  text: "  //TODO: instantiate all covergroups here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_if.sv"
-  text: "  // TODO(#21887) Re-strengthen checks when detecting S/Sr/P conditions on the bus"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_if.sv"
-  text: "  // TODO(#21887) Re-strengthen checks when detecting ACK/NACK on the bus"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/i2c_if.sv"
-  text: "  // TODO(#21887) Re-strengthen checks"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_base_vseq.sv"
-  text: "    // TODO: It is NOT possible to clear this interrupt by a simple INTR_STATE write now!"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_base_vseq.sv"
-  text: "    // TODO: It is NOT possible to clear this interrupt by a simple INTR_STATE write now!"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_host_fifo_watermark_vseq.sv"
-  text: "          // TODO: Decide on the bounds here; FIFO could have been drained somewhat by the point"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_i2c/vseqs/i2c_target_hrst_vseq.sv"
-  text: "    // TODO(): Cleanup?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_tlul/tl_agent_cov.sv"
-  text: "  // TODO(#16840): may need to disable it for spi_device and hmac even they support 2 oustanding"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
-  text: "  // TODO: The above typedefs violate the name rule, which is fixed below. Cleanup the codebase to"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
-  text: "      // TODO #3838: shell pipes are bad 'mkay?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
-  text: "  // TODO: Add support for non-contiguous memory."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
-  text: "  // TODO: Add support for ECC bits."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/dv_utils/dv_utils_pkg.sv"
-  text: "  // TODO: Add support for non-BUS_DW sized VMEM data."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/esc_monitor.sv"
-  text: "  // TODO: maybe use separate esc and ping enum to avoid adding this `ping_triggered` input."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/esc_receiver_driver.sv"
-  text: "        // TODO: missed int_err case at first cycle of the esc_p = 1"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_core/i2c_controller_fsm.sv"
-  text: "  // TODO: Handle the assertion below"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_core/i2c_pkg.sv"
-  text: "  // TODO(#22028) encode this more efficiently in the ACQ FIFO. Each entry in the"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_core/i2c_target_fsm.sv"
-  text: "      // TODO: Add an assertion."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/i2c_csr_assert_fpv.sv"
-  text: "// TODO: This automation currently only support register without HW write access"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_device_seq.sv"
-  text: "  // TODO: for bidirectional mode, there may be a need for the returned device data to be"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_driver_lib.sv"
-  text: "        // TODO: this may be needed in future: while (!`CB.valid) @(`CB);"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_if.sv"
-  text: "  // TODO: The following two assertions make a rather important assumption about the req/ack"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_if.sv"
-  text: "  // TODO: Add support for async clock domains."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_monitor.sv"
-  text: "  // TODO : sample covergroups"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_monitor.sv"
-  text: "  // TODO: This assumes requests cannot be dropped, and might need to be fixed"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/push_pull_monitor.sv"
-  text: "        // TODO: sample any covergroups"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/str_utils_pkg.sv"
-  text: "  // TODO: Add support for global replacement."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/str_utils_pkg.sv"
-  text: "  // TODO: allow arbitrary length delimiter."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i2c/tb.sv"
-  text: "  // TODO: Remove this unused interface."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env.sv"
-  text: "  // TODO: add AXI agent"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env.sv"
-  text: "    //TODO: add AXI sequencer"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env_cfg.sv"
-  text: "  // TODO: add AXI agent cfg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_env_cfg.sv"
-  text: "    // TODO: add AXI config initialization"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/i3c_virtual_sequencer.sv"
-  text: "  // TODO: add AXI sequencer"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/tb_i3c_core.sv"
-  text: "  // TODO: add AXI interface"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/tb_i3c_core.sv"
-  text: "    // TODO: add AXI connections"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
-- filename: "third_party/i3c-core/verification/uvm_i3c/i3c_core/tb_i3c_core.sv"
-  text: "    // TODO: add AXI interface to environment"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Dudek"
 
 # Owner: Maciej Kurc
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi/jtagdpi.c"
@@ -2834,21 +3097,6 @@
   owner: "Maciej Kurc"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/tcp_server/tcp_server.c"
   text: "#define BUFSIZE_BYTE 1024 // FIXME: This must be larger than the remote_bitbang"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Kurc"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
-  text: "# FIXME: TODO: This test fails due to the presence of N-to-8 data width converter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Kurc"
-- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/test_i3c_target.py"
-  text: "    # TODO: For now test with all timings set to 0."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Kurc"
-- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/test_recovery.py"
-  text: "    # TODO: For now test with all timings set to 0."
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Maciej Kurc"
@@ -3298,161 +3546,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michal Czyz"
-- filename: "third_party/i3c-core/Makefile"
-  text: "# TODO: Connect to version selection in tools/simulators/"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/Makefile"
-  text: "# TODO: Enable full coverage flow"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/common.py"
-  text: "    # TODO: This timing is used to allow I3C devices to disable I2C Spike filter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Add the condition upon which the target should terminate / NACK"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Handle full / empty cases. Currently will overwrite the data."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "            * TODO: START recognition misses time-checking the `DS_OD` and `SU_OD` timings"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Handle NACKing incoming requests. Requires adding a condition upon which they"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Handle CCCs."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Investigate `Sr` detection after private write-read sequence with no `STOP` condition."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "            state. See also: FIXME in the test_recovery."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Add error recovery - illegal sequence will cause a simulation fail."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        address: int = None,  # TODO: Should be assigned with dynamic address assignment"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        max_read_length: int = 2,  # TODO: Should be controlled with CCC"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        # TODO: Add timing check, as the `sda` should be raised no earlier than `ds_od`"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/tests/test_recovery.py"
-  text: "    FIXME: Test fails due to incorrect handling of repeated start in transfer:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/cocotb_helpers/src/cocotb_helpers.py"
-  text: "    TODO: Rename to pulse"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/cocotb_helpers/src/cocotb_helpers.py"
-  text: "    TODO: this function duplicates functionality of expect_with_timeout,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/simulators/Makefile.questa"
-  text: "# TODO: Confirm that this Makefile works"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/simulators/Makefile.vcs"
-  text: "# TODO: Confirm that this Makefile works"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/simulators/Makefile.vcs"
-  text: "# TODO: Check if all are needed"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/timing/timing.py"
-  text: "# TODO: From discrete settings calculate physical values on bus to validate them (min,max)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/timing/timing.py"
-  text: "# TODO: Finish i3c timings"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/timing/timing.py"
-  text: "    TODO: Calculate values (partially calculated in previous functions - consolidate data)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/timing/timing.py"
-  text: "    # TODO: Allow setting clock frequency with a script parameter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/tools/uvm/install-uvm.sh"
-  text: "# TODO: Connect to Makefiles' installation directory variable,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_adapter/test_csr_sw_access.py"
-  text: "    # TODO: Compare with generated register values from `reg_map.py`"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_adapter/test_csr_sw_access.py"
-  text: "    # TODO: Compare with generated register values from `reg_map.py`"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/verification/cocotb/common/hci.py"
-  text: "# TODO: obtain numbers from RDL description"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/boot.py"
-  text: "    Standby Controller Mode by default, TODO: add Active Controller Mode procedure"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/boot.py"
-  text: "    TODO: Check supported config"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/boot.py"
-  text: "    TODO: Current implementation is a stub. Expand."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
 
 # Owner: Mojtaba Bisheh Niasar
 - filename: "third_party/caliptra-rtl/src/ecc/uvmf_ecc/uvmf_template_output/project_benches/ECC/tb/sequences/src/ECC_normal_sequence.svh"
@@ -3818,18 +3911,6 @@
   ok_for_release: 2.1
   owner: "paolopiscopo"
 
-# Owner: Rasmus Madsen
-- filename: "third_party/i3c-core/third_party/axi-vip/common/sim/vip_lib/axi_uvc/axi_driver.svh"
-  text: "         cfg.axi_vi.cb.bresp  <= 2'b00; // TODO: Inject errors"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Rasmus Madsen"
-- filename: "third_party/i3c-core/third_party/axi-vip/common/sim/vip_lib/axi_uvc/axi_monitor.svh"
-  text: "            // TODO: add else for random data if no mem"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Rasmus Madsen"
-
 # Owner: Robert Szczepanski
 - filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
   text: "        # TODO: Send start and I3C address header?"
@@ -3851,90 +3932,3 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
-  text: "        # TODO: Send start and I3C address header?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
-  text: "        # TODO: expand semantics of i3c_ccc_read to allow querying multiple addresses"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        # TODO: Ensure that the sent bit was propagated on the bus"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/third_party/cocotbext-i3c/tests/test_hdr.py"
-  text: "    TODO: Send rising SCL in the middle of HDR Exit pattern to check behavior"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
-  text: "    # TODO: Enable start threshold test once it's added to the design"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
-  text: "    # TODO: Enable start threshold test once it's added to the design"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
-  text: "    # TODO: Enable start threshold test once it's added to the design"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/test_threshold.py"
-  text: "    # TODO: Enable start threshold test once it's added to the design"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/verification/cocotb/block/lib_hci_queues/tti_queues.py"
-  text: "# TODO: Merge `tti_queues.py` with `hci_queues.py` by creating a common class"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/verification/cocotb/common/i2c.py"
-  text: "    # TODO: Calculate timing values compatible with specification:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/i3c-core/verification/cocotb/top/lib_i3c_top/test_bypass.py"
-  text: "    # TODO: For now test with all timings set to 0."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-
-# Owner: Wiktoria Kuna
-- filename: "third_party/i3c-core/tools/i3c_config/common.py"
-  text: "            case int():  # TODO: Maybe could also handle widths?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Wiktoria Kuna"
-- filename: "third_party/i3c-core/verification/cocotb/block/axi_adapter_id_filter/test_bus_stress.py"
-  text: "                # TODO: Won't it cause a deadlock?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Wiktoria Kuna"
-- filename: "third_party/i3c-core/verification/cocotb/block/axi_adapter_id_filter/test_seq_csr_access.py"
-  text: "    # TODO: Compare with generated register values from `reg_map.py`"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Wiktoria Kuna"
-- filename: "third_party/i3c-core/verification/cocotb/block/axi_adapter_id_filter/test_seq_csr_access.py"
-  text: "    # TODO: Compare with generated register values from `reg_map.py`"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Wiktoria Kuna"
-- filename: "third_party/i3c-core/verification/cocotb/block/hci_queues_axi/test_burst.py"
-  text: "# TODO: Add AXI <-> HCI QUEUES test cases to utilize burst functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Wiktoria Kuna"
-- filename: "third_party/i3c-core/verification/cocotb/common/bus2csr.py"
-  text: "        # TODO: Investigate if there's a neater solution"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Wiktoria Kuna"
