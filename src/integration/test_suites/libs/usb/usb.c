@@ -789,6 +789,8 @@ uint32_t usb_legacy_ep0_get_bus_reset_count(void)
 void usb_set_device_address(uint8_t addr) {
     usb_dev_addr_shadow = (uint8_t)(addr & DEV0_CSR_DEVCMDSTAT_DEV_ADDR_MASK);
     uint32_t cmd = lsu_read_32(USB_DEV_DEVCMDSTAT);
+    // Leave SETUP (W1C) to the control-transfer epilogue so it is released once.
+    cmd &= ~DEV0_CSR_DEVCMDSTAT_SETUP_MASK;
     usb_devcmdstat_write(cmd);
 }
 
