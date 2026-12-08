@@ -542,8 +542,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/caliptra_top_reg.rdl"
   text: "    //FIXME: Making these address constants as parameters to keep multiple files updated at the same time!"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Nice-to-have enhancement for documentation/integrator reuse purposes. Not functionally necessary."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
   text: "always_comb dma_sram_error = 1'b0; // TODO: ecc error?"
