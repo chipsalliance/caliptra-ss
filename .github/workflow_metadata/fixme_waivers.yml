@@ -2589,28 +2589,28 @@
 # Owner: dharamvir-nxp
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
   text: "          -- TODO : how to generate a stall on an endpoint that is disabled and which cannot be masked by SETUP_MASK bits ???"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Requests to disabled or nonexistent endpoints are outside the supported Hub use cases for 2.2. Remove the TODO after 2.2."
+  ok_for_release: 2.2
   owner: "dharamvir-nxp"
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
   text: "          -- TODO : how to generate a stall on an endpoint that is disabled and which cannot be masked by SETUP_MASK bits ???"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Requests to disabled or nonexistent endpoints are outside the supported Hub use cases for 2.2. Remove the TODO after 2.2."
+  ok_for_release: 2.2
   owner: "dharamvir-nxp"
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
   text: "          -- TODO : how to generate a stall on an endpoint that is disabled and which cannot be masked by SETUP_MASK bits ???"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Requests to disabled or nonexistent endpoints are outside the supported Hub use cases for 2.2. Remove the TODO after 2.2."
+  ok_for_release: 2.2
   owner: "dharamvir-nxp"
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep_config_handler.m.vhdl"
   text: "          -- TODO : Add code to clear active bit if it was still set !!"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Clearing the buffer while the endpoint is active is outside the supported use cases for 2.2. Remove the TODO after 2.2."
+  ok_for_release: 2.2
   owner: "dharamvir-nxp"
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep_config_handler.m.vhdl"
   text: "--TODO :"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The Hub does not use double buffering. Remove this waiver when the USB2 pin includes the comment cleanup."
+  ok_for_release: 2.2
   owner: "dharamvir-nxp"
 
 # Owner: Durgesh Pattamatta
