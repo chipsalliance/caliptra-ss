@@ -117,8 +117,7 @@ class usb_ocp_reset_reinit_host_seq extends usb_ocp_base_host_seq;
            tr.setup_data_w_value != OCP_CMD_RECOVERY_CTRL))
         `uvm_fatal("OCP_RESET_STATUS_RESPONSE", "Timeout response requires the original OCP CONTROL write")
       start_callback.original = tr;
-      start_callback.status_timeout_requested = !port_actor &&
-        reset_model.cfg.ocp_check_recovery_affected() &&
+      start_callback.status_timeout_requested =
         reset_model.cfg.stage == usb_ocp_reset_control::STATUS;
       reset_model.stage_tracking = 1;
       reset_model.stage_device = device;

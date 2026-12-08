@@ -42,6 +42,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_fifo_length_error_complete: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_mixed_traffic: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_dev0_local_reset_peer: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_protocol_stall_overlap: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_reset_reinit: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_reset_reinit_bus_activate: { weight: 100 }
