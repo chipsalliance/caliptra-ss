@@ -145,7 +145,6 @@ uint32_t read_image_size(){
     soc_ifc_axi_dma_read_ahb_payload(SOC_I3CCSR_I3C_EC_SECFWRECOVERYIF_INDIRECT_FIFO_CTRL_1, 0, &i3c_reg_data, 4, 0);
     VPRINTF(LOW, "CPTRA: Reading SOC_I3CCSR_I3C_EC_SECFWRECOVERYIF_INDIRECT_FIFO_CTRL_1 with 'h %0x\n", i3c_reg_data);
     img_size = i3c_reg_data;
-    // img_size = 0x00000045; //-- FIXME -- in bytes 0x114
 
     VPRINTF(LOW, "CPTRA: Image Size is 'h %0x , 'd %0d\n", img_size, img_size);
     return img_size;
@@ -158,12 +157,7 @@ void read_image_from_fifo(uint32_t fw_image_size) {
     const uint16_t dma_block_size = 64; // DMA limit; it can drain a FIFO batch in multiple blocks.
     uint32_t ss_mci_sram_base_addr;
 
-    // read the ss_mci_base address
-    // 0xC00000 is the offset for the MCI SRAM
-    ss_mci_sram_base_addr = lsu_read_32(CLP_SOC_IFC_REG_SS_MCI_BASE_ADDR_L) + 0xC00000; //-- FIXME: Make it dynamic
-
-    //-- FIXME : mcu initialization required for SRAM 
-    // mcu_set_fw_sram_exec_region_size(args.mcu_fw_sram_exec_reg_size); 
+    ss_mci_sram_base_addr = lsu_read_32(CLP_SOC_IFC_REG_SS_MCI_BASE_ADDR_L) + (SOC_MCI_TOP_MCU_SRAM_BASE_ADDR - SOC_MCI_TOP_BASE_ADDR);
 
     // Program DMA to read the payload from the FIFO
     VPRINTF(LOW, "CPTRA: Programming DMA to read DWORDS : 'h %0x , 'd %0d \n", fw_image_size, fw_image_size);
