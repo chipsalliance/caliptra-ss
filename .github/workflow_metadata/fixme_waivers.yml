@@ -1765,6 +1765,61 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
+- filename: "src/integration/rtl/caliptra_ss_top.sv"
+  text: "        .cptra_obf_uds_seed_vld     (uds_field_entrpy_valid), //TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
+  text: "// numbers as defined in caliptra_defines.h.... TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
+  text: "// TODO args to control per-component enables"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
+  text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
+  text: "            // (TODO) in a loop until all interrupts at current priority level"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
+  text: "            } while (0); // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
+  text: "                csr_write_mepc(tmp_reg + 4); // FIXME this has no guarantee of working. E.g. Compressed instructions are 2, not 4, bytes..."
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
+  text: "    bit          [31:0]         mem_signature_begin = 32'd0; // TODO:"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
+  text: "        // FIXME hardcoded address indices?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "src/riscv_core/veer_el2/rtl/design/css_mcu0_el2_pmp.sv"
+  text: "    parameter PMP_GRANULARITY = 0,  // TODO: Move to veer.config"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
+- filename: "tools/scripts/syn/fc.tcl"
+  text: "#TODO: Add the correct libs"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
 
 # Owner: Clayton Kuchta
 - filename: "src/integration/rtl/caliptra_ss_top.sv"
@@ -3171,6 +3226,11 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_dma_aes_gcm_short_dword/smoke_test_dma_aes_gcm_short_dword.c"
+  text: "        // TODO - FIX THIS>"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
 
 # Owner: Michal Czyz
 - filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/common.py"
@@ -3750,68 +3810,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Mojtaba Bisheh Niasar"
-
-# Owner: Nilesh Patel
-- filename: "src/integration/rtl/caliptra_ss_top.sv"
-  text: "        .cptra_obf_uds_seed_vld     (uds_field_entrpy_valid), //TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
-  text: "// numbers as defined in caliptra_defines.h.... TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
-  text: "// TODO args to control per-component enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
-  text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
-  text: "            // (TODO) in a loop until all interrupts at current priority level"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
-  text: "            } while (0); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
-  text: "                csr_write_mepc(tmp_reg + 4); // FIXME this has no guarantee of working. E.g. Compressed instructions are 2, not 4, bytes..."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
-  text: "    bit          [31:0]         mem_signature_begin = 32'd0; // TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
-  text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "src/riscv_core/veer_el2/rtl/design/css_mcu0_el2_pmp.sv"
-  text: "    parameter PMP_GRANULARITY = 0,  // TODO: Move to veer.config"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_dma_aes_gcm_short_dword/smoke_test_dma_aes_gcm_short_dword.c"
-  text: "        // TODO - FIX THIS>"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
-- filename: "tools/scripts/syn/fc.tcl"
-  text: "#TODO: Add the correct libs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Nilesh Patel"
 
 # Owner: paolopiscopo
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
