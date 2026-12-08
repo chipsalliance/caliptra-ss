@@ -315,8 +315,8 @@ module caliptra_ss_top_tb
 
     // MCI Sub AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(32), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(32),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mci_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
@@ -332,54 +332,54 @@ module caliptra_ss_top_tb
     // MCU ROM Sub AXI Interface
     axi_if #(
         .AW(CPTRA_SS_ROM_AXI_ADDR_W_TB),
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_rom_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // MCU LSU AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_lsu_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // MCU SB AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_sb_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // MCU IFU AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_ifu_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
     // MCU IFU AXI Interface (downsized)
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_ifu_ds_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // // MCU DMA AXI Interface
     // axi_if #(
-    //     .AW(32), //-- FIXME : Assign a common paramter
-    //     .DW(64), //-- FIXME : Assign a common paramter,
+    //     .AW(32),
+    //     .DW(64),
     //     .IW(`CALIPTRA_AXI_ID_WIDTH),
     //     .UW(`CALIPTRA_AXI_USER_WIDTH)
     // ) mcu_dma_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // I3C AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(32), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(32),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_i3c_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
@@ -1480,8 +1480,8 @@ module caliptra_ss_top_tb
         .imem_addr (cptra_ss_cptra_core_imem_addr_o ),
         .imem_rdata(cptra_ss_cptra_core_imem_rdata_i),
 
-        // Security State
-        .security_state(), // TODO: Remove this since we do not need it anymore, thanks to MCI
+        // MCI supplies the DUT security state in Caliptra-SS.
+        .security_state(), // https://github.com/chipsalliance/caliptra-rtl/issues/1582
 
         //Scan mode
         .scan_mode(cptra_ss_cptra_core_scan_mode_i),
@@ -1837,7 +1837,7 @@ module caliptra_ss_top_tb
             .utmi_rxdata            (cptra_ss_usb_utmi_rxdata_i                  ),
             .mem_cs                 (cptra_ss_usb_dev0_mem_cs_o                ),
             .mem_web_out            (cptra_ss_usb_dev0_mem_web_out_o           ),
-            .mem_word_addr          (cptra_ss_usb_dev0_mem_a_o                 ),
+            .mem_word_addr          (9'(cptra_ss_usb_dev0_mem_a_o)             ),
             .mem_write_data         (cptra_ss_usb_dev0_mem_d_o                 ),
             .mem_byte_select        (cptra_ss_usb_dev0_mem_bsel_o              ),
             .fw_snapshot_data       (cptra_ss_mci_generic_output_wires_o[31:0] ),
@@ -2536,7 +2536,7 @@ module caliptra_ss_top_tb
         .cptra_ss_usb_USB_VBus_i        (cptra_ss_usb_USB_VBus_i),
         .cptra_ss_usb_async_disable_i   (cptra_ss_usb_async_disable_i),
 
-        .cptra_ss_usb_frametoggle_o     (), // FIXME: NXP DV add functionality
+        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality
 
         .cptra_ss_usb_recovery_payload_available_o  (cptra_ss_usb_recovery_payload_available_o),
         .cptra_ss_usb_recovery_payload_available_i  (cptra_ss_usb_recovery_payload_available_o),

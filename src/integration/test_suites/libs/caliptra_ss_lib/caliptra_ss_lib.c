@@ -247,7 +247,7 @@ void mcu_cptra_init(mcu_cptra_init_args args) {
     // enable only to program fuses.
     if(args.cfg_cptra_fuse){
         update_cptra_fuse_cfg();
-        update_pqc_key_type(); //-- FIXME : should have separate config
+        update_pqc_key_type();
     }
     // enabled by default to indicate that fuses are done.
     if (!args.cfg_skip_set_fuse_done) {

@@ -104,6 +104,7 @@ class cptra_ss_i3c_core_base_test extends ai3ct_base;
         return crc;
     endfunction
 
+	// Add command-specific payload constraints here if a directed test needs explicit values.
 	function ai3c_transaction gen_dc_ccc_cmd(
         input ai3c_ccc_e  dc_ccc,
         ref   ai3c_addr_t das[$]
@@ -119,7 +120,6 @@ class cptra_ss_i3c_core_base_test extends ai3ct_base;
             foreach (das[i]) {
                 mhs[i+1].addr == das[i];
             }
-            // TODO: for specify CCC, give special value, EXP. SETMRL ...
         };
         if (!ok) begin
             foreach (das[i])
