@@ -1,15 +1,3 @@
-# Owner: andrea-caforio
-- filename: "third_party/caliptra-rtl/src/sha3/rtl/sha3_reg.rdl"
-  text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "andrea-caforio"
-- filename: "third_party/caliptra-rtl/src/sha3/rtl/sha3_reg.rdl"
-  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "andrea-caforio"
-
 # Owner: Avirup Mullick
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .dcls_en             (1'b0/*TODO*/),"
@@ -3555,6 +3543,16 @@
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_dma_aes_gcm_short_dword/smoke_test_dma_aes_gcm_short_dword.c"
   text: "        // TODO - FIX THIS>"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/sha3/rtl/sha3_reg.rdl"
+  text: "        // TODO add error events"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/sha3/rtl/sha3_reg.rdl"
+  text: "        // TODO: Use this same reset for the error incrementor pulse too?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
