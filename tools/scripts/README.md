@@ -29,11 +29,15 @@ order. Empty sections show `None.`. `TOTALS` follows, then report paths (if
 requested) and the exit code. The main report uses the same layout.
 
 ```sh
-./tools/scripts/find_fixmes.py --release 2.1
-./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/
-./tools/scripts/find_fixmes.py --release 2.1 -r
-./tools/scripts/find_fixmes.py --release 2.1 -r findings.txt --exclude third_party --exclude docs/CaliptraSSIntegrationSpecification.md
+./tools/scripts/find_fixmes.py --release 2.1 --exclude .github --exclude tools/scripts/find_fixmes.py --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z' --exclude third_party/usb2/submodules/caliptra-rtl --exclude third_party/i3c-core/third_party/caliptra-rtl
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
+./tools/scripts/find_fixmes.py --release 2.1 -d src/integration/ -r findings.txt --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
 ```
+
+The first command mirrors CI: it skips the root `.github` directory, the scanner
+script, all README files, and the Caliptra RTL copies nested in USB2 and I3C. It still
+scans `third_party/caliptra-rtl`.
 
 `--release MAJOR.MINOR` is required. Update this value in `.github/workflows/pre-run-check.yml`
 for each new release. `-d DIR` scans only `DIR` and its descendants. A subdirectory run prints a
@@ -62,18 +66,21 @@ similarity alone. By default, uncommitted lines have their own `UNCOMMITTED` rep
 To reassign all findings from one author, add a mapping to `OWNER_OVERRIDES`
 in the script, for example `"Nilesh Patel": "Clayton Kuchta"`. The source is
 the exact canonical Git contact (`Name <email>`) or display name; the contact
-wins if both are configured. To reassign just one marker, append
-`:owner=someone:` immediately after the marker, before its description. This
-overrides the table for that marker only, even when a line has several markers.
+wins if both are configured. To reassign just one marker in the source, append
+`:owner=someone:` immediately after the marker, before its description.
+The effective owner is the matching waiver's `owner` if set, then the inline
+owner, then a configured blanket override, and finally the Git line author.
 Use a unique confirmed owner's display name or a full Git contact to route
 findings to that person's report; other labels create their own owner report.
-Reassigned rows show `owner` and `git_author`. Reassignment does not waive
-the finding or change the waiver owner; adding an inline directive changes
+Reassigned rows show `owner` and `git_author`. Adding an inline directive changes
 the exact source text, so any waiver for the old line must be updated.
+Changing a waiver's `owner` reassigns the finding without editing the source.
 
-Each `--exclude` is a literal repo-relative path,
-not a glob. An uninitialized submodule must be initialized or explicitly
-excluded. Binary files, symlinks, untracked files and the active waiver file
+Each `--exclude` is a literal repo-relative path, not a glob.
+Each `--exclude-regex` searches the full repo-relative file path, including its
+submodule prefix, using a Python regular expression. Both options are repeatable.
+Only `--exclude` can skip an uninitialized submodule. Binary files, symlinks,
+untracked files and the active waiver file
 are not scanned. Matching is case-insensitive and includes plurals, adjacent
 transpositions, doubled letters, zero-for-O substitutions and hyphen/underscore
 forms. It is not a general spellchecker.
@@ -91,8 +98,9 @@ explain the waiver in `comment`, and set the release number in `ok_for_release`:
 ```
 
 `filename`, `text`, `comment`, and `ok_for_release` are required. `owner` is optional:
-use a nonempty string to identify the person or team responsible for the waiver.
-It appears as `waiver_owner` in reports. When multiple waivers match the same
+use a nonempty string to assign all markers on the matched line to that person or team.
+It also appears as `waiver_owner` in reports. The assignment still applies if
+the waiver has expired; it does not make the finding waived. When multiple waivers match the same
 filename and exact text, the scanner prefers one labeled with the Git author
 or their confirmed alias. Otherwise it uses the first matching entry. This lets
 each owner have one section without changing which lines qualify for a waiver.
@@ -109,7 +117,7 @@ occurrence of that line; repeat the entry to waive a second identical line.
 The scanner exits **1** if a finding is unwaived or any loaded waiver is unused
 or older than the requested release. Findings with expired waivers are unwaived.
 This includes extra duplicate entries and waivers inside the scan directory
-whose paths are explicitly skipped with `--exclude`.
+whose paths are skipped with `--exclude` or `--exclude-regex`.
 Policy failures appear in stdout and in the optional report. A clean run exits
 **0**. Malformed waivers (including a missing or blank `comment` or a missing
 or invalid `ok_for_release`), input errors, and Git errors exit **2**.

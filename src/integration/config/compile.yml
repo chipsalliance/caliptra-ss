@@ -213,7 +213,7 @@ global:
         - +define+AI3C_LANE_NUM=1
         - +define+AVERY_SV_TEST_CASE=1
         - +define+AI3C_TEST_CASE=$COMPILE_ROOT/testbench/sv_tests/ai3c/ai3c_test_includes.svh
-        #FIXME : remve this Note suppression
+        # Avery VIP repeats package wildcard imports; Playbook treats these notes as build errors.
         - '-suppress=SV-LCM-PPWI'
         - +define+I3C_BOOT_USING_ENTDAA
         - +define+CALIPTRA_SIMULATION
@@ -233,10 +233,6 @@ global:
         - +define+SVT_MPHY_PKG_LOAD
 
       elab:
-        #FIXME : remve this warning suppression
-        #FIXME implicit-wire-no-fanin and port-connection-width-mismatch warnings from i3c_core
-        - '+warn=noIWNF'
-        - '+warn=noPCWM-W'
         - '+warn=noTFIPC,noMDVMO'
         - '-error=ELW_UNBOUND'
         # axi_mem_if is instantiated and connected in caliptra_ss_top_tb; UII-L is a benign VCS elaboration artifact
@@ -254,8 +250,6 @@ global:
         # Both are caught as errors by the Playbook log parser but are
         # harmless elaboration-time messages, so suppress them here.
         - '-suppress=SIMU-RESOLUTION,DRTZ'
-        #FIXME unique case violations in i3c_core
-        - '-ignore unique_checks'
       sim:
         # Uncomment either runtime plusarg to generate AXI *_tracker.txt logs (no rebuild).
         # ENDPOINTS logs external BFMs; ALL also logs internal/default ports and takes precedence.
