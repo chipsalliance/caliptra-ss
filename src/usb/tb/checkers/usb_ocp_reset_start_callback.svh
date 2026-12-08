@@ -52,8 +52,7 @@ class usb_ocp_reset_start_callback extends svt_usb_protocol_callback;
       `uvm_fatal("OCP_RESET_STATUS_RESPONSE", $sformatf(
         "Original HOST response is not a native STATUS transaction: %s", native_type.name()))
     if (transfer.get_xfer_type_val() != svt_usb_transfer::CONTROL_TRANSFER ||
-        transfer.setup_data_bmrequesttype_dir !== 1'b0 ||
-        transfer.setup_data_w_length == 0)
+        transfer.setup_data_bmrequesttype_dir !== 1'b0)
       `uvm_fatal("OCP_RESET_STATUS_RESPONSE", "Native IN response is not the original CONTROL-write STATUS")
     // USB 2.0 8.5.3.1: without HOST ACK, the function retains STATUS.
     // Configure the actual indexed transaction at the native response point.
