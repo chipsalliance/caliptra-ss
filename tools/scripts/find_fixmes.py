@@ -78,6 +78,13 @@ def repo_path(value):
     return path
 
 
+def path_regex(value):
+    try:
+        return re.compile(value)
+    except re.error as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+
+
 def quoted(value):
     return yaml.safe_dump(value, default_style='"', width=float("inf")).rstrip("\n")
 
@@ -201,8 +208,8 @@ def canonical_owner(author):
     return OWNER_ALIASES.get(author.casefold(), author)
 
 
-def finding_owner(author, inline_owner):
-    assigned = inline_owner.decode("utf-8", errors="replace").strip() if inline_owner else ""
+def finding_owner(author, inline_owner, waiver_owner=""):
+    assigned = waiver_owner.strip() or (inline_owner.decode("utf-8", errors="replace").strip() if inline_owner else "")
     if not assigned:
         contact = canonical_owner(author)
         assigned = OWNER_OVERRIDES.get(contact) or OWNER_OVERRIDES.get(contact.rsplit(" <", 1)[0])
@@ -212,7 +219,7 @@ def finding_owner(author, inline_owner):
     return contacts.pop() if len(contacts) == 1 else canonical_owner(assigned)
 
 
-def scan(repos, waivers, release):
+def scan(repos, waivers, release, exclude_regexes=()):
     remaining = defaultdict(list)
     for waiver in waivers:
         remaining[waiver.filename, waiver.text].append(waiver)
@@ -220,6 +227,11 @@ def scan(repos, waivers, release):
     with ThreadPoolExecutor(max_workers=4) as workers:
         for repo, prefix, paths in repos:
             files = matched_lines(repo, paths)
+            if exclude_regexes:
+                files = {
+                    path: lines for path, lines in files.items()
+                    if not any(pattern.search((prefix / path).as_posix()) for pattern in exclude_regexes)
+                }
             if not files:
                 continue
             has_head = bool(run_git(repo, "rev-parse", "--verify", "-q", "HEAD", allowed=(0, 1)))
@@ -245,7 +257,7 @@ def scan(repos, waivers, release):
                     for marker in MARKER.finditer(text):
                         if waiver:
                             waiver.used = True
-                        owner = finding_owner(author, marker["owner"])
+                        owner = finding_owner(author, marker["owner"], waiver.owner if waiver else "")
                         provenance = f"\tgit_author={author}" if owner != author else ""
                         row = (f"{status}\t{relative}:{number}:{marker.start() + 1}\tmarker={marker['token'].decode()}\towner={owner}{provenance}"
                                f"\twaiver={waiver or '-'}{waiver_status}\t{fields}")
@@ -317,15 +329,17 @@ def main():
     examples = " or ".join(f"{name}:owner=someone:" for name in MARKER_NAMES)
     parser = ScanArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=(
         "Owner overrides:\n"
+        "  Waiver: a matching entry's owner field takes precedence over every other assignment.\n"
         f"  Inline: {examples} assigns just that marker to someone.\n"
         "  Blanket: add an entry to OWNER_OVERRIDES in tools/scripts/find_fixmes.py,\n"
         '  e.g. "Nilesh Patel": "Clayton Kuchta", to reassign all of that author\'s findings.\n'
-        "  An inline owner takes precedence over a blanket override.\n\n"
+        "  An inline owner takes precedence over a blanket override; otherwise use the Git line author.\n\n"
         "Exit codes: 0 clean, 1 unwaived finding or waiver policy failure, 2 invalid input or Git error."
     ))
     parser.add_argument("-d", "--directory", type=Path, help="scan only this directory and its descendants (default: entire current repository)")
     parser.add_argument("-r", "--report", nargs="?", const=DEFAULT_REPORT, type=Path, help="save all reports in fixme_report_YYYYMMDD_HHMMSS/; optionally specify a parent directory or main report path", metavar="PATH")
     parser.add_argument("--exclude", action="append", default=[], metavar="PATH", help="skip an exact repo-relative file or directory, including its descendants (repeatable)")
+    parser.add_argument("--exclude-regex", action="append", default=[], type=path_regex, metavar="REGEX", help="skip files whose repo-relative path matches a Python regex search (repeatable)")
     parser.add_argument("--waivers", type=Path, help=f"YAML exact-line waiver file (default: repo's {WAIVERS} if present)")
     parser.add_argument("--release", required=True, metavar="MAJOR.MINOR", help="minimum release number a waiver must be approved for (e.g. 2.1)")
     args = parser.parse_args()
@@ -366,7 +380,7 @@ def main():
         unwaived = 0
         waived_rows = []
         emit("--- UNWAIVED ---")
-        for owner, is_waived, row in scan(repos, waivers, release):
+        for owner, is_waived, row in scan(repos, waivers, release, args.exclude_regex):
             if is_waived:
                 waived_rows.append(row)
             else:

@@ -123,7 +123,8 @@ void main(void)
     // Signal READY before reading any OCP register.
     cptra_usb_ocp_recovery_signal_state(DS_FW_STATE_READY, 0u);
 
-    VPRINTF(LOW, "CPTRA: waiting for RA to trigger PROT_ERROR\n");
+    // Avoid a bare ERROR fragment when character-wise stdout interleaves.
+    VPRINTF(LOW, "CPTRA: waiting for RA to trigger PROT_ERR\n");
 
     // Poll DEVICE_STATUS_0 via DMA until PROT_ERROR is set.
     // The RA issues a negative command (write to read-only PROT_CAP).
@@ -151,7 +152,7 @@ void main(void)
         while (1) {}
     }
 
-    VPRINTF(LOW, "CPTRA: PROT_ERROR=0x%02x preserved across two CPUif reads\n",
+    VPRINTF(LOW, "CPTRA: PROT_ERR=0x%02x preserved across two CPUif reads\n",
             prot_error_byte);
     // Publish CPU_READ_PRESERVED with observed error code as data.
     cptra_usb_ocp_recovery_signal_state(
@@ -165,7 +166,7 @@ void main(void)
         while (1) {}
     }
 
-    VPRINTF(LOW, "CPTRA: PROT_ERROR cleared after RA USB read\n");
+    VPRINTF(LOW, "CPTRA: PROT_ERR cleared after RA USB read\n");
     cptra_usb_ocp_recovery_signal_state(DS_FW_STATE_USB_CLEAR_OBSERVED, 0u);
 
     // Stress loop: 4 iterations of set/clear cycling.
@@ -201,7 +202,7 @@ void main(void)
             while (1) {}
         }
 
-        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERROR=0x%02x set and persistent\n",
+        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERR=0x%02x set and persistent\n",
                 iter, prot_error_byte);
         cptra_usb_ocp_recovery_signal_state(
             DS_FW_STATE_STRESS_SET_SEEN, (uint8_t)iter);
@@ -214,7 +215,7 @@ void main(void)
             while (1) {}
         }
 
-        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERROR cleared\n", iter);
+        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERR cleared\n", iter);
         cptra_usb_ocp_recovery_signal_state(
             DS_FW_STATE_STRESS_CLEAR_SEEN, (uint8_t)iter);
     }
