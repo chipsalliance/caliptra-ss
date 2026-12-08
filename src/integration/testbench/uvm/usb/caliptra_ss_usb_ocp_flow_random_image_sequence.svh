@@ -57,6 +57,7 @@ class caliptra_ss_usb_ocp_flow_random_image_sequence
     function new(string name =
         "caliptra_ss_usb_ocp_flow_random_image_sequence");
         super.new(name);
+        require_backpressure = 1'b0;
         randomize_chunks = 1'b1;
         complete_flow_cg = new();
     endfunction
