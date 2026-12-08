@@ -5,13 +5,6 @@
   ok_for_release: 2.1
   owner: "Avirup Mullick"
 
-# Owner: bharatpillilli
-- filename: "docs/CaliptraSSHardwareSpecification.md"
-  text: "MCI also provides capability to store fuses required for Caliptra subsystem for Caliptra core's usage for production debug unlock feature. MCU will read the fuse controller for the production debug unlock hashes , write to the corresponding registers in the MCI block and lock the registers from being changed by MCU RT FW. Lock is done by writing to do a FUSE_WR_DONE (FIXME: Add specific register & bit names)."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "bharatpillilli"
-
 # Owner: Caleb Whitehead
 - filename: "docs/CaliptraSSReleaseChecklist.md"
   text: "- Audit RTL and testbenches for FIXME/TODO items"

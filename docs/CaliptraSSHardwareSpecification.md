@@ -1696,7 +1696,7 @@ MCI also generates error signals for its own internal blocks, specifically for M
 
 ### MCI Fuse Storage Support
 
-MCI also provides capability to store fuses required for Caliptra subsystem for Caliptra core's usage for production debug unlock feature. MCU will read the fuse controller for the production debug unlock hashes , write to the corresponding registers in the MCI block and lock the registers from being changed by MCU RT FW. Lock is done by writing to do a FUSE_WR_DONE (FIXME: Add specific register & bit names).
+The MCU reads the production debug unlock hashes from the fuse controller and writes them to the MCI `PROD_DEBUG_UNLOCK_PK_HASH_REG` array. After programming the hashes, the MCU writes `1` to bit 0 (`done`) of MCI `SS_CONFIG_DONE_STICKY` (offset `0x440` from the MCI base). This blocks further software writes to the hash registers until cold reset.
 
 ### MCU Timer
 
