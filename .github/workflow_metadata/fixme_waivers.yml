@@ -1907,94 +1907,184 @@
   comment: "Low priority TB cleanup."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/common.py"
+  text: "    # TODO: This timing is used to allow I3C devices to disable I2C Spike filter"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
+  text: "            # TODO: Handle NACKs"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
+  text: "        # TODO: Send start and I3C address header?"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
+  text: "        # TODO: expand semantics of i3c_ccc_read to allow querying multiple addresses"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Add the condition upon which the target should terminate / NACK"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Handle full / empty cases. Currently will overwrite the data."
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "            * TODO: START recognition misses time-checking the `DS_OD` and `SU_OD` timings"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Handle NACKing incoming requests. Requires adding a condition upon which they"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Handle CCCs."
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Investigate `Sr` detection after private write-read sequence with no `STOP` condition."
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "            state. See also: FIXME in the test_recovery."
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "    * TODO: Add error recovery - illegal sequence will cause a simulation fail."
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        address: int = None,  # TODO: Should be assigned with dynamic address assignment"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        max_read_length: int = 2,  # TODO: Should be controlled with CCC"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        # TODO: Add timing check, as the `sda` should be raised no earlier than `ds_od`"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
+  text: "        # TODO: Ensure that the sent bit was propagated on the bus"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/tests/test_hdr.py"
+  text: "    TODO: Send rising SCL in the middle of HDR Exit pattern to check behavior"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/cocotbext-i3c/tests/test_recovery.py"
+  text: "    FIXME: Test fails due to incorrect handling of repeated start in transfer:"
+  comment: "Low priority testbench improvements."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/common.py"
   text: "    # TODO: This timing is used to allow I3C devices to disable I2C Spike filter"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
   text: "            # TODO: Handle NACKs"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
   text: "        # TODO: Send start and I3C address header?"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
   text: "        # TODO: expand semantics of i3c_ccc_read to allow querying multiple addresses"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "    * TODO: Add the condition upon which the target should terminate / NACK"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "    * TODO: Handle full / empty cases. Currently will overwrite the data."
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "            * TODO: START recognition misses time-checking the `DS_OD` and `SU_OD` timings"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "    * TODO: Handle NACKing incoming requests. Requires adding a condition upon which they"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "    * TODO: Handle CCCs."
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "    * TODO: Investigate `Sr` detection after private write-read sequence with no `STOP` condition."
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "            state. See also: FIXME in the test_recovery."
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "    * TODO: Add error recovery - illegal sequence will cause a simulation fail."
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "        address: int = None,  # TODO: Should be assigned with dynamic address assignment"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "        max_read_length: int = 2,  # TODO: Should be controlled with CCC"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "        # TODO: Add timing check, as the `sda` should be raised no earlier than `ds_od`"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
   text: "        # TODO: Ensure that the sent bit was propagated on the bus"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/tests/test_hdr.py"
   text: "    TODO: Send rising SCL in the middle of HDR Exit pattern to check behavior"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/third_party/cocotbext-i3c/tests/test_recovery.py"
   text: "    FIXME: Test fails due to incorrect handling of repeated start in transfer:"
-  comment: "Low priority TB cleanup."
+  comment: "Low priority testbench improvements."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
 - filename: "third_party/i3c-core/tools/cocotb_helpers/src/cocotb_helpers.py"
@@ -3082,13 +3172,6 @@
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 
-# Owner: Krzysztof Boronski
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
-  text: "            # TODO: Handle NACKs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Krzysztof Boronski"
-
 # Owner: Maciej Kurc
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi/jtagdpi.c"
   text: "  // TODO: Evaluate moving this functionality into a separate thread"
@@ -3480,73 +3563,6 @@
   ok_for_release: 2.1
   owner: "Michael Norris"
 
-# Owner: Michal Czyz
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/common.py"
-  text: "    # TODO: This timing is used to allow I3C devices to disable I2C Spike filter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Add the condition upon which the target should terminate / NACK"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Handle full / empty cases. Currently will overwrite the data."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "            * TODO: START recognition misses time-checking the `DS_OD` and `SU_OD` timings"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Handle NACKing incoming requests. Requires adding a condition upon which they"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Handle CCCs."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Investigate `Sr` detection after private write-read sequence with no `STOP` condition."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "            state. See also: FIXME in the test_recovery."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "    * TODO: Add error recovery - illegal sequence will cause a simulation fail."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        address: int = None,  # TODO: Should be assigned with dynamic address assignment"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        max_read_length: int = 2,  # TODO: Should be controlled with CCC"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        # TODO: Add timing check, as the `sda` should be raised no earlier than `ds_od`"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-- filename: "third_party/cocotbext-i3c/tests/test_recovery.py"
-  text: "    FIXME: Test fails due to incorrect handling of repeated start in transfer:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michal Czyz"
-
 # Owner: Mojtaba Bisheh Niasar
 - filename: "third_party/caliptra-rtl/src/ecc/uvmf_ecc/uvmf_template_output/project_benches/ECC/tb/sequences/src/ECC_normal_sequence.svh"
   text: "    if (1) // TODO -- how to properly choose which to print?"
@@ -3910,25 +3926,3 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "paolopiscopo"
-
-# Owner: Robert Szczepanski
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
-  text: "        # TODO: Send start and I3C address header?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_controller.py"
-  text: "        # TODO: expand semantics of i3c_ccc_read to allow querying multiple addresses"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/cocotbext-i3c/src/cocotbext_i3c/i3c_target.py"
-  text: "        # TODO: Ensure that the sent bit was propagated on the bus"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
-- filename: "third_party/cocotbext-i3c/tests/test_hdr.py"
-  text: "    TODO: Send rising SCL in the middle of HDR Exit pattern to check behavior"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Robert Szczepanski"
