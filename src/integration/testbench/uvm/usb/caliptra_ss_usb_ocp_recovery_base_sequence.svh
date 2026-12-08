@@ -825,9 +825,13 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         bit [7:0] device_status[$];
         bit [7:0] recovery_status[$];
         bit       reached;
+        int unsigned poll_limit;
 
+        // Firmware publishes this status after Caliptra boot, which is slower
+        // at slow core clocks.
+        poll_limit = max_polls * caliptra_ss_usb_slow_clk_scale();
         reached = 1'b0;
-        for (int unsigned poll = 0; poll < max_polls; poll++) begin
+        for (int unsigned poll = 0; poll < poll_limit; poll++) begin
             ocp_do_read(
                 OCP_CMD_DEVICE_STATUS,
                 device_status, ignored_result,

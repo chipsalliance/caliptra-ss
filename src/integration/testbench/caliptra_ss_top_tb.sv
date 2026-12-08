@@ -254,6 +254,8 @@ module caliptra_ss_top_tb
             $finish;
         end
 
+        $display("[CLK_FREQ] cptra_ss_clk_i (core_clk) = %0d MHz", frequency);
+
         core_clk = 0;
         // Use a case statement to set the clock period based on the frequency
         forever begin
@@ -261,6 +263,7 @@ module caliptra_ss_top_tb
                 frequency = lcc_clock_selection;
             end
             case (frequency)
+                60: core_clk = #(8.333ns) ~core_clk;   // 60MHz -> ~16.667ns period, ~8.333ns half-period
                 333: core_clk = #(1.501ns) ~core_clk; // 333MHz -> ~3.003s period, ~1.501.ns half-period
                 400: core_clk = #(1.25ns) ~core_clk;  // 400MHz -> 2.5ns period, 1.25ns half-period
                 500: core_clk = #(1.0ns) ~core_clk;   // 500MHz -> 2.0ns period, 1.0ns half-period
