@@ -1832,6 +1832,36 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/aes/lint/aes.vlt"
+  text: "// TODO: Remove these waivers once we upgrade to a Verilator version > 4.214."
+  comment: "Low priority; defer to a future release."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_en.sv"
+  text: "// use. TODO: we may want to move these inline waivers"
+  comment: "Low priority; defer to a future release."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_macros.sv"
+  text: "// TODO: define other variations of register macros so that they can be used throughout all designs"
+  comment: "Low priority; defer to a future release."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_intr_hw.sv"
+  text: "    // TODO: In Status type, INTR_STATE is better to be external type and RO."
+  comment: "Low priority; defer to a future release."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_max_tree.sv"
+  text: "  // TODO(10588): Below syntax is not supported in xcelium, track xcelium cases #46591452."
+  comment: "Low priority; defer to a future release."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/tools/scripts/reg_gen.py"
+  text: "# TODO: To update this script to the latest version (0.11.0)"
+  comment: "Low priority; defer to a future release."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "    // FIXME"
   comment: "Keep the testbench reset workaround and recheck it with the supported Avery VIP version after release 2.2."
@@ -2805,38 +2835,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Harry Callahan"
-
-# Owner: Howard T
-- filename: "third_party/caliptra-rtl/src/aes/lint/aes.vlt"
-  text: "// TODO: Remove these waivers once we upgrade to a Verilator version > 4.214."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Howard T"
-- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_en.sv"
-  text: "// use. TODO: we may want to move these inline waivers"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Howard T"
-- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_macros.sv"
-  text: "// TODO: define other variations of register macros so that they can be used throughout all designs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Howard T"
-- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_intr_hw.sv"
-  text: "    // TODO: In Status type, INTR_STATE is better to be external type and RO."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Howard T"
-- filename: "third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_max_tree.sv"
-  text: "  // TODO(10588): Below syntax is not supported in xcelium, track xcelium cases #46591452."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Howard T"
-- filename: "third_party/caliptra-rtl/tools/scripts/reg_gen.py"
-  text: "# TODO: To update this script to the latest version (0.11.0)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Howard T"
 
 # Owner: Kinza Qamar Zaman
 - filename: "src/spi_host/model/spiflash.sv"
