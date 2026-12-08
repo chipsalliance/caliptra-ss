@@ -2575,6 +2575,16 @@
   comment: "SOC_IFC testbench improvements are not required for release 2.2."
   ok_for_release: 2.2
   owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi/jtagdpi.c"
+  text: "  // TODO: Evaluate moving this functionality into a separate thread"
+  comment: "Defer the JTAG simulation threading review until after release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/tcp_server/tcp_server.c"
+  text: "#define BUFSIZE_BYTE 1024 // FIXME: This must be larger than the remote_bitbang"
+  comment: "Defer the OpenOCD remote_bitbang buffer sizing review until after release 2.2."
+  ok_for_release: 2.2
+  owner: "Clayton Kuchta"
 
 # Owner: dharamvir-nxp
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
@@ -3212,18 +3222,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
-
-# Owner: Maciej Kurc
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi/jtagdpi.c"
-  text: "  // TODO: Evaluate moving this functionality into a separate thread"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Kurc"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/tcp_server/tcp_server.c"
-  text: "#define BUFSIZE_BYTE 1024 // FIXME: This must be larger than the remote_bitbang"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Maciej Kurc"
 
 # Owner: Michael Norris
 - filename: "docs/CaliptraSSHardwareSpecification.md"
