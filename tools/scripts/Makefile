@@ -32,20 +32,15 @@ GCC_PREFIX = riscv64-unknown-elf
 BUILD_DIR = $(CURDIR)
 
 # Core clock (cptra_ss_clk_i) in MHz. By default every test picks one of the TB frequencies in
-# CALIPTRA_SS_CLK_FREQ_SEL. On the make line (e.g. in the test yml), pin one frequency with
+# CALIPTRA_SS_CLK_FREQ_SEL from its own simulation seed (LOCAL_TEST_SEED), so a fixed seed
+# (e.g. --seed 1 in L0 promote) always gives the same clock and reseeded nightly runs spread
+# across the pool. On the make line (e.g. in the test yml), pin one frequency with
 # CALIPTRA_SS_CLK_FREQ=<MHz> or narrow the pool with CALIPTRA_SS_CLK_FREQ_SEL="<MHz> ...".
 # 60 MHz is the minimum without I3C (integration spec CSS_Clk_1); I3C tests need >= 333 MHz,
-# e.g. CALIPTRA_SS_CLK_FREQ_SEL="333 400". The pick hashes seed + test name because all tests
-# of one regression share one seed. CALIPTRA_SS_CLK_FREQ_PICK=run (set by the L0 promote
-# pipeline) instead picks from the seed alone, so every test of a regression gets the same clock.
+# e.g. CALIPTRA_SS_CLK_FREQ_SEL="333 400".
 CALIPTRA_SS_CLK_FREQ_SEL ?= 60 333 400 500 1000
-CALIPTRA_SS_CLK_FREQ_PICK ?= test
 ifndef CALIPTRA_SS_CLK_FREQ
-ifeq ($(CALIPTRA_SS_CLK_FREQ_PICK),run)
 CALIPTRA_SS_CLK_FREQ := $(word $(shell echo $$(( $(LOCAL_TEST_SEED) % $(words $(CALIPTRA_SS_CLK_FREQ_SEL)) + 1 )) ), $(CALIPTRA_SS_CLK_FREQ_SEL))
-else
-CALIPTRA_SS_CLK_FREQ := $(word $(shell echo '$(LOCAL_TEST_SEED) $(TESTNAME)' | cksum | awk '{print $$1 % $(words $(CALIPTRA_SS_CLK_FREQ_SEL)) + 1}'), $(CALIPTRA_SS_CLK_FREQ_SEL))
-endif
 endif
 
 # Ensure that RISC-V toolchain is installed
@@ -461,6 +456,7 @@ CALIPTRA_TEST_DIR=$(TEST_DIR)
 endif
 cptra_program.hex:
 	make -f $(CALIPTRA_ROOT)/tools/scripts/Makefile \
+	     PLAYBOOK_RANDOM_SEED=$(LOCAL_TEST_SEED) \
 	     CALIPTRA_INTERNAL_TRNG=1 \
 	     TEST_DIR=$(CALIPTRA_TEST_DIR) \
 	     AUX_HEADER_FILES="$(CALIPTRA_AUX_HEADER_FILES)" \

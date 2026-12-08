@@ -3,7 +3,7 @@ seed: 1
 testname: smoke_test_jtag_lcc_registers
 pre-exec: |
   echo "Running pre_exec for [smoke_test_jtag_lcc_registers]" &&
-  PLAYBOOK_RANDOM_SEED=$(python3 "$CALIPTRA_SS_ROOT/tools/scripts/resolve_playbook_seed.py") &&
+  PLAYBOOK_RANDOM_SEED=$(python3 "$CALIPTRA_SS_ROOT/tools/scripts/resolve_test_seed.py") &&
   export PLAYBOOK_RANDOM_SEED &&
   echo "Generate random LC start state and LC counter value." &&
   rm -rf otp-img.2048.vmem &&
