@@ -16,7 +16,7 @@
 """Report tracked work markers, their line authors, and any matching waivers."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
@@ -338,6 +338,7 @@ def main():
     ))
     parser.add_argument("-d", "--directory", type=Path, help="scan only this directory and its descendants (default: entire current repository)")
     parser.add_argument("-r", "--report", nargs="?", const=DEFAULT_REPORT, type=Path, help="save all reports in fixme_report_YYYYMMDD_HHMMSS/; optionally specify a parent directory or main report path", metavar="PATH")
+    parser.add_argument("--summary", action="store_true", help="show only waived, unwaived, and total marker counts per owner")
     parser.add_argument("--exclude", action="append", default=[], metavar="PATH", help="skip an exact repo-relative file or directory, including its descendants (repeatable)")
     parser.add_argument("--exclude-regex", action="append", default=[], type=path_regex, metavar="REGEX", help="skip files whose repo-relative path matches a Python regex search (repeatable)")
     parser.add_argument("--waivers", type=Path, help=f"YAML exact-line waiver file (default: repo's {WAIVERS} if present)")
@@ -377,47 +378,67 @@ def main():
         waivers = load_waivers(waiver_path, root, scope) if args.waivers or waiver_path.exists() else []
         repos = repositories(root, excluded, repo.relative_to(root), directory.relative_to(repo))
         findings = []
+        owner_counts = defaultdict(Counter)
+        waived = 0
         unwaived = 0
         waived_rows = []
-        emit("--- UNWAIVED ---")
+        if not args.summary:
+            emit("--- UNWAIVED ---")
         for owner, is_waived, row in scan(repos, waivers, release, args.exclude_regex):
             if is_waived:
-                waived_rows.append(row)
+                waived += 1
             else:
-                emit(f"  {row}")
                 unwaived += 1
-            if report:
-                findings.append((owner, is_waived, row))
-        if not unwaived:
-            emit("  None.")
-
-        emit()
-        emit("--- WAIVED ---")
-        for row in waived_rows:
-            emit(f"  {row}")
-        if not waived_rows:
-            emit("  None.")
-
-        emit()
-        emit("--- UNUSED WAIVERS ---")
+            if args.summary:
+                owner_counts[canonical_owner(owner)][is_waived] += 1
+            else:
+                if is_waived:
+                    waived_rows.append(row)
+                else:
+                    emit(f"  {row}")
+                if report:
+                    findings.append((owner, is_waived, row))
         unused = [waiver for waiver in waivers if not waiver.used]
-        for waiver in unused:
-            source = quoted(waiver.text.decode("utf-8", errors="surrogateescape"))
-            emit(f"  UNUSED WAIVER\twaiver={waiver}\tfilename={quoted(str(waiver.filename))} text={source}")
-        if not unused:
-            emit("  None.")
-
-        emit()
-        emit("--- TOTALS ---")
-        emit(f"  Total findings: {unwaived + len(waived_rows)}")
-        emit(f"  Unwaived: {unwaived}")
-        emit(f"  Waived: {len(waived_rows)}")
-        emit(f"  Waivers checked: {len(waivers)}")
-        emit(f"  Unused waivers: {len(unused)}")
         expired = [waiver for waiver in waivers if waiver.ok_for_release < release]
-        emit(f"  Waivers not approved for release {release}: {len(expired)}")
-        for waiver in expired:
-            emit(f"    NOT APPROVED FOR RELEASE {release}\twaiver={waiver}\tfilename={quoted(str(waiver.filename))}")
+        if args.summary:
+            rows = [("Owner", "Waived", "Unwaived", "Total")]
+            for owner, counts in sorted(owner_counts.items(), key=lambda item: (item[0].casefold(), item[0])):
+                name = owner.rsplit(" <", 1)[0] if owner.endswith(">") else owner
+                if not name or re.fullmatch(r"<?[^\s<>@]+@[^\s<>@]+>?", name):
+                    name = "(email-only owner)"
+                rows.append((name, str(counts[True]), str(counts[False]), str(counts[True] + counts[False])))
+            name_width, waived_width, unwaived_width, total_width = (max(map(len, column)) for column in zip(*rows))
+            for name, waived_count, unwaived_count, total in rows:
+                emit(f"{name:<{name_width}}  {waived_count:>{waived_width}}  {unwaived_count:>{unwaived_width}}  {total:>{total_width}}")
+        else:
+            if not unwaived:
+                emit("  None.")
+
+            emit()
+            emit("--- WAIVED ---")
+            for row in waived_rows:
+                emit(f"  {row}")
+            if not waived_rows:
+                emit("  None.")
+
+            emit()
+            emit("--- UNUSED WAIVERS ---")
+            for waiver in unused:
+                source = quoted(waiver.text.decode("utf-8", errors="surrogateescape"))
+                emit(f"  UNUSED WAIVER\twaiver={waiver}\tfilename={quoted(str(waiver.filename))} text={source}")
+            if not unused:
+                emit("  None.")
+
+            emit()
+            emit("--- TOTALS ---")
+            emit(f"  Total findings: {unwaived + waived}")
+            emit(f"  Unwaived: {unwaived}")
+            emit(f"  Waived: {waived}")
+            emit(f"  Waivers checked: {len(waivers)}")
+            emit(f"  Unused waivers: {len(unused)}")
+            emit(f"  Waivers not approved for release {release}: {len(expired)}")
+            for waiver in expired:
+                emit(f"    NOT APPROVED FOR RELEASE {release}\twaiver={waiver}\tfilename={quoted(str(waiver.filename))}")
         if unwaived:
             reasons.append(f"unwaived findings: {unwaived}")
         if unused:
@@ -425,7 +446,7 @@ def main():
         if expired:
             reasons.append(f"waivers not approved for release {release}: {len(expired)}")
         code = int(bool(reasons))
-        if report:
+        if report and not args.summary:
             write_detail_reports(report.parent, findings, warning)
     except (OSError, ValueError, yaml.YAMLError) as error:
         code = 2
