@@ -1546,6 +1546,11 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/tools/scripts/reg_gen.py"
+  text: "    # TODO just make a new exporter template instead of scrubbing?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/tools/scripts/reg_gen.py"
   text: "    # TODO just make a new exporter template instead of scrubbing?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -3626,11 +3631,6 @@
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/tools/scripts/reg_gen.py"
   text: "# TODO: To update this script to the latest version (0.11.0)"
-  comment: "Register generation script cleanup is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/submodules/adams-bridge/tools/scripts/reg_gen.py"
-  text: "    # TODO just make a new exporter template instead of scrubbing?"
   comment: "Register generation script cleanup is not required for release 2.2."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
