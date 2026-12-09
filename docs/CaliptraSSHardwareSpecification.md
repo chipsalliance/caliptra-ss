@@ -357,7 +357,7 @@ Hardware registers size is fixed to multiple of 4 bytes, so that firmware can re
 
 **Note:** Accessing the same address for INDIRECT_FIFO_DATA register will write or read the FIFO. It will not be available to access randomly as specified by the specification.
 
-**TODO:** Add a link to rdl -> html file
+See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf). The register map uses example subsystem addresses.
 
 ### Streaming Boot (Recovery) Interface Wires
 
@@ -1697,7 +1697,7 @@ MCI also generates error signals for its own internal blocks, specifically for M
 
 ### MCI Fuse Storage Support
 
-MCI also provides capability to store fuses required for Caliptra subsystem for Caliptra core's usage for production debug unlock feature. MCU will read the fuse controller for the production debug unlock hashes , write to the corresponding registers in the MCI block and lock the registers from being changed by MCU RT FW. Lock is done by writing to do a FUSE_WR_DONE (FIXME: Add specific register & bit names).
+MCI also provides capability to store fuses required for Caliptra subsystem for Caliptra core's usage for production debug unlock feature. MCU will read the fuse controller for the production debug unlock hashes, write to the corresponding `PROD_DEBUG_UNLOCK_PK_HASH_REG` registers in the MCI block and lock the registers from being changed by MCU RT FW. The lock is set by writing `1` to bit 0 (`done`) of `SS_CONFIG_DONE_STICKY`.
 
 ### MCU Timer
 

@@ -51,8 +51,15 @@
 #include "usb.h"
 #include "stdint.h"
 #include "veer-csr.h"
+#include "caliptra_ss_clk_freq.h"
 
+// 3000 polls were sized at 400 MHz. The loop is core-clock bound, so keep
+// the same sim-time window at faster core clocks.
+#if CALIPTRA_SS_CLK_FREQ > 400
+#define USB_POLL_TIMEOUT (3000 * CALIPTRA_SS_CLK_FREQ / 400)
+#else
 #define USB_POLL_TIMEOUT 3000
+#endif
 
 volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
 

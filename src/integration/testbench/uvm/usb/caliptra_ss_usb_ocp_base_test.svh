@@ -31,6 +31,7 @@ class caliptra_ss_usb_ocp_base_test
         bit acknowledged;
         bit idle;
         bit halted;
+        time fw_timeout;
 
         if (!uvm_config_db#(
                 virtual caliptra_ss_usb_legacy_ep0_observer_if)::get(
@@ -38,12 +39,15 @@ class caliptra_ss_usb_ocp_base_test
                     "usb_legacy_ep0_observer_if", observer_vif)) begin
             `uvm_fatal("OCP_TEARDOWN", "MCU observer interface not found")
         end
+        // The STOP ack, halt and AXI drain wait on MCU and Caliptra firmware,
+        // which slows with the core clock. 100us was sized for >= 333 MHz.
+        fw_timeout = 100us * caliptra_ss_usb_slow_clk_scale();
         // Commands can follow the last snapshot, and some tests use the
         // command service without snapshot collection.
         stop_generation = observer_vif.last_mcu_command_generation + 16'd1;
         observer_vif.issue_mcu_command_bounded(
             observer_vif.MCU_COMMAND_STOP, stop_generation, 4'h0,
-            100us, acknowledged);
+            fw_timeout, acknowledged);
         if (!acknowledged) begin
             `uvm_fatal("OCP_TEARDOWN", "MCU STOP acknowledgement timed out")
         end
@@ -56,14 +60,14 @@ class caliptra_ss_usb_ocp_base_test
                 halted = 1'b1;
             end
             begin
-                #100us;
+                #(fw_timeout);
             end
         join_any
         disable wait_for_stop_halt;
         if (!halted) begin
             `uvm_fatal("OCP_TEARDOWN", "MCU did not halt after STOP acknowledgement")
         end
-        observer_vif.wait_for_mcu_axi_idle(100us, idle);
+        observer_vif.wait_for_mcu_axi_idle(fw_timeout, idle);
         if (!idle) begin
             `uvm_fatal("OCP_TEARDOWN", "MCU AXI did not drain after STOP")
         end

@@ -58,6 +58,14 @@ The scanner prints the absolute report directory and main report path immediatel
 before the exit code, including when findings cause a policy failure.
 Without `-r`, the scanner writes no reports.
 
+Add `--summary` to any scan command to show an aligned table of waived,
+unwaived, and total marker occurrences per effective owner. The table omits
+email addresses, groups confirmed aliases as in the detailed reports, and
+keeps distinct owners with the same display name on separate rows. Expired waivers count as
+unwaived; unused waivers are not findings and do not count toward owner totals.
+The usual exit codes still apply. Combine `--summary` with `-r` to save only
+the summary report, without the detail files.
+
 The original Git author stays on every row. Owner reports group confirmed aliases
 using `OWNER_ALIASES` in `tools/scripts/find_fixmes.py`; add an entry only after
 the identities have been confirmed. Different emails are not merged on name
