@@ -1357,28 +1357,28 @@
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "# TODO add some scripting to include fuse_ctrl_mmap.o here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "#FIXME : remve this Note suppression"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "#FIXME implicit-wire-no-fanin and port-connection-width-mismatch warnings from i3c_core"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "#FIXME unique case violations in i3c_core"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "# TODO update this if/when we have pre-built binaries to test"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/Release_Notes.md"
   text: "- Reviewed code for TODO/FIXME items; all feature/bug comments have been addressed, some TODO items remain as future beautification or optimizations"
