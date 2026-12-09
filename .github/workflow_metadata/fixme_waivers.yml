@@ -9,7 +9,7 @@
 - filename: "docs/CaliptraSSReleaseChecklist.md"
   text: "- Audit RTL and testbenches for FIXME/TODO items"
   comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  ok_for_release: 3.0
   owner: "Caleb Whitehead"
 - filename: "src/integration/coverage/caliptra_ss_top_cov_if.sv"
   text: "        // FIXME replace these magic numbers with some macro once soc_address_map is updated"
@@ -37,64 +37,59 @@
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
-  text: "//     TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "    uint32_t i3c; // FIXME sub-banks of vectors"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "            // TODO should handle on a per-intr basis"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "    // TODO this ISR needs more logic for I3C interrupts"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "    // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/usb/usb.c"
   text: "    // FIXME does fs_en need to wait for VBUS_DEBOUNCED?"
@@ -231,21 +226,11 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "- Reviewed code for TODO/FIXME items; all feature/bug comments have been addressed, some TODO items remain as future beautification or optimizations"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "  - Remove TODO comments on caliptra_top ports"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/docs/CaliptraReleaseChecklist.md"
   text: "- Audit RTL and testbenches for FIXME/TODO items"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
+  comment: "Defines a release task explicitly tied to the keywords in question. Waiver should remain permanently."
+  ok_for_release: 3.0
+  owner: "caliptra-rtl"
 - filename: "third_party/caliptra-rtl/src/aes/coverage/aes_cov_bind.sv"
   text: "        .CIF_DATA_WIDTH(32) // FIXME hardcoded value?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -283,13 +268,13 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_dma_ctrl.sv"
   text: "        .write_offset(/*kv_data_write_offset*/), // TODO use this?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Potential future hardening - compare wr offset with fifo depth to mitigate injections"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_dma_ctrl.sv"
   text: "      .clr_i   (ctrl_fsm_ps == DMA_IDLE), // TODO clear with debugUnlock_or_scan_mode_switch while allowing AXI to end gracefully?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Complex fix -- no current requirement for this capability"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_dma_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
@@ -397,27 +382,7 @@
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "                csr_write_mepc(tmp_reg + 4); // FIXME this has no guarantee of working. E.g. Compressed instructions are 2, not 4, bytes..."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "                SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "                SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "                SEND_STDOUT_CTRL(0xfc); //FIXME"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
@@ -487,77 +452,12 @@
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .ss_ocp_lock_en(1'b0), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .trace_rv_i_insn_ip     (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .trace_rv_i_address_ip  (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .trace_rv_i_valid_ip    (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .trace_rv_i_exception_ip(), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .trace_rv_i_ecause_ip   (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .trace_rv_i_interrupt_ip(), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .trace_rv_i_tval_ip     (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .scan_mode     (1'b0) // TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_cmdline_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/project_benches/kv/tb/sequences/src/kv_rand_lock_test_sequence.svh"
-  text: "        kv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
-  text: "            //TODO: how can writes be delayed by a clock to mimic design?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
-  text: "            //TODO: Revisit lock and clear condition"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
-  text: "    trans_h.error = rw.status; //TODO - confirm?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
-  text: "    trans_h.last = 0; //TODO - add function in adapter_functions to calculate last dword"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
@@ -581,91 +481,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
-  text: "#      - name: soc_ifc_sb_ahb_ap TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
-  text: "#      - name: soc_ifc_sb_apb_ap TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/project_benches/pv/tb/sequences/src/pv_rand_lock_test_sequence.svh"
-  text: "        pv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
-  text: "   //TODO: Add coverage classes for each of the maps"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
-  text: "      uvm_reg_map ahb_map; //TODO: needed?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
-  text: "      //TODO add coverage for the other maps"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_environment.svh"
-  text: "      qvip_ahb_lite_slave_subenv.ahb_lite_slave_0.ap[\"burst_transfer\"].connect(ahb_reg_predictor.bus_in); //TODO burst transfer?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
-  text: "  //TODO: Add to predictor class level param inputs?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
-  text: "    t_expected.last = t_received.last; //TODO fix last flag logic"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
-  text: "            //Read val_reg - TODO: needed?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
-  text: "            //TODO: how can writes be delayed by a clock to mimic design?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "  bit wait_for_scoreboard_empty; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "  event entry_received; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "// TASK: wait_for_scoreboard_drain FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "       @entry_received; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "// FUNCTION: phase_ready_to_end FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/interface_packages/pv_read_pkg/src/pv_read2reg_adapter.svh"
-  text: "    trans_h.last = 0; //TODO - is this ok?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/riscv_core/veer_el2/rtl/el2_pmp.sv"
   text: "    parameter PMP_GRANULARITY = 0,  // TODO: Move to veer.config"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -673,8 +488,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/caliptra_top_reg.rdl"
   text: "    //FIXME: Making these address constants as parameters to keep multiple files updated at the same time!"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Nice-to-have enhancement for documentation/integrator reuse purposes. Not functionally necessary."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
   text: "always_comb dma_sram_error = 1'b0; // TODO: ecc error?"
@@ -716,835 +531,785 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/config/compile.yml"
-  text: "        #- '-suppress=STASKEC_USF' FIXME - attempt to fix \"undefined system function\""
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_cmdline_test_sequence.svh"
   text: "    // TODO - if we make this random, we can test both interrupt-driven and"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Adds stimulus variety rather than tightening existing completion checks. Add explicit polling and interrupt-mode bins if this bench owns both modes."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_rand_test_sequence.svh"
   text: "        // TODO - if we make this random, we can test both interrupt-driven and"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Adds stimulus variety rather than tightening existing completion checks. Add explicit polling and interrupt-mode bins if this bench owns both modes."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "  // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain the current reset sequencing workaround. Replace it only after validating ordering with the supported VIP."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .dma_error_intr    (cptra_status_agent_bus.dma_error_intr    ), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed tests provide independent SHA and DMA functional checks. Extend event prediction and edge sampling before claiming interrupt-transition coverage here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .dma_notif_intr    (cptra_status_agent_bus.dma_notif_intr    ), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed tests provide independent SHA and DMA functional checks. Extend event prediction and edge sampling before claiming interrupt-transition coverage here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .debugUnlock_or_scan_mode_switch(1'b0), // TODO currently not driving debug/scan tests in UVM"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone stimulus does not drive debug or scan transitions. Add directed transition coverage separately."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .aes_req_dv      (                  ), //   |----- TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone DMA tests use non-AES routes. Connect the AES request handshake when adding AES DMA traffic."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .kv_read   (  /*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone DMA tests do not use the key-vault route. Add request observation with that coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .kv_rd_resp('0/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone DMA tests do not use the key-vault route. Model responses when adding that route."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .ss_ocp_lock_en         (1'b0/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone stimulus does not exercise OCP LOCK. Drive the enable in a dedicated scenario; the full-core bench has separate wiring."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .ss_ocp_lock_in_progress(    /*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone stimulus does not exercise OCP LOCK. Observe progress when adding a directed LOCK scenario."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .ss_key_release_key_size(    /*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone stimulus does not exercise OCP key release. Check the reported size when adding that scenario."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .clk_gating_en        (                                           ), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed clock-gating tests exercise wake behavior. Add unit-level clock control and RDC checks if this bench takes ownership of those modes."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .rdc_clk_dis          (                                           ), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed clock-gating tests exercise wake behavior. Add unit-level clock control and RDC checks if this bench takes ownership of those modes."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_intr_block_rf_ext_error_internal_intr_r_base.svh"
   text: "        // FIXME if a new interrupt event occurs while the interrupt sts is already 1,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The mirror misses repeated error events while sticky status is set, but generic reads do not independently check this count. Predict from event pulses and add an independent repeat-event and W1C check."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_intr_block_rf_ext_notif_internal_intr_r_base.svh"
   text: "        // FIXME if a new interrupt event occurs while the interrupt sts is already 1,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The mirror misses repeated notification events while sticky status is set, but generic reads do not independently check this count. Predict from event pulses and add an independent repeat-event and W1C check."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr.svh"
   text: "    // FIXME here and elsewhere, 4-byte size for SOC_IFC_DATA_W is hardcoded in the converion from DLEN to DWORDS"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The four-byte round-up matches the current 32-bit mailbox path. Derive the conversion from the data width as a maintainability cleanup."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_dataout_dataout.svh"
   text: "                // FIXME should we treat all writes to mbox_dataout as protocol error?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Existing mailbox checks cover the modeled flow; this refines corner-case handling. Add explicit protocol-state and ownership expectations before expanding it."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_dataout_dataout.svh"
   text: "                        // TODO escalate to uvm_warning?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Empty DATAOUT reads can be intentional negative stimulus; valid payloads have separate checks. Classify unexpected empty reads before raising severity."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_lock_lock.svh"
   text: "                    // FIXME only do an error job if not idle?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Existing mailbox checks cover the modeled flow; this refines corner-case handling. Add explicit protocol-state and ownership expectations before expanding it."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_status_status.svh"
   text: "                                `uvm_info(\"SOC_IFC_REG_CBS\", $sformatf(\"Write to mbox_status transfers control back to SOC, but mbox_data_q is not empty! Size: %0d\", rm.mbox_data_q.size()), UVM_LOW) /* TODO: Make a warning that can be disabled for DLEN violation cases? */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Normal SoC handoff resets mailbox pointers; DLEN-negative tests can intentionally leave unread data. Qualify any future warning by expected completion and test response writes without DATA_READY separately."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_status_status.svh"
   text: "                                `uvm_info(\"SOC_IFC_REG_CBS\", $sformatf(\"Write to mbox_status transfers control back to uC, but mbox_data_q is not empty! Size: %0d\", rm.mbox_data_q.size()), UVM_LOW) /* TODO: Make a warning that can be disabled for DLEN violation cases? */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Normal uC handoff resets mailbox pointers; DLEN-negative tests can intentionally leave unread data. Qualify any future warning by the expected transfer length and handoff."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_soc_ifc_reg_SS_OCP_LOCK_CTRL_LOCK_IN_PROGRESS.svh"
   text: "                        // TODO add a check on ocp_lock_en strap to configure a swwe for this register"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_delay_job.svh"
-  text: "        `uvm_error(\"SOC_IFC_REG_DELAY_JOB\", \"FIXME: Extend soc_ifc_reg_delay_job and define job functionality before invoking!\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer mode-specific prediction. Do not count this bench as checking the omitted access qualifications; add directed mode and reset checks if needed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_delay_job_intr_block_rf_ext.svh"
   text: "            // FIXME -- find a better way to capture field updates at each clock edge"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The 1 ps snapshot is representable in both reviewed builds and no current ordering failure was identified. Replace the fixed delay with explicit synchronization in a follow-up."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // FIXME Manually maintaining a list here of registers that are configured"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future maintainability enhancement: generate register model configuration from shared metadata instead of maintaining a separate list."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // FIXME Manually maintaining a list here of registers that are configured"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future maintainability enhancement: generate register model configuration from shared metadata instead of maintaining a separate list."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "                                                              `REG____CP_NONCORE_RST(this.internal_iccm_lock                       )/* TODO also FW reset */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // TODO what to do for FW update?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // FIXME Manually maintaining a list here of registers that are configured"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future maintainability enhancement: generate register model configuration from shared metadata instead of maintaining a separate list."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "            // TODO what to do for FW update?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // FIXME Manually maintaining a list here of registers that are configured"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future maintainability enhancement: generate register model configuration from shared metadata instead of maintaining a separate list."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // FIXME Manually maintaining a list here of registers that are configured"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future maintainability enhancement: generate register model configuration from shared metadata instead of maintaining a separate list."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // FIXME Manually maintaining a list here of registers that are configured"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future maintainability enhancement: generate register model configuration from shared metadata instead of maintaining a separate list."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "//            // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // FIXME Manually maintaining a list here of registers that are configured"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future maintainability enhancement: generate register model configuration from shared metadata instead of maintaining a separate list."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // TODO what to do for FW update?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "//        if (kind inside {\"HARD\"}) begin TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "         // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "         // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "                                                                    uvm_reg_field_cb::add(soc_ifc_reg_rm.SS_DEBUG_INTENT.debug_intent                            , soc_ifc_reg_fuse_cb); // TODO needs a more sophisticated callback accounting for security states"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer mode-specific prediction. Do not count this bench as checking the omitted access qualifications; add directed mode and reset checks if needed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_model_top_pkg.sv"
   text: "        // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "DMA interrupt callbacks already exist. A blocked configuration write can leave the mirror stale, but no reviewed test reads the affected fields before reprogramming. Add gate-aware prediction and a blocked-write readback test."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/bringup/soc_ifc/soc_ifc_env_axi_user_init_sequence.svh"
   text: "    axi_user_obj.set_addr_user(reg_model.soc_ifc_reg_rm.CPTRA_MBOX_VALID_AXI_USER[0].AXI_USER.get_reset(\"HARD\")); // FIXME use param?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The AXI adapter uses the mailbox register reset value, which matches the current default. Document that source or add a named override later."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/bringup/soc_ifc/soc_ifc_env_reset_sequence_base.svh"
   text: "  localparam        CPTRA_CLK_PERIOD_PS = 10000; // 100MHz clk = 10ns. FIXME derive from system?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The fixed 10 ns period matches both reviewed benches for the watchdog timeout conversion. Derive it from bench configuration for future clock variants."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/bringup/soc_ifc/soc_ifc_env_rom_bringup_sequence.svh"
   text: "  constraint tmp_force_pqc_key_type_value_c { pqc_key_type_rand == 1; } // MLDSA-only (3 == LMS), unless explicitly running LMS image TODO extract this from image manifest"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Keep the existing image-specific MLDSA flow. Add LMS selection and checks alongside a matching fixture rather than randomizing the current image setup."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_handler_sequence.svh"
   text: "    // FIXME gracefully terminate any AHB requests pending?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer VIP and RAL teardown changes. Add explicit cancellation or draining before expanding tests that intentionally leave traffic outstanding across reset."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_handler_sequence.svh"
   text: "            configuration.soc_ifc_ctrl_agent_config.wait_for_num_clocks(10/*TODO rand delays*/);"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The current ten-cycle wait before interrupt status clear has no demonstrated verdict issue. Add bounded timing variation for broader stimulus."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_handler_sequence.svh"
   text: "        configuration.soc_ifc_ctrl_agent_config.wait_for_num_clocks(10/*TODO rand delays*/);"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The current ten-cycle service-loop spacing has no demonstrated verdict issue. Add bounded timing variation for broader stimulus."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_interference_handler_sequence.svh"
   text: "                        configuration.soc_ifc_ctrl_agent_config.wait_for_num_clocks(10/*TODO rand delays*/);"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The interference handler uses a fixed ten-cycle wait before interrupt status clear. Randomize it later to extend timing coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_interference_handler_sequence.svh"
   text: "                        configuration.soc_ifc_ctrl_agent_config.wait_for_num_clocks(10/*TODO rand delays*/);"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The interference handler uses fixed ten-cycle service-loop spacing. Randomize it later to extend timing coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_interference_handler_sequence.svh"
   text: "                // TODO also mix in some reg writes?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Adds randomized stimulus beyond the existing mailbox flow. Introduce it with directed expectations for permissions, arbitration, and recovery."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_req_sequence_base.svh"
   text: "    // FIXME gracefully terminate any AHB requests pending?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer VIP and RAL teardown changes. Add explicit cancellation or draining before expanding tests that intentionally leave traffic outstanding across reset."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_req_sequence_base.svh"
   text: "// TODO these functions are all intended to be overridden by inheriting sequence"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Sequence-hook cleanup only; preserve current derived sequence behavior. Enforce required overrides when adding new sequence variants."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_req_sequence_base.svh"
   text: "        configuration.soc_ifc_ctrl_agent_config.wait_for_num_clocks(200); // FIXME add more randomization on delay"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The 200-cycle interval spaces lock retries. Bounded randomization would extend contention stimulus, not correct the current check."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_req_sequence_base.svh"
   text: "        if (uc_has_lock && (data != 32'hFFFF_FFFF/*FIXME*/)) begin"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The all-ones AHB owner value matches the current lock behavior. Define a shared testbench AHB owner constant for the comparison."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_req_sequence_base.svh"
   text: "            `uvm_info(\"CPTRA_MBOX_SEQ\", $sformatf(\"mbox_user matches expected value [0x%x] based on result of attempt to acquire lock\", 32'hFFFF_FFFF/*FIXME*/), UVM_HIGH)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The all-ones value correctly describes the current AHB owner in the success log. Reuse the future named AHB owner constant."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/cptra/soc_ifc_env_cptra_mbox_req_sequence_base.svh"
   text: "        // TODO this logic copied from soc-mailbox flow. Is it applicable without"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Existing mailbox checks cover the modeled flow; this refines corner-case handling. Add explicit protocol-state and ownership expectations before expanding it."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_rand_medium_interference_sequence.svh"
   text: "                // TODO also mix in some reg writes?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Adds randomized stimulus beyond the existing mailbox flow. Introduce it with directed expectations for permissions, arbitration, and recovery."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_rand_multi_agent_sequence.svh"
   text: "    mbox_valid_users[5] = '1; // FIXME hardcoded to reflect default AxUSER valid value"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The all-ones AxUSER matches the current mailbox fallback. Centralize it in testbench configuration without importing an RTL package."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_rand_multi_agent_sequence.svh"
   text: "    `uvm_info(\"SOC_IFC_MBOX\", $sformatf(\"Unique mbox_valid_users found: %p\", mbox_valid_users_uniq), UVM_MEDIUM) // FIXME increase verbosity"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The unique-user list is diagnostic only. Move the log to higher verbosity if it adds noise."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_rst_sequence.svh"
   text: "    // TODO after reset, redo bringup (i.e. FW download, etc)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone random tests reinitialize interrupts separately, and the full-core random flow reloads firmware outside this hook. Consolidate restore ownership only as a follow-up."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_sequence_base.svh"
   text: "                              // TODO make this more comprehensive/intelligent about randomized error injection"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Adds randomized stimulus beyond the existing mailbox flow. Introduce it with directed expectations for permissions, arbitration, and recovery."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_sequence_base.svh"
   text: "    // FIXME gracefully terminate any AXI requests pending?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer VIP and RAL teardown changes. Add explicit cancellation or draining before expanding tests that intentionally leave traffic outstanding across reset."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_sequence_base.svh"
   text: "        // FIXME hardcoded default value of 32'hFFFF_FFFF"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The all-ones AxUSER fallback matches current mailbox configuration. Use a shared testbench default in future cleanup."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_sha_accel_sequence.svh"
   text: "                                sha_accel_op_rand.endian_toggle == 1'b1; /* TODO: Implement endian-toggle testing */ }"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed SHA tests provide independent digest checks. Add both endian settings with independent expected byte ordering before claiming that cross here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_soc_mbox_handler_sequence.svh"
   text: "// TODO: How to properly exercise AxUSER on receiving a command?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Adds randomized stimulus beyond the existing mailbox flow. Introduce it with directed expectations for permissions, arbitration, and recovery."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_soc_mbox_handler_sequence.svh"
   text: "// TODO: Use JTAG i/f to handle uC initiated mbox flow?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Existing mailbox flows do not require JTAG. Add it as a separately checked transport scenario."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_soc_mbox_handler_sequence.svh"
   text: "    // FIXME gracefully terminate any AXI requests pending?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer VIP and RAL teardown changes. Add explicit cancellation or draining before expanding tests that intentionally leave traffic outstanding across reset."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_soc_mbox_handler_sequence.svh"
   text: "        mbox_valid_users[5] = 32'hFFFF_FFFF; /*FIXME hardcoded */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The valid-user list includes the current all-ones AxUSER fallback. Reuse the future shared testbench default."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_soc_mbox_handler_sequence.svh"
   text: "            // FIXME Also, we just now acquired lock, so.... expect catastrophe"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Existing mailbox checks cover the modeled flow; this refines corner-case handling. Add explicit protocol-state and ownership expectations before expanding it."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_soc_mbox_handler_sequence.svh"
   text: "    `uvm_info(\"SOC_MBOX_HANDLER\", $sformatf(\"FIXME\"), UVM_MEDIUM)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The placeholder INFO adds no check; the error is already reported. Remove it or replace it with actionable teardown details."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rand_axi_user_sequence.svh"
   text: "    axi_user_obj.set_addr_user(32'hFFFF_FFFF); // FIXME hardcoded value - where to get this from?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: define MBOX_DEFAULT_AXI_USER_C in soc_ifc_env_pkg to match CPTRA_DEF_MBOX_VALID_AXI_USER without importing RTL, and use it for the AXI access tag."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rand_axi_user_sequence.svh"
   text: "    mbox_valid_users[5] = 32'hFFFF_FFFF; // FIXME hardcoded default valid AXI_USER"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: assign the fixed sixth entry once, after readback or initialization, using the shared testbench MBOX_DEFAULT_AXI_USER_C."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rand_axi_user_sequence.svh"
   text: "        mbox_valid_users = {soc_ifc_env_axi_user_init_seq.mbox_valid_users, 32'hFFFF_FFFF}; // FIXME hardcoded"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: copy only the five programmable users here; set the fixed entry from MBOX_DEFAULT_AXI_USER_C after both paths converge."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rst_sequence.svh"
   text: "                // FIXME - should probably not rely on this - instead, any subsequent sequence"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Keep current post-reset sequencing. Gate new or reordered mailbox traffic on explicit runtime readiness."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/soc_ifc_env_pkg.sv"
   text: "  /* TODO: If desired in top-level rand sequence, add this to the rand_seq_idx enum/avail_env_seqs_c constraint */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/soc_ifc_env_pkg.sv"
-  text: "  /* TODO: If desired in top-level rand sequence, add this to the rand_seq_idx enum/avail_env_seqs_c constraint */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Random-selector registration would broaden standalone stimulus; firmware supplies the corresponding activity in the full-core bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_configuration.svh"
   text: "     //FIXME AXI sprint() call"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The Avery AXI configuration summary is diagnostic only. Add it to the environment string when useful for debug."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_configuration.svh"
   text: "     // TODO Avery AXI enable coverage?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
   text: "  /* TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "    /*if (TODO) */begin:connect_coverage"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Coverage analysis ports are already connected. Remove the commented guard or add an explicit coverage enable when needed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "//    // Reset AXI agent TODO investigating correct way to do this as of 2/4/2025"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer VIP and RAL teardown changes. Add explicit cancellation or draining before expanding tests that intentionally leave traffic outstanding across reset."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_environment.svh"
   text: "    // TODO does this happen naturally from hdl_top driving reset?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer VIP and RAL teardown changes. Add explicit cancellation or draining before expanding tests that intentionally leave traffic outstanding across reset."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit sha_err_intr_pending = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed tests provide independent SHA and DMA functional checks. Extend event prediction and edge sampling before claiming interrupt-transition coverage here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit sha_notif_intr_pending = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed tests provide independent SHA and DMA functional checks. Extend event prediction and edge sampling before claiming interrupt-transition coverage here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit dma_err_intr_pending = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed tests provide independent SHA and DMA functional checks. Extend event prediction and edge sampling before claiming interrupt-transition coverage here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit dma_notif_intr_pending = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed tests provide independent SHA and DMA functional checks. Extend event prediction and edge sampling before claiming interrupt-transition coverage here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit clk_gate_active         = 1'b1; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed clock-gating tests exercise wake behavior. Add unit-level clock control and RDC checks if this bench takes ownership of those modes."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit soc_ifc_clk_gate_active = 1'b1; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed clock-gating tests exercise wake behavior. Add unit-level clock control and RDC checks if this bench takes ownership of those modes."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit        recovery_data_avail = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Subsystem streaming-boot tests exercise delivery end to end. Add independent pin and reset expectations before claiming those checks in this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit        recovery_image_activated = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Subsystem streaming-boot tests exercise delivery end to end. Add independent pin and reset expectations before claiming those checks in this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  bit [aaxi_pkg::AAXI_DATA_WIDTH-1:0] trng_data [12] = '{default: '0}; // FIXME what is this used for? Can we just use the reg-model mirrors instead?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: remove the write-only TRNG cache and its assignment. No RAL replacement is needed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  extern function bit  ss_mode_status_txn_expected_after_noncore_reset(); // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  extern function bit  ss_mode_status_txn_expected_after_warm_reset(); // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  extern function bit  ss_mode_status_txn_expected_after_cold_reset(); // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    ss_mode_ctrl_agent_ae = new(\"ss_mode_ctrl_agent_ae\", this); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Construction of the analysis endpoint is not itself a data check. Revisit the hookup or coverage sampling when SS-mode checking is restored."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    ss_mode_sb_ap = new(\"ss_mode_sb_ap\", this ); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    ss_mode_cov_ap = new(\"ss_mode_cov_ap\", this ); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Construction of the analysis endpoint is not itself a data check. Revisit the hookup or coverage sampling when SS-mode checking is restored."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    // FIXME account for security_state/scan_mode below"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer mode-specific prediction. Do not count this bench as checking the omitted access qualifications; add directed mode and reset checks if needed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // If we're running uvmf_soc_ifc, RDC modelling is not supported (TODO)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Clock gating is tested in other testbenches. Standalone SoC IFC clock-gating stimulus and checking are future coverage enhancements."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            //TODO this block needs more logic"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends generic input side-effect modeling. Add a directed input-change check before relying on the unit bench for those additional effects."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    if (1/*FIXME*/) begin"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: remove the constant guard and keep coverage forwarding unconditional."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    if (1/*FIXME*/) begin"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: remove the constant guard and keep coverage forwarding unconditional."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "        `uvm_error(\"PRED_SS_MODE_CTRL\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 diagnostic cleanup: replace the placeholder with transaction context and retain UVM_ERROR."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    if (1/*FIXME*/) begin"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: remove the constant guard and keep coverage forwarding unconditional."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        // TODO escalate to uvm_warning?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Diagnostic severity is unchanged for 2.2. Future coverage should verify that a rejected DATAOUT read does not consume the next word."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    `uvm_info(\"PRED_AHB\", $sformatf(\"FIXME: implement handling for %s\", axs_reg.get_name()), UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    // TODO coverage?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                                `uvm_fatal(\"PRED_AHB\", \"Observed write to CPTRA_GENERIC_OUTPUT_WIRES to Kill Simulation with Error!\") /* TODO put this in the scoreboard? */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The firmware failure event already raises UVM_FATAL. Moving it to the scoreboard would improve structure, not failure detection."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        generic_output_wires = {generic_output_wires[63:32],data_active}; // FIXME for data width?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 width cleanup: use a shared word width while preserving the two-register interface."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        generic_output_wires = {data_active,generic_output_wires[31:0]}; // FIXME for data width?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 width cleanup: use a shared word width while preserving the two-register interface."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        `uvm_info(\"PRED_AHB\", {\"Write to \",axs_reg.get_name(),\" register on AHB interface has no side-effect\"}, UVM_HIGH) // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed watchdog tests exercise timeout behavior. Add unit-level write side-effect prediction if these accesses become a coverage requirement."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        `uvm_info(\"PRED_AHB\", {\"Write to \",axs_reg.get_name(),\" register on AHB interface has no side-effect\"}, UVM_HIGH) // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed watchdog tests exercise timeout behavior. Add unit-level write side-effect prediction if these accesses become a coverage requirement."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        `uvm_error(\"PRED_AHB\", {\"Add prediction for write to \",axs_reg.get_name(),\" register on AHB interface\"}) // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The unmodeled writes already raise UVM_ERROR rather than silently passing. Add prediction when these paths are needed by a passing test."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    `uvm_info(\"PRED_AHB\", $sformatf(\"FIXME: implement handling for %s\", axs_reg.get_name()), UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    `uvm_info(\"PRED_AHB\", $sformatf(\"FIXME: implement handling for %s\", axs_reg.get_name()), UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        `uvm_error(\"PRED_AHB\", $sformatf(\"FIXME - need to add logic for error mask register %s\", axs_reg.get_name())) // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The unmodeled writes already raise UVM_ERROR rather than silently passing. Add prediction when these paths are needed by a passing test."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                        // TODO escalate to uvm_warning?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Diagnostic severity is unchanged for 2.2. Future coverage should verify that a rejected DATAOUT read does not consume the next word."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                `uvm_info(\"PRED_AXI\", $sformatf(\"FIXME: implement handling for %s\", axs_reg.get_name()), UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // TODO coverage?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    trng_data[idx] = axi_txn.beatQ[0]; // TODO can we just use the reg mirrors and remove this var?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: remove the write-only TRNG cache and its assignment. No RAL replacement is needed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // FIXME -- use reg predictor somehow?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The existing predictor retains the boot ordering check. Consolidate prediction only if the same reset ordering remains enforced."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                `uvm_info(\"PRED_AXI\", $sformatf(\"FIXME: implement handling for %s\", axs_reg.get_name()), UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                `uvm_info(\"PRED_AXI\", $sformatf(\"FIXME: implement handling for %s\", axs_reg.get_name()), UVM_NONE)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "TAP-mode prediction is incomplete. Use directed JTAG tests for their covered behavior and do not claim TAP register checking from this bench."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    end_time = $time + 10*job.get_delay_cycles(); // FIXME 100MHz implicit clock frequency"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The delay calculation assumes the current 100 MHz bench clock. Use clock-edge scheduling before qualifying other rates."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    /* FIXME calculate all of these from the reg-model somehow? */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    /* FIXME calculate this from the reg-model somehow? */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    return 0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    return 0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    return 0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    bit send_ss_mode_sts_txn = 0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "        // FIXME need to implement clk gating features in uvmf_soc_ifc"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Clock gating is tested in other testbenches. Standalone SoC IFC clock-gating stimulus and checking are future coverage enhancements."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    // FIXME need to implement clk gating features in uvmf_soc_ifc"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Clock gating is tested in other testbenches. Standalone SoC IFC clock-gating stimulus and checking are future coverage enhancements."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // NOTE: Not implemented in uvmf_soc_ifc, only occurs in caliptra_top. TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Clock gating is tested in other testbenches. Standalone SoC IFC clock-gating stimulus and checking are future coverage enhancements."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                    configuration.soc_ifc_ctrl_agent_config.wait_for_num_clocks(4); // FIXME, correct delay value?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed clock-gating tests exercise wake behavior. Add unit-level clock control and RDC checks if this bench takes ownership of those modes."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "        // If we're running uvmf_soc_ifc, RDC modelling is not supported (TODO)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Clock gating is tested in other testbenches. Standalone SoC IFC clock-gating stimulus and checking are future coverage enhancements."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    // FIXME: Do a reg-model reset and then extract these from the reg_model???"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
-  text: "        // FIXME get rid of this variable?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain current reset checks. Extending prediction across firmware update and hardware-set fields needs an explicit per-reset retention model."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // START TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // END TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode coverage gap. Restore reset-specific predictions with scoreboard matching; disabled comparisons provide no coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    // FIXME move this to env?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future RAL ownership refactor. Preserve reset ordering and cancellation of pending predictions."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // TODO: This is not in the official API, and the 'reset' function doesn't"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer VIP and RAL teardown changes. Add explicit cancellation or draining before expanding tests that intentionally leave traffic outstanding across reset."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "    txn.mailbox_flow_done                  = this.mailbox_flow_done; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Keep existing mailbox response and data checks. Add explicit completion-event correlation if this bench starts claiming mailbox_flow_done timing."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "  soc_ifc_status_transaction                                                soc_ifc_expected_hash  [int unsigned]; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future scoreboard enhancement for transaction matching and reset or end-of-test edge cases."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "  cptra_status_transaction                                                  cptra_expected_hash    [int unsigned]; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future scoreboard enhancement for transaction matching and reset or end-of-test edge cases."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "  ss_mode_status_transaction                                                ss_mode_expected_hash  [int unsigned]; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode scoreboard enhancement. Do not count disabled status comparisons as coverage; restore them with reset-aware expectations."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "    // FIXME re-enable these checks"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode scoreboard enhancement. Do not count disabled status comparisons as coverage; restore them with reset-aware expectations."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "    // FIXME re-enable this"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred SS-mode scoreboard enhancement. Do not count disabled status comparisons as coverage; restore them with reset-aware expectations."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/interface_packages/cptra_ctrl_pkg/src/cptra_ctrl_monitor_bfm.sv"
   text: "    // TODO these signals behave like interrupts, so should only trigger a transaction on rising edges? Similar to cptra_status_monitor_bfm"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Core directed tests provide independent SHA and DMA functional checks. Extend event prediction and edge sampling before claiming interrupt-transition coverage here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/interface_packages/mbox_sram_pkg/src/mbox_sram_responder_sequence.svh"
   text: "  // TODO support initialization from mailbox.hex"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Mailbox image preload would add a fixture option, not strengthen existing checks. Implement it if a test needs initialized SRAM contents."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/interface_packages/mbox_sram_pkg/src/mbox_sram_transaction_coverage.svh"
   text: "    // TODO add checks for ecc single/double errors, address='0, address='1, address alignment cases"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/interface_packages/mbox_sram_pkg/src/mbox_sram_transaction_coverage.svh"
   text: "    // TODO add cross for read transaction, write transaction"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/tools/scripts/reg_gen.py"
   text: "    # TODO just make a new exporter template instead of scrubbing?"
@@ -1558,33 +1323,28 @@
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "# TODO add some scripting to include fuse_ctrl_mmap.o here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "#FIXME : remve this Note suppression"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "#FIXME implicit-wire-no-fanin and port-connection-width-mismatch warnings from i3c_core"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "#FIXME unique case violations in i3c_core"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "# TODO update this if/when we have pre-built binaries to test"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "- Reviewed code for TODO/FIXME items; all feature/bug comments have been addressed, some TODO items remain as future beautification or optimizations"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future enhancement after 2.2 release"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_if.sv"
   text: "        // TODO: handle IDs?"
@@ -1701,11 +1461,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/soc_ifc_env_pkg.sv"
-  text: "  // TODO: Also declare the 'typedef'"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_configuration.svh"
   text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO!!!!!!!!! A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this message after the covergroup has been reviewed.\", UVM_NONE)"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -1713,28 +1468,28 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // Todo check for breakpoint assertion and flag an expected AHB write to clear it"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Bring-up already polls BOOT_WAIT before AXI GO. Future coverage should check the core stays held until GO and respects breakpoint gating."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                // Only expect a status transaction if this fuse download is occuring during boot sequence // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future coverage should distinguish cold and warm fuse-done boot transitions from whether fuse contents may change."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "                              ahb_lite_slave_0_params::AHB_RDATA_WIDTH)     ahb_expected_q       [$]; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future scoreboard enhancement for transaction matching and reset or end-of-test edge cases."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "  bit end_of_test_empty_check=1; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future scoreboard enhancement for transaction matching and reset or end-of-test edge cases."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_scoreboard.svh"
   text: "  bit wait_for_scoreboard_empty; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Future scoreboard enhancement for transaction matching and reset or end-of-test edge cases."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/tools/scripts/run_verilator_l0_regression.py"
   text: "        # TODO: Parse output for status?"
@@ -2910,10 +2665,120 @@
   owner: "Kinza Qamar Zaman"
 
 # Owner: Kiran Upadhyayula
-- filename: "src/integration/test_suites/smoke_test_error_handling/caliptra_isr.h"
-  text: "//     TODO:"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/project_benches/kv/tb/sequences/src/kv_rand_lock_test_sequence.svh"
+  text: "        kv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
+  text: "            //TODO: how can writes be delayed by a clock to mimic design?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
+  text: "            //TODO: Revisit lock and clear condition"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
+  text: "    trans_h.error = rw.status; //TODO - confirm?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
+  text: "    trans_h.last = 0; //TODO - add function in adapter_functions to calculate last dword"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
+  text: "#      - name: soc_ifc_sb_ahb_ap TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
+  text: "#      - name: soc_ifc_sb_apb_ap TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/project_benches/pv/tb/sequences/src/pv_rand_lock_test_sequence.svh"
+  text: "        pv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
+  text: "   //TODO: Add coverage classes for each of the maps"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
+  text: "      uvm_reg_map ahb_map; //TODO: needed?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
+  text: "      //TODO add coverage for the other maps"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_environment.svh"
+  text: "      qvip_ahb_lite_slave_subenv.ahb_lite_slave_0.ap[\"burst_transfer\"].connect(ahb_reg_predictor.bus_in); //TODO burst transfer?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
+  text: "  //TODO: Add to predictor class level param inputs?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
+  text: "    t_expected.last = t_received.last; //TODO fix last flag logic"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
+  text: "            //Read val_reg - TODO: needed?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
+  text: "            //TODO: how can writes be delayed by a clock to mimic design?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "  bit wait_for_scoreboard_empty; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "  event entry_received; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "// TASK: wait_for_scoreboard_drain FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "       @entry_received; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "// FUNCTION: phase_ready_to_end FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/interface_packages/pv_read_pkg/src/pv_read2reg_adapter.svh"
+  text: "    trans_h.last = 0; //TODO - is this ok?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "src/integration/test_suites/smoke_test_error_handling/caliptra_isr.h"
+  text: "//     TODO:"
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_error_handling/smoke_test_error_handling.c"
   text: "volatile uint32_t * mci_error0_intr_en  = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R; //TODO: confirm"
@@ -2922,8 +2787,8 @@
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_wdt/caliptra_isr.h"
   text: "//     TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_wdt/smoke_test_wdt.c"
   text: "volatile uint32_t * soc_intr_en         = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R; //TODO: confirm"
@@ -2937,8 +2802,8 @@
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_wdt_rst/caliptra_isr.h"
   text: "//     TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_wdt_rst/smoke_test_wdt_rst.c"
   text: "volatile uint32_t * soc_intr_en         = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R; //TODO: confirm"
@@ -3212,6 +3077,41 @@
   owner: "Kiran Upadhyayula"
 
 # Owner: Michael Norris
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
+  text: "        .trace_rv_i_insn_ip     (), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
+  text: "        .trace_rv_i_address_ip  (), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
+  text: "        .trace_rv_i_valid_ip    (), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
+  text: "        .trace_rv_i_exception_ip(), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
+  text: "        .trace_rv_i_ecause_ip   (), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
+  text: "        .trace_rv_i_interrupt_ip(), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
+- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
+  text: "        .trace_rv_i_tval_ip     (), // TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Michael Norris"
 - filename: "docs/CaliptraSSHardwareSpecification.md"
   text: "Aggregate error register assignments are documented in the register specification: **TODO:** Add a link to rdl -> html file"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -3242,11 +3142,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "- Reviewed code for TODO/FIXME items; all feature/bug comments have been addressed, some TODO items remain as future beautification or optimizations"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_reg.rdl"
   text: "        // TODO add error events"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -3268,7 +3163,7 @@
   ok_for_release: 2.1
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_unlock_unlock.svh"
-  text: "                #1ps // TODO this hack is needed because clearing mbox_lock ON the correct clock cycle creates a race condition where soc_ifc_predictor::valid_requester might incorrectly be evaluated."
+  text: "                // TODO: Replace this #1ps workaround with deterministic synchronization."
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
@@ -3312,21 +3207,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "// Lock the UDS_FLOW_DONE & FE_FLOW_DONE status once the flow is done. Bit is reset only on cold reset on '1. FIXME: add an assertion"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "        .s_cpuif_rd_err      (/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "        .s_cpuif_wr_err      (/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -3334,11 +3214,6 @@
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
   text: "  //TODO: pass these parameters from their architecture into here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
-  text: "  //TODO: add disable condition based on doe cmd reg"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
@@ -3358,87 +3233,17 @@
   ok_for_release: 2.1
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// numbers as defined in caliptra_defines.h.... TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  text: "// TODO: Accept per-component/source enable masks so tests can select interrupts"
+  comment: "Interrupt validation enhancement - not release gating"
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// TODO args to control per-component enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  text: "    // TODO: Decide whether AES_CIF, KV_RD, and KV_RD_LARGE errors belong in"
+  comment: "Interrupt validation can benefit from cleanup/enhancement in the future, not release gating."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            // (TODO) in a loop until all interrupts at current priority level"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            } while (0); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL( 0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); /*FIXME*/                                                                 \\"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); /*FIXME */                                                                \\"
+  text: "            // TODO: Implement interrupt chaining if legacy direct mode remains supported;"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
@@ -3457,33 +3262,8 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
-  text: "    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
-  text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_external_reg.rdl"
-  text: "//FIXME: Should LOCK be W1 here?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
@@ -3661,8 +3441,8 @@
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sha_accel/caliptra_isr.h"
   text: "//TODO: Fix this since ISR is not currently populating these variables."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/kv_util_comp_predictor.yaml"
   text: "#      - name: soc_ifc_sb_ahb_ap TODO"
