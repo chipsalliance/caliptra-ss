@@ -3225,6 +3225,11 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
+  text: "    else if ((ct_mode & (buf_count == (COEFF_PER_CLK-1))) | ((gs_mode | (pwo_mode & incr_pw_rd_addr)) & (index_count == (COEFF_PER_CLK-1)))) begin //update chunk after every 4 cycles - TODO: stop chunk counting when there's no incr_rd_addr in ntt/intt modes"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
 
 # Owner: Michael Norris
 - filename: "docs/CaliptraSSHardwareSpecification.md"
@@ -3607,11 +3612,6 @@
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/test_ml_kem.py"
   text: "# TODO: we can only allow a user to select one of the following three"
   comment: "ML-KEM Python reference model usage note; cleanup is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
-  text: "    else if ((ct_mode & (buf_count == (COEFF_PER_CLK-1))) | ((gs_mode | (pwo_mode & incr_pw_rd_addr)) & (index_count == (COEFF_PER_CLK-1)))) begin //update chunk after every 4 cycles - TODO: stop chunk counting when there's no incr_rd_addr in ntt/intt modes"
-  comment: "Open design question about stopping the shuffle chunk counter when no NTT/INTT read address increment occurs. Requires Adams Bridge design review; not required for release 2.2."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/power2round/rtl/power2round_top.sv"
