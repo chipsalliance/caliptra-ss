@@ -141,6 +141,8 @@ class usb_ocp_scoreboard extends uvm_component;
     foreach (OCP_SPEC_PROT_CAP_MAGIC[i])
       if (data[i] !== OCP_SPEC_PROT_CAP_MAGIC[i])
         `uvm_fatal("OCP_CAP", "PROT_CAP magic mismatch")
+    if (model.cms_discovery && $isunknown(data[OCP_OFF_PC_CMS_COUNT]))
+      `uvm_fatal("OCP_CMS_DISCOVERY", "Unknown USB-advertised CMS count")
     caps = {data[11],data[10]};
     if (model.parameter_model != null) begin
       // Only this registered owner permits temporary spec-valid LOCAL-only
@@ -166,6 +168,30 @@ class usb_ocp_scoreboard extends uvm_component;
     if (model.stall_model != null) model.stall_model.ocp_check_capabilities(data);
   endfunction
 
+  function void ocp_check_cms_metadata(bytes_t data);
+    bytes_t previous;
+    if ($isunknown(model.selected_cms))
+      `uvm_fatal("OCP_CMS_DISCOVERY", "Unknown accepted USB CMS selector")
+    // OCP 1.1 8.2.5/9.2: the USB count classifies indices, while FIFO
+    // STATUS identifies each region's access type and geometry at runtime.
+    if (model.selected_cms >= model.cms_count) begin
+      if (data[OCP_OFF_IFS_REGION_TYPE] !== OCP_REGION_UNSUPPORTED)
+        `uvm_fatal("OCP_CMS_TYPE", "Out-of-range CMS did not report unsupported FIFO type")
+      return;
+    end
+    if (model.cms_fifo_status.exists(model.selected_cms)) begin
+      previous = model.cms_fifo_status[model.selected_cms];
+      if (data[OCP_OFF_IFS_REGION_TYPE] !== previous[OCP_OFF_IFS_REGION_TYPE])
+        `uvm_fatal("OCP_CMS_TYPE", "Selected CMS changed its USB-discovered FIFO type")
+      if (data[OCP_OFF_IFS_REGION_TYPE] !== OCP_REGION_UNSUPPORTED)
+        for (int offset = OCP_OFF_IFS_FIFO_SIZE_B0;
+             offset <= OCP_OFF_IFS_MAX_TRANSFER_B3; offset++)
+          if (data[offset] !== previous[offset])
+            `uvm_fatal("OCP_CMS_GEOMETRY", "Selected CMS changed its USB-discovered FIFO geometry")
+    end
+    model.cms_fifo_status[model.selected_cms] = data;
+  endfunction
+
   function void ocp_check_fifo_status(bytes_t data);
     int unsigned depth;
     int unsigned max_words;
@@ -185,7 +211,10 @@ class usb_ocp_scoreboard extends uvm_component;
     // OCP 1.1 8.2.5/9.2: a CMS scan may encounter a memory window (reported
     // as unsupported here), log FIFO, or vendor FIFO before recovery storage.
     // Unsupported-region geometry is not a usable FIFO geometry.
-    if (data[1] === OCP_REGION_UNSUPPORTED) return;
+    if (data[1] === OCP_REGION_UNSUPPORTED) begin
+      if (model.cms_discovery) ocp_check_cms_metadata(data);
+      return;
+    end
     if (!(data[1] inside {OCP_REGION_RECOVERY_CODE_WO,OCP_REGION_DEBUG_LOG_RO,
                          OCP_REGION_VENDOR_WO,OCP_REGION_VENDOR_RO}))
       `uvm_fatal("OCP_FIFO_STATUS", "Reserved FIFO region type")
@@ -196,6 +225,12 @@ class usb_ocp_scoreboard extends uvm_component;
     if (depth == 0 || max_words == 0 || wr >= depth || rd >= depth ||
         ((wr == rd) != (data[0][0] || data[0][1])))
       `uvm_fatal("OCP_FIFO_STATUS", "Invalid FIFO bounds or index/flag consistency")
+    if (model.cms_discovery) begin
+      ocp_check_cms_metadata(data);
+      // Discovery-only CMS must not initialize the exact-image ledger.
+      // Nonzero image programming binds that ledger to one observed code CMS.
+      if (!model.fifo_discovered) return;
+    end
     // Non-target FIFOs may legitimately contain data. Validate their shape,
     // but do not initialize or alter the recovery FIFO geometry/byte ledger.
     if (data[1] !== OCP_REGION_RECOVERY_CODE_WO) return;
@@ -312,7 +347,7 @@ class usb_ocp_scoreboard extends uvm_component;
         end
         OCP_CMD_INDIRECT_FIFO_CTRL: begin
           if (l2_model == null && reset_model == null &&
-              !$test$plusargs("usb_ocp_cms_discovery"))
+              !model.cms_discovery)
             `uvm_fatal("OCP_MODEL", "Unmodeled bringup OCP read")
           // OCP 1.1 9.2: readback is checked against accepted USB programming,
           // not a RAL reset value or a host-to-firmware side channel.
@@ -884,6 +919,8 @@ class usb_ocp_scoreboard extends uvm_component;
         "Missing accepted peer overlap or reordered routing: read_accepted=%0d write_accepted=%0d reordered=%0d negative=%0b",
         model.dev1_ep0_read_overlap,write_peer_accepted,
         observer.reordered_completions,negative_overlap))
+    if (model.cms_discovery && model.cms_fifo_status.num() != model.cms_count)
+      `uvm_fatal("OCP_CMS_DISCOVERY", "Not every USB-advertised CMS has checked FIFO metadata")
     if (!ocp_check_drained() || event_count == 0 || observer.packet_count == 0 ||
         !model.hub_enabled || !model.hub_connected || !model.hub_descriptor_seen ||
         !model.discovery_seen || !model.capabilities_seen || !model.fifo_discovered ||
