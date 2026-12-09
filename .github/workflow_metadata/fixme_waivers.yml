@@ -937,18 +937,18 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rand_axi_user_sequence.svh"
   text: "    axi_user_obj.set_addr_user(32'hFFFF_FFFF); // FIXME hardcoded value - where to get this from?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: define MBOX_DEFAULT_AXI_USER_C in soc_ifc_env_pkg to match CPTRA_DEF_MBOX_VALID_AXI_USER without importing RTL, and use it for the AXI access tag."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rand_axi_user_sequence.svh"
   text: "    mbox_valid_users[5] = 32'hFFFF_FFFF; // FIXME hardcoded default valid AXI_USER"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: assign the fixed sixth entry once, after readback or initialization, using the shared testbench MBOX_DEFAULT_AXI_USER_C."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rand_axi_user_sequence.svh"
   text: "        mbox_valid_users = {soc_ifc_env_axi_user_init_seq.mbox_valid_users, 32'hFFFF_FFFF}; // FIXME hardcoded"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Post-2.2 cleanup: copy only the five programmable users here; set the fixed entry from MBOX_DEFAULT_AXI_USER_C after both paths converge."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc_env_top_mbox_rst_sequence.svh"
   text: "                // FIXME - should probably not rely on this - instead, any subsequent sequence"
