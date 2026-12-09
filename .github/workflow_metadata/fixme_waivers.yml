@@ -3589,11 +3589,6 @@
   comment: "Nice-to-have fix, not needed for 2.2. Should be improved in future release."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_hmac/smoke_test_hmac.c"
-  text: "    hmac_block.exp_kv_err = TRUE; // just to avoid checking the results. TODO: remove this"
-  comment: "The final HMAC512 tag comparison in this test is skipped because exp_kv_err is left set. A Caliptra RTL test fix should restore the check; remove this waiver when Caliptra-SS picks up that fix."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_kv_crypto_flow2/smoke_test_kv_crypto_flow2.c"
   text: "        //Issue timed warm reset :TODO"
   comment: "The test issues a regular warm reset; a timed warm reset is a test enhancement that is not required for release 2.2."
