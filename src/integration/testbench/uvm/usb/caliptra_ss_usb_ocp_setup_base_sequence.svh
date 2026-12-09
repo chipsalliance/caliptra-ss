@@ -116,9 +116,12 @@ class caliptra_ss_usb_ocp_setup_base_sequence
         command_generation++;
         observer_vif.issue_mcu_command_bounded(
             opcode, command_generation, argument, TRANSFER_TIMEOUT, acknowledged);
-        if (!acknowledged)
+        if (!acknowledged) begin
+            if ((mixed_checker != null) && (mixed_checker.mode == "TERMINATION"))
+                mixed_checker.ocp_supersession_report_failure("Required MCU command was not acknowledged");
             `uvm_fatal("SETUP_SUPERSESSION", $sformatf(
                 "MCU command op=%h gen=%0d timed out", opcode, command_generation))
+        end
     endtask
 
     protected task ocp_setup_check_mcu_state(input logic [3:0] state);
@@ -134,10 +137,13 @@ class caliptra_ss_usb_ocp_setup_base_sequence
             #(TRANSFER_TIMEOUT);
         join_any
         disable bounded_state;
-        if (!found)
+        if (!found) begin
+            if ((mixed_checker != null) && (mixed_checker.mode == "TERMINATION"))
+                mixed_checker.ocp_supersession_report_failure("Required generation-qualified MCU state was not observed");
             `uvm_fatal("SETUP_SUPERSESSION", $sformatf(
                 "MCU state=%h scenario=%0d gen=%0d timed out", state,
                 scenario_id, scenario_generation))
+        end
     endtask
 
     protected task ocp_setup_arm_scenario(input logic [3:0] id);
