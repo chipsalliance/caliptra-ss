@@ -22,7 +22,6 @@ pre-exec: |
        CALIPTRA_TESTNAME=cptra_bringup \
        CALIPTRA_TEST_DIR=$CALIPTRA_SS_ROOT/src/integration/test_suites/libs/usb/bringup \
        CALIPTRA_AUX=soc_ifc_ss \
-       CALIPTRA_SS_CLK_FREQ=400 \
        mcu_program.hex \
        cptra_program.hex
 plusargs:

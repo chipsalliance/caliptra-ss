@@ -63,4 +63,34 @@ function automatic bit caliptra_ss_usb_xfer_successful(
            (transfer.results_status == (1 << 5));
 endfunction
 
+// Core clock (cptra_ss_clk_i) in MHz, read once from the
+// caliptra_ss_clk_freq.cfg file the TB uses to set the clock.
+// Returns 0 if the file cannot be read.
+function automatic int unsigned caliptra_ss_usb_core_clk_mhz();
+    static int unsigned mhz = 0;
+    static bit          read_done = 1'b0;
+    int fd;
+
+    if (!read_done) begin
+        read_done = 1'b1;
+        fd = $fopen("caliptra_ss_clk_freq.cfg", "r");
+        if (fd != 0) begin
+            if ($fscanf(fd, "%d", mhz) != 1) mhz = 0;
+            $fclose(fd);
+        end
+    end
+    return mhz;
+endfunction
+
+// Host-side waits on firmware progress were sized for a 333-400 MHz core
+// clock. Firmware is proportionally slower below that, so callers stretch
+// those waits by ceil(400 / MHz) (7 at 60 MHz). Returns 1 at 333 MHz and up.
+function automatic int unsigned caliptra_ss_usb_slow_clk_scale();
+    int unsigned mhz;
+
+    mhz = caliptra_ss_usb_core_clk_mhz();
+    if ((mhz == 0) || (mhz >= 333)) return 1;
+    return (400 + mhz - 1) / mhz;
+endfunction
+
 endpackage

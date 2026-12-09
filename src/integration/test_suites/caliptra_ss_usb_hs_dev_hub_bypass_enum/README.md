@@ -174,7 +174,7 @@ hub mode skips this wait.
 | File | Purpose |
 |---|---|
 | `caliptra_ss_usb_hs_dev_hub_bypass_enum.c` | MCU firmware: bypass boot + 5 phases of checks |
-| `caliptra_ss_usb_hs_dev_hub_bypass_enum.yml` | Run config, `CALIPTRA_SS_CLK_FREQ=400`, no `BUILD_CFLAGS` |
+| `caliptra_ss_usb_hs_dev_hub_bypass_enum.yml` | Run config, no `BUILD_CFLAGS` |
 | `cptra_bringup.c` | symlink to `../libs/usb/bringup/cptra_bringup.c` |
 | `README.md` | this file |
 | `uvm/usb/..._sequence.svh` | flat 7-transfer enumeration + the hub-never-addressed check |

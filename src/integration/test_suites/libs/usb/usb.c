@@ -789,6 +789,8 @@ uint32_t usb_legacy_ep0_get_bus_reset_count(void)
 void usb_set_device_address(uint8_t addr) {
     usb_dev_addr_shadow = (uint8_t)(addr & DEV0_CSR_DEVCMDSTAT_DEV_ADDR_MASK);
     uint32_t cmd = lsu_read_32(USB_DEV_DEVCMDSTAT);
+    // Leave SETUP (W1C) to the control-transfer epilogue so it is released once.
+    cmd &= ~DEV0_CSR_DEVCMDSTAT_SETUP_MASK;
     usb_devcmdstat_write(cmd);
 }
 
@@ -1044,6 +1046,7 @@ uint32_t usb_event_loop(uint32_t max_iters, uint32_t expected_transfers) {
 bool usb_handle_control_transfer(void) {
     usb_setup_pkt_t pkt;
     bool handled = false;
+    bool setup_released = false;
     uint32_t intstat;
 
     usb_setup_dispatch_count++;
@@ -1103,6 +1106,8 @@ bool usb_handle_control_transfer(void) {
                         cmd |=  DEV0_CSR_DEVCMDSTAT_INTONNAK_CO_MASK;
                         cmd &= ~DEV0_CSR_DEVCMDSTAT_INTONNAK_CI_MASK;
                         usb_devcmdstat_write(cmd);
+                        // Writing back the SETUP bit read above released it.
+                        setup_released = (cmd & DEV0_CSR_DEVCMDSTAT_SETUP_MASK) != 0u;
                         handled = true;
                     } else {
                         usb_ep0_stall();
@@ -1283,7 +1288,12 @@ bool usb_handle_control_transfer(void) {
 
     // Both descriptors and payload must precede any SETUP-clearing helper RMW.
     // This explicit clear may follow an earlier release; do not delay it.
-    usb_clear_setup_bit();
+    // Skip it when this request already released SETUP: the host can then
+    // finish the transfer and send the next SETUP before this point (slow
+    // core clock), and a second W1C would erase that SETUP.
+    if (!setup_released) {
+        usb_clear_setup_bit();
+    }
 
     // Post-handler diagnostic logging. Outside the critical timing window
     // (after EP arming + SETUP-bit clear) so it does not delay the response.
