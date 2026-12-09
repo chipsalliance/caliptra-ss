@@ -513,7 +513,7 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | interface | na    | `cptra_ss_mcu_rom_patch_sram_req_if` | MCI MCU ROM patch SRAM request interface |
 | External | output    | 1     | `cptra_ss_soc_mcu_mbox0_data_avail`  | MCU Mailbox0 data available output            |
 | External | output    | 1     | `cptra_ss_soc_mcu_mbox1_data_avail`  | MCU Mailbox1 data available output            |
-| External | interface | na    | `cptra_ss_mcu0_el2_mem_export`       | MCU0 EL2 memory export interface         |
+| External | interface | na    | `cptra_ss_mcu0_el2_mem_export`       | MCU0 EL2 memory export interface (`veer_sram_icache_src` modport). Connect the SoC SRAM wrapper through the `veer_sram_icache_sink` modport, which covers ICCM, DCCM, and I-Cache data and tag signals. |
 | External | input     | 64    | `cptra_ss_usb_dev0_mem_q_i` | Data read from DEV0 SRAM. |
 | External | output    | 64    | `cptra_ss_usb_dev0_mem_d_o` | Data to write to DEV0 SRAM. |
 | External | output    | 1     | `cptra_ss_usb_dev0_mem_cs_o` | DEV0 SRAM chip select. |
