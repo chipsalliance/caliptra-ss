@@ -3649,11 +3649,6 @@
   comment: "Shared interrupt register template question; error status and counters stay on the hard reset. Changing the incrementor pulse reset is not required for release 2.2."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac_reg.rdl"
   text: "        // TODO add error events"
   comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
@@ -3667,36 +3662,6 @@
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "  //TODO add cycle ctr later"
   comment: "A cycle counter in the HMAC UVMF input driver is a testbench enhancement that is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
-  text: "assign kv_error_intr = 1'b0; // TODO"
-  comment: "The key vault has no interrupt sources in release 2.2, so the tie-off is intentional. Not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
-  text: "assign kv_notif_intr = 1'b0; // TODO"
-  comment: "The key vault has no interrupt sources in release 2.2, so the tie-off is intentional. Not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error0_sts.hwset = 1'b0; // TODO"
-  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error1_sts.hwset = 1'b0; // TODO"
-  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
-  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512_reg.rdl"
