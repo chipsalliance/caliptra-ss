@@ -2888,7 +2888,7 @@
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .stable_owner_key_en(       /*TODO*/),"
-  comment: "Standalone SoC-IFC unit-bench observation gap only. Production top wires this output to KV preservation logic; dedicated output checking is deferred."
+  comment: "Standalone unit-bench output observation is deferred. Production connectivity to KV is intact; this does not claim that the separately disabled boot-flow enforcement path is active or validated."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_unlock_unlock.svh"
@@ -2938,218 +2938,218 @@
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
   text: "// Lock the UDS_FLOW_DONE & FE_FLOW_DONE status once the flow is done. Bit is reset only on cold reset on '1. FIXME: add an assertion"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Obsolete assertion request: cold-sticky UDS/FE locks and set/cold-reset/warm-reset assertions already exist. Upstream comment cleanup should also correct the reset-value wording; execution coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
   text: "        .s_cpuif_rd_err      (/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Generated DOE register read-error output is constant zero; leaving it unconnected loses no implemented reporting. Remove the obsolete annotation upstream; revisit if register read errors are introduced."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
   text: "        .s_cpuif_wr_err      (/*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Generated DOE register write-error output is constant zero; no implemented error response is discarded. Remove the obsolete annotation upstream; revisit if the register-interface contract changes."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation: a pending DOE error increment, including FSM/KV faults, may be lost at warm reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; reset-staging cleanup is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
   text: "  //TODO: pass these parameters from their architecture into here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted verification-coverage deferral for 2.2: hardcoded 12-word HMAC key/tag bounds omit four words from HMAC-512 KV comparisons and full-storage zeroization checks. Architecture-derived widths and mode-qualified transfer checks are deferred; complete assertion coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
   text: "  //TODO: add disable condition based on doe cmd reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Obsolete annotation: UDS/FE/HEK properties already qualify completion using the previous DOE command. Preserve the properties; no missing command-selection filter is demonstrated."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
   text: "//FIXME TIE OFFS"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain the fixed reset-vector connection and inactive software/KV IRQ inputs for the current interface. KV errors use client responses; timer/NMI stay connected. This does not waive other tie-offs or boot-flow policy."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
   text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The fixed 64-bit ICCM preloader row/byte extraction matches the delivered 256 KiB memory configuration. Generalizing the address-layout indices is deferred; arbitrary configurations are not certified."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
   text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The fixed 64-bit DCCM preloader matches the current 256 KiB region at 0x50000000; its extra high row-index bit is zero there. Address relocation/parameterization requires renewed review."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "// numbers as defined in caliptra_defines.h.... TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Current interrupt-vector entries agree with caliptra_defines.h. Generating the routing table from shared definitions is optional maintenance, not missing interrupt dispatch."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "// TODO args to control per-component enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Per-component initialization arguments are optional API configurability; callers can override enable registers after common initialization. Missing live error-source enables are reviewed separately."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation-coverage deferral for 2.2: common test initialization leaves live DOE FSM/KV error sources 0/1 disabled. Default error-IRQ enablement and coordinated failure/recovery handling are deferred; tests requiring these IRQs must explicitly configure their enables."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SHA512 hardware error inputs 0-3 are tied inactive in the current implementation. No live hardware fault producer is omitted here; software-triggered interrupt tests must explicitly configure their enables."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Obsolete SHA256 annotation: enables for the live error sources 0/1 are already written immediately below this comment; remaining hardware sources are inactive."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation-coverage deferral for 2.2: common test initialization leaves SHA accelerator FSM/mailbox error sources 0/1 disabled, and completion polling checks VALID only. Default error-IRQ enablement and coordinated error-aware polling/failure handling are deferred; error-path coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional testbench ISR-entry hook increments the nesting counter. Retain the STDOUT write; the marker is a cleanup annotation, not missing interrupt functionality."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Commented diagnostic pointer in the unselected direct-mode ISR only. Delivered fast-redirect dispatch uses the claim/vector registers; removing this dead annotation changes no active behavior."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "            // (TODO) in a loop until all interrupts at current priority level"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Delivered fast-redirect handlers restore priority thresholds, allowing pending level interrupts to dispatch subsequently. This dormant direct-mode chaining enhancement is deferred; alternate ISR configurations are not certified."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "            } while (0); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The selected fast-redirect flow does not use this direct-mode loop to drain pending interrupts. Keep the legacy implementation unchanged; general direct-mode correctness requires separate review."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional testbench ISR-exit hook decrements the nesting counter. Preserve the STDOUT control write; descriptive-comment cleanup is optional."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL( 0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional exception-entry hook updates the testbench nesting counter through STDOUT. It is not a pass/fail command or incomplete hardware behavior."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional exception-exit hook updates the testbench nesting counter. Retain the control write; only its stale annotation is deferred cleanup."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional reserved-vector entry marker for the testbench nesting counter. It does not represent missing IRQ service logic."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional reserved-vector exit marker for the testbench nesting counter. Preserve the STDOUT control write."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL(0xfb); /*FIXME*/                                                                 \\"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional per-source ISR-entry hook for testbench nesting tracking. Preserve both the STDOUT write and macro continuation when cleaning the annotation."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    SEND_STDOUT_CTRL(0xfc); /*FIXME */                                                                \\"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Intentional per-source ISR-exit hook for testbench nesting tracking. Preserve the STDOUT write and trailing macro backslash."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
   text: "        // TODO Test SRAM single-bit errors alongside SHA accel operation to ensure write-back works correctly"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation-coverage deferral for 2.2: SHA-overlapped ECC checking and existing smoke-test repairs are deferred. Loop indices are uninitialized, read data is not compared, and injection cleanup uses no-op 0x0 instead of 0xe4; reliable corrected-data coverage is not claimed. Automatic write-back is separately deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
   text: "        // TODO Test SRAM single-bit errors corrected during a mailbox protocol operation"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation-coverage deferral for 2.2: adding a real mailbox protocol transaction with corrected-payload and in-transaction ECC-status checks is deferred. Current stimulus uses direct SRAM access; it does not establish protocol-path correction coverage. Existing smoke-test repairs and automatic write-back are separately deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
   text: "    .single_ecc_error(sram_single_ecc_error), // TODO use to flag write-back"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: mailbox reads correct single-bit ECC errors without automatic SRAM write-back. Scrubbing is deferred; retained correctable errors and the risk of a later uncorrectable error in the same codeword are accepted. No firmware scrub guarantee is assumed."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
   text: "    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Uncorrectable ECC already sets transaction status, SoC-IFC error events and nonfatal reporting. CMD_FAILURE remains firmware-managed per the CSR contract; this annotation closure does not certify FW/DMA recovery."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
   text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "FSM faults and invalid mailbox execution already drive events 0/1. Additional hardware sources for unassigned slots 2/3 are deferred without waiving existing rejection or fatal-error behavior."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation: a pending SHA accelerator FSM/mailbox error increment may be lost at warm reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; fault detection and handling are separate."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
   text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Error slot 2 has no assigned hardware producer and remains inactive. Software interrupt-test support and the implemented fault sources 0/1 are unchanged; new diagnostic-source allocation is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
   text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Error slot 3 has no assigned hardware producer and remains inactive. Additional source allocation is deferred without changing the existing fault events or software interrupt-test support."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_external_reg.rdl"
   text: "//FIXME: Should LOCK be W1 here?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "LOCK already blocks subsequent writes through its own stored-value write gate and locks the associated AXI_USER register until noncore reset. An RDL write-once conversion is unnecessary and could change zero-write semantics."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_internal_reg.rdl"
   text: "    // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation: a pending SoC-IFC error-event increment may be lost at noncore reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; watchdog timeout counters are statistics, not timers."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
   text: "  //TODO: Delete APB parameters"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Legacy APB declaration cleanup only; these widths still size unused interface declarations. Remove dependent declarations together when deprecating the legacy interface, not the widths alone."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
   text: "             .BootFSM_BrkPoint(1'b0), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The standalone bench deliberately holds a defined breakpoint input low and does not cover breakpoint assertion. This is a unit-bench coverage limitation, not a floating input or production bypass."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "            \"INTR_BRF_ERROR_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Settled readback prediction matches the Caliptra-only singlepulse trigger interface; sticky interrupt status is checked separately. This is not cycle-accurate pulse-timing coverage."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "            \"INTR_BRF_NOTIF_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Settled readback prediction matches the Caliptra-only singlepulse notification trigger. It does not imply pending interrupt status self-clears or certify pulse-cycle timing."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "            axi_user_locked = curr_data & get_mask(addr_name); // TODO. TRNG registers may need exclusion "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted verification-model deferral for 2.2: retain the generic register test's explicit TRNG DATA/STATUS exclusions while requester-aware prediction is deferred. RTL valid-user write gating and TRNG-data read masking exist; this generic test does not establish requester-filtering coverage."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "          \"CPTRA_WDT_TIMER1_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "WDT1 restart is a Caliptra-only singlepulse field with cleared settled readback, matching this model. Status/service ordering and cycle-accurate pulse timing are separate checks."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "          \"CPTRA_WDT_TIMER2_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "WDT2 restart is a Caliptra-only singlepulse field with cleared settled readback, matching this model. This does not certify watchdog service/reset ordering."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 
 # Owner: Michal Czyz
