@@ -493,8 +493,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
   text: "always_comb dma_sram_error = 1'b0; // TODO: ecc error?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Firmware can use the existing uncorrectable mailbox ECC status to decide how to handle the DMA result. Caliptra also reports the fault to the SoC via its nonfatal error path. Propagation into DMA completion is deferred."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox_csr_covergroups.svh"
   text: "        // TODO These need a cross with lock/execute/fsm state to properly get coverage..."
