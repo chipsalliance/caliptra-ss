@@ -363,8 +363,8 @@ module usb_top_tb;
     .sys_utmi_clkin_lock(phy_clock_locked),
     .USB_EnableHub(1'b0),
     .USB_self_powered(1'b1),
-    .testmode(1'b0),
-    .async_disable(1'b0)
+    .scan_mode(1'b0),
+    .scan_pie_clk_sel(1'b0)
   );
 
   // --------------------------------------------------------------------------

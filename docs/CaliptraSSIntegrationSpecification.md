@@ -159,6 +159,7 @@
     - [AXI Access Restrictions](#axi-access-restrictions)
     - [AXI USER Filtering](#axi-user-filtering)
     - [USB PHY Mode Selection](#usb-phy-mode-selection)
+    - [USB Scan Mode](#usb-scan-mode)
     - [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect)
 - [CDC analysis and constraints](#cdc-analysis-and-constraints)
     - [Known Issues](#known-issues)
@@ -245,7 +246,7 @@ By performing these design and verification tasks, the integrator ensures that t
 |[css_mcu0_beh_lib.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_beh_lib.sv)|Replace css_mcu0_rvsyncss (and css_mcu0_rvsyncss_fpga if the design will be implemented on an FPGA) with a technology-specific sync cell.|
 |[caliptra_prim_generic_rst_mux2.sv](../third_party/caliptra-rtl/src/caliptra_prim_generic/rtl/caliptra_prim_generic_rst_mux2.sv)|The generic implementation behind `caliptra_prim_rst_mux2` must be replaced with an explicitly instantiated technology-specific glitchless reset mux cell. See CSS_Tech_7.|
 |[css_mcu0_el2_prim_rst_mux2.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_el2_prim_rst_mux2.sv)|MCU VeeR reset-mux wrapper. Subsystem builds map its implementation to `caliptra_prim_rst_mux2`, sharing the same technology replacement as other Caliptra reset muxes. See CSS_Tech_7.|
-|[usb_and_icg.sv](../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, and `clk_cg`. See CSS_Tech_8.|
+|[usb_and_icg.sv](../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, `te`, and `clk_cg`. `te` is an active-high test enable that forces the clock on; it is tied low in RTL and is connected by DFT scan insertion. See CSS_Tech_8.|
 |[src/integration/rtl/caliptra_ss_includes.svh](../src/integration/rtl/caliptra_ss_includes.svh)|Modify the parameter `CPTRA_SS_ROM_SIZE_KB` to define the correct size of the MCU ROM in integrated design. No other parameters in this file are permitted to be modified. |
 
 Subsystem builds define `css_mcu0_RV_PRIM_RST_MUX2_IMPL` as
@@ -261,6 +262,11 @@ silicon cell. An explicit `css_mcu0_RV_PRIM_RST_MUX2_IMPL` override must be defi
 before compiling the wrapper and its implementation included in the build. It
 must preserve the scalar `rst0_i`, `rst1_i`, `sel_i`, and `rst_o` ports and
 active-low reset behavior, and meet CSS_Tech_7 independently.
+
+Caliptra Subsystem clock gates tie their test enable low in RTL: `SE` in
+`css_mcu0_rvclkhdr`/`css_mcu0_rvoclkhdr` and `te` in `usb_and_icg`.
+`caliptra_icg` has no test-enable pin but is expected to be added by SOCs. DFT scan 
+insertion must connect the test enable of each technology clock gate.
 
 [MCU Core Configuration Customization](#mcu-core-configuration-customization)
 [Caliptra Core RTL modifications](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md#integrator-rtl-modification-requirements)
@@ -592,8 +598,8 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 1     | `cptra_ss_i3c_recovery_image_activated_o`                | Indicates the recovery image is activated.                  |
 | External | input     | 1     | `cptra_ss_i3c_recovery_image_activated_i`                | I3C indication to Caliptra Core that the recovery image is activated.                   |
 | External | input     | 64    | `cptra_ss_cptra_core_generic_input_wires_i` | Generic input wires for Caliptra core |
-| External | input     | 1     | `cptra_ss_cptra_core_scan_mode_i`    | Caliptra core and USB scan mode input     |
-| External | input     | 1     | `cptra_ss_usb_async_disable_i`       | DFT USB asynchronous logic disable input. Turns off USB's internally generated async reset so scan/ATPG tool can control flops directly. Drive low for functional operation. Not synchronized internally; must be held static. **Clock:** asynchronous. |
+| External | input     | 1     | `cptra_ss_cptra_core_scan_mode_i`    | Caliptra core and USB scan mode input. See [USB Scan Mode](#usb-scan-mode) for its USB effects. |
+| External | input     | 1     | `cptra_ss_usb_scan_pie_clk_sel_i`    | USB PIE clock select while `cptra_ss_cptra_core_scan_mode_i` is high: `0` selects `cptra_ss_usb_utmi_clk_i`, `1` selects `cptra_ss_usb_ulpi_clk_i`. Ignored while scan mode is low. See [USB Scan Mode](#usb-scan-mode). Not synchronized internally; must be held static. **Clock:** asynchronous. |
 | External | output    | 1     | `cptra_error_fatal`                  | Fatal error output                       |
 | External | output    | 1     | `cptra_error_non_fatal`              | Non-fatal error output                   |
 | External | output    | 1     | `cptra_ss_mcu_halt_status_o`         | MCU halt status                          |
@@ -3035,6 +3041,16 @@ Fill every allowlist slot with an authorized identity, repeating an entry for sp
 
 Both UTMI and ULPI are supported. The Hub register field `PHY_MODE` selects the active PHY (`0` = UTMI, `1` = ULPI). `PHY_MODE` is a static configuration. MCU firmware must program it once after reset, before it sets `HUB_DCON`, and must not change it after that.
 
+### USB Scan Mode
+
+When `cptra_ss_cptra_core_scan_mode_i` is high, USB:
+
+- uses `cptra_ss_rst_b_o` directly as the PIE reset instead of the internally synchronized reset;
+- disables selected asynchronous clock-control paths;
+- selects the PIE clock with `cptra_ss_usb_scan_pie_clk_sel_i` (`0` = `cptra_ss_usb_utmi_clk_i`, `1` = `cptra_ss_usb_ulpi_clk_i`) instead of the Hub `PHY_MODE` field.
+
+Drive `cptra_ss_usb_scan_pie_clk_sel_i` to select the PHY clock input that carries the scan clock. It has no effect while scan mode is low.
+
 ### USB DEV0 Enable and Connect
 
 MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together, in the same register write. DEV0 must never have `DCON = 1` while `DEV_EN = 0`.
@@ -3321,7 +3337,7 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_Tech_5        | Caliptra Core         | Integrators must perform all technology-specific cell replacements documented as recommendations in the [Caliptra Core Integration Specification](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md#Integrator-RTL-modification-requirements). All clock-gating, reset-multiplexor, and synchronizer cell replacements defined in that section are mandatory in Caliptra Subsystem integrations; synchronizer replacements must meet CSS_Tech_6 and reset-multiplexor replacements must meet CSS_Tech_7.               | Functionality |
 | CSS_Tech_6        | Caliptra Subsystem    | For every synchronizer replacement required by CSS_Tech_1, CSS_Tech_3, CSS_Tech_4, CSS_Tech_5, or CSS_Tech_8, the library implementation must implement synchronizer functionality that is equivalent to the replaced module. Additional synchronizer stages are permitted only after the integrator validates that its added destination-clock latency preserves reset and boot ordering, pulse/event delivery, asynchronous FIFO behavior, and multi-bit security-state behavior. The integrator owns CDC/RDC sign-off, targeted protocol simulation, and regression validation of every replaced instance and its downstream logic. | Timing |
 | CSS_Tech_7        | Caliptra Subsystem    | Integrators must replace the generic implementation behind every `caliptra_prim_rst_mux2` instance, including MCU instances reached through `css_mcu0_el2_prim_rst_mux2`, with explicitly instantiated technology-specific library cells qualified for glitchless reset multiplexing with static reset inputs. Subsystem builds map `css_mcu0_RV_PRIM_RST_MUX2_IMPL` to the shared Caliptra primitive; any standalone fallback or explicit MCU implementation override must meet the same requirements independently. Behavioral mux inference or a glitchless clock mux requiring toggling inputs is insufficient. Preserve the mapped cell through synthesis and PNR, and verify functional/scan select transitions using mapped-netlist review and gate-level simulation with timing delays; changing select while both reset inputs are deasserted must not assert the reset output. Follow the [Caliptra Core reset-mux replacement procedure](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md#reset-multiplexor-instantiation). | Timing |
-| CSS_Tech_8        | USB                   | Technology-specific replacements are required for the Caliptra Core primitives reused by USB: `caliptra_prim_flop_2sync` (including inside `caliptra_prim_fifo_async`), `caliptra_prim_clock_mux2`, and `caliptra_prim_rst_mux2` (see CSS_Tech_7). A technology-specific clock gater must replace `usb_and_icg` or be selected by defining `USB_USER_AND_ICG`; it must hold its output low while `clk_disable` is high. Synchronizer replacements must meet CSS_Tech_6. | Timing |
+| CSS_Tech_8        | USB                   | Technology-specific replacements are required for the Caliptra Core primitives reused by USB: `caliptra_prim_flop_2sync` (including inside `caliptra_prim_fifo_async`), `caliptra_prim_clock_mux2`, and `caliptra_prim_rst_mux2` (see CSS_Tech_7). A technology-specific clock gater must replace `usb_and_icg` or be selected by defining `USB_USER_AND_ICG`; it must hold its output low while `clk_disable` is high and `te` is low, and pass the clock while `te` is high. Synchronizer replacements must meet CSS_Tech_6. | Timing |
 | CSS_Cfg_1         | Caliptra Subsystem    | Build processes must define the Verilog macro `CALIPTRA_MODE_SUBSYSTEM`.                                                                                                                                                                                                                                                                                                                                                                                                                  | Functionality |
 | CSS_Cfg_2         | Caliptra Subsystem    | Build processes must define the Verilog macro `CALIPTRA_INTERNAL_TRNG`. Integrations of Caliptra Subsystem shall not use an external TRNG. The TRNG self-test threshold registers (`CPTRA_iTRNG_ENTROPY_CONFIG0` and `CPTRA_iTRNG_ENTROPY_CONFIG1`) MUST be set to non-zero values to enable entropy self-testing. These requirements supplement but do not replace any Caliptra Core Integration Requirements pertaining to Internal TRNG.                                               | Functionality |
 | CSS_Cfg_3         | MCU                   | Integrators are permitted to reconfigure the MCU for their own needs per [MCU Core Configuration Customization](#MCU-Core-Configuration-Customization), but integrators shall not replace the MCU with any alternative microprocessor core.                                                                                                                                                                                                                                               | Functionality |
