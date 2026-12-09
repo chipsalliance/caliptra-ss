@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Ordinary HS interrupt1024 uses the populated alternate,without an HB multiplier.
+---
+seed: 1
+testname: usb_hs_interrupt1024_stream_lengths
+plusargs:
+  - '+UVM_TESTNAME=usb_periodic_test'
+  - '+usb_speed=HS'
+  - '+usb_periodic_type=INTERRUPT'
+  - '+usb_periodic_mps=1024'
+  - '+usb_length_policy=STREAM_HYBRID'
+  - '+usb_length_samples=8'

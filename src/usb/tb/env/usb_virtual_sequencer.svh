@@ -32,8 +32,14 @@ class usb_virtual_sequencer extends uvm_sequencer #(uvm_sequence_item);
   // guards DEV1 CSR and DEV1 SRAM.
   usb_combo_filter_sequencer_t combo_filter_sequencer;
   usb_dev1_filter_sequencer_t dev1_filter_sequencer;
+  // Typed expectations and passive DUT observation results; no direct checker method calls from stimulus.
+  uvm_analysis_port#(usb_periodic_service_cmd) periodic_commands;
+  uvm_tlm_analysis_fifo#(usb_periodic_traffic_item) periodic_status;
 
+  // Construct shared TLM endpoints; only a configured periodic observer connects or consumes them.
   function new(string name = "usb_virtual_sequencer", uvm_component parent = null);
     super.new(name, parent);
+    periodic_commands = new("periodic_commands", this);
+    periodic_status = new("periodic_status", this);
   endfunction
 endclass

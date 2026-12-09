@@ -121,6 +121,10 @@ class usb_env_cfg extends uvm_object;
   usb_address_epoch_cfg address_epochs;
   logic [31:0] address_list_base = 0;
   logic [31:0] address_data_base = 0;
+  // Enable reusable DUT-facing DATA/SOF observation only for consumers that publish periodic service expectations.
+  bit periodic_observation_enabled;
+  string periodic_source_id;
+  int unsigned periodic_progress_interval = 16;
 
   typedef struct packed {
     logic enabled;
@@ -352,9 +356,8 @@ class usb_env_cfg extends uvm_object;
 
       geometry = resolve_local_placement();
       if ($isunknown(USB_DEV0_NBPHYSEP)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Endpoint list geometry must be known")
-      if ($isunknown(endpoint_list_base) || !(64'(endpoint_list_base) === geometry.origin) ||
-          64'(endpoint_list_bytes()) != (64'(USB_DEV0_NBPHYSEP) + 64'd2) * 64'd8) begin
-        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Endpoint list must match the selected origin and have a representable actual extent")
+      if ($isunknown(endpoint_list_base) || !(64'(endpoint_list_base) === geometry.origin)) begin
+        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Endpoint list must match the selected origin")
       end
     end
     if (!(hub_image_init === USB_HUB_IMAGE_MEMORY) && !(hub_image_init === USB_HUB_IMAGE_FRONTDOOR)) begin

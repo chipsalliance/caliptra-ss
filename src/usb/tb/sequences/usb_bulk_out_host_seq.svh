@@ -18,6 +18,8 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
 
   usb_endpoint_cfg target_endpoint;
   int unsigned payload_byte_count;
+  // Native aligned termination emits one zero-byte DATA when the generated payload is empty.
+  bit standalone_zero;
   logic [7:0] payload_base;
   int unsigned payload_packet_bytes;
   logic [7:0] payload_packet_stride = 8'h00;
@@ -118,8 +120,8 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
         target_endpoint.transfer_type != USB_TRANSFER_TYPE_BULK) begin
       `uvm_fatal(report_id(), $sformatf("Target is not a bulk OUT endpoint: %s", target_endpoint.convert2string()))
     end
-    if (payload_byte_count == 0) begin
-      `uvm_fatal(report_id(), "payload_byte_count must be nonzero")
+    if ((payload_byte_count == 0 && !standalone_zero) || (standalone_zero && !(payload_byte_count === 0))) begin
+      `uvm_fatal(report_id(), "Zero OUT payload requires the explicit standalone-ZLP contract")
     end
     if ($isunknown({payload_base, payload_packet_stride})) begin
       `uvm_fatal(report_id(), "Payload base and packet stride must be known")
@@ -133,13 +135,13 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
     `uvm_info(
       report_id(),
       $sformatf(
-        "Submitting %s on %s: addr=%0d bytes=%0d payload=0x%02h..0x%02h",
+        "Submitting %s on %s: addr=%0d bytes=%0d standalone_zero=%0b payload_base=0x%02h",
         transfer_label,
         target_endpoint.convert2string(),
         device_address,
         payload_byte_count,
-        payload_base,
-        payload_base + payload_byte_count - 1
+        standalone_zero,
+        payload_base
       ),
       UVM_LOW
     )
@@ -158,7 +160,8 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
           device_address == local::device_address;
           endpoint_number == target_ep_number;
           payload_intended_byte_count == local::payload_byte_count;
-          local::aligned_payload -> aligned_transfer_ends_with_zero_length == 0;
+          (local::aligned_payload && !local::standalone_zero) -> aligned_transfer_ends_with_zero_length == 0;
+          local::standalone_zero -> aligned_transfer_ends_with_zero_length == 1;
         }) begin
       `uvm_fatal(report_id(), $sformatf("Unable to randomize %s", transfer_label))
     end

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Ordinary HS interrupt64 packet and multi-service stream boundaries,including standalone zero.
+---
+seed: 1
+testname: usb_hs_interrupt_stream_lengths
+plusargs:
+  - '+UVM_TESTNAME=usb_periodic_test'
+  - '+usb_speed=HS'
+  - '+usb_periodic_type=INTERRUPT'
+  - '+usb_length_policy=STREAM_HYBRID'
+  - '+usb_length_samples=8'

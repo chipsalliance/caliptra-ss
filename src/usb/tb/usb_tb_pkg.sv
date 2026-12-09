@@ -246,6 +246,12 @@ package usb_tb_pkg;
     end
   endfunction
 
+  // Shared pattern generator used in USB packet generation sequences.
+  function automatic logic [7:0] usb_packet_pattern_byte(logic [7:0] base, longint unsigned index,
+                                                        int unsigned packet_bytes = 0, logic [7:0] stride = 0);
+    return base + index + (packet_bytes === 0 ? 0 : index / packet_bytes) * stride;
+  endfunction
+
   `include "ral/usb_reg_model.svh"
   `include "ral/usb_axi_user_override.svh"
   `include "ral/usb_axi_reg_adapter.svh"
@@ -260,9 +266,17 @@ package usb_tb_pkg;
   `include "env/usb_address_dma_item.svh"
   `include "env/usb_env_cfg.svh"
   `include "env/usb_scenario_requirements.svh"
+  // Sealed C/W/F plans retain real logical buffers, service-sized native consumers and passive DATA/SOF credit.
+  `include "env/usb_capacity_policy.svh"
+  `include "env/usb_length_policy.svh"
+  `include "env/usb_periodic_traffic_item.svh"
+  `include "env/usb_periodic_service_cmd.svh"
   `include "env/usb_vip_cfg_builder.svh"
   `include "env/usb_address_dma_monitor.svh"
   `include "env/usb_address_checker.svh"
+  // Active RX uses native packet completion; passive RX and TX retain packet analysis with unchanged DATA/SOF acceptance.
+  `include "env/usb_periodic_traffic_monitor.svh"
+  `include "env/usb_periodic_service_checker.svh"
   `include "env/usb_virtual_sequencer.svh"
   `include "env/usb_address_virtual_sequencer.svh"
   `include "env/usb_env.svh"
@@ -308,7 +322,9 @@ package usb_tb_pkg;
   `include "sequences/usb_address_sof_seq.svh"
   `include "sequences/usb_address_epoch_seq.svh"
   `include "sequences/usb_double_buffer_bulk_seq.svh"
+  // Periodic IN retains empty receive storage and native window guards; the passive checker owns byte comparison.
   `include "sequences/usb_periodic_host_seq.svh"
+  // Oversized OUT progress retains unqualified payload/status scope; native checking is unchanged.
   `include "sequences/usb_periodic_seq.svh"
   `include "sequences/usb_axi_during_usb_traffic_seq.svh"
   `include "sequences/usb_bulk_ping_seq.svh"

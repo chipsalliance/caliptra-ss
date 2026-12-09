@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Random clean byte-granular ISO remainders with independent capacity/wire/footprint accounting.
+---
+seed: 1
+testname: usb_hs_iso_capacity_in
+plusargs:
+  - '+UVM_TESTNAME=usb_periodic_test'
+  - '+usb_speed=HS'
+  - '+usb_periodic_type=ISO'
+  - '+usb_periodic_mps=1024'
+  - '+usb_periodic_transactions=2'
+  - '+usb_periodic_direction=IN'
+  - '+usb_length_policy=CAPACITY_CLEAN_RANDOM'
+  - '+usb_length_samples=8'

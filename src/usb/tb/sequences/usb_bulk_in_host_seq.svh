@@ -25,6 +25,8 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
   time bulk_transfer_timeout = 200us;
   string transfer_label = "Bulk IN";
   bit expect_zero_length_termination;
+  // A standalone ZLP has no preceding payload; request one byte and require an actual zero-byte DATA completion.
+  bit standalone_zero;
   // Opt in only with endpoint permission and an aligned, exact expected count.
   bit exact_count_no_zlp = 1'b0;
   int unsigned transfer_count = 1;
@@ -58,14 +60,17 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
     string failure_reason;
     bit [3:0] target_ep_number;
     bit [`SVT_USB_RESULTS_STATUS_SIZE-1:0] expected_results_status;
+    int unsigned intended_bytes;
 
     if (target_endpoint == null ||
         target_endpoint.direction != USB_DIRECTION_IN ||
         target_endpoint.transfer_type != USB_TRANSFER_TYPE_BULK ||
         !target_endpoint.anchor_index_valid ||
-        payload_byte_count == 0) begin
+        (payload_byte_count == 0 && !standalone_zero)) begin
       `uvm_fatal(report_id(), "A valid bulk IN endpoint and nonzero payload size are required")
     end
+    if (standalone_zero && (!(payload_byte_count === 0) || expect_zero_length_termination || exact_count_no_zlp))
+      `uvm_fatal(report_id(), "Standalone IN ZLP requires actual bytes0 and no data/trailing-ZLP policy")
     if ($isunknown({payload_base, payload_packet_stride})) begin
       `uvm_fatal(report_id(), "Payload base and packet stride must be known")
     end
@@ -83,11 +88,13 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
     resolve_host_context();
     target_ep_number = 4'(target_endpoint.ep_number);
     expected_results_status = '0;
-    expected_results_status[5] = expect_zero_length_termination;
+    expected_results_status[5] = expect_zero_length_termination || standalone_zero;
+    intended_bytes = standalone_zero ? 1 : payload_byte_count;
     bulk_transfer = svt_usb_transfer::type_id::create("bulk_in_transfer");
     `uvm_info(
       report_id(),
-      $sformatf("%s starting on %s: address=%0d bytes=%0d", transfer_label, target_endpoint.convert2string(), device_address, payload_byte_count),
+      $sformatf("%s on %s: address=%0d intended=%0d actual=%0d standalone_zero=%0b",
+        transfer_label, target_endpoint.convert2string(), device_address, intended_bytes, payload_byte_count, standalone_zero),
       UVM_LOW
     )
 
@@ -99,7 +106,8 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
           xfer_type == svt_usb_transfer::BULK_IN_TRANSFER;
           device_address == local::device_address;
           endpoint_number == target_ep_number;
-          payload_intended_byte_count == local::payload_byte_count;
+          payload_intended_byte_count == local::intended_bytes;
+          local::standalone_zero -> aligned_transfer_ends_with_zero_length == 1;
           // SVT svt_usb_transfer::aligned_transfer_ends_with_zero_length requires paired endpoint permission.
           local::exact_count_no_zlp -> aligned_transfer_ends_with_zero_length == 0;
         }) begin

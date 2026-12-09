@@ -35,6 +35,7 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
     logic [7:0] packet_stride;
     int unsigned transfer_count;
     bit expect_zlp;
+    bit standalone_zero;
     bit exact_count_no_zlp;
     bit require_handle_match;
     time host_timeout;
@@ -139,6 +140,7 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
     request.packet_stride = 8'h01;
     request.transfer_count = 1;
     request.expect_zlp = 1'b0;
+    request.standalone_zero = 1'b0;
     request.exact_count_no_zlp = 1'b0;
     request.require_handle_match = endpoint.direction === USB_DIRECTION_IN ? default_in_handle_match : default_out_handle_match;
     request.host_timeout = endpoint.direction === USB_DIRECTION_IN ? default_in_host_timeout : default_out_host_timeout;
@@ -249,6 +251,7 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
       in_host_sequence.payload_packet_stride = request.packet_stride;
       in_host_sequence.transfer_count = request.transfer_count;
       in_host_sequence.expect_zero_length_termination = request.expect_zlp;
+      in_host_sequence.standalone_zero = request.standalone_zero;
       in_host_sequence.exact_count_no_zlp = request.exact_count_no_zlp;
       in_host_sequence.bulk_transfer_timeout = request.host_timeout;
       in_host_sequence.transfer_label = request.label;
@@ -261,6 +264,7 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
       out_host_sequence.target_endpoint = request.endpoint;
       out_host_sequence.device_address = request.device_address;
       out_host_sequence.payload_byte_count = request.bytes;
+      out_host_sequence.standalone_zero = request.standalone_zero;
       out_host_sequence.payload_base = request.payload_base;
       out_host_sequence.payload_packet_bytes = request.packet_bytes;
       out_host_sequence.payload_packet_stride = request.packet_stride;
@@ -282,9 +286,13 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
     int unsigned consumed;
     int unsigned expected_data_checks;
 
-    if (request.endpoint === null || request.bytes === 0 || request.transfer_count === 0 ||
+    if (request.endpoint === null || (request.bytes === 0 && !request.standalone_zero) || request.transfer_count === 0 ||
         request.host_timeout === 0 || request.retirement_timeout === 0 || request.buffers.size() === 0) begin
       `uvm_fatal(report_id(), "Bulk operation requires an endpoint, nonzero payload/count/bounds and described buffers")
+    end
+    if (request.standalone_zero && (!(request.bytes === 0) || !(request.transfer_count === 1) ||
+        request.expect_zlp || request.exact_count_no_zlp || !(request.endpoint.transfer_type === USB_TRANSFER_TYPE_BULK))) begin
+      `uvm_fatal(report_id(), "Standalone zero requires one real bulk DATA/response/retirement and no trailing-ZLP policy")
     end
     if ($isunknown({request.payload_base, request.packet_stride, request.host_timeout, request.retirement_timeout})) begin
       `uvm_fatal(report_id(), "Bulk payload policy and deadlines must be known")

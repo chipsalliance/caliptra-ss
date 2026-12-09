@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Unidirectional HS interrupt1024x3 keeps the reservation below80%;includes3071/3072/3073 and zero.
+---
+seed: 1
+testname: usb_hs_interrupt_hb3_in_lengths
+plusargs:
+  - '+UVM_TESTNAME=usb_periodic_test'
+  - '+usb_speed=HS'
+  - '+usb_periodic_type=INTERRUPT'
+  - '+usb_periodic_mps=1024'
+  - '+usb_periodic_transactions=3'
+  - '+usb_periodic_direction=IN'
+  - '+usb_length_policy=HB_CLEAN'
+  - '+usb_length_samples=8'
