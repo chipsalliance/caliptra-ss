@@ -158,6 +158,7 @@
     - [USB Base Address Requirement](#usb-base-address-requirement)
     - [AXI Access Restrictions](#axi-access-restrictions)
     - [AXI USER Filtering](#axi-user-filtering)
+    - [USB PHY Mode Selection](#usb-phy-mode-selection)
 - [CDC analysis and constraints](#cdc-analysis-and-constraints)
     - [Known Issues](#known-issues)
   - [Analysis of missing synchronizers](#analysis-of-missing-synchronizers)
@@ -3028,6 +3029,10 @@ USB AXI access must comply with [USB and I3C AXI Access Control](#usb-and-i3c-ax
 
 Fill every allowlist slot with an authorized identity, repeating an entry for spare slots rather than leaving them zero.
 
+### USB PHY Mode Selection
+
+Both UTMI and ULPI are supported. The Hub register field `PHY_MODE` selects the active PHY (`0` = UTMI, `1` = ULPI). `PHY_MODE` is a static configuration. MCU firmware must program it once after reset, before it sets `HUB_DCON`, and must not change it after that.
+
 # CDC analysis and constraints
 
 Clock Domain Crossing (CDC) analysis is performed on Caliptra Subsystem. The following are the results and recommended constraints for integrators using standard CDC analysis EDA tools.
@@ -3250,6 +3255,7 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_USB_1         | USB                   | All USB AXI filtering inputs (`cptra_ss_usb_combo_enable_axi_user_filtering_i`, `cptra_ss_usb_dev1_enable_axi_user_filtering_i`, `cptra_ss_usb_combo_priv_axi_users_i`, `cptra_ss_usb_dev1_priv_axi_users_i`) shall follow the requirements in [AXI USER Filtering](#axi-user-filtering). | Threat Model |
 | CSS_USB_2         | USB                   | MCU LSU and Caliptra DMA shall be authorized Combo accessors. The designated SoC firmware owner shall be a DEV1 accessor; MCU LSU is an optional DEV1 accessor. See [AXI USER Filtering](#axi-user-filtering) for complete guidance. | Functionality |
 | CSS_USB_3         | USB                   | [AXI Access Restrictions](#axi-access-restrictions) must be enforced on all four USB AXI interfaces. | Threat Model |
+| CSS_USB_4         | USB                   | `PHY_MODE` must be programmed once after reset, before `HUB_DCON` is set, and must not change after that. See [USB PHY Mode Selection](#usb-phy-mode-selection). | Functionality |
 | CSS_Mem_1         | Caliptra Subsystem    | SRAMs must be instantiated outside of the Caliptra Subsystem boundary and connected via memory export interfaces.                                                                                                                                                                                                                                                                                                                                                                         | Functionality |
 | CSS_Mem_2         | Caliptra Subsystem    | All entries in SRAM must be initialized to 0 value prior to deasserting `cptra_ss_rst_b_i` during cold reset.                                                                                                                                                                                                                                                                                                                                                                             | Functionality |
 | CSS_Mem_3         | MCI                   | MCU SRAM size must be a minimum of 4KB and maximum of 2MB, configured via `MCU_SRAM_SIZE_KB` parameter.                                                                                                                                                                                                                                                                                                                                                                                   | Functionality |
