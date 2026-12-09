@@ -3559,21 +3559,6 @@
   owner: "Michael Norris"
 
 # Owner: Mojtaba Bisheh Niasar
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/c_intr_handler/c_intr_handler.c"
-  text: "//TODO: Fix this since ISR is not currently populating these variables."
-  comment: "Nice-to-have fix, not needed for 2.2. Should be improved in future release."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_kv_crypto_flow2/smoke_test_kv_crypto_flow2.c"
-  text: "        //Issue timed warm reset :TODO"
-  comment: "The test issues a regular warm reset; a timed warm reset is a test enhancement that is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_kv_doe/smoke_test_kv_doe.c"
-  text: "        //Issue timed warm reset :TODO"
-  comment: "The test issues a regular warm reset; a timed warm reset is a test enhancement that is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_kv_len_mismatch_dma/smoke_test_kv_len_mismatch_dma.c"
   text: "    // TODO: invoke OCP LOCK key-release flow here. Until wired, this test"
   comment: "The OCP LOCK key release flow is not yet wired in this test, so the DMA key vault length mismatch is not checked. Implementing the check is not required for release 2.2."
