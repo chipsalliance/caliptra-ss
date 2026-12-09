@@ -3569,16 +3569,6 @@
   owner: "Michael Norris"
 
 # Owner: Mojtaba Bisheh Niasar
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_kv_len_mismatch_dma/smoke_test_kv_len_mismatch_dma.c"
-  text: "    // TODO: invoke OCP LOCK key-release flow here. Until wired, this test"
-  comment: "The OCP LOCK key release flow is not yet wired in this test, so the DMA key vault length mismatch is not checked. Implementing the check is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sha_accel/caliptra_isr.h"
-  text: "//TODO: Fix this since ISR is not currently populating these variables."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/registers/kv_reg_model_top_pkg.sv"
   text: "   //TODO: Add coverage classes for each of the maps"
   comment: "KV block-level UVMF testbench improvements are not required for release 2.2."
