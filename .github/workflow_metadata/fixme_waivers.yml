@@ -3183,7 +3183,7 @@
   ok_for_release: 2.1
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_unlock_unlock.svh"
-  text: "                #1ps // TODO this hack is needed because clearing mbox_lock ON the correct clock cycle creates a race condition where soc_ifc_predictor::valid_requester might incorrectly be evaluated."
+  text: "                // TODO: Replace this #1ps workaround with deterministic synchronization."
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
@@ -3253,87 +3253,17 @@
   ok_for_release: 2.1
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// numbers as defined in caliptra_defines.h.... TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  text: "// TODO: Accept per-component/source enable masks so tests can select interrupts"
+  comment: "Interrupt validation enhancement - not release gating"
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// TODO args to control per-component enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  text: "    // TODO: Decide whether AES_CIF, KV_RD, and KV_RD_LARGE errors belong in"
+  comment: "Interrupt validation can benefit from cleanup/enhancement in the future, not release gating."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            // (TODO) in a loop until all interrupts at current priority level"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            } while (0); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL( 0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); /*FIXME*/                                                                 \\"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); /*FIXME */                                                                \\"
+  text: "            // TODO: Implement interrupt chaining if legacy direct mode remains supported;"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Michael Norris"
