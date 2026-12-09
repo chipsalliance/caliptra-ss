@@ -421,27 +421,7 @@
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "                csr_write_mepc(tmp_reg + 4); // FIXME this has no guarantee of working. E.g. Compressed instructions are 2, not 4, bytes..."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "                SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "                SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "                SEND_STDOUT_CTRL(0xfc); //FIXME"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
@@ -507,11 +487,6 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .cptra_csr_hmac_key         ('0/* TODO */                                                     ),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
-  text: "        .ss_ocp_lock_en(1'b0), // TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
@@ -740,11 +715,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/config/compile.yml"
-  text: "        #- '-suppress=STASKEC_USF' FIXME - attempt to fix \"undefined system function\""
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_cmdline_test_sequence.svh"
   text: "    // TODO - if we make this random, we can test both interrupt-driven and"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -857,11 +827,6 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_soc_ifc_reg_SS_OCP_LOCK_CTRL_LOCK_IN_PROGRESS.svh"
   text: "                        // TODO add a check on ocp_lock_en strap to configure a swwe for this register"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_delay_job.svh"
-  text: "        `uvm_error(\"SOC_IFC_REG_DELAY_JOB\", \"FIXME: Extend soc_ifc_reg_delay_job and define job functionality before invoking!\")"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
@@ -1125,11 +1090,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/soc_ifc_env_pkg.sv"
-  text: "  /* TODO: If desired in top-level rand sequence, add this to the rand_seq_idx enum/avail_env_seqs_c constraint */"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_configuration.svh"
   text: "     //FIXME AXI sprint() call"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -1142,36 +1102,6 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
   text: "  /* TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_cov_subscriber.svh"
-  text: "//    `uvm_fatal(\"FIXME\", \"FIXME\")"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
@@ -1496,11 +1426,6 @@
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
-  text: "        // FIXME get rid of this variable?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "            // START TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
@@ -1722,11 +1647,6 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/trng/soc_ifc_env_top_trng_reset_sequence.svh"
   text: "        // FIXME - should probably not rely on this - instead, any subsequent sequence"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/soc_ifc_env_pkg.sv"
-  text: "  // TODO: Also declare the 'typedef'"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
@@ -2892,8 +2812,8 @@
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_unlock_unlock.svh"
-  text: "                #1ps // TODO this hack is needed because clearing mbox_lock ON the correct clock cycle creates a race condition where soc_ifc_predictor::valid_requester might incorrectly be evaluated."
-  comment: "Retain the 1 ps UVM mirror scheduling workaround; it changes predictor ordering, not DUT unlock timing. Event-ordering cleanup is deferred for the existing simulation configuration."
+  text: "                // TODO: Replace this #1ps workaround with deterministic synchronization."
+  comment: "Accepted verification-model deferral for 2.2: retain the 1 ps unlock-prediction workaround to avoid the valid_requester race without delaying mailbox_data_avail by a clock cycle. Deterministic synchronization is deferred; DUT timing is unchanged."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
@@ -2936,21 +2856,6 @@
   comment: "Eight-bit addresses cover all 256 writes for supported ML-DSA-87 (K=8, N=256, eight coefficients per write). Broader parameterization is deferred."
   ok_for_release: 2.2
   owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "// Lock the UDS_FLOW_DONE & FE_FLOW_DONE status once the flow is done. Bit is reset only on cold reset on '1. FIXME: add an assertion"
-  comment: "Obsolete assertion request: cold-sticky UDS/FE locks and set/cold-reset/warm-reset assertions already exist. Upstream comment cleanup should also correct the reset-value wording; execution coverage is not claimed."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "        .s_cpuif_rd_err      (/*TODO*/),"
-  comment: "Generated DOE register read-error output is constant zero; leaving it unconnected loses no implemented reporting. Remove the obsolete annotation upstream; revisit if register read errors are introduced."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "        .s_cpuif_wr_err      (/*TODO*/),"
-  comment: "Generated DOE register write-error output is constant zero; no implemented error response is discarded. Remove the obsolete annotation upstream; revisit if the register-interface contract changes."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
   comment: "Accepted diagnostic limitation: a pending DOE error increment, including FSM/KV faults, may be lost at warm reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; reset-staging cleanup is deferred."
@@ -2959,11 +2864,6 @@
 - filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
   text: "  //TODO: pass these parameters from their architecture into here"
   comment: "Accepted verification-coverage deferral for 2.2: hardcoded 12-word HMAC key/tag bounds omit four words from HMAC-512 KV comparisons and full-storage zeroization checks. Architecture-derived widths and mode-qualified transfer checks are deferred; complete assertion coverage is not claimed."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
-  text: "  //TODO: add disable condition based on doe cmd reg"
-  comment: "Obsolete annotation: UDS/FE/HEK properties already qualify completion using the previous DOE command. Preserve the properties; no missing command-selection filter is demonstrated."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
@@ -2982,88 +2882,18 @@
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// numbers as defined in caliptra_defines.h.... TODO"
-  comment: "Current interrupt-vector entries agree with caliptra_defines.h. Generating the routing table from shared definitions is optional maintenance, not missing interrupt dispatch."
+  text: "// TODO: Accept per-component/source enable masks so tests can select interrupts"
+  comment: "Accepted validation API deferral for 2.2: retain common initialization defaults. Caller-supplied per-component/source masks before global interrupt delivery are deferred; tests needing different startup IRQ sequencing must provide custom initialization."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "// TODO args to control per-component enables"
-  comment: "Per-component initialization arguments are optional API configurability; callers can override enable registers after common initialization. Missing live error-source enables are reviewed separately."
+  text: "    // TODO: Decide whether AES_CIF, KV_RD, and KV_RD_LARGE errors belong in"
+  comment: "Accepted validation-coverage deferral for 2.2: AES_CIF, KV_RD, and KV_RD_LARGE remain masked in common DMA initialization. Tests requiring these IRQs must explicitly enable them and provide expected-fault handling; default enablement and default fault-IRQ coverage are deferred."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Accepted validation-coverage deferral for 2.2: common test initialization leaves live DOE FSM/KV error sources 0/1 disabled. Default error-IRQ enablement and coordinated failure/recovery handling are deferred; tests requiring these IRQs must explicitly configure their enables."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "SHA512 hardware error inputs 0-3 are tied inactive in the current implementation. No live hardware fault producer is omitted here; software-triggered interrupt tests must explicitly configure their enables."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Obsolete SHA256 annotation: enables for the live error sources 0/1 are already written immediately below this comment; remaining hardware sources are inactive."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    // TODO error interrupt enables"
-  comment: "Accepted validation-coverage deferral for 2.2: common test initialization leaves SHA accelerator FSM/mailbox error sources 0/1 disabled, and completion polling checks VALID only. Default error-IRQ enablement and coordinated error-aware polling/failure handling are deferred; error-path coverage is not claimed."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Intentional testbench ISR-entry hook increments the nesting counter. Retain the STDOUT write; the marker is a cleanup annotation, not missing interrupt functionality."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
-  comment: "Commented diagnostic pointer in the unselected direct-mode ISR only. Delivered fast-redirect dispatch uses the claim/vector registers; removing this dead annotation changes no active behavior."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            // (TODO) in a loop until all interrupts at current priority level"
-  comment: "Delivered fast-redirect handlers restore priority thresholds, allowing pending level interrupts to dispatch subsequently. This dormant direct-mode chaining enhancement is deferred; alternate ISR configurations are not certified."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "            } while (0); // FIXME"
-  comment: "The selected fast-redirect flow does not use this direct-mode loop to drain pending interrupts. Keep the legacy implementation unchanged; general direct-mode correctness requires separate review."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Intentional testbench ISR-exit hook decrements the nesting counter. Preserve the STDOUT control write; descriptive-comment cleanup is optional."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL( 0xfb); //FIXME"
-  comment: "Intentional exception-entry hook updates the testbench nesting counter through STDOUT. It is not a pass/fail command or incomplete hardware behavior."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Intentional exception-exit hook updates the testbench nesting counter. Retain the control write; only its stale annotation is deferred cleanup."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); //FIXME"
-  comment: "Intentional reserved-vector entry marker for the testbench nesting counter. It does not represent missing IRQ service logic."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); //FIXME"
-  comment: "Intentional reserved-vector exit marker for the testbench nesting counter. Preserve the STDOUT control write."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfb); /*FIXME*/                                                                 \\"
-  comment: "Intentional per-source ISR-entry hook for testbench nesting tracking. Preserve both the STDOUT write and macro continuation when cleaning the annotation."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
-  text: "    SEND_STDOUT_CTRL(0xfc); /*FIXME */                                                                \\"
-  comment: "Intentional per-source ISR-exit hook for testbench nesting tracking. Preserve the STDOUT write and trailing macro backslash."
+  text: "            // TODO: Implement interrupt chaining if legacy direct mode remains supported;"
+  comment: "Accepted validation deferral for 2.2: legacy direct-mode interrupt chaining is deferred. Preserve one-claim-per-entry dispatch; the current fast-redirect flow is unchanged. This waiver does not certify alternate legacy interrupt configurations."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
@@ -3081,34 +2911,9 @@
   comment: "Accepted for 2.2: mailbox reads correct single-bit ECC errors without automatic SRAM write-back. Scrubbing is deferred; retained correctable errors and the risk of a later uncorrectable error in the same codeword are accepted. No firmware scrub guarantee is assumed."
   ok_for_release: 2.2
   owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
-  text: "    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error"
-  comment: "Uncorrectable ECC already sets transaction status, SoC-IFC error events and nonfatal reporting. CMD_FAILURE remains firmware-managed per the CSR contract; this annotation closure does not certify FW/DMA recovery."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
-  text: "        // TODO add error events"
-  comment: "FSM faults and invalid mailbox execution already drive events 0/1. Additional hardware sources for unassigned slots 2/3 are deferred without waiving existing rejection or fatal-error behavior."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
   comment: "Accepted diagnostic limitation: a pending SHA accelerator FSM/mailbox error increment may be lost at warm reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; fault detection and handling are separate."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error2_sts.hwset = 1'b0; // TODO"
-  comment: "Error slot 2 has no assigned hardware producer and remains inactive. Software interrupt-test support and the implemented fault sources 0/1 are unchanged; new diagnostic-source allocation is deferred."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_top.sv"
-  text: "assign hwif_in.intr_block_rf.error_internal_intr_r.error3_sts.hwset = 1'b0; // TODO"
-  comment: "Error slot 3 has no assigned hardware producer and remains inactive. Additional source allocation is deferred without changing the existing fault events or software interrupt-test support."
-  ok_for_release: 2.2
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_external_reg.rdl"
-  text: "//FIXME: Should LOCK be W1 here?"
-  comment: "LOCK already blocks subsequent writes through its own stored-value write gate and locks the associated AXI_USER register until noncore reset. An RDL write-once conversion is unnecessary and could change zero-write semantics."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_internal_reg.rdl"
