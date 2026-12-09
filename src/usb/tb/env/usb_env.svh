@@ -47,6 +47,8 @@ class usb_env extends uvm_env;
   svt_sequence_item_report usb_sequence_item_report;
   usb_virtual_sequencer virtual_sequencer;
   usb_hub_image_access hub_image_access;
+  usb_address_dma_monitor address_monitor;
+  usb_address_checker address_checker;
 
   // AXI USER filter policy agents for the Combo (DEV0 CSR/HUB, DEV0 SRAM) and
   // DEV1 (CSR, SRAM) policies.
@@ -179,6 +181,7 @@ class usb_env extends uvm_env;
   // creating the host child that consumes it.
   function void build_phase(uvm_phase phase);
     svt_usb_configuration remote_cfg;
+    virtual usb_address_dma_if address_vif;
 
     super.build_phase(phase);
 
@@ -192,8 +195,18 @@ class usb_env extends uvm_env;
       `uvm_fatal("USB_ENV", "Missing usb_env_cfg; the test must publish it to this environment as \"cfg\" through uvm_config_db")
     end
 
-    virtual_sequencer  = usb_virtual_sequencer::type_id::create("virtual_sequencer", this);
     hub_image_access = usb_hub_image_access::type_id::create("hub_image_access", this);
+    if (cfg.address_epochs != null)
+      virtual_sequencer = usb_address_virtual_sequencer::type_id::create("virtual_sequencer", this);
+    else virtual_sequencer = usb_virtual_sequencer::type_id::create("virtual_sequencer", this);
+    if (cfg.address_epochs != null) begin
+      if (!uvm_config_db#(virtual usb_address_dma_if)::get(this, "", "address_dma_vif", address_vif) || address_vif == null)
+        `uvm_fatal("USB_ENV", "Address epoch mode requires the actual mixed-language DMA observation interface")
+      uvm_config_db#(usb_address_epoch_cfg)::set(this, "address_*", "cfg", cfg.address_epochs);
+      uvm_config_db#(virtual usb_address_dma_if)::set(this, "address_monitor", "vif", address_vif);
+      address_monitor = usb_address_dma_monitor::type_id::create("address_monitor", this);
+      address_checker = usb_address_checker::type_id::create("address_checker", this);
+    end
     resolve_axi_delay_policy();
     combo_config       = create_manager_config("combo", "combo_vif");
     dev0_memory_config = create_manager_config("dev0_memory", "dev0_memory_vif");
@@ -299,7 +312,16 @@ class usb_env extends uvm_env;
   // Route each RAL map through the matching adapter and Avery
   // manager sequencer.
   function void connect_phase(uvm_phase phase);
+    usb_address_virtual_sequencer address_sequencer;
+
     super.connect_phase(phase);
+    if (cfg.address_epochs != null) begin
+      if (!$cast(address_sequencer, virtual_sequencer))
+        `uvm_fatal("USB_ENV", "Address mode requires its extended TLM sequencer")
+      address_monitor.observed.connect(address_checker.dma_export);
+      address_sequencer.address_commands.connect(address_checker.command_export);
+      address_checker.acknowledgments.connect(address_sequencer.address_status.analysis_export);
+    end
 
     // -------------------------------------------------------------------------
     // Virtual sequencer wiring

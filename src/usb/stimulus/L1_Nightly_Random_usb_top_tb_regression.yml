@@ -32,6 +32,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p0: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p2: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_address_epochs: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_bringup: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_cms_discovery: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_cms_discovery_count17: { weight: 100 }
@@ -87,3 +88,4 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p0: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p2: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_address_epochs: { weight: 100 }

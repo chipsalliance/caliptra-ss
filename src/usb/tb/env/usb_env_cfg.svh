@@ -117,6 +117,10 @@ class usb_env_cfg extends uvm_object;
 
   // DEV0 packet-memory byte offset of the endpoint list (EPLISTSTART).
   logic [31:0] endpoint_list_base = 32'h0000_0000;
+  // Optional immutable epoch plan; list/data programming is separate from the CPU-local packet-memory layout.
+  usb_address_epoch_cfg address_epochs;
+  logic [31:0] address_list_base = 0;
+  logic [31:0] address_data_base = 0;
 
   typedef struct packed {
     logic enabled;
@@ -332,6 +336,17 @@ class usb_env_cfg extends uvm_object;
   // the VIP or a sequence, so a mistake fails with its own diagnostic rather
   // than as an obscure VIP or CSR symptom.
   function void validate();
+    if (address_epochs != null) begin
+      if (local_placement.enabled || !(USB_PACKET_RAM_DATA_WIDTH === 64) || !(USB_DEV0_RAM_DEPTH === 8192) ||
+          !(USB_EPUB === 32) || !(USB_DAUB === 32) || !(USB_DALB === 17) ||
+          !(address_epochs.packet_bytes === bulk_max_packet_size()) ||
+          address_epochs.reconfigure_timeout === 0 || address_epochs.reconfigure_timeout > USB_FS_FRAME_PERIOD ||
+          address_epochs.command_timeout === 0 || $isunknown({address_list_base,address_data_base}) ||
+          (address_list_base & ~usb_address_epoch_cfg::LIST_MASK) != 0 ||
+          (address_data_base & ~usb_address_epoch_cfg::DATA_MASK) != 0 ||
+          !(endpoint_list_base === (address_list_base & 32'h0000_ffff)))
+        `uvm_fatal("USB_ADDRESS_CFG", "Address epochs require the declared compound map, legal base fields and bounded owned reconfiguration")
+    end
     if (local_placement.enabled !== 1'b0) begin
       local_placement_geometry_t geometry;
 
@@ -563,6 +578,10 @@ class usb_env_cfg extends uvm_object;
     hub_image_init = rhs_cfg.hub_image_init;
     hub_image_verify = rhs_cfg.hub_image_verify;
     endpoint_list_base = rhs_cfg.endpoint_list_base;
+    // The sealed epoch plan is shared read-only; only these current programmed bases change between owned epochs.
+    address_epochs = rhs_cfg.address_epochs;
+    address_list_base = rhs_cfg.address_list_base;
+    address_data_base = rhs_cfg.address_data_base;
     local_placement = rhs_cfg.local_placement;
     reset_timeout = rhs_cfg.reset_timeout;
     transfer_timeout = rhs_cfg.transfer_timeout;
@@ -605,6 +624,8 @@ class usb_env_cfg extends uvm_object;
         hub_image_init !== rhs_cfg.hub_image_init ||
         hub_image_verify !== rhs_cfg.hub_image_verify ||
         endpoint_list_base !== rhs_cfg.endpoint_list_base ||
+        address_epochs != rhs_cfg.address_epochs ||
+        address_list_base !== rhs_cfg.address_list_base || address_data_base !== rhs_cfg.address_data_base ||
         local_placement !== rhs_cfg.local_placement ||
         reset_timeout != rhs_cfg.reset_timeout ||
         transfer_timeout != rhs_cfg.transfer_timeout ||
@@ -652,7 +673,8 @@ class usb_env_cfg extends uvm_object;
       control_transfer_timeout,
       recovery_transfer_timeout,
       {describe_endpoint_cfgs(), local_placement.enabled ?
-        $sformatf(" local_placement=enabled index=%0d", local_placement.index) : ""}
+        $sformatf(" local_placement=enabled index=%0d", local_placement.index) : "",
+        address_epochs != null ? $sformatf(" address_epochs=enabled logical_list=%08h data_page=%08h", address_list_base, address_data_base) : ""}
     );
   endfunction
 
@@ -670,6 +692,9 @@ class usb_env_cfg extends uvm_object;
     printer.print_field_int("endpoint_list_base", endpoint_list_base, $bits(endpoint_list_base), UVM_HEX);
     printer.print_field_int("local_placement.enabled", local_placement.enabled, 1, UVM_BIN);
     printer.print_field_int("local_placement.index", local_placement.index, 32, UVM_DEC);
+    printer.print_field_int("address_epochs.enabled", address_epochs != null, 1, UVM_BIN);
+    printer.print_field_int("address_list_base", address_list_base, 32, UVM_HEX);
+    printer.print_field_int("address_data_base", address_data_base, 32, UVM_HEX);
     printer.print_time("reset_timeout", reset_timeout);
     printer.print_time("transfer_timeout", transfer_timeout);
     printer.print_time("vbus_timeout", vbus_timeout);
