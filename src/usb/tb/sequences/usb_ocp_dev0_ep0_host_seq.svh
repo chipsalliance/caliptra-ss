@@ -28,11 +28,7 @@ class usb_ocp_dev0_ep0_host_seq extends usb_ocp_base_replacement_host_seq;
     if (device == 1) tr.schedule_priority = 0;
   endfunction
 
-  virtual task ocp_do_control_interleave(svt_usb_transfer tr, int device);
-    svt_usb_protocol_service_abort_current_transfer_sequence abort_seq;
-    if (!replacing || device != 1) return;
-    peer = null;
-    replacement_request = tr;
+  virtual task ocp_wait_replacement_boundary(svt_usb_transfer tr);
     tr.wait_for_control_transfer_stage(svt_usb_transfer::SETUP_STAGE,1);
     if (!tr.setup_data_bmrequesttype_dir) begin
       // ACK/NYET observation can lag the native scheduler's next STATUS.
@@ -43,6 +39,14 @@ class usb_ocp_dev0_ep0_host_seq extends usb_ocp_base_replacement_host_seq;
             scoreboard.model.token.address === tr.device_address &&
             scoreboard.model.token.endpoint === 0);
     end
+  endtask
+
+  virtual task ocp_do_control_interleave(svt_usb_transfer tr, int device);
+    svt_usb_protocol_service_abort_current_transfer_sequence abort_seq;
+    if (!replacing || device != 1) return;
+    peer = null;
+    replacement_request = tr;
+    ocp_wait_replacement_boundary(tr);
     // The native CMD requests a clean abort, not a replacement on the wire.
     // The subsequent standard transfer must supply an ACKed new SETUP.
     abort_seq = svt_usb_protocol_service_abort_current_transfer_sequence::type_id::create("abort_seq");

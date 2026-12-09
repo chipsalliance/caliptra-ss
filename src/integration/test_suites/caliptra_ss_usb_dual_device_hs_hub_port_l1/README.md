@@ -201,7 +201,6 @@ Device side (firmware, corroborating):
 make -C $CALIPTRA_SS_ROOT/tools/scripts \
      TESTNAME=caliptra_ss_usb_dual_device_hs_hub_port_l1 \
      CALIPTRA_TESTNAME=cptra_bringup CALIPTRA_AUX=soc_ifc_ss \
-     CALIPTRA_SS_CLK_FREQ=400 \
      mcu_program.hex cptra_program.hex
 
 # NYET leg - also change the plusarg to +usb_hub_l1_expect=1.

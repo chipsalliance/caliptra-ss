@@ -7,7 +7,7 @@ contents:
       path: ""
       mode: round-robin
       weight: 100
-      generations: 3
+      generations: 5
       formats:
         generate: "reseed {template}.yml -seed {seed}"
         path: "{template_basename}__{seed}.yml"
@@ -44,6 +44,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_read: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_final_in_ack_status: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_write: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_tx_setup: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_j: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_k: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_packet: { weight: 100 }

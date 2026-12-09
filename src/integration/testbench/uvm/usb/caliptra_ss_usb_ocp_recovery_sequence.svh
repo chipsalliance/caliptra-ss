@@ -48,7 +48,8 @@ class caliptra_ss_usb_ocp_recovery_sequence
         ocp_do_initialize_and_check_transport();
         ocp_do_read_and_check_recovery_capabilities(
             "OCPREC_PROT_CAP", initial_agent_caps);
-        ocp_do_poll_firmware_ready_status();
+        // Default 20 polls left 1 spare at 333 MHz; the loop exits on the first ready poll.
+        ocp_do_poll_firmware_ready_status(40);
 
         selected_error_case = recovery_error_case_e'(
             $urandom_range(RECOVERY_ERROR_FIFO_STATUS_READ_ONLY,

@@ -128,13 +128,17 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
         caliptra_ss_usb_ocp_xfer_result_e result;
         bit [7:0] payload[$];
         bit [7:0] response[$];
+        int unsigned poll_limit;
 
+        // Firmware services the mailbox only after Caliptra boot, which is
+        // slower at slow core clocks.
+        poll_limit = HEARTBEAT_ACK_POLL_LIMIT * caliptra_ss_usb_slow_clk_scale();
         payload = '{request};
         ocp_do_write(OCP_CMD_VENDOR, payload, result, label);
         if (result != OCP_XFER_SUCCESS) begin
             `uvm_fatal("OCP_CMD", {label, ": VENDOR mailbox write failed."})
         end
-        repeat (HEARTBEAT_ACK_POLL_LIMIT) begin
+        repeat (poll_limit) begin
             ocp_do_read(
                 OCP_CMD_VENDOR, response, result, {label, "_ACK_POLL"});
             if ((result != OCP_XFER_SUCCESS) || (response.size() != 1)) begin
@@ -153,7 +157,7 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
         end
         `uvm_fatal("OCP_CMD",
             $sformatf("%s firmware ACK=0x%02h not observed in %0d polls.",
-                      label, expected_ack, HEARTBEAT_ACK_POLL_LIMIT))
+                      label, expected_ack, poll_limit))
     endtask
 
     protected virtual function void ocp_cmd_check_software_heartbeat_response(
