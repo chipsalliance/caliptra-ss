@@ -159,6 +159,7 @@
     - [AXI Access Restrictions](#axi-access-restrictions)
     - [AXI USER Filtering](#axi-user-filtering)
     - [USB PHY Mode Selection](#usb-phy-mode-selection)
+    - [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect)
 - [CDC analysis and constraints](#cdc-analysis-and-constraints)
     - [Known Issues](#known-issues)
   - [Analysis of missing synchronizers](#analysis-of-missing-synchronizers)
@@ -3033,6 +3034,10 @@ Fill every allowlist slot with an authorized identity, repeating an entry for sp
 
 Both UTMI and ULPI are supported. The Hub register field `PHY_MODE` selects the active PHY (`0` = UTMI, `1` = ULPI). `PHY_MODE` is a static configuration. MCU firmware must program it once after reset, before it sets `HUB_DCON`, and must not change it after that.
 
+### USB DEV0 Enable and Connect
+
+MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together, in the same register write. DEV0 must never have `DCON = 1` while `DEV_EN = 0`.
+
 # CDC analysis and constraints
 
 Clock Domain Crossing (CDC) analysis is performed on Caliptra Subsystem. The following are the results and recommended constraints for integrators using standard CDC analysis EDA tools.
@@ -3256,6 +3261,7 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_USB_2         | USB                   | MCU LSU and Caliptra DMA shall be authorized Combo accessors. The designated SoC firmware owner shall be a DEV1 accessor; MCU LSU is an optional DEV1 accessor. See [AXI USER Filtering](#axi-user-filtering) for complete guidance. | Functionality |
 | CSS_USB_3         | USB                   | [AXI Access Restrictions](#axi-access-restrictions) must be enforced on all four USB AXI interfaces. | Threat Model |
 | CSS_USB_4         | USB                   | `PHY_MODE` must be programmed once after reset, before `HUB_DCON` is set, and must not change after that. See [USB PHY Mode Selection](#usb-phy-mode-selection). | Functionality |
+| CSS_USB_5         | USB                   | DEV0 `DCON` and `DEV_EN` must be set and cleared together in the same register write. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect). | Threat Model |
 | CSS_Mem_1         | Caliptra Subsystem    | SRAMs must be instantiated outside of the Caliptra Subsystem boundary and connected via memory export interfaces.                                                                                                                                                                                                                                                                                                                                                                         | Functionality |
 | CSS_Mem_2         | Caliptra Subsystem    | All entries in SRAM must be initialized to 0 value prior to deasserting `cptra_ss_rst_b_i` during cold reset.                                                                                                                                                                                                                                                                                                                                                                             | Functionality |
 | CSS_Mem_3         | MCI                   | MCU SRAM size must be a minimum of 4KB and maximum of 2MB, configured via `MCU_SRAM_SIZE_KB` parameter.                                                                                                                                                                                                                                                                                                                                                                                   | Functionality |
