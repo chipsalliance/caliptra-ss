@@ -77,6 +77,46 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
   protected time case_timeout;
   protected length_capacity_t allocations;
   protected bit upper_case_checked[2][UPPER_LENGTH_CASE_COUNT];
+  protected bit local_offsets_saved = 1'b0;
+  protected logic [31:0] original_out_buffer;
+  protected logic [31:0] original_in_buffer;
+  protected usb_init_seq local_init_sequence;
+  protected logic [31:0] original_setup_buffer;
+  protected logic [31:0] original_ep0_out_buffer;
+  protected logic [31:0] original_ep0_in_buffer;
+  protected usb_env_cfg::local_placement_geometry_t local_geometry;
+  protected int unsigned local_origin_hits[2][3][2];
+
+  // Add P to a known original offset only after widened representability checks.
+  function logic [31:0] local_buffer_offset(logic [31:0] original);
+    logic [63:0] relocated;
+
+    if ($isunknown(original)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Original local offset must be known")
+    relocated = 64'(original) + local_geometry.origin;
+    if (relocated > 64'hffff_ffff) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Relocated local offset cannot be represented")
+    return 32'(relocated);
+  endfunction
+
+  // Capture pre-placement offsets once per object, including init reuse, without rebasing maps.
+  function void apply_local_offsets(usb_init_seq init_sequence);
+    local_geometry = p_sequencer.cfg.resolve_local_placement();
+    if (!local_offsets_saved) begin
+      original_out_buffer = out_buffer;
+      original_in_buffer = in_buffer;
+      local_offsets_saved = 1'b1;
+    end
+    if (local_init_sequence != init_sequence) begin
+      local_init_sequence = init_sequence;
+      original_setup_buffer = init_sequence.setup_buffer_offset;
+      original_ep0_out_buffer = init_sequence.ep0_out_buffer_offset;
+      original_ep0_in_buffer = init_sequence.ep0_in_buffer_offset;
+    end
+    out_buffer = local_buffer_offset(original_out_buffer);
+    in_buffer = local_buffer_offset(original_in_buffer);
+    init_sequence.setup_buffer_offset = local_buffer_offset(original_setup_buffer);
+    init_sequence.ep0_out_buffer_offset = local_buffer_offset(original_ep0_out_buffer);
+    init_sequence.ep0_in_buffer_offset = local_buffer_offset(original_ep0_in_buffer);
+  endfunction
 
   // Construct the reusable length scenario through the factory.
   function new(string name = "usb_transfer_length_seq");
@@ -161,39 +201,80 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
 
   // Validate complete guarded allocations and EP0/list ranges before enumeration.
   function void validate_layout(usb_init_seq init_sequence, int unsigned capacity);
-    longint unsigned starts[6];
-    longint unsigned sizes[6];
+    logic [63:0] starts[6];
+    logic [63:0] sizes[6];
     longint unsigned memory_bytes;
+    longint unsigned rounded_arm;
+    longint unsigned rounded_retirement;
+    longint unsigned retired_out;
+    longint unsigned retired_in;
+    usb_ep_entry_t descriptor;
+    bit local_enabled;
     string labels[6];
 
+    if ($isunknown(p_sequencer.cfg.local_placement)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement policy must be known")
+    local_enabled = p_sequencer.cfg.local_placement.enabled;
     if ($isunknown({out_buffer, in_buffer, capacity, p_sequencer.cfg.endpoint_list_base,
                     p_sequencer.cfg.ep0_out_cfg.max_packet_size, p_sequencer.cfg.ep0_in_cfg.max_packet_size,
                     init_sequence.setup_buffer_offset, init_sequence.ep0_out_buffer_offset, init_sequence.ep0_in_buffer_offset})) begin
       `uvm_fatal("USB_LENGTH", "All packet-memory locations must be known")
     end
-    if (!(p_sequencer.cfg.endpoint_list_base === 32'b0) || out_buffer < GUARD_BYTES || in_buffer < GUARD_BYTES ||
+    if ((!local_enabled && !(p_sequencer.cfg.endpoint_list_base === 32'b0)) || out_buffer < GUARD_BYTES || in_buffer < GUARD_BYTES ||
         !(capacity % PACKET_POINTER_BYTES === 0) ||
         !(out_buffer[5:0] === 6'b0) || !(in_buffer[5:0] === 6'b0)) begin
       `uvm_fatal("USB_LENGTH", "Require the existing zero list base and aligned bulk buffers with space for leading guards")
     end
-    memory_bytes = 64'(USB_DEV0_RAM_DEPTH) * (USB_PACKET_RAM_DATA_WIDTH / 8);
+    memory_bytes = 64'(USB_DEV0_RAM_DEPTH) * (64'(USB_PACKET_RAM_DATA_WIDTH) / 64'd8);
     starts = '{64'(endpoint_list_base()), 64'(init_sequence.setup_buffer_offset),
                64'(init_sequence.ep0_out_buffer_offset), 64'(init_sequence.ep0_in_buffer_offset),
                64'(out_buffer) - GUARD_BYTES, 64'(in_buffer) - GUARD_BYTES};
     sizes = '{64'(p_sequencer.cfg.endpoint_list_bytes()), 64'd8,
               64'(p_sequencer.cfg.ep0_out_cfg.max_packet_size), 64'(p_sequencer.cfg.ep0_in_cfg.max_packet_size),
-              64'(capacity) + 2 * GUARD_BYTES, 64'(capacity) + 2 * GUARD_BYTES};
+              64'(capacity) + 64'd2 * 64'(GUARD_BYTES), 64'(capacity) + 64'd2 * 64'(GUARD_BYTES)};
     labels = '{"endpoint list", "EP0 SETUP", "EP0 OUT", "EP0 IN", "guarded bulk OUT", "guarded bulk IN"};
-    foreach (starts[index]) begin
-      if (sizes[index] === 0 || sizes[index] > memory_bytes || starts[index] > memory_bytes - sizes[index]) begin
-        `uvm_fatal("USB_LENGTH", $sformatf("%s range [0x%0h,+%0d) exceeds DEV0 SRAM size=%0d",
-          labels[index], starts[index], sizes[index], memory_bytes))
+    validate_packet_intervals(starts, sizes, labels, memory_bytes, local_enabled, local_geometry.origin, local_geometry.window_bytes);
+    if (local_enabled) begin
+      if ($isunknown({mps, p_sequencer.cfg.endpoint_list_base}) || mps === 0 ||
+          !(64'(p_sequencer.cfg.endpoint_list_base) === local_geometry.origin) ||
+          !(p_sequencer.cfg.endpoint_list_base % 256 === 0)) begin
+        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local layout must retain its selected aligned list and known nonzero MPS")
       end
-      for (int other = index + 1; other < 6; other++) begin
-        if (starts[index] < starts[other] + sizes[other] && starts[other] < starts[index] + sizes[index]) begin
-          `uvm_fatal("USB_LENGTH", $sformatf("Packet-memory ranges overlap: %s and %s", labels[index], labels[other]))
+      for (int index = 1; index < 4; index++) begin
+        if (!(starts[index] % 64 === 0)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "SETUP and EP0 buffers must be 64-byte aligned")
+      end
+      rounded_arm = ((64'(capacity) + 64'(mps) - 64'd1) / 64'(mps)) * 64'(mps);
+      rounded_retirement = ((64'(capacity) + 64'd63) / 64'd64) * 64'd64;
+      retired_out = 64'(out_buffer) + rounded_retirement;
+      retired_in = 64'(in_buffer) + rounded_retirement;
+      if (rounded_arm > 64'(capacity) || rounded_retirement > 64'(capacity) ||
+          rounded_arm >= (64'd1 << $bits(descriptor.nbytes)) ||
+          retired_out > 64'hffff_ffff || retired_in > 64'hffff_ffff ||
+          (retired_out >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
+          (retired_in >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
+          !(((retired_out >> 6) << 6) === retired_out) || !(((retired_in >> 6) << 6) === retired_in)) begin
+        `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Rounded OUT arm/retirement must fit capacity, NBytes and absolute pointer fields")
+      end
+      for (int index = 1; index < 6; index++) begin
+        longint unsigned address;
+        longint unsigned retired_address;
+
+        address = index < 4 ? starts[index] : starts[index] + 64'(GUARD_BYTES);
+        if ((address >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
+            !(((address >> 6) << 6) === address)) begin
+          `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Absolute descriptor pointer must round-trip without truncation")
+        end
+        if (index == 2 || index == 3) begin
+          retired_address = address + ((sizes[index] + 64'd63) / 64'd64) * 64'd64;
+          if (retired_address > memory_bytes || retired_address > local_geometry.origin + local_geometry.window_bytes ||
+              retired_address > 64'hffff_ffff ||
+              (retired_address >> 6) >= (64'd1 << $bits(descriptor.buffer_offset)) ||
+              !(((retired_address >> 6) << 6) === retired_address)) begin
+            `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Possible EP0 retired pointer must remain representable within the selected aperture/window")
+          end
+          void'(endpoint_entry(1'b0, 1'b0, 0, 32'(retired_address)));
         end
       end
+      void'(endpoint_entry(1'b0, 1'b0, 32'(rounded_arm), out_buffer));
     end
     void'(endpoint_entry(1'b0, 1'b0, 0, init_sequence.setup_buffer_offset));
     void'(endpoint_entry(1'b0, 1'b0, p_sequencer.cfg.ep0_out_cfg.max_packet_size, init_sequence.ep0_out_buffer_offset));
@@ -254,6 +335,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
 
   // Admission, policy bookkeeping and layout remain length-specific.
   virtual function void preflight(usb_init_seq init_sequence);
+    local_origin_hits = '{default:'{default:'{default:0}}};
     directed_cases = 0;
     random_cases = 0;
     upper_checked_cases = 0;
@@ -290,6 +372,10 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
       `uvm_info("USB_LENGTH_UPPER", $sformatf("Upper policy enabled: cases=%0d small_capacity=%0d upper_capacity=%0d per_window_bound=%0t",
         allocations.upper_cases, capacity, allocations.upper_bytes, allocations.upper_timeout), UVM_LOW)
     end
+    if (p_sequencer.cfg.local_placement.enabled) begin
+      if (sparse_upper) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement is incompatible with sparse upper allocation 16896")
+      apply_local_offsets(init_sequence);
+    end
     policy_mps = mps;
     case_timeout = p_sequencer.cfg.speed === USB_SPEED_FULL ? USB_FS_BULK_PAIR_TIMEOUT : HS_TRANSFER_TIMEOUT;
     `uvm_info("USB_LENGTH", $sformatf("Starting %s lengths: M=%0d directed=%0d random=%0d total=%0d timeout=%0t; validating layout",
@@ -303,7 +389,12 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
   virtual task configure_session();
     logic [31:0] mode_value;
     logic [31:0] endpoint_mask;
+    logic [31:0] observed_list;
+    logic [31:0] observed_data;
 
+    if (p_sequencer.cfg.local_placement.enabled) begin
+      check_packet_layout_registers("After enumeration", 32'(local_geometry.origin), 0, observed_list, observed_data);
+    end
     endpoint_mask = out_endpoint.csr_bit_mask() | in_endpoint.csr_bit_mask();
     ral_read32("EPBUFCFG", p_sequencer.reg_model.combo.dev0_csr.EPBUFCFG, mode_value);
     if (!((mode_value & endpoint_mask) === 32'b0)) `uvm_fatal("USB_LENGTH", "Length profile requires single-buffer EP1")
@@ -381,6 +472,8 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     logic [31:0] mode_value;
     logic [31:0] endpoint_mask;
     logic [31:0] interrupt_mask;
+    logic [31:0] observed_list;
+    logic [31:0] observed_data;
 
     endpoint_mask = out_endpoint.csr_bit_mask() | in_endpoint.csr_bit_mask();
     `uvm_info("USB_LENGTH", "All length cases checked; disabling retired EP1 descriptors and interrupts", UVM_LOW)
@@ -393,6 +486,16 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     if (!((mode_value & interrupt_mask) === 32'b0)) `uvm_fatal("USB_LENGTH", "EP1 interrupts remain enabled after teardown")
     ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, mode_value);
     if (!((mode_value & endpoint_mask) === 32'b0)) `uvm_fatal("USB_LENGTH", "EP1 status remains pending after teardown")
+    if (p_sequencer.cfg.local_placement.enabled) begin
+      check_packet_layout_registers("After cleanup before origin credit", 32'(local_geometry.origin), 0, observed_list, observed_data);
+      local_origin_hits[p_sequencer.cfg.speed === USB_SPEED_FULL][p_sequencer.cfg.local_placement.index][USB_DIRECTION_OUT] = 1;
+      local_origin_hits[p_sequencer.cfg.speed === USB_SPEED_FULL][p_sequencer.cfg.local_placement.index][USB_DIRECTION_IN] = 1;
+      `uvm_info("USB_LOCAL_LAYOUT",
+        $sformatf("Validated static local bins after all operations/layout recheck/cleanup: speed=%s origin=%0d P=0x%0h OUT=%0d IN=%0d checked=%0d",
+          p_sequencer.cfg.speed.name(), p_sequencer.cfg.local_placement.index, local_geometry.origin,
+          local_origin_hits[p_sequencer.cfg.speed === USB_SPEED_FULL][p_sequencer.cfg.local_placement.index][USB_DIRECTION_OUT],
+          local_origin_hits[p_sequencer.cfg.speed === USB_SPEED_FULL][p_sequencer.cfg.local_placement.index][USB_DIRECTION_IN], checked_cases), UVM_LOW)
+    end
     if (sparse_upper) begin
       upper_cases = upper_checked_cases;
       `uvm_info("USB_LENGTH_UPPER",

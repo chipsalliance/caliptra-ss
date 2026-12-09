@@ -21,6 +21,27 @@ class usb_double_buffer_bulk_test extends usb_base_test;
   bit length_random_mode = 1'b0;
   int unsigned random_iterations = usb_transfer_length_seq::DEFAULT_RANDOM_ITERATIONS;
   bit sparse_upper = 1'b0;
+  usb_env_cfg::local_placement_policy_t local_placement = '0;
+
+  // Require one exact selector, including explicit zero; never use partial numeric parsing.
+  function void parse_local_placement();
+    uvm_cmdline_processor command_line;
+    string arguments[$];
+
+    command_line = uvm_cmdline_processor::get_inst();
+    void'(command_line.get_arg_matches("+usb_bulk_local_origin", arguments));
+    if (arguments.size() === 0) return;
+    if (!(arguments.size() === 1)) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Duplicate usb_bulk_local_origin arguments")
+    local_placement.enabled = 1'b1;
+    case (arguments[0])
+      "+usb_bulk_local_origin=0": local_placement.index = 0;
+      "+usb_bulk_local_origin=1": local_placement.index = 1;
+      "+usb_bulk_local_origin=2": local_placement.index = 2;
+      default: `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "usb_bulk_local_origin requires exactly 0, 1 or 2")
+    endcase
+    if (!length_random_mode) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement requires LENGTH_RANDOM mode")
+    if (sparse_upper) `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement is incompatible with sparse upper allocation 16896")
+  endfunction
 
   // Preserve the legacy HS budget unless the new mode is explicitly selected.
   function new(string name = "usb_double_buffer_bulk_test", uvm_component parent = null);
@@ -87,6 +108,10 @@ class usb_double_buffer_bulk_test extends usb_base_test;
         default: `uvm_fatal("USB_BULK_MODE", "Sparse upper knob requires exactly 0 or 1")
       endcase
     end
+    parse_local_placement();
+    if (local_placement.enabled && $test$plusargs("usb_bulk_response_stress_count")) begin
+      `uvm_fatal("USB_LOCAL_LAYOUT_CFG", "Local placement cannot be combined with response stress")
+    end
     if ($value$plusargs("usb_bulk_response_stress_count=%d", response_stress_count)) begin
       if (response_stress_count < 9 || response_stress_count > 64) begin
         `uvm_fatal("USB_BULK_RESPONSE_STRESS", "usb_bulk_response_stress_count must be in [9,64]")
@@ -134,6 +159,12 @@ class usb_double_buffer_bulk_test extends usb_base_test;
       upper_memory_accesses = time'(3 * ((allocations.upper_bytes + 2 * usb_packet_buffer_seq::GUARD_BYTES + 3) / 4) + 32);
       profile_bound += time'(allocations.upper_cases) * (3 * allocations.upper_timeout + upper_memory_accesses * cfg.transfer_timeout);
     end
+    // Two actual layout CSR reads after enumeration and two after cleanup.
+    if (cfg.local_placement.enabled) begin
+      profile_bound += time'(4) * cfg.transfer_timeout;
+      // One disconnected EP0 OUT CPU preparation write and one full-word readback.
+      profile_bound += time'(2) * cfg.transfer_timeout;
+    end
     return profile_bound;
   endfunction
 
@@ -142,6 +173,10 @@ class usb_double_buffer_bulk_test extends usb_base_test;
     usb_endpoint_cfg in_endpoint;
     usb_endpoint_cfg out_endpoint;
 
+    if (local_placement.enabled) begin
+      cfg.local_placement = local_placement;
+      cfg.apply_local_placement();
+    end
     if (length_random_mode) begin
       in_endpoint = cfg.get_endpoint(1, USB_DIRECTION_IN);
       in_endpoint.allow_aligned_transfer_without_zero_length = 1'b1;

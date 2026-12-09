@@ -1,3 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 document:
   schema: 1.0
 
@@ -15,6 +29,9 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_stress: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_transfer_length: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_transfer_length_sparse_upper: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_bringup: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_cms_discovery: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_cms_discovery_count17: { weight: 100 }
@@ -67,3 +84,6 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_read_status_crc_error: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_unsupported_parameter: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_transfer_length: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p2: { weight: 100 }
