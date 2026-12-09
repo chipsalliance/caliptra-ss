@@ -3559,31 +3559,6 @@
   owner: "Michael Norris"
 
 # Owner: Mojtaba Bisheh Niasar
-- filename: "third_party/caliptra-rtl/src/ecc/uvmf_ecc/uvmf_template_output/project_benches/ECC/tb/sequences/src/ECC_normal_sequence.svh"
-  text: "    if (1) // TODO -- how to properly choose which to print?"
-  comment: "The UVMF sequence result banner is informational; pass/fail is determined by the scoreboard and the UVM report summary. Testbench cleanup is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/ecc/uvmf_ecc/uvmf_template_output/project_benches/ECC/tb/sequences/src/ECC_otf_reset_sequence.svh"
-  text: "    if (1) // TODO -- how to properly choose which to print?"
-  comment: "The UVMF sequence result banner is informational; pass/fail is determined by the scoreboard and the UVM report summary. Testbench cleanup is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/project_benches/HMAC/tb/sequences/src/HMAC_last_alone_error_sequence.svh"
-  text: "    if (1) // TODO -- how to properly choose which to print?"
-  comment: "The UVMF sequence result banner is informational; pass/fail is determined by the scoreboard and the UVM report summary. Testbench cleanup is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/project_benches/HMAC/tb/sequences/src/HMAC_otf_reset_sequence.svh"
-  text: "    if (1) // TODO -- how to properly choose which to print?"
-  comment: "The UVMF sequence result banner is informational; pass/fail is determined by the scoreboard and the UVM report summary. Testbench cleanup is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/project_benches/HMAC/tb/sequences/src/HMAC_random_sequence.svh"
-  text: "    if (1) // TODO -- how to properly choose which to print?"
-  comment: "The UVMF sequence result banner is informational; pass/fail is determined by the scoreboard and the UVM report summary. Testbench cleanup is not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/c_intr_handler/c_intr_handler.c"
   text: "//TODO: Fix this since ISR is not currently populating these variables."
   comment: "Nice-to-have fix, not needed for 2.2. Should be improved in future release."
@@ -3632,11 +3607,6 @@
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
   text: "  //TODO: Add to predictor class level param inputs?"
   comment: "KV block-level UVMF testbench improvements are not required for release 2.2."
-  ok_for_release: 2.2
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/sha512/uvmf_sha512/uvmf_template_output/project_benches/SHA512/tb/sequences/src/SHA512_random_sequence.svh"
-  text: "    if (1) // TODO -- how to properly choose which to print?"
-  comment: "The UVMF sequence result banner is informational; pass/fail is determined by the scoreboard and the UVM report summary. Testbench cleanup is not required for release 2.2."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/KAT_test_ml_kem.py"
