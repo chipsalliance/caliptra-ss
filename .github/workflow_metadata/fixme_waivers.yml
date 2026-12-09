@@ -226,16 +226,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "- Reviewed code for TODO/FIXME items; all feature/bug comments have been addressed, some TODO items remain as future beautification or optimizations"
-  comment: "Line in historical release notes -- should remain waived forever"
-  ok_for_release: 3.0
-  owner: "caliptra-rtl"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "  - Remove TODO comments on caliptra_top ports"
-  comment: "Line in historical release notes -- should remain waived forever"
-  ok_for_release: 3.0
-  owner: "caliptra-rtl"
 - filename: "third_party/caliptra-rtl/docs/CaliptraReleaseChecklist.md"
   text: "- Audit RTL and testbenches for FIXME/TODO items"
   comment: "Defines a release task explicitly tied to the keywords in question. Waiver should remain permanently."
@@ -1356,11 +1346,6 @@
   comment: "Future enhancement after 2.2 release"
   ok_for_release: 2.2
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "- Reviewed code for TODO/FIXME items; all feature/bug comments have been addressed, some TODO items remain as future beautification or optimizations"
-  comment: "Should remain waived permanently."
-  ok_for_release: 3.0
-  owner: "caliptra-rtl"
 - filename: "third_party/caliptra-rtl/src/axi/rtl/axi_if.sv"
   text: "        // TODO: handle IDs?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -3156,11 +3141,6 @@
   text: "#define BUFSIZE_BYTE 1024 // FIXME: This must be larger than the remote_bitbang"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "third_party/caliptra-rtl/Release_Notes.md"
-  text: "- Reviewed code for TODO/FIXME items; all feature/bug comments have been addressed, some TODO items remain as future beautification or optimizations"
-  comment: "Line in historical release notes -- should remain waived forever"
-  ok_for_release: 3.0
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_reg.rdl"
   text: "        // TODO add error events"
