@@ -14,67 +14,109 @@
 //
 // smoke_test_mcu_trace_buffer_cptra_core
 //
-// Verifies that the MCI trace buffer collects the CALIPTRA CORE trace stream when
-// the source select (trace_buffer_csr.CTRL.cptra_core_sel) is set to 1. Leverages
-// the existing MCU trace-buffer verification infrastructure: the source-aware golden
-// model in mci_mcu_trace_buffer_mon.svh follows CTRL.cptra_core_sel and captures
-// cptra_trace_rv_i_* when selected, so check_mcu_trace_buffer() compares the read-back
-// buffer against the Caliptra-core trace.
-//
-// Note: trace COLLECTION is not gated by debug; only READ access is. Debug is unlocked
-// here so the buffer can be read back over the SoC AXI fabric.
-//
-// Sequence (race-conscious):
-//   1. Wait for debug unlock (trace-buffer CSR read access is debug-gated).
-//   2. Select the Caliptra core as the trace source via a SoC-side AXI write to CTRL.
-//      Once selected, only Caliptra-core trace is captured (the mux ignores MCU trace).
-//   3. Halt the MCU (not the captured source once selected; keeps the system quiet).
-//   4. Wait for the write pointer to traverse one full buffer AFTER the source select,
-//      so every entry is Caliptra-core trace.
-//   5. Freeze the Caliptra-core trace valid so the buffer is stable for the multi-cycle
-//      read-back and golden compare.
-//   6. Check STATUS (valid_data + wrapped) and every entry against the golden model.
-//
-// NOTE: the wait/freeze timing and the companion's trace production may need tuning
-// during simulation bring-up; validate against the simulator.
+// Check main and shadow Caliptra trace through both mux levels and buffer readback.
+// Generic input bit 0 requests the source; companion firmware acknowledges
+// source + 1 in generic output word 1 after programming its internal selector.
 
 task smoke_test_mcu_trace_buffer_cptra_core();
+    localparam int TIMEOUT_CYCLES = 40000;
     logic [31:0] wr_ptr_start;
+    logic [103:0] main_trace, shadow_trace, actual_trace, expected_trace;
+    bit ptr_moved;
+    int cycles;
 
     $display("[%t] Starting smoke test for MCU Trace Buffer - Caliptra core source", $time);
 
+    force `CPTRA_SS_TOP_PATH.cptra_ss_cptra_core_generic_input_wires_i[0] = 1'b0;
     wait_debug_unlock();
 
-    // Select the Caliptra core as the trace-buffer source. After this, only
-    // Caliptra-core trace is captured.
-    $display("[%t] Selecting Caliptra core as trace source (CTRL.cptra_core_sel=1)", $time);
     bfm_axi_write_single(`SOC_MCI_TOP_MCU_TRACE_BUFFER_CSR_CTRL, $urandom(),
                          `MCU_TRACE_BUFFER_CSR_CTRL_CPTRA_CORE_SEL_MASK);
+    bfm_axi_read_check(`SOC_MCI_TOP_MCU_TRACE_BUFFER_CSR_CTRL, $urandom(),
+                       `MCU_TRACE_BUFFER_CSR_CTRL_CPTRA_CORE_SEL_MASK);
 
-    // Quiet the MCU (not the captured source once selected).
-    halt_mcu_core(40000);
+    halt_mcu_core(TIMEOUT_CYCLES);
 
-    // Wait for one full buffer of Caliptra-core trace captured AFTER the source
-    // select: the write pointer must leave its current value and return to it (a full
-    // wrap), guaranteeing every entry is Caliptra-core trace.
-    @(posedge `MCI_PATH.i_mci_mcu_trace_buffer.clk);
-    wr_ptr_start = mcu_trace_buffer_wr_ptr;
-    $display("[%t] Waiting for a full buffer of Caliptra-core trace (wr_ptr wrap from 0x%0h)", $time, wr_ptr_start);
-    wait (mcu_trace_buffer_wr_ptr !== wr_ptr_start);
-    wait (mcu_trace_buffer_wr_ptr === wr_ptr_start);
+    for (int source = 0; source < 2; source++) begin
+        if (source == 1) begin
+            force `CPTRA_SS_TOP_PATH.cptra_ss_cptra_core_generic_input_wires_i[0] = 1'b1;
+        end
 
-    // Freeze the Caliptra-core trace stream for a stable read-back and golden compare.
-    force `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_valid_ip = '0;
+        for (cycles = 0; cycles < TIMEOUT_CYCLES; cycles++) begin
+            @(negedge `MCI_PATH.i_mci_mcu_trace_buffer.clk);
+            if (`CPTRA_SS_TOP_PATH.cptra_ss_cptra_core_generic_output_wires_o[63:32] ===
+                32'(source + 1)) begin
+                break;
+            end
+        end
+        if (cycles == TIMEOUT_CYCLES) begin
+            $fatal(1, "Timed out waiting for Caliptra trace source %0d acknowledgement", source);
+        end
+        if (`CPTRA_SS_TOP_PATH.caliptra_top_dut.trace_shadow_core_sel !== (source != 0)) begin
+            $fatal(1, "Caliptra trace source %0d selector mismatch", source);
+        end
 
-    // The buffer must report valid data and wrapped, and every entry must match the
-    // source-aware golden model (which followed CTRL.cptra_core_sel).
-    bfm_axi_read_check(`SOC_MCI_TOP_MCU_TRACE_BUFFER_CSR_STATUS, $urandom(),
-                       (`MCU_TRACE_BUFFER_CSR_STATUS_VALID_DATA_MASK | `MCU_TRACE_BUFFER_CSR_STATUS_WRAPPED_MASK));
+        wr_ptr_start = mcu_trace_buffer_wr_ptr;
+        ptr_moved = 0;
+        for (cycles = 0; cycles < TIMEOUT_CYCLES; cycles++) begin
+            @(negedge `MCI_PATH.i_mci_mcu_trace_buffer.clk);
+            main_trace = {
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.main_trace_rv_i_valid_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.main_trace_rv_i_insn_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.main_trace_rv_i_address_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.main_trace_rv_i_exception_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.main_trace_rv_i_ecause_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.main_trace_rv_i_interrupt_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.main_trace_rv_i_tval_ip
+            };
+            shadow_trace = {
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.shadow_trace_rv_i_valid_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.shadow_trace_rv_i_insn_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.shadow_trace_rv_i_address_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.shadow_trace_rv_i_exception_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.shadow_trace_rv_i_ecause_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.shadow_trace_rv_i_interrupt_ip,
+                `CPTRA_SS_TOP_PATH.caliptra_top_dut.shadow_trace_rv_i_tval_ip
+            };
+            actual_trace = {
+                `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_valid_ip,
+                `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_insn_ip,
+                `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_address_ip,
+                `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_exception_ip,
+                `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_ecause_ip,
+                `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_interrupt_ip,
+                `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_tval_ip
+            };
+            expected_trace = source ? shadow_trace : main_trace;
+            if (actual_trace !== expected_trace) begin
+                $fatal(1, "Caliptra trace source %0d mux mismatch: expected %h, got %h",
+                       source, expected_trace, actual_trace);
+            end
+            if (mcu_trace_buffer_wr_ptr !== wr_ptr_start) begin
+                ptr_moved = 1;
+            end
+            if (ptr_moved && (mcu_trace_buffer_wr_ptr === wr_ptr_start)) begin
+                break;
+            end
+        end
+        if (cycles == TIMEOUT_CYCLES) begin
+            $fatal(1, "Timed out filling trace buffer from Caliptra source %0d", source);
+        end
+        // Capture and monitor updates have settled at this falling edge.
+        force `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_valid_ip = '0;
 
-    check_mcu_trace_buffer();
+        bfm_axi_read_check(`SOC_MCI_TOP_MCU_TRACE_BUFFER_CSR_STATUS, $urandom(),
+                           (`MCU_TRACE_BUFFER_CSR_STATUS_VALID_DATA_MASK |
+                            `MCU_TRACE_BUFFER_CSR_STATUS_WRAPPED_MASK));
+        bfm_axi_read_check(`SOC_MCI_TOP_MCU_TRACE_BUFFER_CSR_WRITE_PTR, $urandom(),
+                           mcu_trace_buffer_wr_ptr);
+        check_mcu_trace_buffer();
+        $display("[%t] Caliptra trace source %0d buffer matched", $time, source);
 
-    release `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_valid_ip;
-
+        @(negedge `MCI_PATH.i_mci_mcu_trace_buffer.clk);
+        release `CPTRA_SS_TOP_PATH.cptra_trace_rv_i_valid_ip;
+    end
+    release `CPTRA_SS_TOP_PATH.cptra_ss_cptra_core_generic_input_wires_i[0];
     end_test_successful_req();
 
 endtask
