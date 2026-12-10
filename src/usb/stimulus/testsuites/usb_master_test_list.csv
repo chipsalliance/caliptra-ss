@@ -120,3 +120,8 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_fs_l2_host_resume                      
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_fs_l2_remote_wake                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_hs_l2_host_resume                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_hs_l2_remote_wake                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_fs_l1_bus_reset                            , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_fs_l1_host_resume                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_fs_l1_remote_wake                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_hs_l1_host_resume                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_hs_l1_remote_wake                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100

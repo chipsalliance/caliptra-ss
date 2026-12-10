@@ -14,9 +14,11 @@
 //
 // Included by usb_top_tb. SVT's remote PHY exchanges UTMI traffic with the SVT
 // ULPI transceiver (svt_usb_phy_ulpi) on usb_20_ulpi_if. The wiring follows
-// the SVT example tb_usb_svt_uvm_20_ulpi_phy: PHYCLOCK is free running and the
-// transceiver's ULPICLOCK, which it stops in low power, clocks the link. All
-// bus activity, including suspend, resume and reset, comes from SVT sequences;
+// the SVT example tb_usb_svt_uvm_20_ulpi_phy: PHYCLOCK is the SVT UTMI PHY's
+// CLK, which stops while the transceiver drives SuspendM low (ULPI 1.1 3.7.1.1:
+// the output clock stops while the PHY is suspended), and the transceiver's
+// ULPICLOCK clocks the link. All bus activity, including suspend, resume and
+// reset, comes from SVT sequences;
 // nothing here overrides the transceiver. While UTMI is selected the
 // transceiver is held in ULPIPOR and usb_top_tb ties the DUT ulpi_clk low.
 `define USB_VIP_UTMI usb_20_ulpi_if.utmi_dut_mac_if
@@ -59,7 +61,7 @@
     .usb_20_ulpi_if(usb_20_ulpi_if),
     .ULPIPOR(!bus_reset_n || !usb_ulpi_selected),
     .DDRMODE(ulpi_ddr),
-    .PHYCLOCK(phy_clk),
+    .PHYCLOCK(`USB_VIP_UTMI.CLK),
     .ULPICLOCK(`USB_VIP_ULPI.clock),
     .ULPIDIR(`USB_VIP_ULPI.dir),
     .ULPINXT(`USB_VIP_ULPI.nxt),

@@ -494,7 +494,6 @@ module usb_top_tb;
   assign usb_20_ulpi_if.utmi_dut_mac_if.DischrgVbus = 1'b0;
   assign usb_20_ulpi_if.utmi_dut_mac_if.TxBitstuffEnable = 1'b0;
   assign usb_20_ulpi_if.utmi_dut_mac_if.TxBitstuffEnableH = 1'b0;
-  assign usb_20_ulpi_if.utmi_dut_mac_if.CLK = phy_clk;
   assign usb_20_ulpi_if.testbench_clock = phy_clk;
   `include "usb_ulpi_phy_connection.svh"
 
@@ -507,7 +506,9 @@ module usb_top_tb;
   initial begin
     usb_20_mac_if.utmi_dut_mac_if.generate_clk = 1'b1;
     usb_20_mac_if.utmi_dut_mac_if.enable_hs_fs_clk = 1'b1;
-    usb_20_ulpi_if.utmi_dut_mac_if.generate_clk = 1'b0;
+    // Both SVT UTMI PHYs own a suspend-gated CLK; on the ULPI path it is the
+    // ULPI transceiver's PHYCLOCK.
+    usb_20_ulpi_if.utmi_dut_mac_if.generate_clk = 1'b1;
     usb_20_ulpi_if.utmi_dut_mac_if.enable_hs_fs_clk = 1'b1;
     `uvm_info("USB_TOP", "SVT PHY owns suspend-gated UTMI CLK; DUT wakeup is required", UVM_LOW)
   end

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_ulpi_fs_l1_bus_reset
+plusargs:
+  - '+UVM_TESTNAME=usb_bus_reset_test'
+  - '+usb_speed=FS'
+  - '+usb_reset_origin=L1'
+  - '+usb_phy_if=ULPI'
