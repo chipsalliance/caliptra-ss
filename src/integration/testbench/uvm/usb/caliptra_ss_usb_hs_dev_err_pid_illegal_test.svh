@@ -68,6 +68,13 @@ class caliptra_ss_usb_hs_dev_err_pid_illegal_test extends caliptra_ss_usb_base_t
         // pre_start() on why the data-check handle is resolved later.
         seq = caliptra_ss_usb_hs_dev_err_pid_sequence::type_id::create("seq");
         seq.pid_error_kind = svt_usb_packet_exception::ILLEGAL_DATA_PID_ERROR;
+
+        // A data packet carrying a PID the device does not accept is dropped
+        // without a handshake, so the host reports the absent response against
+        // its end-to-end delay budget. Open the quiet-bus window around the
+        // injection so that anticipated observation does not decide the
+        // verdict; see caliptra_ss_usb_err_inject_quiet_bus_catcher.svh.
+        seq.expect_quiet_bus = 1'b1;
         uvm_config_db#(uvm_sequence_base)::set(this,
             "env.host_agent.virt_sequencer.main_phase", "default_sequence", seq);
 
