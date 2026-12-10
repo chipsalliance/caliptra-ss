@@ -36,6 +36,8 @@ class caliptra_ss_usb_hs_dev_err_pid_check_data_test extends caliptra_ss_usb_bas
     endfunction
 
     virtual function void build_phase(uvm_phase phase);
+        caliptra_ss_usb_hs_dev_err_pid_check_data_sequence seq;
+
         `uvm_info("build_phase", "Entered...", UVM_LOW)
         super.build_phase(phase);
 
@@ -51,10 +53,19 @@ class caliptra_ss_usb_hs_dev_err_pid_check_data_test extends caliptra_ss_usb_bas
             `SVT_USB_HS_BULK_MAX_PACKET_SIZE;
         cfg.dev_cfg.local_device_cfg[0].endpoint_cfg[1].allow_aligned_transfer_without_zero_length = 1;
 
-        // The sequence takes no selector, so it is installed by type.
-        uvm_config_db#(uvm_object_wrapper)::set(this,
-            "env.host_agent.virt_sequencer.main_phase", "default_sequence",
-            caliptra_ss_usb_hs_dev_err_pid_check_data_sequence::type_id::get());
+        // The sequence needs one member set, so it is built here and
+        // installed as an instance rather than by type.
+        //
+        // A data packet whose PID check field does not verify is dropped by
+        // the device without a handshake, so the host reports the absent
+        // response against its end-to-end delay budget. Open the quiet-bus
+        // window around the injection so that anticipated observation does not
+        // decide the verdict; see
+        // caliptra_ss_usb_err_inject_quiet_bus_catcher.svh.
+        seq = caliptra_ss_usb_hs_dev_err_pid_check_data_sequence::type_id::create("seq");
+        seq.expect_quiet_bus = 1'b1;
+        uvm_config_db#(uvm_sequence_base)::set(this,
+            "env.host_agent.virt_sequencer.main_phase", "default_sequence", seq);
 
         `uvm_info("build_phase", "Exiting...", UVM_LOW)
     endfunction
