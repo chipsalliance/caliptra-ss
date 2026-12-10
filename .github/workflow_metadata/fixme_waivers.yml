@@ -2498,128 +2498,128 @@
 # Owner: Harry Callahan
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/caliptra_top_bench.yaml"
   text: "      #TODO ADD JTAG, I3C agents"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale 2023 UVMF bench TODO (I3C is not in caliptra core; JTAG is covered by jtagdpi directed tests). Comment is being deleted in caliptra-rtl - remove this waiver in the future with the submodule bump."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/caliptra_top_environment.yaml"
   text: "      #TODO ADD JTAG, I3C agents"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale 2023 UVMF bench TODO (I3C is not in caliptra core; JTAG is covered by jtagdpi directed tests). Comment is being deleted in caliptra-rtl - remove this waiver in the future with the submodule bump."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "    // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_mubi_cov.sv"
   text: "// TODO(#24142): This is a bit silly: it's just mubi_cov above, specialised to Width=32. But that"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_reg.sv"
   text: "  // TODO: This is really here as a workaround for a minor RTL bug, tracked in issue #24053. Once"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_reg_block.sv"
   text: "  // TODO: These are ideally passed via `build` method."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_reg_block.sv"
   text: "  // TODO: Remove this in future - this is really a property of the physical interface that is used"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_utils/dv_utils_pkg.sv"
   text: "  // TODO: The above typedefs violate the name rule, which is fixed below. Cleanup the codebase to"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_utils/dv_utils_pkg.sv"
   text: "      // TODO #3838: shell pipes are bad 'mkay?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/prim/rtl/prim_flop_macros.sv"
   text: "// TODO: define other variations of register macros so that they can be used throughout all designs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/str_utils/str_utils_pkg.sv"
   text: "  // TODO: Add support for global replacement."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/str_utils/str_utils_pkg.sv"
   text: "  // TODO: allow arbitrary length delimiter."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/common_project_cfg.hjson"
   text: "  // TODO: Add back FuseSoC fail pattern after"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/questa.hjson"
   text: "    // TODO Questa coverage only currently supported in the GUI with no merging"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/questa.hjson"
   text: "    // TODO support profiling for questa"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/questa.hjson"
   text: "      // TODO: Add build and run options to enable zero delay loop detection."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/tools/xcelium/common.ccf"
   text: "// TODO: re-enable this setting, temp disable due to #12544"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/vcs.hjson"
   text: "  // TODO Trim this flag since +f hurts performance."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/vcs.hjson"
   text: "      // TODO as done for Xcelium see PR #24156"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/xcelium.hjson"
   text: "               // TODO: duplicate primitives between OT and Ibex #1231"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/xcelium.hjson"
   text: "    // TODO support profile for xcelium"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/xcelium.hjson"
   text: "      // TODO: Add build and run options to enable zero delay loop detection."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 
 # Owner: Kinza Qamar Zaman
