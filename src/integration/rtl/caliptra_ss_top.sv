@@ -350,7 +350,9 @@ module caliptra_ss_top
 
 // USB core power / VBus interface
     input  logic                           cptra_ss_usb_USB_VBus_i,
-    input  logic                           cptra_ss_usb_async_disable_i,
+
+// USB core DFT: PIE clock select while cptra_ss_cptra_core_scan_mode_i is high (0: UTMI clock, 1: ULPI clock)
+    input  logic                           cptra_ss_usb_scan_pie_clk_sel_i,
 
 // USB core frame timing interface
     output logic                           cptra_ss_usb_frametoggle_o,
@@ -1156,8 +1158,8 @@ module caliptra_ss_top
         .sys_utmi_clkin_lock (cptra_ss_usb_utmi_clk_lock_i),
         .USB_EnableHub       (1'b0),
         .USB_self_powered    (1'b1),
-        .testmode            (cptra_ss_cptra_core_scan_mode_i), // FIXME: Rename when NXP finalizes functionality   
-        .async_disable       (cptra_ss_usb_async_disable_i),    // FIXME: Evaluate when NXP finaliazes functionality
+        .scan_mode           (cptra_ss_cptra_core_scan_mode_i),
+        .scan_pie_clk_sel    (cptra_ss_usb_scan_pie_clk_sel_i),
 
         // ---- OCP Recovery data-plane sideband --------------------------
         .payload_available      (cptra_ss_usb_payload_available_w),

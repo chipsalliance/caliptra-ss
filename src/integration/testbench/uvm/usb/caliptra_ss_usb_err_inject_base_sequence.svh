@@ -166,6 +166,34 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
     // (clean, corrupted, clean).
     protected string inject_on_label = "";
 
+    // Opt in to the quiet-bus window around the injected packet.
+    //
+    // OFF BY DEFAULT, AND WHY
+    //
+    // Only some injected stimuli leave the device legitimately quiet. For
+    // those, the host link reports its end-to-end delay or unexpected-response
+    // observation at UVM_ERROR severity and the run cannot be clean. Setting
+    // this from the test installs caliptra_ss_usb_err_inject_quiet_bus_catcher
+    // for the duration of inject_error_packet() only - see that file's header
+    // for the two cases it recognises and for why it suppresses rather than
+    // demotes.
+    //
+    // The default must stay 0. Several concrete sequences are SHARED by more
+    // than one test and the two members of a pair do not always need the same
+    // treatment - caliptra_ss_usb_hs_dev_err_length_sequence serves both
+    // err_long_pkt, whose injected packet does leave the bus quiet, and
+    // err_short_pkt, whose does not. Arming inside the sequence would have
+    // silently covered both; a per-test flag covers only the one that needs
+    // it, and every other error-injection test keeps its full host checking.
+    bit expect_quiet_bus = 1'b0;
+
+    // How many quiet-bus observations the injected packet is expected to
+    // produce. One report per injection in every case measured so far. Exposed
+    // because the suppressed reports leave the tally as the only evidence, so
+    // a test with a different shape can state its own number rather than have
+    // a shortfall go unnoticed.
+    int unsigned expected_quiet_bus_observations = 1;
+
     function new(string name = "caliptra_ss_usb_err_inject_base_sequence");
         super.new(name);
     endfunction
@@ -311,11 +339,36 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
         bit [7:0]                                  payload[$];
         bit                                        sent;
         bit                                        is_data_pkt;
+        caliptra_ss_usb_err_inject_quiet_bus_catcher quiet_bus;
+        svt_usb_agent                                quiet_bus_agent;
 
         if (usb_cfg == null) begin
             `uvm_error(msg_id,
                 "No USB configuration available; nothing injected.")
             return;
+        end
+
+        // Open the quiet-bus window, when the test asked for one.
+        //
+        // WHY HERE AND NOT EARLIER
+        //
+        // Everything before this point - link bring-up, hub and device
+        // enumeration, and the clean reference transfer that proves the
+        // endpoint was alive - must keep the power to fail the run on a
+        // missing device response. The window therefore opens immediately
+        // before the first packet of the injection goes out and closes again
+        // below, so the recovery transfer that follows is judged on its own
+        // merits. Same arming discipline as the unsupported-endpoint family.
+        //
+        // The agent is resolved here rather than passed in so that none of the
+        // six concrete sequences that call this task need a new argument.
+        if (expect_quiet_bus) begin
+            quiet_bus_agent = resolve_host_agent();
+            quiet_bus = new("quiet_bus");
+            if (quiet_bus_agent == null)
+                quiet_bus.install_and_arm(null);
+            else
+                quiet_bus.install_and_arm(quiet_bus_agent.link);
         end
 
         is_data_pkt = (pid == svt_usb_packet::DATA0) ||
@@ -387,8 +440,9 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
         pkt_seq.msg_id               = msg_id;
 
         `uvm_info(msg_id,
-            $sformatf({"%s: sending a %s packet (error_kind=%s). A bus-level ",
-                       "failure on this packet is the expected outcome."},
+            $sformatf({"%s: sending a %s packet (error_kind=%s). A quiet bus ",
+                       "or an out-of-turn response is the anticipated outcome ",
+                       "for this packet."},
                       inject_on_label, pid.name(),
                       attach_exception ? kind.name() : "none"), UVM_LOW)
 
@@ -411,11 +465,23 @@ virtual class caliptra_ss_usb_err_inject_base_sequence
             pkt_seq.kill();
             `uvm_info(msg_id,
                 {"Corrupted packet did not complete within the response bound. ",
-                 "That is an acceptable outcome for an injected error - the DUT ",
-                 "is not obliged to answer a malformed packet."}, UVM_LOW)
+                 "That is an acceptable outcome for an injected packet - the ",
+                 "DUT is not obliged to answer a malformed packet."}, UVM_LOW)
         end
 
         #ERROR_SETTLE_DELAY;
+
+        // Close the quiet-bus window only now, AFTER the settle delay.
+        //
+        // The host end-to-end delay observation is raised when its timer
+        // expires, which is necessarily later than the packet that started it.
+        // Closing the window straight after the bounded start() above would
+        // therefore miss the very observation the window exists for, and the
+        // tally below would read zero on a run that behaved correctly.
+        if (expect_quiet_bus && quiet_bus != null) begin
+            quiet_bus.disarm_and_remove();
+            quiet_bus.report_observations(expected_quiet_bus_observations);
+        end
     endtask
 
     // -------------------------------------------------------------------------
