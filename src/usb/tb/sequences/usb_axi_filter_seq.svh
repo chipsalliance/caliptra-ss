@@ -84,6 +84,9 @@ class usb_axi_filter_seq extends usb_base_seq;
   localparam int unsigned BURST_FIXED_MAX_BEATS = 16;
   localparam int unsigned BURST_CSR_INCR_MAX_BEATS = 16;
   localparam int unsigned BURST_SRAM_INCR_MAX_BEATS = 256;
+  // Per-beat burst deadline allowance, in AXI clocks: the longest manager READY
+  // low period or VALID gap allowed by usb_tb_pkg, plus the transfer clock.
+  localparam int unsigned BURST_BEAT_TIMEOUT_CLOCKS = USB_AXI_READY_LOW_MAX + USB_AXI_VALID_GAP_MAX + 1;
 
   // P8 accepted SRAM INCR bursts: write/readback pairs in a local scratch page
   // that avoids word 0 (shadow[]). Every path must also hit each required length.
@@ -94,6 +97,7 @@ class usb_axi_filter_seq extends usb_base_seq;
   localparam int unsigned P8_REQUIRED_LENGTHS[P8_REQUIRED_LENGTH_COUNT] = '{2, 16, 17, 256};
 
   bit completed;
+  realtime bus_period;
   filter_path_t paths[FILTER_PATH_COUNT] = '{
     '{target: USB_DEV0_CSR,  combo_policy: 1'b1, is_csr: 1'b1, offset: '0,                mask: USB_DEV0_ROUTE_MASK},
     '{target: USB_DEV0_SRAM, combo_policy: 1'b1, is_csr: 1'b0, offset: SRAM_WORD_ADDR,    mask: 32'hffff_ffff},
@@ -130,15 +134,27 @@ class usb_axi_filter_seq extends usb_base_seq;
   endfunction
 
   // Extend the base handle check: require both filter policies to still hold
-  // their known-low bypass default, and resolve each CSR path's route-register
-  // offset from the RAL.
+  // their known-low bypass default, resolve each CSR path's route-register
+  // offset from the RAL, and measure the AXI clock period for burst deadlines.
   virtual task pre_start();
+    realtime clock_sample;
+
     super.pre_start();
     check_axi_user_filters_bypassed();
     foreach (paths[index]) begin
       if (paths[index].is_csr) paths[index].offset = csr_offset(paths[index].target, "INTROUTE");
     end
+    p_sequencer.cfg.wait_bus_negedge();
+    clock_sample = $realtime;
+    p_sequencer.cfg.wait_bus_negedge();
+    bus_period = $realtime - clock_sample;
   endtask
+
+  // Deadline for one burst: the base transfer timeout plus the per-beat
+  // allowance at the measured AXI clock, so 256-beat bursts at 60 MHz fit.
+  protected function time burst_timeout(int unsigned beats);
+    return transfer_timeout() + time'(beats * BURST_BEAT_TIMEOUT_CLOCKS * bus_period);
+  endfunction
 
   // ---------------------------------------------------------------------------
   // Policy control
@@ -367,7 +383,7 @@ class usb_axi_filter_seq extends usb_base_seq;
       end
     end
 
-    execute_transaction(path.target, 32'(transaction.addr), is_write, transaction);
+    execute_transaction(path.target, 32'(transaction.addr), is_write, transaction, burst_timeout(beats));
     if (is_write) begin
       if (transaction.resp !== AAXI_RESP_SLVERR) begin
         `uvm_fatal("USB_FILTER_RESPONSE", $sformatf("%s write response=0x%0h, expected SLVERR", label, transaction.resp))
@@ -570,7 +586,7 @@ class usb_axi_filter_seq extends usb_base_seq;
     `uvm_info("USB_FILTER_ACCESS", {"Start accepted burst ", label}, UVM_LOW)
     transaction = create_accepted_burst(path, offset, beats, 1'b1, data_q, label);
     start_time = $time;
-    execute_transaction(path.target, 32'(transaction.addr), 1'b1, transaction);
+    execute_transaction(path.target, 32'(transaction.addr), 1'b1, transaction, burst_timeout(beats));
     elapsed = $time - start_time;
     if (transaction.resp !== AAXI_RESP_OKAY) begin
       `uvm_fatal("USB_FILTER_RESPONSE", $sformatf("%s write response=0x%0h, expected OKAY", label, transaction.resp))
@@ -596,7 +612,7 @@ class usb_axi_filter_seq extends usb_base_seq;
     `uvm_info("USB_FILTER_ACCESS", {"Start accepted burst ", label}, UVM_LOW)
     transaction = create_accepted_burst(path, offset, beats, 1'b0, data_q, label);
     start_time = $time;
-    execute_transaction(path.target, 32'(transaction.addr), 1'b0, transaction);
+    execute_transaction(path.target, 32'(transaction.addr), 1'b0, transaction, burst_timeout(beats));
     elapsed = $time - start_time;
     if (transaction.rresp_Q.size() != beats || transaction.data.size() != beats * (USB_AXI_DATA_WIDTH / 8)) begin
       `uvm_fatal("USB_FILTER_RESPONSE", $sformatf("%s returned %0d responses and %0d bytes, expected %0d and %0d", label, transaction.rresp_Q.size(), transaction.data.size(), beats, beats * (USB_AXI_DATA_WIDTH / 8)))
