@@ -82,8 +82,11 @@ class caliptra_ss_usb_ocp_setup_debug_csr_sequence
             #(TRANSFER_TIMEOUT);
         join_any
         disable bounded_bus;
-        if (!completed || (response !== 2'b00))
+        if (!completed || (response !== 2'b00)) begin
+            if ((mixed_checker != null) && (mixed_checker.mode == "TERMINATION"))
+                mixed_checker.ocp_supersession_report_failure("Required diagnostic AXI evidence was unavailable/non-OKAY");
             `uvm_fatal("SUPERSESSION_DEBUG_CSR", "Diagnostic AXI access timed out or returned non-OKAY")
+        end
     endtask
 
     protected task ocp_setup_csr_do_read_pair_and_check_response(

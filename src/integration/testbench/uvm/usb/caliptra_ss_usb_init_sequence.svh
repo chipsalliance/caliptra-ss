@@ -131,11 +131,12 @@ class caliptra_ss_usb_init_sequence extends caliptra_ss_usb_base_sequence;
             $sformatf("Waiting for host link to reach ENABLED (current=%p)...",
                       shared_status.link_usb_20_state),
             UVM_LOW)
-        fork
+        // Cancel the reporting branch after either branch exits, even when
+        // ENABLED was already true before the reporting branch started.
+        fork : usb_init_link_enabled_wait
             begin: WAIT_EN
                 wait (shared_status.link_usb_20_state ==
                       svt_usb_types::ENABLED);
-                disable REPORT_LINK_STATE;
             end
             begin: REPORT_LINK_STATE
                 forever begin
@@ -145,7 +146,8 @@ class caliptra_ss_usb_init_sequence extends caliptra_ss_usb_base_sequence;
                         UVM_MEDIUM);
                 end
             end
-        join
+        join_any
+        disable usb_init_link_enabled_wait;
         // Enumeration anchor (UVM_NONE so it survives +svt_debug_opts).
         `uvm_info("USB_INIT", "Host link ENABLED. Starting transfers.", UVM_NONE)
     endtask
@@ -167,6 +169,13 @@ class caliptra_ss_usb_init_sequence extends caliptra_ss_usb_base_sequence;
         `uvm_info("USB_INIT", "SOF generation started.", UVM_NONE)
     endtask
 
+    // Reusable pre-transfer settling path. The default delay is unchanged;
+    // subclasses can add qualification without duplicating this interval.
+    protected virtual task settle_before_enumeration();
+        // Allow firmware to handle DRES_C and re-prime EP0.
+        #20us;
+    endtask
+
     // -------------------------------------------------------------------------
     // enumerate_to_addr1
     //   Pre : Link is ENABLED and SOF is running. Device is at default
@@ -178,10 +187,7 @@ class caliptra_ss_usb_init_sequence extends caliptra_ss_usb_base_sequence;
     //         the default-address EP0 path per USB 2.0 sec 9.1.
     // -------------------------------------------------------------------------
     protected virtual task enumerate_to_addr1();
-        // Small settling delay before issuing the first SETUP transfer so the
-        // DUT firmware has had time to handle the bus-reset interrupt
-        // (DRES_C) and re-prime EP0.
-        #20us;
+        settle_before_enumeration();
 
         // ---------------- GET_DESCRIPTOR(Device, addr=0) ----------------
         do_control_xfer(
