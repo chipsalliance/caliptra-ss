@@ -36,6 +36,30 @@ volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
     enum printf_verbosity verbosity_g = LOW;
 #endif
 
+// Clear INTR_STATE (rw1c), write `test_mask` to INTR_TEST and check that
+// exactly `expected_state` is set in INTR_STATE.
+static void test_intr_test_single_bit(uint32_t test_mask, uint32_t expected_state) {
+    uint32_t state;
+
+    lsu_write_32(SOC_OTP_CTRL_INTERRUPT_STATE,
+                 OTP_CTRL_INTERRUPT_STATE_OTP_OPERATION_DONE_MASK |
+                 OTP_CTRL_INTERRUPT_STATE_OTP_ERROR_MASK);
+    state = lsu_read_32(SOC_OTP_CTRL_INTERRUPT_STATE);
+    if (state != 0x0) {
+        VPRINTF(LOW, "ERROR: INTR_STATE not cleared before INTR_TEST write: 0x%x\n", state);
+        handle_error("ERROR: INTERRUPT_STATE could not be cleared.\n");
+    }
+
+    lsu_write_32(SOC_OTP_CTRL_INTERRUPT_TEST, test_mask);
+    state = lsu_read_32(SOC_OTP_CTRL_INTERRUPT_STATE);
+    if (state != expected_state) {
+        VPRINTF(LOW, "ERROR: INTR_TEST=0x%x gave INTR_STATE=0x%x, expected 0x%x\n",
+                test_mask, state, expected_state);
+        handle_error("ERROR: INTERRUPT_TEST bit forced the wrong interrupt.\n");
+    }
+    VPRINTF(LOW, "INFO: INTR_TEST=0x%x -> INTR_STATE=0x%x\n", test_mask, state);
+}
+
 void main (void) {
     VPRINTF(LOW, "=================\nMCU Caliptra Boot Go\n=================\n\n");
     
@@ -64,6 +88,17 @@ void main (void) {
     if (operation_done != 0x1 && otp_error != 0x1) {
         handle_error("ERROR: INTERRUPT_TEST register does not work as expected.\n");
     }
+
+    /*
+     * 1b: INTR_TEST bit isolation: a write that sets only one test bit must
+     *     force only the matching INTR_STATE bit; the other bit sees a write
+     *     of 0 and must stay clear.
+     */
+
+    test_intr_test_single_bit(OTP_CTRL_INTERRUPT_TEST_OTP_OPERATION_DONE_MASK,
+                              OTP_CTRL_INTERRUPT_STATE_OTP_OPERATION_DONE_MASK);
+    test_intr_test_single_bit(OTP_CTRL_INTERRUPT_TEST_OTP_ERROR_MASK,
+                              OTP_CTRL_INTERRUPT_STATE_OTP_ERROR_MASK);
 
     reset_fc_lcc_rtl();
     wait_dai_op_idle(0);
