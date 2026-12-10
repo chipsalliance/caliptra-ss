@@ -40,6 +40,8 @@ module usb_top_tb;
   logic bus_clk = 0;
   logic phy_clk = 0;
   logic bus_reset_n;
+  usb_bus_reset_if bus_reset_ctrl(bus_clk);
+  assign bus_reset_n = bus_reset_ctrl.reset_n;
   logic phy_clock_locked = 0;
   usb_hub_image_control_if hub_image_control(bus_clk, bus_reset_n);
 
@@ -363,8 +365,8 @@ module usb_top_tb;
     .sys_utmi_clkin_lock(phy_clock_locked),
     .USB_EnableHub(1'b0),
     .USB_self_powered(1'b1),
-    .testmode(1'b0),
-    .async_disable(1'b0)
+    .scan_mode(1'b0),
+    .scan_pie_clk_sel(1'b0)
   );
 
   // --------------------------------------------------------------------------
@@ -468,13 +470,13 @@ module usb_top_tb;
   // Preserve the time-zero reset/bootstrap owner.
   initial begin
     // Schedule a real time-zero reset edge after all initial event controls are armed.
-    bus_reset_n <= 1'b0;
+    bus_reset_ctrl.reset_n <= 1'b0;
     `uvm_info("USB_TOP", "Time-zero reset assertion scheduled; starting bus and UTMI PHY clocks", UVM_LOW)
     // Establish PHY lock before releasing the AXI reset.
     repeat (8) @(negedge bus_clk);
     phy_clock_locked = 1'b1;
     repeat (8) @(negedge bus_clk);
-    bus_reset_n = 1'b1;
+    bus_reset_ctrl.reset_n = 1'b1;
     `uvm_info("USB_TOP", "PHY clock lock established and reset released", UVM_LOW)
   end
 
@@ -510,6 +512,7 @@ module usb_top_tb;
     uvm_config_db#(virtual svt_usb_if)::set(null, "*.env", "usb_20_mac_if", usb_20_mac_if);
     uvm_config_db#(virtual usb_ocp_recovery_if)::set(null, "*.env", "ocp_recovery_vif", ocp_recovery_if);
     uvm_config_db#(virtual usb_hub_image_control_if)::set(null, "*.env.hub_image_access", "control_vif", hub_image_control);
+    uvm_config_db#(virtual usb_bus_reset_if)::set(null, "*.env", "bus_reset_vif", bus_reset_ctrl);
     uvm_config_db#(usb_combo_filter_vif_t)::set(null, "*.env", "combo_filter_vif", combo_filter_if);
     uvm_config_db#(usb_dev1_filter_vif_t)::set(null, "*.env", "dev1_filter_vif", dev1_filter_if);
     run_test();

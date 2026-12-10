@@ -99,7 +99,6 @@ virtual class usb_axi_bridge_base_seq extends usb_base_seq;
   localparam int unsigned MIXED_SLOT_WORDS = 16;
   localparam int unsigned MIXED_STALL = 128;
   localparam int unsigned MIXED_DATA_DELAY = 32;
-  localparam string BUS_RESET_PATH = "usb_top_tb.bus_reset_n";
 
   typedef struct {
     bit is_write;
@@ -756,8 +755,8 @@ virtual class usb_axi_bridge_base_seq extends usb_base_seq;
     manager = sequencer_for(bridge_target);
     violations = 0;
     p_sequencer.cfg.wait_bus_negedge();
-    if (!uvm_hdl_deposit(BUS_RESET_PATH, 0)) `uvm_fatal({tag_prefix, "_RESET"}, $sformatf("Unable to assert %s", BUS_RESET_PATH))
-    `uvm_info({tag_prefix, "_RESET"}, $sformatf("Asserted %s for %0d cycles with %s requests outstanding", BUS_RESET_PATH, RESET_CYCLES, bridge_name), UVM_LOW)
+    p_sequencer.cfg.bus_reset_vif.reset_n = 1'b0;
+    `uvm_info({tag_prefix, "_RESET"}, $sformatf("Asserted bus reset for %0d cycles with %s requests outstanding", RESET_CYCLES, bridge_name), UVM_LOW)
     repeat (RESET_CYCLES) begin
       p_sequencer.cfg.wait_bus_negedge();
       if (!p_sequencer.cfg.bus_in_reset()) `uvm_fatal({tag_prefix, "_RESET"}, "Bus reset did not stay asserted")
@@ -774,7 +773,7 @@ virtual class usb_axi_bridge_base_seq extends usb_base_seq;
       `uvm_error({tag_prefix, "_RESET"}, $sformatf("%s: VALID not LOW during reset on %0d/%0d sampled cycles; first: %s", bridge_name, violations, RESET_CYCLES, first_violation))
     end
     // Release on a falling edge, as the testbench top does, so the next rising edge samples it high.
-    if (!uvm_hdl_deposit(BUS_RESET_PATH, 1)) `uvm_fatal({tag_prefix, "_RESET"}, $sformatf("Unable to release %s", BUS_RESET_PATH))
+    p_sequencer.cfg.bus_reset_vif.reset_n = 1'b1;
     p_sequencer.cfg.wait_bus_posedge();
     if (p_sequencer.cfg.bus_in_reset()) `uvm_fatal({tag_prefix, "_RESET"}, "Bus reset did not release")
   endtask
