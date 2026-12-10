@@ -41,7 +41,7 @@ import uvm_pkg::*;
   output logic [63:0]                cptra_ss_mci_generic_input_wires_o,
   caliptra_ss_bfm_services_if.tb_services soc_bfm_if,
   axi_if                             cptra_ss_soc_sram_axi_if,
-  css_mcu0_el2_mem_if                cptra_ss_mcu0_el2_mem_export,
+  css_mcu0_el2_mem_if.veer_sram_icache_sink cptra_ss_mcu0_el2_mem_export,
   mci_mcu_sram_if                    cptra_ss_mci_mcu_sram_req_if,
   mci_mcu_sram_if                    cptra_ss_mcu_mbox0_sram_req_if,
   mci_mcu_sram_if                    cptra_ss_mcu_mbox1_sram_req_if,
