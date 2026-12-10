@@ -17,7 +17,5 @@
 // both drive reset_n here, so mid-test reset pulses do not need VPI write
 // access (coverage builds elaborate without it).
 interface usb_bus_reset_if(input logic clk);
-  timeunit 1ns;
-  timeprecision 1ps;
   logic reset_n;
 endinterface
