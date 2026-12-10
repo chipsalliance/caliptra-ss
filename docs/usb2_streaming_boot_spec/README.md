@@ -896,11 +896,46 @@ testbenches. The subsystem instantiates the bind through its TB services.
 Internal SETUP forwarding, DMA/IRQ behavior and SRAM mirroring require their
 own implementation verification and are not inferred from a passing USB test.
 
-Dedicated follow-up tests cover generation rollover, surprise transfer
-termination, Address-state handoff, and genuinely incomplete/missing-EOP
-packets. Combined Hub/Device1 traffic isolation belongs to the hub-enablement
-workstream. The integration test-plan CSV records executed results separately
-from these planned coverage extensions.
+Additional standalone coverage is tracked separately:
+
+| Test suffix (`caliptra_ss_usb_ocp_`) | Scope and current evidence |
+|---|---|
+| `setup_debug_wrap` | Passing 4100-accepted-SETUP campaign crosses modulo-4096 rollover through real legacy/OCP traffic, with complete DATA/STATUS service and AXI checkpoints; no forced counter |
+| `setup_address_handoff` | Passing Address-state campaign uses real deconfiguration, completed and interrupted nonzero SET_ADDRESS, actual token destinations, old-address STATUS, full 2ms address recovery and Configured-state legacy/OCP interleaving |
+
+**`setup_termination`**
+
+- **Design:** Supersede a legacy EP0 transfer with a claimed OCP SETUP, then
+  apply bus reset, MCU-initiated disconnect, OCP path disable, or claim abort
+  with DATA or STATUS pending. Check ownership and cleanup for each cause
+  and verify fresh legacy and OCP service. Disconnect recovery requires
+  confirmed host detach, reattach, and re-enumeration.
+- **Working:** All eight cases are implemented. Both reset cases pass,
+  including re-enumeration and fresh service. The DATA-pending disconnect
+  verifies `DCON=0` by AXI readback, cleared diagnostics, an idle arbiter,
+  and no escaped DATA or STATUS before PHY assistance.
+- **Blocker:** The local VIP PHY dequeues `DETACH_DEVICE` but does not
+  complete it before the watchdog expires. The test stops before confirmed
+  host detach, reconnect, or the remaining cases.
+
+**`setup_incomplete_packet`**
+
+- **Design:** Abort an in-flight SETUP `DATA0` with legacy-looking and
+  OCP-looking headers. Verify how the packet ends at the DUT, that the
+  incomplete SETUP is not accepted and does not change ownership, and that
+  fresh valid requests succeed.
+- **Working:** The active abort and protocol transfer retirement work for
+  the legacy-looking case. DUT-facing waveforms show the PID and two payload
+  bytes but not the original tail or CRC.
+- **Blocker:** UTMI `RXActive` and `RXValid` stay asserted, and PHY descriptor
+  retirement is unconfirmed. The test skips the OCP-looking case and valid
+  recovery, so missing-EOP coverage remains unqualified.
+
+Both blocked tests can be run manually using their standalone definitions
+but are excluded from regressions.
+
+Combined Hub/Device1 traffic isolation belongs to the hub-enablement
+workstream. The integration test-plan CSV records results and remaining gaps.
 
 ---
 
@@ -941,7 +976,7 @@ transfer must receive NACK rather than make the indices equal.
 all 64 DWORD entries to hold a complete 256-byte batch. The FULL and EMPTY
 flags distinguish a full FIFO from an empty one even when the indices are
 equal. This is backwards compatible with the I3C implementation in Caliptra,
-to support host software portability. Requests that do not fit receive NAK 
+to support host software portability. Requests that do not fit receive NAK
 without adding data to the FIFO. Accepting the transfer that makes the
 indices equal is the approved deviation USB-OCP-FIFO-001.
 
