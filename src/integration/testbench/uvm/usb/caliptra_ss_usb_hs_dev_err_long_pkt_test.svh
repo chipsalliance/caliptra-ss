@@ -68,6 +68,19 @@ class caliptra_ss_usb_hs_dev_err_long_pkt_test extends caliptra_ss_usb_base_test
         // pre_start() on why the data-check handle is resolved later.
         seq = caliptra_ss_usb_hs_dev_err_length_sequence::type_id::create("seq");
         seq.length_target = svt_usb_packet_exception::LONG_PACKET_ERROR;
+
+        // A data packet elongated past wMaxPacketSize puts the device into a
+        // different view of the transaction from the host model, so the host
+        // sees a response where it predicted none (USB 2.0 section 8.4.6).
+        // Open the quiet-bus window around the injection so that anticipated
+        // observation does not decide the verdict; see
+        // caliptra_ss_usb_err_inject_quiet_bus_catcher.svh.
+        //
+        // Note this is set HERE and not in the shared
+        // caliptra_ss_usb_hs_dev_err_length_sequence, which also serves
+        // caliptra_ss_usb_hs_dev_err_short_pkt. The shortened packet IS
+        // answered by the device, so that test needs its host checking intact.
+        seq.expect_quiet_bus = 1'b1;
         uvm_config_db#(uvm_sequence_base)::set(this,
             "env.host_agent.virt_sequencer.main_phase", "default_sequence", seq);
 
