@@ -142,7 +142,9 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
             crc_exception.xact = pkt;
             crc_exception.error_group = svt_usb_packet_exception::RANDOM_ERROR_GROUP;
             crc_exception.error_kind = svt_usb_packet_exception::CRC_ERROR;
-            crc_exception.crc_error = svt_usb_packet_exception::CRC16_ERROR;
+            crc_exception.crc_error = (pid == svt_usb_packet::SETUP) ?
+                svt_usb_packet_exception::CRC5_ERROR :
+                svt_usb_packet_exception::CRC16_ERROR;
             crc_exception.no_exception = 0;
             crc_exception.recognized = 0;
             crc_exception.retry_number = 0;
@@ -263,20 +265,72 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
     protected function void ocp_packet_check_corrupt_setup_silence();
         localparam int unsigned TraceLimit =
             caliptra_ss_usb_ocp_arbiter_packet_callback::MAX_PACKET_RECORDS;
+        localparam time ResponseBound = 5us;
+        caliptra_ss_usb_ocp_corrupt_setup_timeout_catcher timeout_catcher;
         svt_usb_packet::pid_name_enum replies[5] = '{
             svt_usb_packet::NAK, svt_usb_packet::STALL, svt_usb_packet::ACK,
             svt_usb_packet::NYET, svt_usb_packet::DATA1};
 
+        timeout_catcher = new();
+        timeout_catcher.link_reporter = host_agent_h.link;
+        timeout_catcher.packet_callback = observer;
+        timeout_catcher.device_address = 7'd5;
+        timeout_catcher.response_bound = ResponseBound;
+        timeout_catcher.armed = 1'b1;
         for (int unsigned scenario = 0; scenario <= $size(replies); scenario++) begin
             ocp_packet_open_synthetic_observation_window();
             ocp_packet_emit_synthetic_packet(
                 .pid(svt_usb_packet::SETUP), .bad_crc(1'b1));
+            timeout_catcher.generation = generation;
+            ocp_packet_check_true(
+                !timeout_catcher.ocp_stall_check_expected_timeout(
+                    host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime + 1ns),
+                "incomplete SETUP/DATA0 history cannot qualify a timeout");
             ocp_packet_emit_synthetic_packet(svt_usb_packet::DATA0, 1'b0, 8);
             ocp_packet_emit_synthetic_packet(svt_usb_packet::SOF);
             ocp_packet_emit_synthetic_packet(svt_usb_packet::SOF, 1'b1);
             if (scenario != 0)
                 ocp_packet_emit_synthetic_packet(replies[scenario - 1], 1'b1);
             ocp_packet_emit_synthetic_packet(svt_usb_packet::SOF);
+            timeout_catcher.generation = generation;
+            ocp_packet_check_true(
+                timeout_catcher.ocp_stall_check_expected_timeout(
+                    host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID,
+                    $realtime + 1ns) == (scenario == 0),
+                "expected timeout requires corrupt SETUP/DATA0 and device silence");
+            if (scenario == 0) begin
+                ocp_packet_check_true(
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        null, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime + 1ns) &&
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        host_agent_h.link, UVM_FATAL, timeout_catcher.EXPECTED_ID, $realtime + 1ns) &&
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        host_agent_h.link, UVM_ERROR, "unrelated", $realtime + 1ns) &&
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime) &&
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID,
+                        $realtime + ResponseBound + 1ps),
+                    "wrong reporter/severity/ID and out-of-window reports remain unexpected");
+                timeout_catcher.generation++;
+                ocp_packet_check_true(
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime + 1ns),
+                    "stale generation cannot qualify a timeout");
+                timeout_catcher.generation = generation;
+                timeout_catcher.matched_reports = 1;
+                ocp_packet_check_true(
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime + 1ns),
+                    "a second timing report remains unexpected");
+                timeout_catcher.matched_reports = 0;
+                timeout_catcher.armed = 1'b0;
+                ocp_packet_check_true(
+                    !timeout_catcher.ocp_stall_check_expected_timeout(
+                        host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime + 1ns),
+                    "retired timeout scope cannot qualify a report");
+                timeout_catcher.armed = 1'b1;
+            end
             observer.stop_window();
             ocp_packet_check_true(
                 (observer.accepted_setup_count() == 0) &&
@@ -292,6 +346,14 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
         end
 
         ocp_packet_open_synthetic_observation_window();
+        ocp_packet_emit_synthetic_setup_pair();
+        timeout_catcher.generation = generation;
+        ocp_packet_check_true(
+            !timeout_catcher.ocp_stall_check_expected_timeout(
+                    host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime + 1ns),
+            "uncorrupted SETUP cannot qualify an expected timeout");
+
+        ocp_packet_open_synthetic_observation_window();
         ocp_packet_emit_synthetic_packet(
             .pid(svt_usb_packet::SETUP), .bad_crc(1'b1));
         ocp_packet_emit_synthetic_packet(svt_usb_packet::DATA0, 1'b0, 8);
@@ -304,8 +366,15 @@ class caliptra_ss_usb_ocp_packet_observer_selftest_sequence
         ocp_packet_check_true(observer.overflowed() &&
             !observer.ocp_check_no_device_response(),
             "overflowed silent trace cannot prove device silence");
+        timeout_catcher.generation = generation;
+        ocp_packet_check_true(
+            !timeout_catcher.ocp_stall_check_expected_timeout(
+                host_agent_h.link, UVM_ERROR, timeout_catcher.EXPECTED_ID, $realtime + 1ns),
+            "overflowed history cannot qualify an expected timeout");
         `uvm_info("OCP_PACKET_SELFTEST",
-            "Corrupt SETUP silence: silent/SOF passed; RX NAK, STALL, ACK, NYET, DATA and overflow rejected.",
+            {"Corrupt SETUP silence and timeout scope: silent/SOF passed; ",
+             "RX replies, overflow, wrong reporter/severity/ID, stale generation, ",
+             "out-of-window, repeated and retired reports rejected."},
             UVM_NONE)
     endfunction
 
