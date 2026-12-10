@@ -373,6 +373,13 @@ class usb_init_seq extends usb_base_seq;
     bit vbus_detected;
 
     enter_reset_recovery();
+    if (p_sequencer.cfg.phy_if == USB_PHY_ULPI) begin
+      // ULPI reports VBUS through RXCMDs, so select ULPI before polling it.
+      // Keep the receiver awake for the first VBUS RXCMD while still detached;
+      // the enable/connect write below clears FORCE_NEEDCLK again.
+      write_devcmdstat(ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.FORCE_NEEDCLK));
+      ral_write32("Select ULPI", p_sequencer.reg_model.combo.hub.ULPIDEBUG, ral_field_mask(p_sequencer.reg_model.combo.hub.ULPIDEBUG.PHY_MODE));
+    end
     enable_connect_value = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_EN) |
                            ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DCON);
     if (lpm_supported) enable_connect_value |= ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.LPM_SUP);
@@ -403,6 +410,21 @@ class usb_init_seq extends usb_base_seq;
     end
 
     `uvm_info("USB_INIT_SEQ", "VBUS detected with service active; enabling DEV_EN/DCON for native link bring-up", UVM_LOW)
+    if (p_sequencer.cfg.phy_if == USB_PHY_ULPI) begin
+      // Do not drop the clock request before DCON crosses into the link. A
+      // momentary gap requests ULPI low power during the attach writes.
+      write_devcmdstat(enable_connect_value | ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.FORCE_NEEDCLK));
+      fork begin
+        fork
+          wait (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.TermSelect === 1'b1);
+          begin
+            #(p_sequencer.cfg.link_timeout);
+            `uvm_fatal("USB_INIT_SEQ", $sformatf("ULPI PHY did not select FS termination within %0t", p_sequencer.cfg.link_timeout))
+          end
+        join_any
+        disable fork;
+      end join
+    end
     write_devcmdstat(enable_connect_value);
     ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
     if (!((command & enable_connect_value) === enable_connect_value)) begin
