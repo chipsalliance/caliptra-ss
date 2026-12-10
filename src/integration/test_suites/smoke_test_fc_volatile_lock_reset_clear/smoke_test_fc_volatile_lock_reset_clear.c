@@ -69,16 +69,23 @@ static void test_reset_clears_locks(void) {
     lsu_write_32(SOC_OTP_CTRL_VENDOR_PK_HASH_VOLATILE_LOCK, 1u << 0);
     lsu_write_32(SOC_OTP_CTRL_MANUF_PK_HASH_VOLATILE_LOCK, 1u << 0);
     lsu_write_32(SOC_OTP_CTRL_RATCHET_SEED_VOLATILE_LOCK, 1u << 0);
+    lsu_write_32(SOC_OTP_CTRL_SECRET_DIGEST_READ_LOCK, 1u << 0);
 
     expect_reg(SOC_OTP_CTRL_VENDOR_PK_HASH_VOLATILE_LOCK, 1u << 0, "PROD PK lock not set before reset");
     expect_reg(SOC_OTP_CTRL_MANUF_PK_HASH_VOLATILE_LOCK, 1u << 0, "MANUF PK lock not set before reset");
     expect_reg(SOC_OTP_CTRL_RATCHET_SEED_VOLATILE_LOCK, 1u << 0, "ratchet lock not set before reset");
+    expect_reg(SOC_OTP_CTRL_SECRET_DIGEST_READ_LOCK, 1u << 0, "secret digest read lock not set before reset");
+
+    // W1S: writing 0 must not clear the lock; only reset clears it.
+    lsu_write_32(SOC_OTP_CTRL_SECRET_DIGEST_READ_LOCK, 0);
+    expect_reg(SOC_OTP_CTRL_SECRET_DIGEST_READ_LOCK, 1u << 0, "secret digest read lock cleared by SW write of 0");
 
     reset_fc_for_next_case();
 
     expect_reg(SOC_OTP_CTRL_VENDOR_PK_HASH_VOLATILE_LOCK, 0, "PROD PK lock did not clear on reset");
     expect_reg(SOC_OTP_CTRL_MANUF_PK_HASH_VOLATILE_LOCK, 0, "MANUF PK lock did not clear on reset");
     expect_reg(SOC_OTP_CTRL_RATCHET_SEED_VOLATILE_LOCK, 0, "ratchet lock did not clear on reset");
+    expect_reg(SOC_OTP_CTRL_SECRET_DIGEST_READ_LOCK, 0, "secret digest read lock did not clear on reset");
 
     expect_dai_wr(CPTRA_CORE_VENDOR_PK_HASH_1, 0x56000001, 32, 0,
                   "PROD vendor PK hash 1 remained locked after reset");
