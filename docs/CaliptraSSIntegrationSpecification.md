@@ -158,6 +158,9 @@
     - [USB Base Address Requirement](#usb-base-address-requirement)
     - [AXI Access Restrictions](#axi-access-restrictions)
     - [AXI USER Filtering](#axi-user-filtering)
+    - [USB PHY Mode Selection](#usb-phy-mode-selection)
+    - [USB Scan Mode](#usb-scan-mode)
+    - [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect)
 - [CDC analysis and constraints](#cdc-analysis-and-constraints)
     - [Known Issues](#known-issues)
   - [Analysis of missing synchronizers](#analysis-of-missing-synchronizers)
@@ -243,6 +246,7 @@ By performing these design and verification tasks, the integrator ensures that t
 |[css_mcu0_beh_lib.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_beh_lib.sv)|Replace css_mcu0_rvsyncss (and css_mcu0_rvsyncss_fpga if the design will be implemented on an FPGA) with a technology-specific sync cell.|
 |[caliptra_prim_generic_rst_mux2.sv](../third_party/caliptra-rtl/src/caliptra_prim_generic/rtl/caliptra_prim_generic_rst_mux2.sv)|The generic implementation behind `caliptra_prim_rst_mux2` must be replaced with an explicitly instantiated technology-specific glitchless reset mux cell. See CSS_Tech_7.|
 |[css_mcu0_el2_prim_rst_mux2.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_el2_prim_rst_mux2.sv)|MCU VeeR reset-mux wrapper. Subsystem builds map its implementation to `caliptra_prim_rst_mux2`, sharing the same technology replacement as other Caliptra reset muxes. See CSS_Tech_7.|
+|[usb_and_icg.sv](../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, `te`, and `clk_cg`. `te` is an active-high test enable that forces the clock on; it is tied low in RTL and is connected by DFT scan insertion. See CSS_Tech_8.|
 |[src/integration/rtl/caliptra_ss_includes.svh](../src/integration/rtl/caliptra_ss_includes.svh)|Modify the parameter `CPTRA_SS_ROM_SIZE_KB` to define the correct size of the MCU ROM in integrated design. No other parameters in this file are permitted to be modified. |
 
 Subsystem builds define `css_mcu0_RV_PRIM_RST_MUX2_IMPL` as
@@ -258,6 +262,11 @@ silicon cell. An explicit `css_mcu0_RV_PRIM_RST_MUX2_IMPL` override must be defi
 before compiling the wrapper and its implementation included in the build. It
 must preserve the scalar `rst0_i`, `rst1_i`, `sel_i`, and `rst_o` ports and
 active-low reset behavior, and meet CSS_Tech_7 independently.
+
+Caliptra Subsystem clock gates tie their test enable low in RTL: `SE` in
+`css_mcu0_rvclkhdr`/`css_mcu0_rvoclkhdr` and `te` in `usb_and_icg`.
+`caliptra_icg` has no test-enable pin but is expected to be added by SOCs. DFT scan 
+insertion must connect the test enable of each technology clock gate.
 
 [MCU Core Configuration Customization](#mcu-core-configuration-customization)
 [Caliptra Core RTL modifications](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md#integrator-rtl-modification-requirements)
@@ -529,7 +538,7 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 1     | `cptra_ss_usb_dev1_irq_o` | DEV1 interrupt request. Connect to the SoC interrupt controller. |
 | External | output    | 1     | `cptra_ss_usb_dev1_fiq_o` | DEV1 fast interrupt request. Connect to the SoC interrupt controller. |
 | External | input     | 1 | `cptra_ss_usb_utmi_clk_i` | Clock from the PHY for the UTMI interface, separate from `cptra_ss_clk_i`. |
-| External | input     | 1 | `cptra_ss_usb_utmi_clk_lock_i` | PHY clock-status input indicating that the UTMI clock is stable; not a UTMI-clocked data signal. Tie to `1'b1` if the PHY does not provide a clock-lock signal. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
+| External | input     | 1 | `cptra_ss_usb_utmi_clk_lock_i` | PHY clock-status input indicating that the UTMI clock is stable; not a UTMI-clocked data signal. Tie to `1'b1` if the PHY does not provide a clock-lock signal. **Clock:** asynchronous; synchronized internally to `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 8 | `cptra_ss_usb_utmi_rxdata_i` | Received data from the PHY. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_utmi_rxvalid_i` | The PHY is presenting valid received data. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_utmi_rxactive_i` | The PHY is receiving a packet. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
@@ -537,13 +546,13 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 8 | `cptra_ss_usb_utmi_txdata_o` | Data for the PHY to transmit. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | output    | 1 | `cptra_ss_usb_utmi_txvalid_o` | The controller is presenting valid transmit data. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_utmi_txready_i` | The PHY can accept transmit data. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
-| External | output    | 1 | `cptra_ss_usb_utmi_reset_o` | Reset control for the PHY, generated on the subsystem clock rather than the UTMI clock. **Clock:** `cptra_ss_clk_i`. |
-| External | output    | 1 | `cptra_ss_usb_utmi_suspendm_o` | Suspend/wakeup control for the PHY; can change while the PHY clock is stopped. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
+| External | output    | 1 | `cptra_ss_usb_utmi_reset_o` | Reset control for the PHY, generated on the subsystem clock rather than the UTMI clock. The SoC or PHY is responsible for synchronizing it into the PHY clock domain if the PHY requires it. **Clock:** `cptra_ss_clk_i`. |
+| External | output    | 1 | `cptra_ss_usb_utmi_suspendm_o` | Suspend/wakeup control for the PHY; can change while the PHY clock is stopped. The PHY must treat it as asynchronous. **Clock:** asynchronous. |
 | External | output    | 1 | `cptra_ss_usb_utmi_xcvrselect_o` | Selects the PHY transceiver speed. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | output    | 1 | `cptra_ss_usb_utmi_termselect_o` | Selects the PHY bus termination. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | output    | 2 | `cptra_ss_usb_utmi_opmode_o` | Selects the PHY operating mode. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 2 | `cptra_ss_usb_utmi_linestate_i` | USB data-line state reported by the PHY, sampled during active operation; also used for wake detection while the UTMI clock is stopped. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
-| External | output    | 4 | `cptra_ss_usb_utmi_vcontrol_o` | PHY-specific control value. Connect to the PHY vendor-control input. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
+| External | output    | 4 | `cptra_ss_usb_utmi_vcontrol_o` | PHY-specific control value. Connect to the PHY vendor-control input. Driven from a `cptra_ss_clk_i` register. It is held stable while `cptra_ss_usb_utmi_vcontrolloadm_o` is low. The SoC or PHY is responsible for synchronizing it into the PHY clock domain if the PHY requires it. **Clock:** `cptra_ss_clk_i`. |
 | External | output    | 1 | `cptra_ss_usb_utmi_vcontrolloadm_o` | Tells the PHY when to load the vendor-control value. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 8 | `cptra_ss_usb_utmi_vstatus_i` | PHY-specific status from the PHY vendor-status output. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_ulpi_clk_i` | Clock from the PHY for the ULPI interface. |
@@ -553,7 +562,7 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | input     | 1 | `cptra_ss_usb_ulpi_dir_i` | PHY direction signal indicating who drives the shared data bus during active operation; also used in low-power wake detection. **Clock:** `cptra_ss_usb_ulpi_clk_i`. |
 | External | output    | 1 | `cptra_ss_usb_ulpi_stp_o` | Stop signal from the controller to the PHY during active operation; also used to request wakeup while the ULPI clock is stopped. **Clock:** `cptra_ss_usb_ulpi_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_ulpi_nxt_i` | PHY handshake signal for transferring the next data byte. **Clock:** `cptra_ss_usb_ulpi_clk_i`. |
-| External | input     | 1 | `cptra_ss_usb_USB_VBus_i` | Indicates that USB VBus power is present. Connect to the VBus detector. |
+| External | input     | 1 | `cptra_ss_usb_USB_VBus_i` | Indicates that USB VBus power is present. Connect to the VBus detector. Synchronized internally for VBUS debounce. In UTMI mode, it is also used directly as an asynchronous clock wake-up request. **Clock:** asynchronous. |
 | External | output    | 1 | `cptra_ss_usb_frametoggle_o` | USB frame/microframe timing toggle. Toggles every 1 ms at full speed or 125 us at high speed. If SOF is not seen, a timer will force the signal to toggle. **Clock:** `cptra_ss_usb_utmi_clk_i` (`cptra_ss_usb_ulpi_clk_i` in ULPI mode). |
 | External | input     | 64    | `cptra_ss_mci_generic_input_wires_i` | Generic input wires for MCI              |
 | External | input     | 1     | `cptra_ss_mcu_no_rom_config_i`       | No ROM configuration input               |
@@ -589,8 +598,8 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 1     | `cptra_ss_i3c_recovery_image_activated_o`                | Indicates the recovery image is activated.                  |
 | External | input     | 1     | `cptra_ss_i3c_recovery_image_activated_i`                | I3C indication to Caliptra Core that the recovery image is activated.                   |
 | External | input     | 64    | `cptra_ss_cptra_core_generic_input_wires_i` | Generic input wires for Caliptra core |
-| External | input     | 1     | `cptra_ss_cptra_core_scan_mode_i`    | Caliptra core and USB scan mode input     |
-| External | input     | 1     | `cptra_ss_usb_async_disable_i`       | DFT USB asynchronous logic disable input. Turns off USB's internally generated async reset so scan/ATPG tool can control flops directly. Drive low for functional operation. |
+| External | input     | 1     | `cptra_ss_cptra_core_scan_mode_i`    | Caliptra core and USB scan mode input. See [USB Scan Mode](#usb-scan-mode) for its USB effects. |
+| External | input     | 1     | `cptra_ss_usb_scan_pie_clk_sel_i`    | USB PIE clock select while `cptra_ss_cptra_core_scan_mode_i` is high: `0` selects `cptra_ss_usb_utmi_clk_i`, `1` selects `cptra_ss_usb_ulpi_clk_i`. Ignored while scan mode is low. See [USB Scan Mode](#usb-scan-mode). Not synchronized internally; must be held static. **Clock:** asynchronous. |
 | External | output    | 1     | `cptra_error_fatal`                  | Fatal error output                       |
 | External | output    | 1     | `cptra_error_non_fatal`              | Non-fatal error output                   |
 | External | output    | 1     | `cptra_ss_mcu_halt_status_o`         | MCU halt status                          |
@@ -770,6 +779,8 @@ For USB-specific base alignment, transfer restrictions, and filtering, see [USB 
 #### USB and I3C AXI Access Control
 
 Production parts must enforce an irrevocable access policy for USB and I3C. Integrators must enable the supplied AXI USER filters unless the SoC AXI interconnect mapping/connectivity removes all access paths from unauthorized accessors to those interfaces. This applies to all USB and I3C AXI interfaces.
+
+The USB Combo and DEV0 memory AXI interfaces must be isolated from the general SoC fabric. Only MCU LSU and Caliptra DMA may have an access path to them.
 
 Authorized accessors are defined in [USB AXI USER Filtering](#axi-user-filtering) and [I3C AXI USER Filtering](#i3c-axi-user-filtering).
 
@@ -3026,6 +3037,24 @@ USB AXI access must comply with [USB and I3C AXI Access Control](#usb-and-i3c-ax
 
 Fill every allowlist slot with an authorized identity, repeating an entry for spare slots rather than leaving them zero.
 
+### USB PHY Mode Selection
+
+Both UTMI and ULPI are supported. The Hub register field `PHY_MODE` selects the active PHY (`0` = UTMI, `1` = ULPI). `PHY_MODE` is a static configuration. MCU firmware must program it once after reset, before it sets `HUB_DCON`, and must not change it after that.
+
+### USB Scan Mode
+
+When `cptra_ss_cptra_core_scan_mode_i` is high, USB:
+
+- uses `cptra_ss_rst_b_o` directly as the PIE reset instead of the internally synchronized reset;
+- disables selected asynchronous clock-control paths;
+- selects the PIE clock with `cptra_ss_usb_scan_pie_clk_sel_i` (`0` = `cptra_ss_usb_utmi_clk_i`, `1` = `cptra_ss_usb_ulpi_clk_i`) instead of the Hub `PHY_MODE` field.
+
+Drive `cptra_ss_usb_scan_pie_clk_sel_i` to select the PHY clock input that carries the scan clock. It has no effect while scan mode is low.
+
+### USB DEV0 Enable and Connect
+
+MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together, in the same register write. DEV0 must never have `DCON = 1` while `DEV_EN = 0`.
+
 # CDC analysis and constraints
 
 Clock Domain Crossing (CDC) analysis is performed on Caliptra Subsystem. The following are the results and recommended constraints for integrators using standard CDC analysis EDA tools.
@@ -3244,9 +3273,12 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_Axi_10        | Caliptra Subsystem    | The SoC must drive a defined 32-bit ARUSER or AWUSER identity on every AXI request that can reach an AXI_USER-filtering Caliptra Subsystem block: MCI (including MCU SRAM and MCI mailboxes), Fuse Controller, I3C, or USB. The AXI_USER identity must identify the originating AXI agent and must not be replaced with other transaction metadata. This requirement is additive to, and does not replace, the Caliptra Core AXI_USER requirements. See [Connecting AXI Interconnect](#connecting-axi-interconnect). | Threat Model |
 | CSS_Axi_11        | Caliptra Subsystem    | AXI_USER identities configured as authorized users for MCI, Fuse Controller, I3C, or USB must uniquely identify a single AXI agent or trust domain. The SoC must prevent an agent from generating an ARUSER or AWUSER value assigned to another agent, and must ensure that every possible AXI_USER value generated by an unauthorized agent cannot match a configured authorized identity. This requirement is additive to, and does not replace, the Caliptra Core AXI_USER requirements.    | Threat Model |
 | CSS_Axi_12        | USB, I3C              | Production parts must enforce an irrevocable AXI access policy using the supplied AXI USER filters and/or SoC AXI interconnect mapping/connectivity that removes all access paths from unauthorized accessors. See [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control). | Threat Model |
+| CSS_Axi_13        | USB                   | The USB Combo (`cptra_ss_usb_combo_s_axi_if`) and DEV0 memory (`cptra_ss_usb_dev0_mem_s_axi_if`) AXI interfaces must be isolated from the general SoC fabric. Only MCU LSU and Caliptra DMA may have an access path to them. See [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control). | Threat Model |
 | CSS_USB_1         | USB                   | All USB AXI filtering inputs (`cptra_ss_usb_combo_enable_axi_user_filtering_i`, `cptra_ss_usb_dev1_enable_axi_user_filtering_i`, `cptra_ss_usb_combo_priv_axi_users_i`, `cptra_ss_usb_dev1_priv_axi_users_i`) shall follow the requirements in [AXI USER Filtering](#axi-user-filtering). | Threat Model |
 | CSS_USB_2         | USB                   | MCU LSU and Caliptra DMA shall be authorized Combo accessors. The designated SoC firmware owner shall be a DEV1 accessor; MCU LSU is an optional DEV1 accessor. See [AXI USER Filtering](#axi-user-filtering) for complete guidance. | Functionality |
 | CSS_USB_3         | USB                   | [AXI Access Restrictions](#axi-access-restrictions) must be enforced on all four USB AXI interfaces. | Threat Model |
+| CSS_USB_4         | USB                   | `PHY_MODE` must be programmed once after reset, before `HUB_DCON` is set, and must not change after that. See [USB PHY Mode Selection](#usb-phy-mode-selection). | Functionality |
+| CSS_USB_5         | USB                   | DEV0 `DCON` and `DEV_EN` must be set and cleared together in the same register write. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect). | Threat Model |
 | CSS_Mem_1         | Caliptra Subsystem    | SRAMs must be instantiated outside of the Caliptra Subsystem boundary and connected via memory export interfaces.                                                                                                                                                                                                                                                                                                                                                                         | Functionality |
 | CSS_Mem_2         | Caliptra Subsystem    | All entries in SRAM must be initialized to 0 value prior to deasserting `cptra_ss_rst_b_i` during cold reset.                                                                                                                                                                                                                                                                                                                                                                             | Functionality |
 | CSS_Mem_3         | MCI                   | MCU SRAM size must be a minimum of 4KB and maximum of 2MB, configured via `MCU_SRAM_SIZE_KB` parameter.                                                                                                                                                                                                                                                                                                                                                                                   | Functionality |
@@ -3303,8 +3335,9 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_Tech_3        | MCU                   | `css_mcu0_rvsyncss` in `css_mcu0_beh_lib.sv` must be replaced with a technology-specific synchronizer that provides at least two synchronization stages and preserves width, reset polarity, and reset values. See CSS_Tech_6 for validation requirements.                                                                                                                                                                                                                                | Timing |
 | CSS_Tech_4        | MCI                   | Technology-specific replacements are required for the Caliptra Core synchronizers reused by MCI, including `caliptra_prim_flop_2sync`, and for clock-gating and reset-multiplexor cells (`caliptra_prim_rst_mux2`, see CSS_Tech_7). Synchronizer replacements must meet CSS_Tech_6; in particular, MCI reset-window, boot, halt, error, and firmware-update crossings require latency analysis. See [MCI Integration Requirements](#mci-integration-requirements).                                                                 | Timing |
 | CSS_Tech_5        | Caliptra Core         | Integrators must perform all technology-specific cell replacements documented as recommendations in the [Caliptra Core Integration Specification](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md#Integrator-RTL-modification-requirements). All clock-gating, reset-multiplexor, and synchronizer cell replacements defined in that section are mandatory in Caliptra Subsystem integrations; synchronizer replacements must meet CSS_Tech_6 and reset-multiplexor replacements must meet CSS_Tech_7.               | Functionality |
-| CSS_Tech_6        | Caliptra Subsystem    | For every synchronizer replacement required by CSS_Tech_1, CSS_Tech_3, CSS_Tech_4, or CSS_Tech_5, the library implementation must implement synchronizer functionality that is equivalent to the replaced module. Additional synchronizer stages are permitted only after the integrator validates that its added destination-clock latency preserves reset and boot ordering, pulse/event delivery, asynchronous FIFO behavior, and multi-bit security-state behavior. The integrator owns CDC/RDC sign-off, targeted protocol simulation, and regression validation of every replaced instance and its downstream logic. | Timing |
+| CSS_Tech_6        | Caliptra Subsystem    | For every synchronizer replacement required by CSS_Tech_1, CSS_Tech_3, CSS_Tech_4, CSS_Tech_5, or CSS_Tech_8, the library implementation must implement synchronizer functionality that is equivalent to the replaced module. Additional synchronizer stages are permitted only after the integrator validates that its added destination-clock latency preserves reset and boot ordering, pulse/event delivery, asynchronous FIFO behavior, and multi-bit security-state behavior. The integrator owns CDC/RDC sign-off, targeted protocol simulation, and regression validation of every replaced instance and its downstream logic. | Timing |
 | CSS_Tech_7        | Caliptra Subsystem    | Integrators must replace the generic implementation behind every `caliptra_prim_rst_mux2` instance, including MCU instances reached through `css_mcu0_el2_prim_rst_mux2`, with explicitly instantiated technology-specific library cells qualified for glitchless reset multiplexing with static reset inputs. Subsystem builds map `css_mcu0_RV_PRIM_RST_MUX2_IMPL` to the shared Caliptra primitive; any standalone fallback or explicit MCU implementation override must meet the same requirements independently. Behavioral mux inference or a glitchless clock mux requiring toggling inputs is insufficient. Preserve the mapped cell through synthesis and PNR, and verify functional/scan select transitions using mapped-netlist review and gate-level simulation with timing delays; changing select while both reset inputs are deasserted must not assert the reset output. Follow the [Caliptra Core reset-mux replacement procedure](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md#reset-multiplexor-instantiation). | Timing |
+| CSS_Tech_8        | USB                   | Technology-specific replacements are required for the Caliptra Core primitives reused by USB: `caliptra_prim_flop_2sync` (including inside `caliptra_prim_fifo_async`), `caliptra_prim_clock_mux2`, and `caliptra_prim_rst_mux2` (see CSS_Tech_7). A technology-specific clock gater must replace `usb_and_icg` or be selected by defining `USB_USER_AND_ICG`; it must hold its output low while `clk_disable` is high and `te` is low, and pass the clock while `te` is high. Synchronizer replacements must meet CSS_Tech_6. | Timing |
 | CSS_Cfg_1         | Caliptra Subsystem    | Build processes must define the Verilog macro `CALIPTRA_MODE_SUBSYSTEM`.                                                                                                                                                                                                                                                                                                                                                                                                                  | Functionality |
 | CSS_Cfg_2         | Caliptra Subsystem    | Build processes must define the Verilog macro `CALIPTRA_INTERNAL_TRNG`. Integrations of Caliptra Subsystem shall not use an external TRNG. The TRNG self-test threshold registers (`CPTRA_iTRNG_ENTROPY_CONFIG0` and `CPTRA_iTRNG_ENTROPY_CONFIG1`) MUST be set to non-zero values to enable entropy self-testing. These requirements supplement but do not replace any Caliptra Core Integration Requirements pertaining to Internal TRNG.                                               | Functionality |
 | CSS_Cfg_3         | MCU                   | Integrators are permitted to reconfigure the MCU for their own needs per [MCU Core Configuration Customization](#MCU-Core-Configuration-Customization), but integrators shall not replace the MCU with any alternative microprocessor core.                                                                                                                                                                                                                                               | Functionality |
