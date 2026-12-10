@@ -13,18 +13,18 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/coverage/caliptra_ss_top_cov_if.sv"
   text: "        // FIXME replace these magic numbers with some macro once soc_address_map is updated"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Shared address constants are a maintenance enhancement; no incorrect current coverage bounds established. Deferred beyond 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/caliptra_ss_mcu_sram_to_sha/cptra_mcu_sram_to_sha.c"
   text: "// FIXME soc_ifc addr width is 19-bits, use a param here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Replacing the existing address mask with a shared parameter is maintenance work; no incorrect current value established. Deferred beyond 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/caliptra_ss_mcu_sram_to_sha/cptra_mcu_sram_to_sha.c"
   text: "// FIXME mci addr width is 24-bits, use a param here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Replacing the existing address mask with a shared parameter is maintenance work; no incorrect current value established. Deferred beyond 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mci/mci.c"
   text: "        axi_user_lock = mci_reg_read(axi_user_lock_reg->address); // TODO use the exp_data value instead of reading the reg"
@@ -118,8 +118,8 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/aaxi4_interconnect.sv"
   text: "        slave[`CSS_INTC_SINTF_I3C_IDX].cfg_info.limit_address[0] = 64'(`SOC_I3CCSR_BASE_ADDR) + 64'hFFF; // FIXME hardcoded offset"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deriving the existing BFM aperture from a shared constant is maintenance work; no incorrect current value established. Deferred beyond 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    logic [63:0]  usb_legacy_ep0_host_ack; //FIXME"
@@ -323,23 +323,23 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_axi_complex.sv"
   text: "    // --------------------- REG Endpoint TODO ---------------------"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Adding a DMA register endpoint is future coverage expansion. Existing SRAM/FIFO testing is retained; register-endpoint coverage is not claimed for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_axi_complex.sv"
   text: "    `CALIPTRA_ASSERT_MUTEX(DMA_NO_SIMULT_RD, {|sram_r_active,|fifo_r_active/*TODO*/}, core_clk, !cptra_rst_b)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extend this assertion when the future register endpoint is added. Existing SRAM/FIFO read mutual-exclusion checks remain enabled for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_axi_complex.sv"
   text: "    `CALIPTRA_ASSERT_MUTEX(DMA_NO_SIMULT_WR, {|sram_w_active,|fifo_w_active/*TODO*/}, core_clk, !cptra_rst_b)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extend this assertion when the future register endpoint is added. Existing SRAM/FIFO write mutual-exclusion checks remain enabled for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_axi_fifo.sv"
   text: "      .Secure           (1'b0)  // use prim count for pointers TODO review if this is needed"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Redundant counter hardening is not required for this simulation-only FIFO. Preserve the existing primitive configuration for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_axi_fifo.sv"
   text: "    // TODO ASSERT on first dword to FIFO"
@@ -363,13 +363,13 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_rt/caliptra_rt.c"
   text: "                        // TODO Remove the mailbox sanitization op in Gen2 validation framework."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain mailbox sanitization after uncorrectable ECC until the replacement framework removes the prefetch dependency. Command-failure reporting and sanitization checks remain unchanged for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_rt/caliptra_rt.c"
   text: "                        // TODO Remove the mailbox sanitization op in Gen2 validation framework."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain mailbox sanitization after uncorrectable ECC until the replacement framework removes the prefetch dependency. Command-failure reporting and sanitization checks remain unchanged for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
   text: "        // TODO: Check for NMI Cause?"
@@ -393,8 +393,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_aes_kv_out_rand/smoke_test_aes_kv_out_rand.c"
   text: "        // TODO add AES_GCM support"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "GCM is explicitly excluded by this random test; adding independently checked GCM stimulus is future coverage expansion. Existing non-GCM checking is retained for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_clk_gating/smoke_test_clk_gating_asm.s"
   text: "//Wake up using external int - TODO"
@@ -523,8 +523,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "  // TODO. Somewhat superfluous declaration to help avoid object references "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Removing the superfluous transaction declaration is testbench cleanup, not a required functional correction for 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "  // FIXME why are most of the SS straps not included?"
