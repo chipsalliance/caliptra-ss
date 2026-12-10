@@ -1,3 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 document:
   schema: 1.0
 
@@ -31,6 +45,9 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_transfer_length_n256: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_transfer_length_sparse_upper: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_bulk_response_stress_n64: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_local_p2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_endpoint_rw: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_interrupt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_iso: { weight: 100 }
@@ -66,6 +83,9 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_transfer_length_n256: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_bulk_response_stress: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_bulk_response_stress_n64: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p0: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_local_p2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_bus_reset: { weight: 100 }
