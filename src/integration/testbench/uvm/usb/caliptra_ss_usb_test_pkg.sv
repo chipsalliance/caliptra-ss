@@ -137,7 +137,12 @@ package caliptra_ss_usb_test_pkg;
   //   _err_sequence_sequence        -> wrong_data_toggle (0xF)
   //   _err_stall_sequence           -> sent_stall (0xA), firmware driven
   //   _err_pkt_unexpected_sequence  -> packet_unexpected (0x3), ISO only
+  // The quiet-bus catcher is referenced by the base sequence, so it has to be
+  // included ahead of it. It is only constructed when a test sets
+  // expect_quiet_bus, so including it here changes nothing for the sequences
+  // that do not opt in.
   `include "caliptra_ss_usb_err_inject_packet_sequence.svh"
+  `include "caliptra_ss_usb_err_inject_quiet_bus_catcher.svh"
   `include "caliptra_ss_usb_err_inject_base_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_err_crc_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_err_pid_sequence.svh"
