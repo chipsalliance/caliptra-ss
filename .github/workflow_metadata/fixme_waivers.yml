@@ -3069,38 +3069,38 @@
 # Owner: Michael Norris
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_insn_ip     (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_address_ip  (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_valid_ip    (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_exception_ip(), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_ecause_ip   (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_interrupt_ip(), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_tval_ip     (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "src/mcu/asserts/caliptra_mcu_top_sva.sv"
   text: "  //TODO: pass these parameters from their architecture into here"
