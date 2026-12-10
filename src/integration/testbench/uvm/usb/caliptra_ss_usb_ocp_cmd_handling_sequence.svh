@@ -25,6 +25,17 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
     localparam bit [7:0] IDENTIFICATION_ENABLE_TOKEN = 8'hA3;
     localparam bit [7:0] IDENTIFICATION_DISABLE_TOKEN = 8'hA4;
     localparam bit [7:0] VENDOR_DISABLE_TOKEN = 8'hA5;
+    // Test-local one-byte VENDOR contract, not device reset-value expectations.
+    // OCP Recovery v1.1 Sec 9.2 permits vendor-defined command payloads.
+    localparam bit [7:0] HEARTBEAT_LOW_TOKEN = 8'hB0;
+    localparam bit [7:0] HEARTBEAT_MID_TOKEN = 8'hC0;
+    localparam bit [7:0] HEARTBEAT_HIGH_TOKEN = 8'hD0;
+    localparam bit [7:0] HEARTBEAT_LOW_ACK = 8'h60;
+    localparam bit [7:0] HEARTBEAT_MID_ACK = 8'h70;
+    localparam bit [7:0] HEARTBEAT_HIGH_ACK = 8'h80;
+    localparam int HEARTBEAT_RANDOM_SAMPLES = 4;
+    localparam int HEARTBEAT_SW_SAMPLES = 4 + HEARTBEAT_RANDOM_SAMPLES;
+    localparam int HEARTBEAT_ACK_POLL_LIMIT = 100;
     localparam bit [OCP_SPEC_MIN_LEN_DEVICE_ID*8-1:0]
         EXPECTED_DEVICE_ID =
             192'h0000000000001F1E1D1C1B1A191817161514131211100002;
@@ -109,6 +120,171 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
                       heartbeat_period, first_heartbeat, second_heartbeat));
     endtask
 
+    protected virtual task ocp_cmd_do_request_and_check_heartbeat_piece(
+        input bit [7:0] request,
+        input bit [7:0] expected_ack,
+        input string label);
+
+        caliptra_ss_usb_ocp_xfer_result_e result;
+        bit [7:0] payload[$];
+        bit [7:0] response[$];
+        int unsigned poll_limit;
+
+        // Firmware services the mailbox only after Caliptra boot, which is
+        // slower at slow core clocks.
+        poll_limit = HEARTBEAT_ACK_POLL_LIMIT * caliptra_ss_usb_slow_clk_scale();
+        payload = '{request};
+        ocp_do_write(OCP_CMD_VENDOR, payload, result, label);
+        if (result != OCP_XFER_SUCCESS) begin
+            `uvm_fatal("OCP_CMD", {label, ": VENDOR mailbox write failed."})
+        end
+        repeat (poll_limit) begin
+            ocp_do_read(
+                OCP_CMD_VENDOR, response, result, {label, "_ACK_POLL"});
+            if ((result != OCP_XFER_SUCCESS) || (response.size() != 1)) begin
+                `uvm_fatal("OCP_CMD",
+                    {label, ": VENDOR mailbox read failed or was not one byte."})
+            end
+            if (response[0] == expected_ack) begin
+                return;
+            end
+            if (response[0] != request) begin
+                `uvm_fatal("OCP_CMD",
+                    $sformatf("%s unexpected mailbox byte=0x%02h, expected request=0x%02h or ACK=0x%02h.",
+                              label, response[0], request, expected_ack))
+            end
+            #1us;
+        end
+        `uvm_fatal("OCP_CMD",
+            $sformatf("%s firmware ACK=0x%02h not observed in %0d polls.",
+                      label, expected_ack, poll_limit))
+    endtask
+
+    protected virtual function void ocp_cmd_check_software_heartbeat_response(
+        ref bit [7:0] response[$],
+        ref bit [7:0] baseline[$],
+        input bit [15:0] expected_heartbeat,
+        input string label);
+
+        if ((response.size() < OCP_SPEC_MIN_LEN_DEVICE_STATUS) ||
+            (response.size() != baseline.size())) begin
+            `uvm_fatal("OCP_CMD",
+                $sformatf("%s DEVICE_STATUS length=%0d, baseline length=%0d.",
+                          label, response.size(), baseline.size()))
+            return;
+        end
+        if (ocp_get_le16(response, OCP_OFF_DS_HEARTBEAT_LO) !=
+                expected_heartbeat) begin
+            `uvm_error("OCP_CMD",
+                $sformatf("%s USB heartbeat=%0d, submitted software value=%0d.",
+                          label,
+                          ocp_get_le16(response, OCP_OFF_DS_HEARTBEAT_LO),
+                          expected_heartbeat))
+        end
+        foreach (response[i]) begin
+            if ((i != OCP_OFF_DS_HEARTBEAT_LO) &&
+                (i != OCP_OFF_DS_HEARTBEAT_HI) &&
+                (response[i] != baseline[i])) begin
+                `uvm_error("OCP_CMD",
+                    $sformatf("%s changed non-heartbeat byte[%0d]=0x%02h, baseline=0x%02h.",
+                              label, i, response[i], baseline[i]))
+            end
+        end
+    endfunction
+
+    protected virtual task ocp_cmd_do_write_and_check_software_heartbeat();
+        caliptra_ss_usb_ocp_xfer_result_e result;
+        bit [15:0] heartbeat_values[$];
+        bit [15:0] random_heartbeat;
+        bit [15:0] previous_heartbeat;
+        bit [15:0] rejected_heartbeat;
+        bit [7:0] baseline[$];
+        bit [7:0] response[$];
+        bit [7:0] payload[$];
+        string label;
+
+        `uvm_info("OCP_CMD_CHECK",
+            "OCP_CMD_HEARTBEAT_SW_RW_REACHED", UVM_NONE)
+        // Sec 9.2 defines bytes 4..5 as a counter in 0..4095. Firmware
+        // writes only on our mailbox request, so USB must return that value.
+        heartbeat_values = '{
+            16'd0, 16'd1, 16'(OCP_DEVICE_STATUS_HEARTBEAT_MAX), 16'd0};
+        previous_heartbeat = 16'd0;
+        repeat (HEARTBEAT_RANDOM_SAMPLES) begin
+            if (!std::randomize(random_heartbeat) with {
+                    random_heartbeat inside {
+                        [2:OCP_DEVICE_STATUS_HEARTBEAT_MAX-1]};
+                    random_heartbeat != previous_heartbeat;
+                }) begin
+                `uvm_fatal("OCP_CMD", "Software heartbeat randomization failed.")
+            end
+            heartbeat_values.push_back(random_heartbeat);
+            previous_heartbeat = random_heartbeat;
+        end
+
+        ocp_do_read_and_check_device_status(
+            baseline, "OCP_CMD_HEARTBEAT_SW_BASELINE");
+        if (baseline.size() < OCP_SPEC_MIN_LEN_DEVICE_STATUS) begin
+            `uvm_fatal("OCP_CMD", "Software heartbeat baseline is incomplete.")
+        end
+        if (baseline[OCP_OFF_DS_PROT_ERROR] != OCP_PROTOCOL_ERROR_NONE) begin
+            `uvm_fatal("OCP_CMD",
+                "Software heartbeat baseline has an uncleared protocol error.")
+        end
+        foreach (heartbeat_values[i]) begin
+            label = $sformatf("OCP_CMD_HEARTBEAT_SW_SAMPLE_%0d", i + 1);
+            ocp_cmd_do_request_and_check_heartbeat_piece(
+                HEARTBEAT_LOW_TOKEN | {4'h0, heartbeat_values[i][3:0]},
+                HEARTBEAT_LOW_ACK | {4'h0, heartbeat_values[i][3:0]},
+                {label, "_LOW"});
+            ocp_cmd_do_request_and_check_heartbeat_piece(
+                HEARTBEAT_MID_TOKEN | {4'h0, heartbeat_values[i][7:4]},
+                HEARTBEAT_MID_ACK | {4'h0, heartbeat_values[i][7:4]},
+                {label, "_MID"});
+            ocp_cmd_do_request_and_check_heartbeat_piece(
+                HEARTBEAT_HIGH_TOKEN | {4'h0, heartbeat_values[i][11:8]},
+                HEARTBEAT_HIGH_ACK | {4'h0, heartbeat_values[i][11:8]},
+                {label, "_HIGH"});
+            ocp_do_read_and_check_device_status(response, label);
+            ocp_cmd_check_software_heartbeat_response(
+                response, baseline, heartbeat_values[i], label);
+            ocp_cmd_note_check_completed("OCP_CMD_011_SW_RW",
+                $sformatf("sample=%0d heartbeat=%0d software ACK and independent USB read checked",
+                          i + 1, heartbeat_values[i]));
+        end
+
+        // Software RW must not make DEVICE_STATUS host-writable (Sec 9.2).
+        // Submit a different, still-legal heartbeat, retain native rejection
+        // and completed-read error-clear checks, then prove status unchanged.
+        payload = response;
+        rejected_heartbeat = heartbeat_values[$] ^ 16'h0001;
+        payload[OCP_OFF_DS_HEARTBEAT_LO] = rejected_heartbeat[7:0];
+        payload[OCP_OFF_DS_HEARTBEAT_HI] = rejected_heartbeat[15:8];
+        ocp_do_request_and_check_protocol_error(
+            1'b0, OCP_CMD_DEVICE_STATUS, payload,
+            OCP_PROTOCOL_ERROR_UNSUPPORTED_COMMAND,
+            "OCP_CMD_HEARTBEAT_HOST_WRITE_TO_RO", 1'b1);
+        ocp_do_read_and_check_device_status(
+            response, "OCP_CMD_HEARTBEAT_HOST_RO_PRESERVED");
+        ocp_cmd_check_software_heartbeat_response(
+            response, baseline, heartbeat_values[$],
+            "OCP_CMD_HEARTBEAT_HOST_RO_PRESERVED");
+        ocp_cmd_note_check_completed("OCP_CMD_011_HOST_RO",
+            "DEVICE_STATUS host write rejected; read-clear and heartbeat preservation checked");
+
+        payload = '{VENDOR_DEFAULT_DATA};
+        ocp_do_write(
+            OCP_CMD_VENDOR, payload, result,
+            "OCP_CMD_HEARTBEAT_VENDOR_RESTORE");
+        if (result != OCP_XFER_SUCCESS) begin
+            `uvm_fatal("OCP_CMD", "Heartbeat VENDOR payload restore failed.")
+        end
+        `uvm_info("OCP_CMD_CHECK",
+            $sformatf("OCP_CMD_HEARTBEAT_SW_RW_COMPLETED writes=%0d usb_checks=%0d host_ro=1",
+                      HEARTBEAT_SW_SAMPLES, HEARTBEAT_SW_SAMPLES),
+            UVM_NONE)
+    endtask
+
     protected virtual task ocp_cmd_do_request_and_check_optional_hw_status(
         input bit [15:0] agent_caps);
 
@@ -159,6 +335,8 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
             end
             ocp_cmd_note_check_completed("OCP_CMD_009",
                 "advertised VENDOR transport accepted; payload is vendor-defined");
+
+            ocp_cmd_do_write_and_check_software_heartbeat();
 
             // Firmware owns Identification advertisement. Disable it while
             // VENDOR remains available as the directed policy request channel.
@@ -377,6 +555,13 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
         string summary;
 
         summary = "";
+        if (!checks_executed.exists("OCP_CMD_011_SW_RW") ||
+            (checks_executed["OCP_CMD_011_SW_RW"] != HEARTBEAT_SW_SAMPLES) ||
+            !checks_executed.exists("OCP_CMD_011_HOST_RO") ||
+            (checks_executed["OCP_CMD_011_HOST_RO"] != 1)) begin
+            `uvm_fatal("OCP_CMD",
+                "Mandatory software-heartbeat/host-RO checks did not execute exactly.")
+        end
         if (checks_executed.first(test_id)) begin
             do begin
                 summary = {summary,

@@ -31,6 +31,10 @@ class caliptra_ss_usb_ocp_setup_debug_csr_sequence
                            CSR_STATUS = 4, CSR_STALL = 5;
     localparam int FIFO_UNMEASURED = 0, FIFO_EMPTY = 1,
                    FIFO_PARTIAL = 2, FIFO_FULL = 3;
+    // Caliptra-local diagnostic contract: REGION_RESET is W1C; IMAGE_DONE
+    // and the other status/debug fields are read-only.
+    localparam logic [3:0] REGION_RESET_STATUS_MASK = 4'b0001,
+                           IMAGE_DONE_STATUS_MASK = 4'b0100;
 
     covergroup diagnostic_cg with function sample(bit observed_ocp,
         logic [2:0] state, int occupancy, int pass);
@@ -118,9 +122,13 @@ class caliptra_ss_usb_ocp_setup_debug_csr_sequence
             if (pass != 0) begin
                 ocp_setup_csr_do_access_and_check_response(1, 1, pass == 1 ? 32'hFFFF_FFFF : 32'h0000_0000, ignored);
                 ocp_setup_csr_do_access_and_check_response(0, 1, pass == 1 ? 32'hFFFF_FFFF : 32'h0000_0000, ignored);
+                // Only the write-one pass clears explicit-reset history.
+                // Zero writes and reads must preserve the resulting value.
+                if (pass == 1)
+                    expected_status &= ~32'(REGION_RESET_STATUS_MASK);
             end
             // Repeat full-word reads to detect instability, reserved bits and
-            // cross-register effects of writes to either RO address.
+            // unintended effects beyond the REGION_RESET W1C field.
             repeat (2) begin
                 ocp_setup_csr_do_read_pair_and_check_response(debug_data, status_data);
                 if ((debug_data !== expected_debug) || (status_data !== expected_status))
@@ -270,7 +278,8 @@ class caliptra_ss_usb_ocp_setup_debug_csr_sequence
             (status.region_type !== initial_status.region_type))
             `uvm_fatal("SUPERSESSION_DEBUG_CSR", "FIFO capabilities changed across reset")
         initial_status = status;
-        ocp_setup_csr_do_fifo_sample_and_check_unchanged(status, FIFO_EMPTY, 4'b0001);
+        ocp_setup_csr_do_fifo_sample_and_check_unchanged(
+            status, FIFO_EMPTY, REGION_RESET_STATUS_MASK);
 
         for (int unsigned i = 0; i < initial_status.fifo_size; i++)
             pattern.push_back(32'h5354_0000 | i);
@@ -294,19 +303,22 @@ class caliptra_ss_usb_ocp_setup_debug_csr_sequence
             if (offset == 1) begin
                 if (status.full)
                     `uvm_fatal("SUPERSESSION_DEBUG_CSR", "No partial FIFO diagnostic window")
-                ocp_setup_csr_do_fifo_sample_and_check_unchanged(status, FIFO_PARTIAL, 4'b0001);
+                ocp_setup_csr_do_fifo_sample_and_check_unchanged(
+                    status, FIFO_PARTIAL, 4'b0000);
             end
         end
         // Reuse the existing FIFO-ring fixture's full-capacity diagnostic
         // boundary. This is not a new ring-capacity compliance claim.
         if (!status.full || status.empty)
             `uvm_fatal("SUPERSESSION_DEBUG_CSR", "No stable full FIFO diagnostic window")
-        ocp_setup_csr_do_fifo_sample_and_check_unchanged(status, FIFO_FULL, 4'b0101);
+        ocp_setup_csr_do_fifo_sample_and_check_unchanged(
+            status, FIFO_FULL, IMAGE_DONE_STATUS_MASK);
         ocp_setup_issue_mcu_command(CMD_FIFO_DRAIN);
         ocp_do_read_and_check_fifo_status(response, status, "DEBUG_FIFO_DRAINED");
         if (!status.empty || status.full || (status.write_index !== status.read_index))
             `uvm_fatal("SUPERSESSION_DEBUG_CSR", "Exact verified MCU drain did not establish empty FIFO")
-        ocp_setup_csr_do_fifo_sample_and_check_unchanged(status, FIFO_EMPTY, 4'b0101);
+        ocp_setup_csr_do_fifo_sample_and_check_unchanged(
+            status, FIFO_EMPTY, IMAGE_DONE_STATUS_MASK);
         usb_cfg.remote_device_cfg[0].endpoint_cfg[0].
             allow_aligned_transfer_without_zero_length = saved_aligned;
     endtask

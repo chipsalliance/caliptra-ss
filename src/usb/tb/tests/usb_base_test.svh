@@ -17,23 +17,26 @@
 // scenario_completed only after all scenario-specific checking has finished.
 //
 // The test owns the environment configuration: build_phase creates usb_env_cfg
-// with the bench defaults, lets the derived test adjust it through
-// configure_env_cfg(), and publishes it to usb_env through uvm_config_db.
+// for +usb_speed=HS|FS (default HS), lets the derived test adjust it through
+// configure_env_cfg(), applies topology/mask CLI selections, enforces separate
+// scenario requirements/fixture checks, and publishes it through uvm_config_db.
+// Legacy speed-dependent virtual endpoint construction keeps its original order.
 //
 // Whole-test timeout, highest precedence first:
 //   1. +UVM_TIMEOUT=<ns>[,YES|NO] on the command line (standard UVM plusarg,
 //      applied by uvm_root before this build_phase runs).
 //   2. uvm_config_db#(time) "test_timeout" set for this test by a parent.
-//   3. test_timeout as assigned by the derived test's constructor.
+//   3. The scenario/speed default from its constructor and full_speed_timeout().
 class usb_base_test extends uvm_test;
   `uvm_component_utils(usb_base_test)
 
   usb_env env;
   usb_env_cfg env_cfg;
+  usb_scenario_requirements scenario_requirements;
   bit scenario_completed;
 
-  // Whole-test budget. A derived test that needs longer assigns this in its
-  // constructor; apply_test_timeout() resolves overrides and applies it.
+  // Whole-test budget. Scenarios supply constructor and FS defaults;
+  // apply_test_timeout() resolves caller overrides and applies the result.
   time test_timeout = USB_DEFAULT_TEST_TIMEOUT;
 
   function new(string name = "usb_base_test", uvm_component parent = null);
@@ -45,18 +48,98 @@ class usb_base_test extends uvm_test;
   virtual function void configure_env_cfg(usb_env_cfg cfg);
   endfunction
 
-  function void build_phase(uvm_phase phase);
-    super.build_phase(phase);
-    apply_test_timeout();
+  // Declare scenario intent separately from the configuration defaults above.
+  virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
+  endfunction
 
+  // Optional fixture-specific validation after selection and before env creation.
+  virtual function void validate_scenario_cfg(usb_env_cfg cfg);
+  endfunction
+
+  // Allow each scenario to budget FS scheduling without overriding caller timeouts.
+  virtual function time full_speed_timeout();
+    return USB_FS_ENUMERATION_BUDGET + test_timeout;
+  endfunction
+
+  function void build_phase(uvm_phase phase);
+    string speed_mode = "HS";
+    string hub_options[$];
+    string active_options[$];
+    uvm_cmdline_processor clp = uvm_cmdline_processor::get_inst();
+
+    super.build_phase(phase);
     env_cfg = usb_env_cfg::type_id::create("env_cfg");
-    env_cfg.build_endpoint_cfgs();
+    void'($value$plusargs("usb_speed=%s", speed_mode));
+    case (speed_mode)
+      "HS": env_cfg.build_endpoint_cfgs();
+      "FS": env_cfg.select_full_speed();
+      default: `uvm_fatal("USB_SPEED", $sformatf("+usb_speed must be HS or FS, not '%s'", speed_mode))
+    endcase
     configure_env_cfg(env_cfg);
+    scenario_requirements = usb_scenario_requirements::type_id::create("scenario_requirements", this);
+    configure_scenario_requirements(scenario_requirements);
+    if (clp.get_arg_values("+usb_hub=", hub_options) > 1) begin
+      `uvm_fatal("USB_CFG", "Specify +usb_hub only once; duplicate selections are ambiguous")
+    end
+    if (hub_options.size() != 0) begin
+      case (hub_options[0])
+        "0": env_cfg.hub_enabled = 0;
+        "1": env_cfg.hub_enabled = 1;
+        default: `uvm_fatal("USB_CFG", "+usb_hub must be exactly 0 or 1")
+      endcase
+    end
+    if (clp.get_arg_values("+usb_active_devices=", active_options) > 1) begin
+      `uvm_fatal("USB_CFG", "Specify +usb_active_devices only once; duplicate selections are ambiguous")
+    end
+    if (active_options.size() != 0) begin
+      case (active_options[0])
+        "0": env_cfg.active_devices = 2'b00;
+        "1": env_cfg.active_devices = 2'b01;
+        "2": env_cfg.active_devices = 2'b10;
+        "3": env_cfg.active_devices = 2'b11;
+        default: `uvm_fatal("USB_CFG", "+usb_active_devices must be exactly 0, 1, 2 or 3")
+      endcase
+    end
+    resolve_hub_image_modes(clp);
+    scenario_requirements.check(env_cfg);
+    env_cfg.validate();
+    validate_scenario_cfg(env_cfg);
+    if (env_cfg.speed == USB_SPEED_FULL) test_timeout = full_speed_timeout();
+    apply_test_timeout();
     uvm_config_db#(usb_env_cfg)::set(this, "env", "cfg", env_cfg);
     `uvm_info("USB_TEST", $sformatf("%s configured: timeout=%0t %s", get_type_name(), test_timeout, env_cfg.convert2string()), UVM_LOW)
     `uvm_info("USB_TEST", {"Environment configuration:\n", env_cfg.sprint()}, UVM_HIGH)
+    `uvm_info("USB_HUB_IMAGE_MODE", "Effective common hub image operation: N/A until the common hub-image entry is invoked", UVM_LOW)
 
     env = usb_env::type_id::create("env", this);
+  endfunction
+
+  // Resolve typed transport/verification once after derived defaults and before pre-env policy checks.
+  function void resolve_hub_image_modes(uvm_cmdline_processor clp);
+    string init_options[$], verify_options[$];
+    if (clp.get_arg_values("+usb_hub_image_init=", init_options) > 1) begin
+      `uvm_fatal("USB_HUB_IMAGE_MODE", "Specify +usb_hub_image_init only once")
+    end
+    if (clp.get_arg_values("+usb_hub_image_verify=", verify_options) > 1) begin
+      `uvm_fatal("USB_HUB_IMAGE_MODE", "Specify +usb_hub_image_verify only once")
+    end
+    if (init_options.size() != 0) begin
+      case (init_options[0])
+        "memory": env_cfg.hub_image_init = USB_HUB_IMAGE_MEMORY;
+        "frontdoor": env_cfg.hub_image_init = USB_HUB_IMAGE_FRONTDOOR;
+        default: `uvm_fatal("USB_HUB_IMAGE_MODE", "+usb_hub_image_init must be memory or frontdoor")
+      endcase
+    end
+    if (verify_options.size() == 0) begin
+      env_cfg.hub_image_verify = (env_cfg.hub_image_init === USB_HUB_IMAGE_MEMORY) ?
+                                USB_HUB_IMAGE_LOCAL_MEMORY : USB_HUB_IMAGE_FRONTDOOR_READBACK;
+    end else begin
+      case (verify_options[0])
+        "memory": env_cfg.hub_image_verify = USB_HUB_IMAGE_LOCAL_MEMORY;
+        "frontdoor": env_cfg.hub_image_verify = USB_HUB_IMAGE_FRONTDOOR_READBACK;
+        default: `uvm_fatal("USB_HUB_IMAGE_MODE", "+usb_hub_image_verify must be memory or frontdoor")
+      endcase
+    end
   endfunction
 
   // Resolve the whole-test timeout (see the class header for precedence) and

@@ -98,7 +98,7 @@ module caliptra_ss_top_tb
     logic [3:0] cptra_ss_usb_utmi_vcontrol_o;
     logic cptra_ss_usb_USB_VBus_i, cptra_ss_usb_async_disable_i;
     logic cptra_ss_usb_ulpi_clk_i, cptra_ss_usb_ulpi_txenable_o, cptra_ss_usb_ulpi_dir_i, cptra_ss_usb_ulpi_stp_o;
-    logic cptra_ss_usb_ulpi_nxt_i, cptra_ss_usb_ulpi_ddr_sel_i;
+    logic cptra_ss_usb_ulpi_nxt_i;
     logic [7:0] cptra_ss_usb_ulpi_rxdata_i, cptra_ss_usb_ulpi_txdata_o;
 
     // USB Testbench
@@ -254,6 +254,8 @@ module caliptra_ss_top_tb
             $finish;
         end
 
+        $display("[CLK_FREQ] cptra_ss_clk_i (core_clk) = %0d MHz", frequency);
+
         core_clk = 0;
         // Use a case statement to set the clock period based on the frequency
         forever begin
@@ -261,6 +263,7 @@ module caliptra_ss_top_tb
                 frequency = lcc_clock_selection;
             end
             case (frequency)
+                60: core_clk = #(8.333ns) ~core_clk;   // 60MHz -> ~16.667ns period, ~8.333ns half-period
                 333: core_clk = #(1.501ns) ~core_clk; // 333MHz -> ~3.003s period, ~1.501.ns half-period
                 400: core_clk = #(1.25ns) ~core_clk;  // 400MHz -> 2.5ns period, 1.25ns half-period
                 500: core_clk = #(1.0ns) ~core_clk;   // 500MHz -> 2.0ns period, 1.0ns half-period
@@ -315,8 +318,8 @@ module caliptra_ss_top_tb
 
     // MCI Sub AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(32), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(32),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mci_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
@@ -332,54 +335,54 @@ module caliptra_ss_top_tb
     // MCU ROM Sub AXI Interface
     axi_if #(
         .AW(CPTRA_SS_ROM_AXI_ADDR_W_TB),
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_rom_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // MCU LSU AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_lsu_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // MCU SB AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_sb_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // MCU IFU AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_ifu_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
     // MCU IFU AXI Interface (downsized)
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(64), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(64),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_mcu_ifu_ds_m_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // // MCU DMA AXI Interface
     // axi_if #(
-    //     .AW(32), //-- FIXME : Assign a common paramter
-    //     .DW(64), //-- FIXME : Assign a common paramter,
+    //     .AW(32),
+    //     .DW(64),
     //     .IW(`CALIPTRA_AXI_ID_WIDTH),
     //     .UW(`CALIPTRA_AXI_USER_WIDTH)
     // ) mcu_dma_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
 
     // I3C AXI Interface
     axi_if #(
-        .AW(32), //-- FIXME : Assign a common paramter
-        .DW(32), //-- FIXME : Assign a common paramter,
+        .AW(32),
+        .DW(32),
         .IW(`CALIPTRA_AXI_ID_WIDTH),
         .UW(`CALIPTRA_AXI_USER_WIDTH)
     ) cptra_ss_i3c_s_axi_if (.clk(core_clk), .rst_n(cptra_ss_rst_b_i));
@@ -1480,8 +1483,8 @@ module caliptra_ss_top_tb
         .imem_addr (cptra_ss_cptra_core_imem_addr_o ),
         .imem_rdata(cptra_ss_cptra_core_imem_rdata_i),
 
-        // Security State
-        .security_state(), // TODO: Remove this since we do not need it anymore, thanks to MCI
+        // MCI supplies the DUT security state in Caliptra-SS.
+        .security_state(), // https://github.com/chipsalliance/caliptra-rtl/issues/1582
 
         //Scan mode
         .scan_mode(cptra_ss_cptra_core_scan_mode_i),
@@ -1831,9 +1834,13 @@ module caliptra_ss_top_tb
             .clk                    (core_clk                                  ),
             .utmi_clk               (cptra_ss_usb_utmi_clk_i                   ),
             .utmi_line_state        (usb_20_mac_if.utmi_dut_mac_if.LineState   ),
+            .utmi_rxactive          (cptra_ss_usb_utmi_rxactive_i                ),
+            .utmi_rxvalid           (cptra_ss_usb_utmi_rxvalid_i                 ),
+            .utmi_rxerror           (cptra_ss_usb_utmi_rxerror_i                 ),
+            .utmi_rxdata            (cptra_ss_usb_utmi_rxdata_i                  ),
             .mem_cs                 (cptra_ss_usb_dev0_mem_cs_o                ),
             .mem_web_out            (cptra_ss_usb_dev0_mem_web_out_o           ),
-            .mem_word_addr          (cptra_ss_usb_dev0_mem_a_o                 ),
+            .mem_word_addr          (9'(cptra_ss_usb_dev0_mem_a_o)             ),
             .mem_write_data         (cptra_ss_usb_dev0_mem_d_o                 ),
             .mem_byte_select        (cptra_ss_usb_dev0_mem_bsel_o              ),
             .fw_snapshot_data       (cptra_ss_mci_generic_output_wires_o[31:0] ),
@@ -2006,6 +2013,59 @@ module caliptra_ss_top_tb
         .linestate  (cptra_ss_usb_utmi_linestate_i)
     );
 
+    // --- USB PIE error-code checker ---
+    // Owns the verdict for the caliptra_ss_usb_hs_dev_err_* family. Those nine
+    // suites are stimulus only: nothing in them ever checked that the error
+    // code each exists to produce actually appeared, so a run whose injection
+    // never reached the PIE still reported PASSED, and the real acceptance was
+    // a manual coverage-database inspection. These instances make the absence
+    // of the expected code a test failure.
+    //
+    // Inert unless the suite yaml passes BOTH +usb_errortype_check and
+    // +usb_expect_errortype=<code>, so no other test is affected. Instantiated
+    // here, next to the other USB checkers, rather than inside
+    // usb_cov_probe_caliptra_ss: that file is wholly guarded by `ifdef
+    // USB_FCOV, which would make the verdict exist only in coverage builds.
+    //
+    // MY_SEL is the pie_dev_selected encoding of usb_cov_pkg (USB_SEL_HUB = 0,
+    // USB_SEL_DEV0 = 1, USB_SEL_DEV1 = 2). The values are written literally
+    // because usb_cov_pkg is not imported in this testbench and is part of the
+    // coverage collateral; if that package is ever imported here, replace them
+    // with the named constants.
+    //
+    // The PIE is instantiated once and time-multiplexed across hub, dev0 and
+    // dev1, so pie_errortype is only meaningful for whichever function
+    // pie_dev_selected points at - hence one instance per device, each
+    // ignoring the other's reports. The hierarchy paths below are the same
+    // ones usb_cov_probe_caliptra_ss uses for the identical nets.
+    caliptra_ss_usb_err_type_checker #(
+        .MY_SEL (1),
+        .NAME   ("USB_ERRTYPE_DEV0")
+    ) i_caliptra_ss_usb_err_type_checker_dev0 (
+        .clk              (caliptra_ss_dut.usb_core_i.usb_axi_aclk),
+        .rst_n            (caliptra_ss_dut.usb_core_i.usb_axi_aresetn),
+        .pie_dev_selected (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_ocp_recovery_post_sync_arb_1.pie_dev_selected_i),
+        .pie_endtransfer  (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_endtransfer),
+        .pie_error        (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_error),
+        .pie_errortype    (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_errortype),
+        .pie_epinfo_epnr  (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_epinfo_epnr),
+        .pie_epinfo_epdir (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_epinfo_epdir)
+    );
+
+    caliptra_ss_usb_err_type_checker #(
+        .MY_SEL (2),
+        .NAME   ("USB_ERRTYPE_DEV1")
+    ) i_caliptra_ss_usb_err_type_checker_dev1 (
+        .clk              (caliptra_ss_dut.usb_core_i.usb_axi_aclk),
+        .rst_n            (caliptra_ss_dut.usb_core_i.usb_axi_aresetn),
+        .pie_dev_selected (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_ocp_recovery_post_sync_arb_1.pie_dev_selected_i),
+        .pie_endtransfer  (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_endtransfer),
+        .pie_error        (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_error),
+        .pie_errortype    (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_errortype),
+        .pie_epinfo_epnr  (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_epinfo_epnr),
+        .pie_epinfo_epdir (caliptra_ss_dut.usb_core_i.u_hub_compound.usb_pie_1.pie_epinfo_epdir)
+    );
+
     // --- UTMI+ termination encoding -> legacy UTMI FsPullup / LsPullup ---
     //
     // DUT=DEVICE (TermSelect=1): TB drives FsPullup=1 so the VIP HOST sees DP+
@@ -2076,7 +2136,6 @@ module caliptra_ss_top_tb
     assign cptra_ss_usb_ulpi_rxdata_i  = '0;       // TODO: connect to USB VIP
     assign cptra_ss_usb_ulpi_dir_i     = '0;       // TODO: connect to USB VIP
     assign cptra_ss_usb_ulpi_nxt_i     = '0;       // TODO: connect to USB VIP
-    assign cptra_ss_usb_ulpi_ddr_sel_i = '0;       // TODO: connect to USB VIP
 
     // USB AXI USER filtering policy is driven by caliptra_ss_top_tb_soc_bfm
     assign cptra_ss_usb_async_disable_i = 1'b0;
@@ -2476,12 +2535,11 @@ module caliptra_ss_top_tb
         .cptra_ss_usb_ulpi_dir_i        (cptra_ss_usb_ulpi_dir_i),
         .cptra_ss_usb_ulpi_stp_o        (cptra_ss_usb_ulpi_stp_o),
         .cptra_ss_usb_ulpi_nxt_i        (cptra_ss_usb_ulpi_nxt_i),
-        .cptra_ss_usb_ulpi_ddr_sel_i    (cptra_ss_usb_ulpi_ddr_sel_i),
 
         .cptra_ss_usb_USB_VBus_i        (cptra_ss_usb_USB_VBus_i),
         .cptra_ss_usb_async_disable_i   (cptra_ss_usb_async_disable_i),
 
-        .cptra_ss_usb_frametoggle_o     (), // FIXME: NXP DV add functionality
+        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality
 
         .cptra_ss_usb_recovery_payload_available_o  (cptra_ss_usb_recovery_payload_available_o),
         .cptra_ss_usb_recovery_payload_available_i  (cptra_ss_usb_recovery_payload_available_o),

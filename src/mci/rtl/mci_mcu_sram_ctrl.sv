@@ -109,9 +109,9 @@ logic exec_region_req;
 logic prot_region_req;
 
 // Memory region mapping
-logic [28:0]                    exec_region_base; // TODO: Report to status register?
+logic [28:0]                    exec_region_base;
 logic [28:0]                    exec_region_end_calc;  
-logic [28:0]                    exec_region_end;  // TODO: Report to status register?
+logic [28:0]                    exec_region_end;
 logic                           exec_region_overflow;
 // fw_sram_exec_region_size size is 16 bits so the max size 
 // the exec region can be is (0xFFFF + 1) << 12 =  10_000_000
@@ -445,8 +445,8 @@ rvecc_decode ecc_decode (
     .ecc_in          (sram_rdata_ecc       ),
     .dout            (sram_rdata_cor       ),
     .ecc_out         (                     ), // Unused in today's design
-    .single_ecc_error(sram_single_ecc_error), // TODO use to flag write-back
-    .double_ecc_error(sram_double_ecc_error)  // TODO use to flag command error
+    .single_ecc_error(sram_single_ecc_error),
+    .double_ecc_error(sram_double_ecc_error)
 );
 
 // Only send data back if sram_read_data_avail and the request to mcu_ream was

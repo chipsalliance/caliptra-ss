@@ -347,7 +347,6 @@ module caliptra_ss_top
     input  logic                           cptra_ss_usb_ulpi_dir_i,
     output logic                           cptra_ss_usb_ulpi_stp_o,
     input  logic                           cptra_ss_usb_ulpi_nxt_i,
-    input  logic                           cptra_ss_usb_ulpi_ddr_sel_i,
 
 // USB core power / VBus interface
     input  logic                           cptra_ss_usb_USB_VBus_i,
@@ -1149,7 +1148,7 @@ module caliptra_ss_top
         .ulpi_dir         (cptra_ss_usb_ulpi_dir_i),
         .ulpi_stp         (cptra_ss_usb_ulpi_stp_o),
         .ulpi_nxt         (cptra_ss_usb_ulpi_nxt_i),
-        .ulpi_ddr_sel     (cptra_ss_usb_ulpi_ddr_sel_i),
+        .ulpi_ddr_sel     (1'b0),
 
         // ---- System / Wakeup / Hub Control ----
         .sys_donotwakeup_n   (1'b1),

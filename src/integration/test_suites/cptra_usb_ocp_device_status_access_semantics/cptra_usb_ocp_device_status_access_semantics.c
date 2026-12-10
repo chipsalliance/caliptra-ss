@@ -123,13 +123,13 @@ void main(void)
     // Signal READY before reading any OCP register.
     cptra_usb_ocp_recovery_signal_state(DS_FW_STATE_READY, 0u);
 
-    VPRINTF(LOW, "CPTRA: waiting for RA to trigger PROT_ERROR\n");
+    VPRINTF(LOW, "CPTRA: waiting for RA to trigger PROT_ERR\n");
 
     // Poll DEVICE_STATUS_0 via DMA until PROT_ERROR is set.
     // The RA issues a negative command (write to read-only PROT_CAP).
     prot_error_byte = ds_poll_until_prot_error_set();
     if (prot_error_byte == 0u) {
-        VPRINTF(ERROR, "CPTRA: PROT_ERROR did not set within poll limit\n");
+        VPRINTF(ERROR, "CPTRA: PROT_ERR did not set within poll limit\n");
         SEND_STDOUT_CTRL(0x1);
         while (1) {}
     }
@@ -138,20 +138,20 @@ void main(void)
     // This proves CPUif reads are non-destructive per OCP Recovery v1.1 Sec 9.1.
     word = 0u;
     if (cptra_usb_ocp_recovery_read_device_status_word(&word) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA read failed on PROT_ERROR persistence check\n");
+        VPRINTF(ERROR, "CPTRA: DMA read failed on PROT_ERR persistence check\n");
         SEND_STDOUT_CTRL(0x1);
         while (1) {}
     }
     second_read_byte = (uint8_t)((word & DS_PROT_ERROR_MASK) >> 8);
     if (second_read_byte != prot_error_byte) {
         VPRINTF(ERROR,
-                "CPTRA: PROT_ERROR changed between two CPUif reads: 0x%02x -> 0x%02x\n",
+                "CPTRA: PROT_ERR changed between two CPUif reads: 0x%02x -> 0x%02x\n",
                 prot_error_byte, second_read_byte);
         SEND_STDOUT_CTRL(0x1);
         while (1) {}
     }
 
-    VPRINTF(LOW, "CPTRA: PROT_ERROR=0x%02x preserved across two CPUif reads\n",
+    VPRINTF(LOW, "CPTRA: PROT_ERR=0x%02x preserved across two CPUif reads\n",
             prot_error_byte);
     // Publish CPU_READ_PRESERVED with observed error code as data.
     cptra_usb_ocp_recovery_signal_state(
@@ -160,12 +160,12 @@ void main(void)
     // Wait for the RA USB DEVICE_STATUS read to clear PROT_ERROR.
     // The UVM sequence reads DEVICE_STATUS (first USB read - the clearing read).
     if (ds_poll_until_prot_error_clear() != 0u) {
-        VPRINTF(ERROR, "CPTRA: PROT_ERROR did not clear within poll limit\n");
+        VPRINTF(ERROR, "CPTRA: PROT_ERR did not clear within poll limit\n");
         SEND_STDOUT_CTRL(0x1);
         while (1) {}
     }
 
-    VPRINTF(LOW, "CPTRA: PROT_ERROR cleared after RA USB read\n");
+    VPRINTF(LOW, "CPTRA: PROT_ERR cleared after RA USB read\n");
     cptra_usb_ocp_recovery_signal_state(DS_FW_STATE_USB_CLEAR_OBSERVED, 0u);
 
     // Stress loop: 4 iterations of set/clear cycling.
@@ -179,7 +179,7 @@ void main(void)
         prot_error_byte = ds_poll_until_prot_error_set();
         if (prot_error_byte == 0u) {
             VPRINTF(ERROR,
-                    "CPTRA: stress iter %u: PROT_ERROR did not set\n", iter);
+                    "CPTRA: stress iter %u: PROT_ERR did not set\n", iter);
             SEND_STDOUT_CTRL(0x1);
             while (1) {}
         }
@@ -195,13 +195,13 @@ void main(void)
         second_read_byte = (uint8_t)((word & DS_PROT_ERROR_MASK) >> 8);
         if (second_read_byte != prot_error_byte) {
             VPRINTF(ERROR,
-                    "CPTRA: stress iter %u: PROT_ERROR changed 0x%02x->0x%02x\n",
+                    "CPTRA: stress iter %u: PROT_ERR changed 0x%02x->0x%02x\n",
                     iter, prot_error_byte, second_read_byte);
             SEND_STDOUT_CTRL(0x1);
             while (1) {}
         }
 
-        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERROR=0x%02x set and persistent\n",
+        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERR=0x%02x set and persistent\n",
                 iter, prot_error_byte);
         cptra_usb_ocp_recovery_signal_state(
             DS_FW_STATE_STRESS_SET_SEEN, (uint8_t)iter);
@@ -209,12 +209,12 @@ void main(void)
         // Poll until RA USB read clears PROT_ERROR.
         if (ds_poll_until_prot_error_clear() != 0u) {
             VPRINTF(ERROR,
-                    "CPTRA: stress iter %u: PROT_ERROR did not clear\n", iter);
+                    "CPTRA: stress iter %u: PROT_ERR did not clear\n", iter);
             SEND_STDOUT_CTRL(0x1);
             while (1) {}
         }
 
-        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERROR cleared\n", iter);
+        VPRINTF(LOW, "CPTRA: stress iter %u: PROT_ERR cleared\n", iter);
         cptra_usb_ocp_recovery_signal_state(
             DS_FW_STATE_STRESS_CLEAR_SEEN, (uint8_t)iter);
     }

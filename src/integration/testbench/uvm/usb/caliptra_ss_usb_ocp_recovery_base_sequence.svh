@@ -749,6 +749,13 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
                           label))
         end
         if (agent_caps[OCP_CAP_PUSH_C_IMAGE] &&
+            !agent_caps[OCP_CAP_INDIRECT_CTRL] &&
+            !agent_caps[OCP_CAP_INDIRECT_FIFO]) begin
+            `uvm_error("OCP_BASE",
+                $sformatf("%s: PROT_CAP Push C-image requires INDIRECT_CTRL OR INDIRECT_FIFO. Spec interpretation based on OCP Recovery v1.2 Sec 9.2, which updates this requirement from OCP Recovery v1.1 (caps=0x%04h).",
+                          label, agent_caps))
+        end
+        if (agent_caps[OCP_CAP_PUSH_C_IMAGE] &&
             !agent_caps[OCP_CAP_INDIRECT_CTRL]) begin
             `uvm_warning("OCP_BASE",
                 $sformatf("%s: PROT_CAP Push C-image requires INDIRECT_CTRL per OCP Recovery v1.1 Sec 9.2 (caps=0x%04h).",
@@ -809,9 +816,13 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         bit [7:0] device_status[$];
         bit [7:0] recovery_status[$];
         bit       reached;
+        int unsigned poll_limit;
 
+        // Firmware publishes this status after Caliptra boot, which is slower
+        // at slow core clocks.
+        poll_limit = max_polls * caliptra_ss_usb_slow_clk_scale();
         reached = 1'b0;
-        for (int unsigned poll = 0; poll < max_polls; poll++) begin
+        for (int unsigned poll = 0; poll < poll_limit; poll++) begin
             ocp_do_read(
                 OCP_CMD_DEVICE_STATUS,
                 device_status, ignored_result,
@@ -1458,6 +1469,12 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         sem_vif.wait_for_fw_state_generation_bounded(
             state, generation, timeout, found);
         if (!found) begin
+            if ((sem_vif.get_fw_state() === sem_vif.FW_STATE_COMMAND_ERROR) &&
+                (sem_vif.get_fw_generation() === generation)) begin
+                `uvm_fatal(report_id,
+                    $sformatf("%s firmware reported COMMAND_ERROR for generation %0d while waiting for state 0x%02h.",
+                              label, generation, state))
+            end
             `uvm_fatal(report_id,
                 $sformatf("%s firmware state 0x%02h generation %0d timed out.",
                           label, state, generation))

@@ -19,7 +19,8 @@
 // Coordinates with the validation firmware
 //   src/integration/test_suites/cptra_usb_ocp_firmware_protocol_error/
 // which:
-//   1. Signals FW_PROTOCOL_ERROR_STATE_READY (0x51).
+//   1. After enumeration, requests GENERAL with BATCH_ABORTED=0 and verifies
+//      EXT retention and USB read-clear, then signals READY (0x51).
 //   2. Polls CALIPTRA_STATUS.BATCH_ABORTED. On observing it, signals
 //      FW_PROTOCOL_ERROR_STATE_BATCH_ABORTED_SEEN (0x52) with the path-disable bit.
 //   3. Writes CALIPTRA_CTRL.OCP_PROTOCOL_ERROR_GENERAL, signals
@@ -33,8 +34,10 @@
 // Replacement-SETUP BATCH_ABORTED trigger:
 //   A new SETUP during an incomplete FIFO write pulses
 //   fifo_batch_abort, clears the OCP claim, and latches
-//   CALIPTRA_STATUS.BATCH_ABORTED (sticky W1C). This sequence delivers
-//   that stimulus without RTL or firmware changes:
+//   CALIPTRA_STATUS.BATCH_ABORTED even if no OUT DATA has arrived.
+//   The flag is read-only and clears on explicit FIFO reset or core reset;
+//   abort notification preserves already committed FIFO contents.
+//   This sequence delivers that stimulus:
 //     (a) Configure INDIRECT_FIFO_CTRL for a modest image window so the
 //         about-to-start INDIRECT_FIFO_DATA is a legal OCP claim.
 //     (b) Arm the arbiter packet callback's live setup-stage-ACK event
@@ -95,6 +98,9 @@ class caliptra_ss_usb_ocp_firmware_protocol_error_sequence
     localparam logic [7:0] FW_PROTOCOL_ERROR_STATE_GENERAL_REQ_SENT    = 8'h53;
     localparam logic [7:0] FW_PROTOCOL_ERROR_STATE_PROT_ERROR_STABLE   = 8'h54;
     localparam logic [7:0] FW_PROTOCOL_ERROR_STATE_DONE                = 8'h55;
+    localparam logic [7:0] FW_PROTOCOL_ERROR_STATE_NO_ABORT_DONE       = 8'h56;
+    localparam logic [7:0] FW_PROTOCOL_ERROR_STATE_NO_ABORT_READY      = 8'h57;
+    localparam logic [7:0] FW_PROTOCOL_ERROR_COMMAND_NO_ABORT          = 8'h56;
 
     function new(string name =
         "caliptra_ss_usb_ocp_firmware_protocol_error_sequence");
@@ -365,6 +371,21 @@ class caliptra_ss_usb_ocp_firmware_protocol_error_sequence
         bit [7:0] third_status[$];
 
         ocp_arb_do_initialize_and_check_transport();
+
+        ocp_fw_error_poll_fw_state(
+            FW_PROTOCOL_ERROR_STATE_NO_ABORT_READY, "READY_WITHOUT_ABORT");
+        semantics_vif.issue_fw_command(FW_PROTOCOL_ERROR_COMMAND_NO_ABORT, 16'd1);
+        ocp_fw_error_poll_fw_state(
+            FW_PROTOCOL_ERROR_STATE_NO_ABORT_DONE, "GENERAL_WITHOUT_ABORT");
+        semantics_vif.clear_fw_command();
+        if (semantics_vif.get_fw_data() !== OCP_PROTOCOL_ERROR_GENERAL)
+            `uvm_fatal("OCP_FIRMWARE_ERROR", "No-abort firmware phase did not retain GENERAL.")
+        ocp_do_read_and_check_device_status(device_status, "FW_ERROR_NO_ABORT_STATUS_1");
+        ocp_fw_error_check_protocol_error_byte(
+            "FW_ERROR_NO_ABORT_STATUS_1", device_status, OCP_PROTOCOL_ERROR_GENERAL);
+        ocp_do_read_and_check_device_status(second_status, "FW_ERROR_NO_ABORT_STATUS_2");
+        ocp_fw_error_check_protocol_error_byte(
+            "FW_ERROR_NO_ABORT_STATUS_2", second_status, OCP_PROTOCOL_ERROR_NONE);
 
         // Firmware must have reached READY before we drive the trigger.
         ocp_fw_error_poll_fw_state(FW_PROTOCOL_ERROR_STATE_READY, "READY_BEFORE_TRIGGER");

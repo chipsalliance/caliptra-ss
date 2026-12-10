@@ -13,15 +13,34 @@
 # limitations under the License.
 #
 
-PLAYBOOK_RANDOM_SEED ?= $(shell date +%s)
+# Command-line seeds take precedence over Playbook run configuration and the environment.
+_test_seed_args :=
+ifeq ($(origin PLAYBOOK_RANDOM_SEED),command line)
+_test_seed_args := --seed='$(subst ','"'"',$(PLAYBOOK_RANDOM_SEED))'
+endif
+_test_seed := $(shell python3 "$(CALIPTRA_SS_ROOT)/tools/scripts/resolve_test_seed.py" $(_test_seed_args))
+ifneq ($(.SHELLSTATUS),0)
+$(error Failed to resolve LOCAL_TEST_SEED)
+endif
+LOCAL_TEST_SEED := $(_test_seed)
+export LOCAL_TEST_SEED
+
 BUILD_CFLAGS ?=
-TEST_CFLAGS = -g -O3 -DMY_RANDOM_SEED=$(PLAYBOOK_RANDOM_SEED) $(BUILD_CFLAGS)
+TEST_CFLAGS = -g -O3 -DMY_RANDOM_SEED=$(LOCAL_TEST_SEED) $(BUILD_CFLAGS)
 VERILATOR = verilator
 GCC_PREFIX = riscv64-unknown-elf
 BUILD_DIR = $(CURDIR)
 
+# Core clock (cptra_ss_clk_i) in MHz. By default every test picks one of the TB frequencies in
+# CALIPTRA_SS_CLK_FREQ_SEL from its own simulation seed (LOCAL_TEST_SEED), so a fixed seed
+# (e.g. --seed 1 in L0 promote) always gives the same clock and reseeded nightly runs spread
+# across the pool. On the make line (e.g. in the test yml), pin one frequency with
+# CALIPTRA_SS_CLK_FREQ=<MHz> or narrow the pool with CALIPTRA_SS_CLK_FREQ_SEL="<MHz> ...".
+# 60 MHz is the minimum without I3C (integration spec CSS_Clk_1); I3C tests need >= 333 MHz,
+# e.g. CALIPTRA_SS_CLK_FREQ_SEL="333 400".
+CALIPTRA_SS_CLK_FREQ_SEL ?= 60 333 400 500 1000
 ifndef CALIPTRA_SS_CLK_FREQ
-CALIPTRA_SS_CLK_FREQ := $(word $(shell echo $$(( ($(PLAYBOOK_RANDOM_SEED) & 1)+1 )) ), 333 400)
+CALIPTRA_SS_CLK_FREQ := $(word $(shell echo $$(( $(LOCAL_TEST_SEED) % $(words $(CALIPTRA_SS_CLK_FREQ_SEL)) + 1 )) ), $(CALIPTRA_SS_CLK_FREQ_SEL))
 endif
 
 # Ensure that RISC-V toolchain is installed
@@ -331,6 +350,7 @@ VCS_COMP_OPTS += +define+SVT_MPHY_PKG_LOAD
 VCS_ELAB_OPTS += +warn=noIWNF
 VCS_ELAB_OPTS += +warn=noPCWM-W
 VCS_ELAB_OPTS += +warn=noTFIPC,noMDVMO
+VCS_ELAB_OPTS += -error=ELW_UNBOUND
 # axi_mem_if is instantiated and connected in caliptra_ss_top_tb; UII-L is a benign VCS elaboration artifact
 VCS_ELAB_OPTS += +warn=noUII-L
 VCS_ELAB_OPTS += -suppress=SIMU-RESOLUTION,DRTZ
@@ -436,6 +456,7 @@ CALIPTRA_TEST_DIR=$(TEST_DIR)
 endif
 cptra_program.hex:
 	make -f $(CALIPTRA_ROOT)/tools/scripts/Makefile \
+	     PLAYBOOK_RANDOM_SEED=$(LOCAL_TEST_SEED) \
 	     CALIPTRA_INTERNAL_TRNG=1 \
 	     TEST_DIR=$(CALIPTRA_TEST_DIR) \
 	     AUX_HEADER_FILES="$(CALIPTRA_AUX_HEADER_FILES)" \

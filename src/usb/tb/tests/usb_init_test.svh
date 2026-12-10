@@ -13,8 +13,8 @@
 // limitations under the License.
 //
 // Runs the standalone USB INIT scenario against the real compound USB DUT.
-// It uses the Synopsys SVT host, starts usb_init_seq on the environment virtual
-// sequencer, and reports success only after all seven control transfers and
+// It uses the Synopsys SVT host, starts usb_initialize_seq on the environment virtual
+// sequencer, and reports success only after all enumeration control transfers and
 // device-side EP0 operations complete.
 class usb_init_test extends usb_base_test;
   `uvm_component_utils(usb_init_test)
@@ -24,8 +24,14 @@ class usb_init_test extends usb_base_test;
     test_timeout = 2ms;
   endfunction
 
+  // This scenario uses the common INIT fixture, unlike generic environment users.
+  virtual function void validate_scenario_cfg(usb_env_cfg cfg);
+    super.validate_scenario_cfg(cfg);
+    cfg.validate_init_fixture();
+  endfunction
+
   task run_phase(uvm_phase phase);
-    usb_init_seq init_sequence;
+    usb_initialize_seq init_sequence;
 
     phase.raise_objection(this);
     `uvm_info("USB_INIT_TEST", $sformatf("Starting real-traffic USB INIT test; timeout=%0t", test_timeout), UVM_LOW)
@@ -34,9 +40,11 @@ class usb_init_test extends usb_base_test;
       `uvm_fatal("USB_INIT_TEST", "USB INIT requires an active SVT host agent")
     end
 
-    init_sequence = usb_init_seq::type_id::create("init_sequence");
+    init_sequence = usb_initialize_seq::type_id::create("init_sequence", this);
+    init_sequence.requirements = scenario_requirements;
     init_sequence.start(env.virtual_sequencer);
     scenario_completed = init_sequence.completed;
+    if (scenario_completed && $time == 0) `uvm_fatal("USB_INIT_TEST", "INIT cannot complete at time zero")
     `uvm_info("USB_INIT_TEST", "USB INIT sequence returned; entering final UVM checks", UVM_LOW)
     phase.drop_objection(this);
   endtask

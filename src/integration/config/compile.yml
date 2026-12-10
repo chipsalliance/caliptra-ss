@@ -156,7 +156,9 @@ targets:
       - $COMPILE_ROOT/testbench/caliptra_ss_usb_vbus_driver.sv
       - $COMPILE_ROOT/testbench/caliptra_ss_usb_suspend_resume_checker.sv
       - $COMPILE_ROOT/testbench/caliptra_ss_usb_device_wakeup_checker.sv
+      - $COMPILE_ROOT/testbench/caliptra_ss_usb_err_type_checker.sv
       - $COMPILE_ROOT/testbench/usb_dev_addr_probe.sv
+      - $COMPILE_ROOT/testbench/usb_cov_probe_caliptra_ss.sv
       - $COMPILE_ROOT/testbench/caliptra_ss_top_tb.sv
       - $COMPILE_ROOT/testbench/caliptra_ss_top_tb_soc_bfm.sv
       - $COMPILE_ROOT/testbench/sv_tests/mci/mci_boot_fsm_glitch_inject.sv
@@ -211,11 +213,14 @@ global:
         - +define+AI3C_LANE_NUM=1
         - +define+AVERY_SV_TEST_CASE=1
         - +define+AI3C_TEST_CASE=$COMPILE_ROOT/testbench/sv_tests/ai3c/ai3c_test_includes.svh
-        #FIXME : remve this Note suppression
+        # Avery VIP repeats package wildcard imports; Playbook treats these notes as build errors.
         - '-suppress=SV-LCM-PPWI'
         - +define+I3C_BOOT_USING_ENTDAA
         - +define+CALIPTRA_SIMULATION
         - +define+SIMULATION
+        # Enables the USB compound functional coverage observers, binds and
+        # probe. Without it those files compile to nothing.
+        - +define+USB_FCOV
         # --- Synopsys USB SVT VIP compile options ---
         - +define+SVT_USB_MAX_DEVICE_DEBUG_PORT=8
         - +define+SVT_UVM_TECHNOLOGY
@@ -228,11 +233,8 @@ global:
         - +define+SVT_MPHY_PKG_LOAD
 
       elab:
-        #FIXME : remve this warning suppression
-        #FIXME implicit-wire-no-fanin and port-connection-width-mismatch warnings from i3c_core
-        - '+warn=noIWNF'
-        - '+warn=noPCWM-W'
         - '+warn=noTFIPC,noMDVMO'
+        - '-error=ELW_UNBOUND'
         # axi_mem_if is instantiated and connected in caliptra_ss_top_tb; UII-L is a benign VCS elaboration artifact
         - '+warn=noUII-L'
 #        # ICPSD_W: Illegal combination of structural and procedural drivers, internal to
@@ -248,8 +250,6 @@ global:
         # Both are caught as errors by the Playbook log parser but are
         # harmless elaboration-time messages, so suppress them here.
         - '-suppress=SIMU-RESOLUTION,DRTZ'
-        #FIXME unique case violations in i3c_core
-        - '-ignore unique_checks'
       sim:
         # Uncomment either runtime plusarg to generate AXI *_tracker.txt logs (no rebuild).
         # ENDPOINTS logs external BFMs; ALL also logs internal/default ports and takes precedence.
@@ -290,3 +290,5 @@ global:
         # Allow gcc to tokenize UTF-8 source correctly (fixes Unicode curly-quote
         # characters in #error text inside a false #if branch in uvm_hdl_vcs.c)
         - '-finput-charset=UTF-8'
+
+# File contains AI-generated response based on internal company sources

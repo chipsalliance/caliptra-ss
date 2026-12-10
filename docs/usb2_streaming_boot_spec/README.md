@@ -198,14 +198,16 @@ The Recovery stack receives the USB device subordinate reset as
 - **Handwritten Recovery logic.** `usb_ocp_recovery_top`, A2, A3, A4, and the
   post-sync arbiter operate in the `dev_axi_aclk`/hclk domain. A4's FIFO
   storage uses the same reset and has a separate synchronous clear for FIFO
-  region reset and batch teardown.
+  region reset and USB/Device 0 local reset.
 - **Generated register block.** The SystemRDL definition declares `rst_ni` as
   its active-low reset. `usb_ocp_recovery_top` drives the generated block from
   its own `rst_ni`.
 - **USB and Device 0 local reset.** USB bus reset, Device 0 port reset, or
   Device 0 disconnect clears retained claim, packet staging, reservations,
-  response snapshots, and SETUP success-mask tracking. This local cleanup
-  does not reset the shared compound DMA.
+  response snapshots, SETUP success-mask tracking, and CMS FIFO contents,
+  indices, occupancy, and batch notification. Held disconnect keeps CMS clear.
+  `BATCH_ABORTED` history is preserved. The shared compound DMA follows the
+  USB controller's reset lifecycle.
 - **Assertions.** Handwritten assertion blocks are disabled while their
   active-low reset is asserted.
 
@@ -333,18 +335,56 @@ Protocol-error encodings are:
 |---|---|
 | `0x00` | No error |
 | `0x01` | Unsupported command or host write to a read-only command |
-| `0x02` | Unsupported parameter; defined with no current USB RTL producer |
-| `0x03` | OUT/write length or accepted OUT final byte-count error |
-| `0x04` | CRC error; defined with no current USB RTL producer |
+| `0x02` | Unsupported `RECOVERY_CTRL` or supported `DEVICE_RESET` parameter |
+| `0x03` | OUT/write length, FIFO image overrun, or accepted OUT final byte-count error |
+| `0x04` | CRC error on DATA of a claimed USB recovery write |
 | `0xFF` | Invalid IN framing/length or firmware general error |
 
-Current USB RTL producers drive `0x01`, `0x03`, and `0xFF`. Link CRC, PID,
-bit-stuff, and PHY failures discard uncommitted packet staging and use normal
-USB retry behavior instead of setting `0x04`.
+Scalar parameter validation uses the same stored capability fields returned
+by `PROT_CAP` (OCP Recovery v1.1 Sections 9.1/9.2). CMS bounds are checked for
+memory-window image selection; local-image selection requires advertised
+local support. Device/management reset, forced recovery and flashless boot
+require their respective advertised capabilities. Interface mastering enable
+(`0x01`) requires advertised interface isolation; zero remains legal without
+that capability for a supported `DEVICE_RESET` command. Reserved scalar
+encodings are rejected.
 
-The first error wins. Only a completed Recovery Agent `DEVICE_STATUS` read
-clears `PROT_ERROR`; firmware/EXT reads are non-destructive. The clear has
-priority over a new error in the same cycle.
+An unsupported scalar parameter commits all three writable bytes before
+error `0x02` and persistent STATUS STALL are published. The final OUT-drain
+completion pulse cannot cancel this publication; abort retains priority.
+There is no rollback or suppression of scalar writes. Firmware still owns
+control-action execution policy. A wholly unsupported command instead reports
+`0x01` before accepting DATA, with no scalar commitment. This does not add
+parameter-error/STALL enforcement for FIFO CMS selectors.
+
+For a claimed recovery write, a failed DATA completion latches `0x04` only
+when the packet engine (PIE) reports `ERROR_DATA_CRC` (`0101`). This includes
+DATA retransmissions while the write awaits STATUS. The failed attempt is
+discarded without a handshake or a payload commit, so normal USB retry
+behavior is unchanged. A UTMI `RxError` asserted with `RxActive` and `RxValid`
+aborts reception before the CRC16 check and does not itself generate a DATA
+CRC error report. SETUP CRC5, other link errors not reported as
+`ERROR_DATA_CRC`, control-read STATUS, and non-OCP traffic do not set `0x04`.
+
+`DEVICE_STATUS.PROT_ERROR` retains the first nonzero error selected for
+storage; it is not a complete error history or a guarantee of the most
+specific diagnosis. Firmware GENERAL injection is independent of USB
+error-detection timing; no transaction-wide USB-over-firmware priority is
+guaranteed. GENERAL may therefore be reported when USB hardware also detects
+a more specific error. Host software must implement handling for all
+spec-defined error codes.
+
+USB errors take priority over firmware GENERAL when published to the latch
+on the same clock edge. Only a completed Recovery Agent `DEVICE_STATUS` read
+clears `PROT_ERROR`; firmware/EXT reads are non-destructive. The clear takes
+priority over coincident error sets. These arbitration rules are local
+integration policy, not an OCP requirement for arbitration between internal
+producers.
+
+**Implementation note:** USB decoder error publication is registered.
+Firmware GENERAL can fill an empty latch on the decoder's detection edge,
+before that USB error is published. The later USB error does not replace
+the first stored error.
 
 ### 3.5 CMS image FIFO
 
@@ -353,6 +393,14 @@ synchronous 64-DWORD FIFO. `FIFO_SIZE` and `MAX_TRANSFER_SIZE` both report 64
 DWORDs. `WRITE_INDEX` and `READ_INDEX` wrap modulo 64 and are debug fields:
 they may be equal at both empty and full, so `FULL` and `EMPTY` are the
 authoritative occupancy indicators. All 64 physical entries are usable.
+
+For discovery, `INDIRECT_FIFO_CTRL.CMS` selects the region reported by
+`INDIRECT_FIFO_STATUS.REGION_TYPE` (OCP Recovery v1.1 Section 9.2). This
+integration reports Code Space for Recovery, Write Only (`000`) when CMS is
+below `PROT_CAP.NUM_OF_CMS_REGIONS`, and Unsupported Region (`111`) otherwise.
+USB status snapshots and EXT live status use the same decode. Selecting an
+unsupported region does not itself introduce a protocol error or STALL;
+unsupported-selector write rejection and data isolation are separate work.
 
 The host supplies normal one-to-64-byte OUT transfers. Before accepting a FIFO
 DATA packet, the arbiter reserves capacity for the complete packet.
@@ -369,25 +417,34 @@ bytes are invisible to the FIFO until the packet:
 - passes link-level validation.
 
 A byte-count mismatch discovered after EOP ACKs the DATA transaction, commits
-no FIFO data, sets error `0x03`, and STALLs the following STATUS stage. A
-CRC-failed or otherwise link-invalid packet is discarded and may be retried
-without modifying the FIFO or setting an OCP protocol error.
+no FIFO data, sets error `0x03`, and STALLs the following STATUS stage.
+
+For a claimed FIFO write, a failed DATA completion reported by the PIE as
+`ERROR_DATA_CRC`, including on a retransmission while the write awaits STATUS,
+latches `DEVICE_STATUS.PROT_ERROR = 0x04` if no earlier error is pending.
+The failed packet is discarded without a handshake or any FIFO payload
+commit, so normal USB retry behavior is unchanged. Other link-invalid DATA
+packets are discarded without committing FIFO data or setting an OCP
+protocol error.
 
 A validated 64-byte packet drains as 16 consecutive DWORD transfers. STATUS
 remains NAK while validation/drain is incomplete. A partial final DWORD uses
-byte enables and zero padding. `INDIRECT_FIFO_CTRL.IMAGE_SIZE` is programmed
-and reported in DWORD units; byte-exact final image length, if required, comes
-from the image format or a higher-level firmware contract.
+byte enables and zero padding. Full DATA acceptance establishes FIFO
+commitment. A replacement SETUP preserves the accepted packet and
+its drain into CMS. `INDIRECT_FIFO_CTRL.IMAGE_SIZE` is programmed and reported
+in DWORD units; byte-exact final image length, if required, comes from the
+image format or a higher-level firmware contract.
 
 `payload_available` asserts when the FIFO reaches 64 DWORDs, or when a
 nonempty terminal image batch completes, and remains asserted until the FIFO
 is empty. Caliptra waits for this level before reading
 `INDIRECT_FIFO_DATA`; each accepted EXT read pops exactly one DWORD.
 
-The published-batch contract requires every later `INDIRECT_FIFO_DATA` OUT
-request to receive NAK while `payload_available` remains asserted, including
-after Caliptra has partially drained the batch and physical FIFO space has
-reopened. Caliptra drains each published batch completely, up to 256 bytes,
+The published-batch contract requires every otherwise legal later
+`INDIRECT_FIFO_DATA` OUT request to receive NAK while `payload_available`
+remains asserted, including after Caliptra has partially drained the batch
+and physical FIFO space has reopened. Caliptra drains each published batch
+completely, up to 256 bytes,
 and host software waits for FIFO empty and `payload_available` deassertion
 before submitting the next batch. The post-sync arbiter input
 `fifo_payload_available_i` is the dedicated admission interlock for this
@@ -425,7 +482,14 @@ Each EXT `INDIRECT_FIFO_STATUS_0` through `INDIRECT_FIFO_STATUS_4` read
 returns the live value for that individual access. Firmware treats separate
 status reads as independent samples, not an atomic multiword snapshot.
 The USB `INDIRECT_FIFO_STATUS` command retains its own coherent response
-snapshot; EXT reads do not capture or retain one.
+snapshot; EXT reads do not capture or retain one. USB word0 always uses live
+status and refreshes the snapshot for later words, even if an earlier read was
+interrupted and the CMS selector changed without RESET.
+
+`DEVICE_STATUS_1.HEARTBEAT` stores firmware EXT writes and supplies USB
+`DEVICE_STATUS` bytes 4-5. The USB command remains read-only. Firmware owns
+counter progression and advertised timing; this field adds no autonomous
+heartbeat counter.
 
 Non-32-bit EXT reads and writes are unsupported. `ahb_slv_sif` can present byte or
 halfword data, but the adapter drives all CPUif write bit-enables, so sub-word
@@ -438,7 +502,9 @@ the resource. Once an EXT transfer is admitted, it remains in flight until
 acknowledgement.
 
 Every EXT FIFO control, status, and data access is deferred while a claimed
-USB FIFO command or packet reservation owns the FIFO aperture. EXT
+USB FIFO command or packet reservation owns the FIFO aperture, and at the
+reset-entry flush boundary. During held USB bus reset or Device 0 disconnect,
+FIFO control/status accesses resume after that boundary. EXT
 `INDIRECT_FIFO_DATA` reads additionally wait for `payload_available`.
 
 ### 3.7 Firmware-owned recovery procedure
@@ -457,19 +523,33 @@ restart, publishes the result, and clears the request.
 Agent `DEVICE_STATUS` read returns and clears it; firmware reads are
 non-destructive.
 
-If an incomplete FIFO DATA batch is interrupted by replacement SETUP, bus
-reset, Device 0 disconnect/reset, or firmware claim abort, hardware clears
-packet staging/reservation, flushes the incomplete batch, and sets
-`CALIPTRA_STATUS.BATCH_ABORTED`. Firmware may then request
-`OCP_PROTOCOL_ERROR_GENERAL` (`0xFF`). That request is accepted only while
-`BATCH_ABORTED` is asserted and self-clears. It records
-`DEVICE_STATUS.PROT_ERROR=0xFF`; it also enters persistent protocol STALL only
-if a Device 0 OCP claim remains active.
+A replacement SETUP cancels an incomplete FIFO DATA command,
+discards its unaccepted packet staging, releases its reservation, and sets
+`CALIPTRA_STATUS.BATCH_ABORTED`. Fully accepted DATA continues draining into
+CMS as described in Section 3.5.
 
-`INDIRECT_FIFO_CTRL.RESET` atomically clears FIFO state and self-clears for
-subsequent readback. `CALIPTRA_CTRL.OCP_CLAIM_ABORT` is a firmware-only
-write-one request that releases the retained claim, protocol STALL, staging,
-and reservation and then self-clears.
+`CALIPTRA_CTRL.OCP_CLAIM_ABORT` is a firmware-only write-one request that
+releases the retained claim and protocol STALL, clears packet staging and
+reservation, and then self-clears. It takes priority over packet acceptance
+and drain. Canceling an incomplete FIFO command or a pending accepted-packet
+drain sets `BATCH_ABORTED`; DWORDs already published to CMS remain committed.
+
+`BATCH_ABORTED` is sticky cancellation history, not a prerequisite for firmware
+`OCP_PROTOCOL_ERROR_GENERAL` (`0xFF`). Hardware accepts a request only when no
+FIFO DATA reservation is active, protecting capture and accepted-payload drain.
+An accepted request fills an empty `DEVICE_STATUS.PROT_ERROR` latch subject to
+Section 3.4 arbitration. If a Device 0 OCP claim remains active, the arbiter also
+enters persistent protocol STALL. The stored request self-clears even when
+blocked; firmware must issue a new request later rather than expect replay.
+Successful register access and request-bit self-clear do not acknowledge
+hardware admission or guarantee that GENERAL was recorded. Software should read
+from the DEVICE_STATUS register to confirm that the requested protocol error was
+latched.
+
+`INDIRECT_FIFO_CTRL.RESET` atomically clears FIFO state and `BATCH_ABORTED`,
+sets `CALIPTRA_STATUS.REGION_RESET`, and self-clears for subsequent readback.
+`REGION_RESET` records explicit FIFO resets and is firmware write-one-clear.
+A new FIFO reset event wins a simultaneous `REGION_RESET` clear.
 
 ---
 
@@ -554,9 +634,10 @@ an AXI master it interacts with the OCP Recovery register aperture:
 5. **Handle activation.** Observe `ACTIVATE_REC_IMG == 0x0F`, perform the
    platform activation/restart required by firmware policy, publish success or
    failure, and clear the request.
-6. **Handle interrupted batches.** If `BATCH_ABORTED` is set, discard any
-   partial image state and, when appropriate, request firmware-originated
-   general protocol error `0xFF`.
+6. **Handle interrupted batches.** If `BATCH_ABORTED` is set, reconcile retained
+   FIFO data and image progress and, when appropriate, request
+   firmware-originated general protocol error `0xFF`. Such requests are also
+   available without abort history, subject to FIFO-reservation protection.
 
 OCP commands used on this path include `DEVICE_STATUS`,
 `INDIRECT_FIFO_CTRL`, `INDIRECT_FIFO_STATUS`, `INDIRECT_FIFO_DATA`,
@@ -591,14 +672,16 @@ The aperture includes the OCP commands `PROT_CAP`, `DEVICE_ID`,
 
 ### 7.1 Diagnostic SETUP and arbiter visibility
 
-These Caliptra-only words are outside the USB command set. Both are read-only,
-non-destructive, and in the same clock domain as the post-sync arbiter.
+These Caliptra-only words are outside the USB command set and in the same clock
+domain as the post-sync arbiter. Reads are non-destructive.
+`CALIPTRA_STATUS.REGION_RESET` is write-one-clear; the remaining fields and
+`CALIPTRA_SETUP_DEBUG` are read-only.
 Offsets below are relative to the Recovery aperture (add `0x800` for the
 shared Combo-local address). Use generated register/field symbols in software.
 
 | Register | Recovery offset | Fields |
 |---|---|---|
-| `CALIPTRA_STATUS` | `0x204` | Existing FIFO status `[3:0]`; live `POST_SYNC_ARB_STATE[6:4]`; `[31:7]` zero |
+| `CALIPTRA_STATUS` | `0x204` | `REGION_RESET[0]` (W1C); FIFO status `[3:1]`; live `POST_SYNC_ARB_STATE[6:4]`; `[31:7]` zero |
 | `CALIPTRA_SETUP_DEBUG` | `0x208` | `GENERATION[11:0]`; `OWNER_OCP[12]`; `[31:13]` zero |
 
 `GENERATION` advances modulo 4096 once per accepted complete, successful,
@@ -641,22 +724,23 @@ or authorizes firmware dispatch.
   successfully completed replacement SETUP, bus reset, Device 0 local reset,
   or firmware claim abort. A corrupt replacement SETUP does not release it.
 - **Packet and batch integrity.** A USB OUT packet is committed only after
-  complete-packet validation. A superseding SETUP or teardown during an
-  incomplete FIFO write flushes the incomplete batch and sets
-  `BATCH_ABORTED`; a CRC retry does neither.
+  complete-packet validation. A superseding SETUP cancels an incomplete FIFO
+  write and sets `BATCH_ABORTED`, while accepted DATA and CMS contents are
+  preserved. Firmware claim abort discards the remaining RX drain and
+  preserves DWORDs already published to CMS.
 - **FIFO occupancy.** All 64 entries are usable. Equal indices are legal at
   empty and full; `EMPTY` and `FULL` are authoritative.
 - **Reservation before acceptance.** PING/DATA acceptance implies capacity is
   reserved for the whole packet. Capacity pressure NAK/NYET is flow control,
   not protocol error.
-- **Published-batch isolation.** While `payload_available` is asserted, every
-  new FIFO DATA request receives NAK until the FIFO becomes empty and
+- **Published-batch isolation.** While `payload_available` is asserted, an
+  otherwise legal FIFO DATA request receives NAK until the FIFO becomes empty and
   `payload_available` deasserts. Partial firmware drain does not reopen host
   admission.
 - **Bounded drain.** A valid 64-byte packet drains as 16 consecutive accepted
   DWORDs while STATUS remains NAK.
-- **Local teardown.** Device 0 disconnect/reset clears Recovery-local state
-  without resetting the shared compound DMA.
+- **Local teardown.** USB bus reset and Device 0 disconnect/reset clear
+  Recovery-local state and CMS while preserving `BATCH_ABORTED` history.
 
 ---
 
@@ -670,10 +754,6 @@ or authorizes firmware dispatch.
 ---
 
 ## 10. Implemented mirrored-SETUP firmware contract
-
-**Status: implemented.** The former trap/replay architecture has been replaced
-by post-synchronizer mirrored SETUP. The legacy firmware register interface is
-unchanged.
 
 The implementation forwards every real Device 0 EP0 SETUP request/data/
 completion to the shared legacy DMA while observing the same eight-byte
@@ -757,27 +837,27 @@ Notification-qualified legacy EP0 service concerns MCU device firmware,
 not per-command service of OCP Streaming Boot. Caliptra's FIFO drain and
 firmware-owned Recovery status obligations in Sections 3.7 and 6 remain.
 
-For an active, incomplete `INDIRECT_FIFO_DATA` write, a replacement SETUP,
-USB bus reset, Device 0 disconnect/reset, or firmware `OCP_CLAIM_ABORT` aborts
-the operation whether RX is still arriving, fully staged, partly draining, or
-waiting for STATUS. The batch-abort indication describes the interrupted FIFO
-operation, not merely a cycle on which a FIFO push occurred. Other OCP
-commands, a successfully completed transfer, and a CRC retry alone do not set
-`BATCH_ABORTED`.
+`INDIRECT_FIFO_DATA` commitment follows successful full-DATA acceptance.
+Replacement SETUP preserves accepted DATA while canceling incomplete writes.
+Firmware `OCP_CLAIM_ABORT` purges pending RX, including an accepted packet's
+remaining drain, while preserving DWORDs already published to CMS.
+Command/drain cancellation latches `BATCH_ABORTED` as described in Section 3.7.
+USB bus reset and Device 0 disconnect/reset clear CMS and Recovery-local
+state as described in Section 3.2.
 
-After observing `BATCH_ABORTED`, firmware may request general error `0xFF`.
-Hardware accepts that request only while the batch-aborted condition is
-present, self-clears the request bit, and records `PROT_ERROR=0xFF`. If a
-Device 0 OCP claim remains active, the arbiter also holds Device 0 EP0 in
-persistent protocol STALL. A completed Recovery Agent `DEVICE_STATUS` read
+Firmware may request general error `0xFF`.
+Hardware accepts only without an active FIFO DATA reservation and self-clears
+the request even when blocked, with no deferred replay. Accepted requests
+record `PROT_ERROR=0xFF` only when the latch is empty and no same-edge clear or
+USB publication wins (Section 3.4). If a Device 0 OCP claim remains active, the
+arbiter also holds Device 0 EP0 in persistent protocol STALL.
+A completed Recovery Agent `DEVICE_STATUS` read
 returns and clears the error.
 
-**Reconnect assumption:** a USB bus reset occurs after Device 0 reconnection
-and before new endpoint traffic. Existing shared DMA state may remain valid if
-disconnect suppressed its natural `endtransfer`; reconnect reset flushes that
-state. Recovery-local claim, staging, reservation, success-mask, and response
-tracking do not wait for shared DMA retirement. Reset is teardown, not a
-successful transfer completion.
+**Reconnect requirement:** the host performs a USB bus reset after Device 0
+reconnection and before new endpoint traffic. That reset flushes shared DMA
+state. Recovery-local claim, staging, reservation, success-mask, response
+tracking, and CMS are cleared at the local reset boundary.
 
 ### 10.4 Verification boundaries
 
@@ -856,3 +936,122 @@ but are excluded from regressions.
 
 Combined Hub/Device1 traffic isolation belongs to the hub-enablement
 workstream. The integration test-plan CSV records results and remaining gaps.
+
+---
+
+## 11. Caliptra-specific requirements
+
+Caliptra transfers a streaming-boot image through a FIFO shared by the USB
+interface and Caliptra firmware. Host writes place image data in the FIFO;
+the `payload_available` signal tells firmware when a batch is ready to read.
+Firmware reads the complete batch before the USB interface accepts the next
+batch. This arrangement supports the existing firmware consumption model
+used for both USB and I3C streaming boot.
+
+Host software should use 64-byte writes to fill each 256-byte batch, with a
+shorter write permitted at the end of the image. Firmware is notified when
+the FIFO is full or the final image data has arrived. For example, 252 bytes
+of an image that still has more data to transfer do not trigger notification.
+A PING request cannot force FIFO draining: `payload_available` depends on
+FIFO occupancy and progress toward the programmed image size, not on host
+readiness queries. Host software must therefore finish each batch rather
+than wait for firmware to consume an incomplete, nonfinal batch.
+
+The two specification deviations below support this batching model and the
+existing firmware interface. They describe Caliptra-specific behavior that
+host software must account for.
+
+### 11.1 USB-OCP-FIFO-001: Full-capacity FIFO with equal indices
+
+**Specification requirement.** OCP Recovery v1.1 Section 8.2.5 requires a
+NACK for a transfer that would advance WRITE_INDEX to equal READ_INDEX.
+These indices identify the next FIFO locations to write and read. Reserving
+one unused entry allows software to interpret equal indices as an empty FIFO.
+
+**Example.** With a 64-DWORD FIFO, READ_INDEX=0 and WRITE_INDEX=48, accepting
+another 16 DWORDs wraps WRITE_INDEX to zero. Under the specification, that
+transfer must receive NACK rather than make the indices equal.
+
+**Caliptra behavior and rationale.** Caliptra accepts the transfer, using
+all 64 DWORD entries to hold a complete 256-byte batch. The FULL and EMPTY
+flags distinguish a full FIFO from an empty one even when the indices are
+equal. This is backwards compatible with the I3C implementation in Caliptra,
+to support host software portability. Requests that do not fit receive NAK
+without adding data to the FIFO. Accepting the transfer that makes the
+indices equal is the approved deviation USB-OCP-FIFO-001.
+
+**Integration and host requirements.** Use FULL and EMPTY to distinguish
+equal-index states; the specification's reserved-entry calculation does not
+describe Caliptra's usable capacity. The device checks available capacity
+before accepting writes. Once `payload_available` is asserted, new FIFO data
+is blocked until firmware has read the entire batch, even if some space
+becomes free while firmware is reading.
+
+**Verification coverage.** The testcase
+`caliptra_ss_usb_ocp_fifo_local_behavior` exercises this behavior.
+LOCAL1 fills the advertised capacity and checks NYET/FULL/equal indices;
+LOCAL2 and LOCAL3 check full-FIFO NAK, byte-exact drain and same-request retry.
+`caliptra_ss_usb_ocp_fifo_ring` (`OCP_FIFO_014_RING_BOUNDARY_ROLLOVER`),
+`caliptra_ss_usb_ocp_fifo_flow_indices` (`OCP_FIFO_011_FLOW_CTRL_INDICES`) and
+`caliptra_ss_usb_ocp_fifo_flow_status_flags` (`OCP_FIFO_012_FLOW_CTRL_STATUS_FLAGS`)
+tests also exercise full-capacity/equal-index acceptance. These checks validate
+Caliptra's documented behavior rather than enforcing the spec reserved-entry
+calculation.
+
+### 11.2 USB-PING-001: Request-qualified near-full PING ACK
+
+**Specification requirement.** A USB host uses PING to ask whether an
+endpoint can accept OUT data. USB 2.0 Section 8.5.1 requires an ACK response
+only when there is space for the endpoint's maximum packet size
+(`wMaxPacketSize`), which is 64 bytes for high-speed control endpoint EP0.
+This requirement applies even when the pending control write is shorter.
+The OCP descriptor's `wMaxWrTransferSize` separately limits the size of an
+OCP write; both limits are 64 bytes in Caliptra's current configuration.
+
+**Example.** Program a 256-byte image and commit 252 bytes, leaving four
+FIFO bytes and four image bytes remaining. After an accepted
+`INDIRECT_FIFO_DATA` SETUP with `wLength=4`, issue PING before OUT DATA.
+The specification requires NAK because less than one maximum packet fits.
+
+**Caliptra behavior and rationale.** For an OCP FIFO write, Caliptra uses
+the length supplied in the preceding SETUP request (`wLength`) to determine
+whether the write fits. It uses that same decision when responding to PING.
+In this example, it can return ACK because the requested four bytes fit and
+firmware has not yet been notified to drain the FIFO. This request-sized
+readiness decision, rather than a maximum-packet readiness decision, is the
+deviation USB-PING-001.
+
+The SETUP request identifies the OCP command and write length before its
+data stage begins. Because supported writes fit in one control DATA packet,
+a host that sends the declared amount can complete this four-byte write
+without overflowing the FIFO. It completes the final image batch in the
+example above. Keeping the existing request-sized readiness decision avoids
+changing the shared USB packet engine and non-OCP transfer handling.
+
+**Integration and host requirements.** A PING ACK does not authorize the
+host to exceed the write length declared in SETUP. Host software must honor
+that length and should use the 64-byte batching pattern described above.
+The device must still check the request against both physical free space
+and remaining image size; a non-full FIFO alone is not sufficient for ACK.
+If the declared write length, rounded up to DWORDs, exceeds the image
+remainder, the device STALLs at the DATA stage and latches `0x03`.
+This also applies before a nonzero image size is programmed and after the
+image is complete. STALL takes priority over capacity NAK; a new SETUP
+clears the protocol STALL, not the latched error.
+The device also blocks otherwise legal writes while firmware drains a notified
+batch and reserves space for an admitted write. These protections are essential
+to the rationale for this deviation. The deviation applies to claimed OCP transfers and must
+be reassessed if writes spanning multiple DATA packets are introduced.
+
+**Verification coverage.** LOCAL4 of
+`caliptra_ss_usb_ocp_fifo_local_behavior` checks the strict USB maximum-packet
+requirement. Enable it with `+USB_OCP_CHECK_NEAR_FULL_PING`. Caliptra's ACK in
+the example produces a test error and an independent FIFO-model rejection,
+preserving visibility of the specification deviation rather than reporting
+a compliance pass.
+
+Without that plusarg, LOCAL4 is omitted and an `OCP_LOCAL_WAIVER` message
+identifies the waiver.
+The remaining scenarios stay enabled, including direct short-write acceptance
+(LOCAL5) and PING readiness after firmware has drained a complete batch
+(LOCAL3).

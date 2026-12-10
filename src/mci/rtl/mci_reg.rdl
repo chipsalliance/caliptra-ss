@@ -34,14 +34,6 @@ addrmap mci_reg {
         desc = "Asserted when a there is a valid AXI request from MCU.";
     } axi_mcu_req;
     
-    // SS_CONFIG_DONE Signals
-    signal {
-        desc = "Indicates when SS configuration is unlocked, inverse of SS_CONFIG_DONE.";
-    } ss_config_unlock;
-    signal {
-        desc = "Indicates when SS sticky configuration is unlocked, inverse of SS_CONFIG_DONE_STICKY.";
-    } ss_config_unlock_sticky;
-    
     // Capabilities Lock Signals
     signal {
         desc = "Indicates when there is a valid AXI request from MCU or SoC Config Agent AND the CAP_LOCK register is not set";
@@ -940,116 +932,28 @@ addrmap mci_reg {
         name = "Subsystem Config Done Sticky";
         desc = "Set to indicate that all sticky configuration registers have been populated in MCI.
                 Locks configuration registers from further modification.
+                [br]Writable by MCU or the SoC Config Agent only.
                 [br]Sticky until cold reset once set.
                 [br]TAP Access [in debug/manuf mode]: RW";
-        field {sw = rw; hw=rw; we; swwe=ss_config_unlock_sticky; swmod=true; resetsignal = mci_pwrgood;} done=1'h0; 
+        field {sw = rw; hw=rw; we; swwe=axi_mcu_or_mci_soc_config_req__ss_config_unlock_sticky; swmod=true; resetsignal = mci_pwrgood;} done=1'h0;
     } SS_CONFIG_DONE_STICKY @0x440;
 
     reg {
         name = "Subsystem Config Done";
         desc = "Set to indicate that all configuration registers have been populated in MCI.
                 Locks configuration registers from further modification.
+                [br]Writable by MCU or the SoC Config Agent only.
                 [br]Sticky until warm reset once set.
                 [br]TAP Access [in debug/manuf mode]: RW";
-        field {sw = rw; hw=rw; we; swwe=ss_config_unlock; swmod=true; resetsignal = mci_rst_b;} done=1'h0; 
+        field {sw = rw; hw=rw; we; swwe=axi_mcu_or_mci_soc_config_req__ss_config_unlock; swmod=true; resetsignal = mci_rst_b;} done=1'h0;
     } SS_CONFIG_DONE;
 
     reg {
         name = "Production Debug Unlock PK HASH";
-        desc = "Production Debug Unlock PK HASH. Configured by MCU and locked when SS_CONFIG_DONE_STICKY is set.
+        desc = "Production Debug Unlock PK HASH. Configured by MCU or the SoC Config Agent and locked when SS_CONFIG_DONE_STICKY is set.
                 Once SS_CONFIG_DONE_STICKY is set value persists until cold reset.";
-        field {sw = rw; hw = r; swwe=ss_config_unlock_sticky; resetsignal = mci_pwrgood;} hash[32]=32'h0; 
+        field {sw = rw; hw = r; swwe=axi_mcu_or_mci_soc_config_req__ss_config_unlock_sticky; resetsignal = mci_pwrgood;} hash[32]=32'h0;
     } PROD_DEBUG_UNLOCK_PK_HASH_REG[8][12] @0x480;
-
-    // ----------------------------------------
-    // ----- DATA_VAULT/SCRATCH/RESERVED ------
-    
-    // TODO: Add datavalue and lockable scratch registers in the future
-    // reg {
-    //     name = "STICKY DATA VAULT CTRL";
-    //     desc = "Controls for the Sticky Data Vault Entries (cleared on cold reset)
-    //             [br]Caliptra Access: RO
-    //             [br]MCU Access:      RW
-    //             [br]SOC Access:      RO";
-    //     field {desc="Lock writes to this entry. Writes will be suppressed when locked.";
-    //            sw=rw; swwel=true; hw=r; resetsignal=mci_pwrgood;} lock_entry=0; //TODO Shoud reflect STICKY_DV_NUM_ENTRIES from dv_defines_pkg.sv
-    // } STICKY_DATA_VAULT_CTRL[10] @0x800;
-
-    // reg {
-    //     name = "STICKY DATA VAULT ENTRY";
-    //     desc = "Sticky Data Vault Entry (cleared on cold reset). Lockable.
-    //             [br]Caliptra Access: RO
-    //             [br]MCU Access:      RW
-    //             [br]SOC Access:      RO";
-    //     field {desc="DataVault Entry (cleared on cold reset)"; sw=rw; hw=na; swwel=true; resetsignal = mci_pwrgood;} lock_entry=0;
-    // } STICKY_DATA_VAULT_ENTRY[10][12];//TODO Shoud reflect STICKY_DV_NUM_ENTRIES and DV_NUM_DWORDS from dv_defines_pkg.sv
-
-    // reg {
-    //     name = "DATA VAULT CTRL";
-    //     desc = "Controls for the Data Vault Entries (cleared on warm reset)
-    //             [br]Caliptra Access: RO
-    //             [br]MCU Access:      RW
-    //             [br]SOC Access:      RO";
-    //     field {desc="Lock writes to this entry. Writes will be suppressed when locked.";
-    //            sw=rw; swwel=true; hw=r; resetsignal=mcu_rst_b;} lock_entry=0; // TODO Shoud reflect DV_NUM_ENTRIES and DV_NUM_DWORDS from dv_defines_pkg.sv
-    // } DATA_VAULT_CTRL[10];// CAREFUL with the address extensions
-
-    // reg {
-    //     name = "DATA VAULT ENTRY";
-    //     desc = "Data Vault Entry (cleared on cold reset). Lockable.
-    //             [br]Caliptra Access: RO
-    //             [br]MCU Access:      RW
-    //             [br]SOC Access:      RO";
-    //     field {desc="DataVault Entry (cleared on cold reset)"; sw=rw; hw=na; swwel=true; resetsignal = mci_pwrgood;} lock_entry=0;
-    // } DATA_VAULT_ENTRY[10][12];// TODO Shoud reflect DV_NUM_ENTRIES and DV_NUM_DWORDS from dv_defines_pkg.sv
-
-    // reg {
-    //     name = "STICKY LOCKABLE SCRATCH REG CTRL";
-    //     desc = "Sticky Scratch Register Controls (cleared on cold reset)
-    //             [br]Caliptra Access: RO
-    //             [br]MCU Access:      RW
-    //             [br]SOC Access:      RO";
-    //     field {desc="Lock writes to the Scratch registers. Writes will be suppressed when locked.";
-    //            sw=rw; swwel=true; hw=r; resetsignal=mci_pwrgood;} lock_entry=0;
-    // } STICKY_LOCKABLE_SCRATCH_REG_CTRL[8]; // TODO should reflect STICKY_LOCKQ_SCRATCH_NUM_ENTRIES
-
-
-    //reg {
-    //    name = "STICKY LOCKABLE SCRATCH REG";
-    //    desc = "Sticky Scratch Register Entries (cleared on cold reset)
-    //            [br]Caliptra Access: RO
-    //            [br]MCU Access:      RW
-    //            [br]SOC Access:      RO";
-    //    field {sw=rw; swwel=true; hw=na; resetsignal=mci_pwrgood;} data[32]=0;
-    //} STICKY_LOCKABLE_SCRATCH_REG[8]; // TODO should reflect STICKY_LOCKQ_SCRATCH_NUM_ENTRIES
-
-    //reg {
-    //    name = "LOCKABLE SCRATCH REG CTRL";
-    //    desc = "Scratch Register Controls (cleared on warm reset)
-    //            [br]Caliptra Access: RO
-    //            [br]MCU Access:      RW
-    //            [br]SOC Access:      RO";
-    //    field {desc="Lock writes to the Scratch registers. Writes will be suppressed when locked.";
-    //           sw=rw; swwel=true; hw=r; resetsignal=mcu_rst_b;} lock_entry=0;
-    //} LOCKABLE_SCRATCH_REG_CTRL[10]; // TODO Shoud reflect LOCK_SCRATCH_NUM_ENTRIES from dv_defines_pkg.sv & CAREFUL with the address extensions
-
-    //reg {
-    //    name = "LOCKABLE SCRATCH REG";
-    //    desc = "Scratch Register Entry (cleared on cold reset)
-    //            [br]Caliptra Access: RO
-    //            [br]MCU Access:      RW
-    //            [br]SOC Access:      RO";
-    //    field {sw=rw; swwel=true; hw=na; resetsignal=mci_pwrgood;} data[32]=0;
-    //} LOCKABLE_SCRATCH_REG[10]; // TODO Shoud reflect LOCK_SCRATCH_NUM_ENTRIES from dv_defines_pkg.sv
-
-    // reg {
-    //     name = "NON STICKY GENERIC SCRATCH REG";
-    //     desc = "
-    //             [br]Caliptra Access: RO
-    //             [br]MCU Access:      RW
-    //             [br]SOC Access:      RO";
-    //     field {sw=rw; hw=na; resetsignal=mci_rst_b;} data[32]=0; 
-    // } NON_STICKY_GENERIC_SCRATCH_REG[8]; // TODO Shoud reflect NONSTICKY_SCRATCH_NUM_ENTRIES from dv_defines_pkg.sv & CAREFUL with the address extensions
 
 ////////////////////////////////////////////////////////////////
 // Interrupts
@@ -1848,7 +1752,6 @@ regfile intr_block_t {
     error_agg_error_fatal29_intr_count_r.cnt -> resetsignal = mci_pwrgood;
     error_agg_error_fatal30_intr_count_r.cnt -> resetsignal = mci_pwrgood;
     error_agg_error_fatal31_intr_count_r.cnt -> resetsignal = mci_pwrgood;
-    // TODO: Use this same reset for the error incrementor pulse too?
 
     /* ---- Interrupt Event Dynamic Assignments ---- */
     error0_internal_intr_r.error_internal_sts     -> enable = error0_intr_en_r.error_internal_en;

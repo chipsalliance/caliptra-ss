@@ -976,7 +976,9 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
             .no_queue_and_hold    (no_queue_and_hold),
             .dev_anchor_idx       (dev_anchor_idx));
         wait_xfer_done(.agent_h(host_agent_h), .label({"ClearFeature_C_PORT_RESET", p, suffix}));
-        #10us;
+        // Reset recovery interval (USB 2.0 Sec 9.2.6.2, compressed). Firmware
+        // restores EP0 after the bus reset, which is slower at slow core clocks.
+        #(10us * caliptra_ss_usb_slow_clk_scale());
 
         `uvm_info("USB_BASE_SEQ",
             $sformatf("Step B: hub downstream port %0d brought up.", port_num), UVM_MEDIUM)
@@ -1361,6 +1363,15 @@ virtual class caliptra_ss_usb_base_sequence extends uvm_sequence;
     //                        randomize(). Leave empty for IN transfers and
     //                        for OUT transfers that want VIP-generated data.
     //   no_zero_length_end - adds aligned_transfer_ends_with_zero_length==0.
+    //                        REQUIRES byte_count to be a whole multiple of the
+    //                        endpoint max packet size. Forcing the flag to 0
+    //                        forces the VIP's aligned_transfer to 1
+    //                        (svt_usb_transfer valid_ranges), and that in turn
+    //                        constrains byte_count % max_packet_size == 0
+    //                        (fixed_dev_ep_ustr_valid_ranges). A byte_count
+    //                        that is not aligned makes the solve unsatisfiable
+    //                        and randomize() fails outright - the VIP does not
+    //                        quietly resize the transfer.
     //   single_isoc_txn    - adds first_isoc_transaction==1 and
     //                        last_isoc_transaction==1, i.e. the transfer is a
     //                        self-contained isochronous transaction.

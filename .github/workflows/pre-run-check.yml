@@ -52,6 +52,7 @@ jobs:
                    -o -name "*.json"                 \
                    -o -name "*.v"                    \
                    -o -name "*.vh"                   \
+                   -o -name "*.vhdl"                 \
                    -o -name "*.rsp"                  \
                    -o -name "*.s"                    \
                    -o -name "*.c"                    \
@@ -85,7 +86,7 @@ jobs:
             # in order to only traverse the feature branch commits
             # Use an explicit list of files instead of an exclusion list
             last_commit=$(git rev-parse HEAD^2)
-            until git diff --name-only "${last_commit}^..${last_commit}" | grep -v '.github/workflows' | grep -e '\.sv\|\.svh\|\.rdl\|\.json\|\.v\|\.vh\|\.rsp\|\.s\|\.c\|\.cpp\|\.h\|\.hex\|\.ld\|\.gdb\|\.yml\|\.sh\|\.py\|pr_timestamp' > /dev/null; do
+            until git diff --name-only "${last_commit}^..${last_commit}" | grep -v '.github/workflows' | grep -e '\.sv$\|\.svh$\|\.rdl$\|\.json$\|\.v$\|\.vh$\|\.vhdl$\|\.rsp$\|\.s$\|\.c$\|\.cpp$\|\.h$\|\.hex$\|\.ld$\|\.gdb$\|\.yml$\|\.sh$\|\.py$\|pr_timestamp' > /dev/null; do
                 last_commit="$(git rev-parse ${last_commit}^)"
             done
             echo "Latest non-doc hash is ${last_commit}"
@@ -198,6 +199,31 @@ jobs:
             echo "Running unused tests check..."
             $GITHUB_WORKSPACE/.github/scripts/find_unused_tests.sh $GITHUB_WORKSPACE 
       
+
+  # Check for FIXMEs and TODOs in the design
+  fixme_check:
+    name: FIXME TODO Check
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout RTL repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: 'recursive'
+
+      - name: Install scanner dependency
+        run: python3 -m pip install PyYAML==6.0.2
+
+      - name: Run Source Marker Check
+        run: >-
+          python3 "$GITHUB_WORKSPACE/tools/scripts/find_fixmes.py"
+          --release 2.1
+          --waivers "$GITHUB_WORKSPACE/.github/workflow_metadata/fixme_waivers.yml"
+          --exclude .github
+          --exclude tools/scripts/find_fixmes.py
+          --exclude-regex '(?i)(?:^|/)README(?:\.[^/]+)?\Z'
+          --exclude third_party/usb2/submodules/caliptra-rtl
+          --exclude third_party/i3c-core/third_party/caliptra-rtl
 
   # Check test YMLs match CSV source file
   verify_tests_added_check:

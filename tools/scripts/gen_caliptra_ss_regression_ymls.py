@@ -211,7 +211,7 @@ def csv_to_yaml(csv_file_path, yml_file_path, criteria, generations):
         # With round-robin mode, each test is run for 'generations' number of
         # iterations
         if criteria.get("Directed|Random") == "Directed":
-            generations = 3
+            generations = 5
         else:
             generations = 5
         ## For non-L0 Promote, use the generator format

@@ -111,7 +111,26 @@ package usb_tb_pkg;
   localparam time USB_DEFAULT_VBUS_TIMEOUT = 500us;
   localparam time USB_DEFAULT_LINK_TIMEOUT = 750us;
   localparam time USB_DEFAULT_CONTROL_TRANSFER_TIMEOUT = 100us;
+  localparam time USB_DEFAULT_RECOVERY_TRANSFER_TIMEOUT = 2ms;
   localparam time USB_DEFAULT_TEST_TIMEOUT = 1ms;
+
+  // Candidate external-DUT resume budget shared by configuration and stimulus.
+  // Accelerated functional timing only, not a nominal USB timing oracle.
+  localparam time USB_ACCELERATED_HOST_RESUME_BUDGET = 4ms;
+
+  // Accelerated FS policy, not hardware timer minima or nominal timing signoff.
+  localparam time USB_FS_FRAME_PERIOD = 1ms;
+  localparam time USB_FS_RESET_DURATION = 1500us;
+  localparam time USB_FS_LINK_TIMEOUT = 3 * USB_FS_FRAME_PERIOD;
+  // Allow one frame per SETUP/DATA/STATUS phase plus one completion frame.
+  localparam time USB_FS_CONTROL_TRANSFER_TIMEOUT = 4 * USB_FS_FRAME_PERIOD;
+  // One frame of native scheduling plus one packet/completion frame.
+  localparam time USB_FS_TRANSFER_TIMEOUT = 2 * USB_FS_FRAME_PERIOD;
+  // Two data packets and possible terminating ZLP, plus completion margin.
+  localparam time USB_FS_BULK_PAIR_TIMEOUT = 4 * USB_FS_FRAME_PERIOD;
+  localparam time USB_FS_PERIODIC_TRANSFER_TIMEOUT = 3 * USB_FS_FRAME_PERIOD;
+  localparam time USB_FS_L1_CYCLE_TIMEOUT = 4 * USB_FS_FRAME_PERIOD;
+  localparam time USB_FS_L2_HOST_CYCLE_TIMEOUT = 12 * USB_FS_FRAME_PERIOD;
 
   // Address the host assigns with SET_ADDRESS during enumeration.
   localparam bit [6:0] USB_DEFAULT_DEVICE_ADDRESS = 7'd1;
@@ -138,6 +157,11 @@ package usb_tb_pkg;
     USB_DIRECTION_IN
   } usb_direction_e;
 
+  // Hub_bypass USB 2.0 bus selection; UTMI PHY capability is independent.
+  typedef enum int { USB_SPEED_HIGH, USB_SPEED_FULL } usb_speed_e;
+  typedef enum int { USB_HUB_IMAGE_MEMORY, USB_HUB_IMAGE_FRONTDOOR } usb_hub_image_init_mode_e;
+  typedef enum int { USB_HUB_IMAGE_LOCAL_MEMORY, USB_HUB_IMAGE_FRONTDOOR_READBACK } usb_hub_image_verify_mode_e;
+
   // USB 2.0 transfer type (endpoint descriptor bmAttributes "Transfer Type").
   // Distinct from the DEV0 endpoint-list "Endpoint Type" (T) bit, which
   // selects generic versus periodic handling.
@@ -147,6 +171,17 @@ package usb_tb_pkg;
     USB_TRANSFER_TYPE_INTERRUPT,
     USB_TRANSFER_TYPE_ISOCHRONOUS
   } usb_transfer_type_e;
+
+  // Diagnostic POST_SYNC_ARB_STATE encoding: integration spec Section 7.1.
+  // Encodings 6-7 are reserved.
+  typedef enum logic [2:0] {
+    USB_OCP_ARB_IDLE       = 3'd0,
+    USB_OCP_ARB_MIRROR     = 3'd1,
+    USB_OCP_ARB_META_WAIT  = 3'd2,
+    USB_OCP_ARB_DATA       = 3'd3,
+    USB_OCP_ARB_STATUS     = 3'd4,
+    USB_OCP_ARB_PROT_STALL = 3'd5
+  } usb_ocp_arb_state_e;
 
   // One DEV0 endpoint-list command/status word (USB2 Programmer's Guide 4.2.2
   // and 4.2.3). The list lives in packet memory, which the RAL models as a
@@ -215,7 +250,13 @@ package usb_tb_pkg;
   `include "ral/usb_axi_user_override.svh"
   `include "ral/usb_axi_reg_adapter.svh"
   `include "env/usb_endpoint_cfg.svh"
+  `include "env/usb_hub_image_info.svh"
+  `include "env/usb_hub_image.svh"
+  `include "env/usb_hub_image_result.svh"
+  `include "env/usb_hub_image_checker.svh"
+  `include "env/usb_hub_image_access.svh"
   `include "env/usb_env_cfg.svh"
+  `include "env/usb_scenario_requirements.svh"
   `include "env/usb_vip_cfg_builder.svh"
   `include "env/usb_virtual_sequencer.svh"
   `include "env/usb_env.svh"
@@ -224,13 +265,24 @@ package usb_tb_pkg;
   `include "sequences/usb_axi_write_backpressure_seq.svh"
   `include "sequences/usb_axi_filter_seq.svh"
   `include "sequences/usb_axi_stress_seq.svh"
+  `include "sequences/usb_axi_bridge_base_seq.svh"
+  `include "sequences/usb_axi_dev_ram_rw_seq.svh"
+  `include "sequences/usb_axi_combo_access_seq.svh"
+  `include "sequences/usb_axi_unsupported_access_seq.svh"
   `include "sequences/usb_endpoint_rw_seq.svh"
   `include "sequences/usb_host_base_seq.svh"
   `include "sequences/usb_bulk_out_host_seq.svh"
   `include "sequences/usb_bulk_in_host_seq.svh"
   `include "sequences/usb_interrupt_host_seq.svh"
+  // EP0 discovery adapts native bytes to the shared descriptor checker type.
+  // Shared controller/hub INIT, mode-aware entry and native checks; headers are not compilation units.
   `include "sequences/usb_init_host_seq.svh"
+  `include "sequences/usb_hub_init_host_seq.svh"
   `include "sequences/usb_init_seq.svh"
+  `include "sequences/usb_hub_image_frontdoor_seq.svh"
+  `include "sequences/usb_hub_init_seq.svh"
+  `include "sequences/usb_initialize_seq.svh"
+  `include "sequences/usb_lpm_capability_host_seq.svh"
   `include "sequences/usb_unsupported_request_host_seq.svh"
   `include "sequences/usb_unsupported_request_seq.svh"
   `include "sequences/usb_resume_recovery_seq.svh"
@@ -240,13 +292,16 @@ package usb_tb_pkg;
   `include "sequences/usb_bad_packet_crc_seq.svh"
   `include "sequences/usb_bad_crc5_seq.svh"
   `include "sequences/usb_bad_crc16_seq.svh"
+  `include "checkers/usb_utmi_silence_checker.svh"
   `include "sequences/usb_bad_pid_packet_seq.svh"
   `include "sequences/usb_bad_pid_seq.svh"
-  `include "sequences/usb_l2_host_resume_host_seq.svh"
-  `include "sequences/usb_l2_host_resume_seq.svh"
-  `include "sequences/usb_l1_host_resume_host_seq.svh"
-  `include "sequences/usb_l1_host_resume_seq.svh"
+  `include "sequences/usb_packet_buffer_seq.svh"
+  `include "sequences/usb_bulk_transfer_base_seq.svh"
+  `include "sequences/usb_transfer_length_seq.svh"
   `include "sequences/usb_double_buffer_bulk_seq.svh"
+  `include "sequences/usb_periodic_host_seq.svh"
+  `include "sequences/usb_periodic_seq.svh"
+  `include "sequences/usb_axi_during_usb_traffic_seq.svh"
   `include "sequences/usb_bulk_ping_seq.svh"
   `include "sequences/usb_high_bandwidth_iso_host_seq.svh"
   `include "sequences/usb_high_bandwidth_iso_seq.svh"
@@ -254,13 +309,35 @@ package usb_tb_pkg;
   `include "sequences/usb_dev_skip_host_seq.svh"
   `include "sequences/usb_dev_skip_seq.svh"
   `include "sequences/usb_dev_skip_during_rx_seq.svh"
+  `include "sequences/usb_remote_wake_enable_host_seq.svh"
+  `include "sequences/usb_l1_remote_wake_host_seq.svh"
+  `include "sequences/usb_l1_remote_wake_seq.svh"
+  `include "sequences/usb_l2_remote_wake_host_seq.svh"
+  `include "sequences/usb_l2_remote_wake_seq.svh"
+  // Common native L1/L2 host-resume engines for both configured USB2 speeds.
+  `include "sequences/usb_host_resume_host_seq.svh"
+  `include "sequences/usb_host_resume_seq.svh"
+  `include "sequences/usb_bus_reset_host_seq.svh"
+  `include "sequences/usb_bus_reset_seq.svh"
+
+  // Whole-test guards use the shared scenarios' request counts, not fixed waits.
+  localparam time USB_FS_ENUMERATION_BUDGET = USB_FS_LINK_TIMEOUT +
+    usb_init_host_seq::ENUMERATION_REQUEST_COUNT * USB_FS_CONTROL_TRANSFER_TIMEOUT + USB_FS_FRAME_PERIOD;
+  localparam time USB_FS_LPM_DISCOVERY_BUDGET = usb_lpm_capability_host_seq::DISCOVERY_REQUEST_COUNT * USB_FS_CONTROL_TRANSFER_TIMEOUT;
+  localparam time USB_FS_WAKE_PERMISSION_BUDGET = usb_remote_wake_enable_host_seq::AUTHORIZATION_REQUEST_COUNT * USB_FS_CONTROL_TRANSFER_TIMEOUT;
+
   `include "tests/usb_base_test.svh"
   `include "tests/usb_axi_read_backpressure_test.svh"
   `include "tests/usb_axi_write_backpressure_test.svh"
   `include "tests/usb_axi_filter_test.svh"
   `include "tests/usb_axi_stress_test.svh"
+  `include "tests/usb_axi_dev_ram_rw_test.svh"
+  `include "tests/usb_axi_combo_access_test.svh"
+  `include "tests/usb_axi_unsupported_access_test.svh"
   `include "tests/usb_endpoint_rw_test.svh"
   `include "tests/usb_init_test.svh"
+  `include "tests/usb_hub_init_test.svh"
+  `include "tests/usb_hub_dev0_init_test.svh"
   `include "tests/usb_test_packet_test.svh"
   `include "tests/usb_test_modes_test.svh"
   `include "tests/usb_unsupported_request_test.svh"
@@ -269,11 +346,149 @@ package usb_tb_pkg;
   `include "tests/usb_bad_pid_test.svh"
   `include "tests/usb_l2_host_resume_test.svh"
   `include "tests/usb_l1_host_resume_test.svh"
+  `include "tests/usb_bus_reset_test.svh"
   `include "tests/usb_double_buffer_bulk_test.svh"
+  `include "tests/usb_axi_during_usb_traffic_test.svh"
   `include "tests/usb_bulk_ping_test.svh"
   `include "tests/usb_high_bandwidth_iso_test.svh"
   `include "tests/usb_high_bandwidth_interrupt_test.svh"
   `include "tests/usb_dev_skip_test.svh"
   `include "tests/usb_dev_skip_during_rx_test.svh"
+  `include "tests/usb_l1_remote_wake_test.svh"
+  `include "tests/usb_l2_remote_wake_test.svh"
+  `include "tests/usb_periodic_test.svh"
   `include "tests/usb_utility_timeout_test.svh"
+  // OCP-only architecture. Overrides are installed by usb_ocp_base_test,
+  // never during package loading or generic environment construction.
+  import caliptra_ss_usb_ocp_recovery_tb_pkg::*;
+  `include "sequences/usb_ocp_base_descriptors.svh"
+  `include "sequences/usb_ocp_base_epn_profile.svh"
+  `include "checkers/usb_ocp_base_epn_descriptor.svh"
+  `include "env/usb_ocp_base_env_cfg.svh"
+  `include "env/usb_ocp_base_device_cfg.svh"
+  `include "env/usb_ocp_base_endpoint_cfg.svh"
+  `include "env/usb_ocp_base_vip_cfg_builder.svh"
+  `include "checkers/usb_ocp_event.svh"
+  `include "checkers/usb_ocp_base_control.svh"
+  `include "checkers/usb_ocp_reset_control.svh"
+  `include "checkers/usb_ocp_suspend_service_record.svh"
+  `include "checkers/usb_ocp_suspend_link_callback.svh"
+  `include "checkers/usb_ocp_suspend_response_catcher.svh"
+  `include "checkers/usb_ocp_base_service_callback.svh"
+  `include "checkers/usb_ocp_observer.svh"
+  `include "checkers/usb_ocp_base_packet_callback.svh"
+  `include "checkers/usb_ocp_ep0_retry_control.svh"
+  `include "checkers/usb_ocp_ep0_retry_timeout_catcher.svh"
+  `include "checkers/usb_ocp_ep0_retry_observer.svh"
+  `include "checkers/usb_ocp_ep0_retry_callback.svh"
+  `include "checkers/usb_ocp_ep0_retry_packet_callback.svh"
+  `include "checkers/usb_ocp_write_crc_callback.svh"
+  `include "checkers/usb_ocp_base_transfer_callback.svh"
+  `include "checkers/usb_ocp_base_axi_callback.svh"
+  `include "checkers/usb_ocp_base_epn_model.svh"
+  `include "checkers/usb_ocp_protocol_stall_model.sv"
+  `include "checkers/usb_ocp_protocol_error_model.svh"
+  `include "checkers/usb_ocp_unsupported_parameter_model.svh"
+  `include "checkers/usb_ocp_write_crc_observer.svh"
+  `include "checkers/usb_ocp_crc_timeout_catcher.svh"
+  `include "checkers/usb_ocp_predictor.svh"
+  `include "checkers/usb_ocp_suspend_model.svh"
+  `include "checkers/usb_ocp_reset_model.svh"
+  `include "checkers/usb_ocp_scoreboard.svh"
+  `include "env/usb_ocp_base_env.svh"
+  `include "sequences/usb_ocp_base_seq.svh"
+  `include "sequences/usb_ocp_base_epn_service_seq.svh"
+  `include "sequences/usb_ocp_firmware_base_seq.svh"
+  `include "checkers/usb_ocp_fifo_backpressure_ep0_checker.sv"
+  `include "checkers/usb_ocp_fifo_backpressure_epn_checker.sv"
+  `include "sequences/usb_ocp_base_mcu_seq.svh"
+  `include "sequences/usb_ocp_dev0_local_reset_peer_mcu_seq.svh"
+  `include "sequences/usb_ocp_protocol_stall_mcu_seq.sv"
+  `include "sequences/usb_ocp_unsupported_parameter_mcu_seq.svh"
+  `include "sequences/usb_ocp_base_soc_seq.svh"
+  `include "sequences/usb_ocp_base_caliptra_seq.svh"
+  `include "sequences/usb_ocp_cms_discovery_caliptra_seq.svh"
+  `include "sequences/usb_ocp_unsupported_parameter_caliptra_seq.svh"
+  `include "sequences/usb_ocp_fifo_backpressure_ep0_caliptra_seq.sv"
+  `include "sequences/usb_ocp_fifo_backpressure_epn_caliptra_seq.sv"
+  `include "sequences/usb_ocp_reset_reinit_mcu_seq.svh"
+  `include "sequences/usb_ocp_reset_reinit_caliptra_seq.svh"
+  `include "sequences/usb_ocp_base_host_seq.svh"
+  `include "sequences/usb_ocp_dev0_local_reset_peer_host_seq.svh"
+  `include "sequences/usb_ocp_cms_discovery_host_seq.svh"
+  `include "sequences/usb_ocp_unsupported_parameter_host_seq.svh"
+  `include "sequences/usb_ocp_suspend_service_seq.svh"
+  `include "sequences/usb_ocp_suspend_clear_seq.svh"
+  `include "sequences/usb_ocp_suspend_resume_host_seq.svh"
+  `include "sequences/usb_ocp_base_ep0_peer_seq.svh"
+  `include "sequences/usb_ocp_fifo_backpressure_ep0_peer_seq.sv"
+  `include "sequences/usb_ocp_fifo_backpressure_ep0_host_seq.sv"
+  `include "sequences/usb_ocp_reset_service_seq.svh"
+  `include "sequences/usb_ocp_reset_protocol_seq.svh"
+  `include "checkers/usb_ocp_reset_link_callback.svh"
+  `include "checkers/usb_ocp_reset_start_callback.svh"
+  `include "sequences/usb_ocp_reset_reinit_host_seq.svh"
+  `include "sequences/usb_ocp_base_replacement_host_seq.svh"
+  `include "sequences/usb_ocp_base_epn_host_seq.svh"
+  `include "sequences/usb_ocp_bringup_seq.svh"
+  `include "sequences/usb_ocp_dev0_local_reset_peer_seq.svh"
+  `include "sequences/usb_ocp_unsupported_parameter_seq.svh"
+  `include "sequences/usb_ocp_protocol_error_caliptra_seq.svh"
+  `include "sequences/usb_ocp_protocol_error_host_seq.svh"
+  `include "sequences/usb_ocp_protocol_error_seq.svh"
+  `include "sequences/usb_ocp_fifo_length_error_host_seq.svh"
+  `include "sequences/usb_ocp_fifo_length_error_seq.svh"
+  `include "sequences/usb_ocp_write_crc_error_host_seq.svh"
+  `include "sequences/usb_ocp_write_crc_error_seq.svh"
+  `include "sequences/usb_ocp_ep0_retry_host_seq.svh"
+  `include "sequences/usb_ocp_ep0_retry_mcu_seq.svh"
+  `include "sequences/usb_ocp_ep0_retry_caliptra_seq.svh"
+  `include "sequences/usb_ocp_ep0_retry_seq.svh"
+  `include "sequences/usb_ocp_fifo_backpressure_ep0_seq.sv"
+  `include "sequences/usb_ocp_suspend_resume_seq.svh"
+  `include "sequences/usb_ocp_reset_reinit_seq.svh"
+  // Directed ACK PID rejection and host retry backoff retain wire observations.
+  `include "sequences/usb_ocp_peer_setup_retry_callback.svh"
+  `include "sequences/usb_ocp_peer_extra_pid_callback.svh"
+  `include "sequences/usb_ocp_peer_setup_retry_catcher.svh"
+  `include "sequences/usb_ocp_dev1_ep0_service_seq.svh"
+  `include "sequences/usb_ocp_protocol_stall_host_seq.sv"
+  `include "sequences/usb_ocp_protocol_stall_overlap_seq.sv"
+  `include "sequences/usb_ocp_dev1_ep0_host_seq.svh"
+  `include "sequences/usb_ocp_dev1_ep0_overlap_seq.svh"
+  `include "sequences/usb_ocp_dev0_ep0_service_seq.svh"
+  `include "sequences/usb_ocp_dev0_ep0_host_seq.svh"
+  `include "checkers/usb_tx_setup_callbacks.svh"
+  `include "sequences/usb_ocp_tx_setup_host_seq.svh"
+  `include "sequences/usb_ocp_dev0_ep0_interleave_seq.svh"
+  `include "sequences/usb_ocp_base_epn_overlap_host_seq.svh"
+  `include "sequences/usb_ocp_fifo_backpressure_epn_host_seq.sv"
+  `include "sequences/usb_ocp_dev0_epn_host_seq.svh"
+  `include "sequences/usb_ocp_dev1_epn_host_seq.svh"
+  `include "sequences/usb_ocp_base_epn_overlap_seq.svh"
+  `include "sequences/usb_ocp_fifo_backpressure_epn_seq.sv"
+  `include "sequences/usb_ocp_dev0_epn_overlap_seq.svh"
+  `include "sequences/usb_ocp_dev1_epn_overlap_seq.svh"
+  `include "sequences/usb_ocp_dev1_epn_fs_overlap_seq.svh"
+  `include "sequences/usb_ocp_mixed_traffic_host_seq.svh"
+  `include "sequences/usb_ocp_mixed_traffic_seq.svh"
+  `include "tests/usb_ocp_base_test.svh"
+  `include "tests/usb_ocp_unsupported_parameter_test.svh"
+  `include "tests/usb_ocp_fifo_length_error_test.svh"
+  `include "tests/usb_ocp_write_crc_error_test.svh"
+  `include "tests/usb_ocp_fifo_backpressure_ep0_test.sv"
+  `include "tests/usb_ocp_fifo_backpressure_epn_test.sv"
+  `include "tests/usb_ocp_reset_reinit_test.svh"
+  `include "tests/usb_ocp_dev0_local_reset_peer_test.svh"
+  `include "tests/usb_ocp_suspend_resume_test.svh"
+  `include "tests/usb_ocp_bringup_test.svh"
+  `include "tests/usb_ocp_ep0_retry_test.svh"
+  `include "tests/usb_ocp_dev1_ep0_overlap_test.svh"
+  `include "tests/usb_ocp_protocol_stall_overlap_test.sv"
+  `include "tests/usb_ocp_dev0_ep0_interleave_test.svh"
+  `include "tests/usb_ocp_tx_setup_test.svh"
+  `include "tests/usb_ocp_dev0_epn_overlap_test.svh"
+  `include "tests/usb_ocp_dev1_epn_overlap_test.svh"
+  `include "tests/usb_ocp_dev1_epn_fs_overlap_test.svh"
+  `include "tests/usb_ocp_mixed_traffic_test.svh"
 endpackage

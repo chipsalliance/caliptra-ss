@@ -40,10 +40,33 @@ class caliptra_ss_usb_ocp_stall_base_sequence
     // USB 2.0 Section 5.5.3: high-speed control endpoints use 64-byte packets.
     localparam int unsigned HS_CONTROL_PACKET_BYTES = 64;
     localparam int unsigned NEGATIVE_NAK_RETRY_LIMIT = 4;
+    // Private firmware-service contract: cptra_usb_ocp_interrupted_transfer.c.
+    localparam logic [7:0] FW_READ_FIFO_BYTE = 8'h05;
+    localparam logic [7:0] FW_READ_BATCH_ABORTED = 8'h06;
+    localparam time FW_SERVICE_BOUND = 200us;
 
     function new(string name = "caliptra_ss_usb_ocp_stall_base_sequence");
         super.new(name);
     endfunction
+
+    protected task ocp_stall_execute_fw_command(
+        input logic [7:0] opcode, input logic [7:0] expected_state,
+        output logic [7:0] data, input string label,
+        input string report_id = "OCP_ABORT_FW");
+        bit acknowledged;
+        semantics_vif.issue_fw_command(opcode, path_generation);
+        semantics_vif.wait_for_fw_state_generation_bounded(
+            expected_state, path_generation, FW_SERVICE_BOUND,
+            acknowledged);
+        data = semantics_vif.get_fw_data();
+        semantics_vif.clear_fw_command();
+        if (!acknowledged)
+            `uvm_fatal(report_id,
+                $sformatf("%s command=0x%02h generation=%0d was not acknowledged.",
+                    label, opcode, path_generation))
+        path_generation++;
+        if (path_generation == 0) path_generation++;
+    endtask
 
     protected task ocp_stall_do_initialize_and_check_transport();
         bit [7:0] cms_count;
@@ -150,7 +173,8 @@ class caliptra_ss_usb_ocp_stall_base_sequence
         end
     endtask
 
-    protected task ocp_stall_do_read_and_check_device_status(input string label);
+    protected task ocp_stall_do_read_and_check_device_status(
+        input string label, input bit allow_optional_crc = 1'b0);
         bit [7:0] status_bytes[$];
         logic [15:0] generation;
         ocp_arb_open_observation_window(generation);
@@ -161,7 +185,7 @@ class caliptra_ss_usb_ocp_stall_base_sequence
             `uvm_fatal("OCP_STALL", {label, ": status code not returned."})
         end
         void'(stall_model.check_status_code(
-            status_bytes[OCP_OFF_DS_PROT_ERROR], label));
+            status_bytes[OCP_OFF_DS_PROT_ERROR], label, allow_optional_crc));
     endtask
 
     protected function bit ocp_stall_check_snapshot_length(
@@ -300,7 +324,9 @@ class caliptra_ss_usb_ocp_stall_base_sequence
         end
     endtask
 
-    protected task ocp_stall_do_configure_and_check_fifo(input int unsigned image_dwords, input string label);
+    protected task ocp_stall_do_configure_and_check_fifo(
+        input int unsigned image_dwords, input string label,
+        input bit reserve_ring_slot = 1'b1);
         bit [7:0] status_bytes[$];
         ocp_do_fifo_ctrl_write(0, 1'b1, image_dwords, label);
         ocp_stall_do_read_and_check_no_stall(OCP_CMD_INDIRECT_FIFO_STATUS, status_bytes, {label, "_CAPS"});
@@ -310,7 +336,7 @@ class caliptra_ss_usb_ocp_stall_base_sequence
             ocp_get_le32(status_bytes, OCP_OFF_IFS_FIFO_SIZE_B0),
             ocp_get_le32(status_bytes, OCP_OFF_IFS_MAX_TRANSFER_B0),
             usb_cfg.remote_device_cfg[0].endpoint_cfg[0].max_packet_size,
-            1'b1, wMaxWrTransferSize, image_dwords);
+            reserve_ring_slot, wMaxWrTransferSize, image_dwords);
         fifo_model_configured = 1'b1;
         fifo_scoreboard.enable_packet_fifo_checking();
         if (!fifo_packet_model.indices_match(
@@ -326,16 +352,26 @@ class caliptra_ss_usb_ocp_stall_base_sequence
                                                             input ocp_protocol_error_e expected_code,
                                                             input string label,
                                                             input bit require_out_data = 1'b0);
-        bit [7:0] rc_before[$], fc_before[$], fs_before[$];
+        bit [7:0] rc_expected[$], fc_before[$], fs_before[$];
         bit [7:0] rc_after[$], fc_after[$], fs_after[$];
-        ocp_stall_do_read_and_check_command_state(rc_before, fc_before, fs_before, {label, "_BEFORE"});
+        ocp_stall_do_read_and_check_command_state(rc_expected, fc_before, fs_before, {label, "_BEFORE"});
+        // Local scalar contract: accepted DATA commits before parameter-error STATUS STALL.
+        if (!dir_in && (command == OCP_CMD_RECOVERY_CTRL) &&
+            (expected_code == OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER)) begin
+            if ((requested_length != OCP_SPEC_LEN_RECOVERY_CTRL) ||
+                (payload.size() != OCP_SPEC_LEN_RECOVERY_CTRL))
+                `uvm_fatal("OCP_STALL", {label, ": unsupported-parameter prediction requires complete scalar DATA."})
+            rc_expected = payload;
+        end
         ocp_stall_do_request_and_check_stall(dir_in, command, requested_length, payload, expected_code, label, require_out_data);
         ocp_stall_do_read_and_check_device_status({label, "_CODE"});
         ocp_stall_do_read_and_check_device_status({label, "_CLEAR"});
         ocp_stall_do_read_and_check_command_state(rc_after, fc_after, fs_after, {label, "_AFTER"});
-        if ((rc_before != rc_after) || (fc_before != fc_after) ||
+        if ((rc_expected != rc_after) || (fc_before != fc_after) ||
             (fs_before != fs_after))
-            `uvm_error("OCP_STALL", {label, ": rejected request changed command/FIFO state."})
+            `uvm_error("OCP_STALL",
+                $sformatf("%s: command/FIFO state differs from prediction; RECOVERY_CTRL expected=%p actual=%p.",
+                    label, rc_expected, rc_after))
         ocp_stall_note_check_completed(label);
     endtask
 
