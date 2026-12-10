@@ -208,6 +208,9 @@ class usb_env extends uvm_env;
 
     // All managers share one bus clock and reset; the combo port is the reference.
     cfg.bus_vif = combo_config.vif;
+    if (!uvm_config_db#(virtual usb_bus_reset_if)::get(this, "", "bus_reset_vif", cfg.bus_reset_vif) || cfg.bus_reset_vif == null) begin
+      `uvm_fatal("USB_ENV", "Missing bus_reset_vif; the testbench top must publish usb_bus_reset_if to this environment")
+    end
 
     // ---------------------------------------------------------------------------
     // AXI USER filter policy agents

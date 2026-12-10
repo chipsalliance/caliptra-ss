@@ -84,6 +84,9 @@ class usb_env_cfg extends uvm_object;
   // the bus through the helpers below instead of a virtual interface.
   virtual aaxi_intf bus_vif;
 
+  // TB-owned driver of that bus reset, for sequences that pulse it mid-test.
+  virtual usb_bus_reset_if bus_reset_vif;
+
   // Negotiated bus selection; translated to vendor types only in the builder.
   usb_speed_e speed = USB_SPEED_HIGH;
 

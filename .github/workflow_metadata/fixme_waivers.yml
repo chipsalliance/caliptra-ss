@@ -1553,16 +1553,6 @@
   owner: "Caleb Whitehead"
 
 # Owner: Clayton Kuchta
-- filename: "src/integration/rtl/caliptra_ss_top.sv"
-  text: "        .testmode            (cptra_ss_cptra_core_scan_mode_i), // FIXME: Rename when NXP finalizes functionality   "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
-- filename: "src/integration/rtl/caliptra_ss_top.sv"
-  text: "        .async_disable       (cptra_ss_usb_async_disable_i),    // FIXME: Evaluate when NXP finaliazes functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Clayton Kuchta"
 - filename: "third_party/caliptra-rtl/src/aes/lint/aes.vlt"
   text: "// TODO: Remove these waivers once we upgrade to a Verilator version > 4.214."
   comment: "Low priority; defer to a future release."

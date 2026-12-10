@@ -132,7 +132,7 @@ module caliptra_ss_top_w_stub
     input logic cptra_ss_usb_ulpi_dir_i,
     input logic cptra_ss_usb_ulpi_nxt_i,
     input logic cptra_ss_usb_USB_VBus_i,
-    input logic cptra_ss_usb_async_disable_i,
+    input logic cptra_ss_usb_scan_pie_clk_sel_i,
     input logic cptra_ss_usb_recovery_payload_available_i,
     input logic cptra_ss_usb_recovery_image_activated_i,
     input logic cptra_ss_usb_combo_enable_axi_user_filtering_i,
@@ -678,7 +678,7 @@ module caliptra_ss_top_w_stub
 
     // USB core power / VBus interface
         .cptra_ss_usb_USB_VBus_i,
-        .cptra_ss_usb_async_disable_i,
+        .cptra_ss_usb_scan_pie_clk_sel_i,
 
     // USB core frame timing interface
         .cptra_ss_usb_frametoggle_o,

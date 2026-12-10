@@ -68,6 +68,14 @@ class caliptra_ss_usb_hs_dev_err_token_crc_test extends caliptra_ss_usb_base_tes
         // pre_start() on why the data-check handle is resolved later.
         seq = caliptra_ss_usb_hs_dev_err_crc_sequence::type_id::create("seq");
         seq.crc_target = svt_usb_packet_exception::CRC5_ERROR;
+
+        // The corrupted item here is a TOKEN, so the device decodes the phase
+        // that follows differently from the host model and the host sees a
+        // response where it predicted none (USB 2.0 section 8.4.6). Open the
+        // quiet-bus window around the injection so that anticipated
+        // observation does not decide the verdict; see
+        // caliptra_ss_usb_err_inject_quiet_bus_catcher.svh.
+        seq.expect_quiet_bus = 1'b1;
         uvm_config_db#(uvm_sequence_base)::set(this,
             "env.host_agent.virt_sequencer.main_phase", "default_sequence", seq);
 
