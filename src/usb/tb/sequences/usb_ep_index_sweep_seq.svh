@@ -50,15 +50,48 @@ class usb_ep_index_sweep_seq extends usb_hub_init_seq;
     `uvm_info("USB_EP_SWEEP", "Hub EP1 IN halt and recovery complete", UVM_LOW)
   endtask
 
+  // After the sweep traffic: stop the host service, re-admit one child, then
+  // stop the persistent EP0 services and wait for their final INIT checks.
+  task finish_scenario(usb_ep_sweep_host_seq host, uvm_event stop);
+    int unsigned readmit;
+
+    host.stop.trigger();
+
+    // Re-admit one child after the sweep. Its port reset raises C_PORT_RESET, so the
+    // status-change poll returns data and the hub retires the toggle reset left by
+    // the hub thread's ClearFeature(ENDPOINT_HALT).
+    readmit = $urandom_range(0, 1);
+    `uvm_info("USB_EP_SWEEP", $sformatf("Re-admitting DEV%0d after the sweep", readmit), UVM_LOW)
+    controller_initializers[readmit].run_host_scenario();
+    if (!controller_initializers[readmit].host_scenario_completed) begin
+      `uvm_fatal("USB_EP_SWEEP", $sformatf("DEV%0d re-admission did not complete", readmit))
+    end
+
+    // Each persistent controller service runs its final INIT checks after stop.
+    stop.trigger();
+    fork
+      begin
+        fork
+          wait (controller_initializers[0].completed && controller_initializers[1].completed);
+          #(lane_timeout);
+        join_any
+        disable fork;
+      end
+    join
+    if (!controller_initializers[0].completed || !controller_initializers[1].completed) begin
+      `uvm_fatal("USB_EP_SWEEP", "Persistent controller services did not retire after stop")
+    end
+  endtask
+
   virtual task body();
     usb_ep_sweep_host_seq host;
     usb_ep_sweep_dev_seq workers[2];
     uvm_event stop;
-    uvm_event final_check;
-    int unsigned readmit;
+    uvm_barrier phase_barrier;
 
     stop = new("ep_sweep_services_stop");
-    final_check = new("ep_sweep_final_check");
+    // The two workers and the hub/scenario thread meet at each phase.
+    phase_barrier = new("ep_sweep_sync", 3);
     for (int unsigned index = 0; index < 2; index++) begin
       controller_initializers[index] = usb_init_seq::type_id::create($sformatf("dev%0d_service", index), null, get_full_name());
       controller_initializers[index].device_index = index;
@@ -86,8 +119,7 @@ class usb_ep_index_sweep_seq extends usb_hub_init_seq;
       workers[index].address = p_sequencer.cfg.init_device_address(index);
       workers[index].max_lanes = $urandom_range(2, 8);
       workers[index].lane_timeout = lane_timeout;
-      workers[index].lanes_done = new($sformatf("dev%0d_lanes_done", index));
-      workers[index].final_check = final_check;
+      workers[index].phase_barrier = phase_barrier;
     end
     `uvm_info("USB_EP_SWEEP", $sformatf("Starting concurrent sweep: DEV0 lanes=%0d DEV1 lanes=%0d plus hub EP1 IN",
       workers[0].max_lanes, workers[1].max_lanes), UVM_LOW)
@@ -96,39 +128,15 @@ class usb_ep_index_sweep_seq extends usb_hub_init_seq;
       workers[1].start(p_sequencer, this);
       begin
         run_hub_thread(host);
-        // Both controllers are quiet only when every lane and the hub thread end;
-        // the workers then recheck all endpoints before re-admission resets one.
-        workers[0].lanes_done.wait_on();
-        workers[1].lanes_done.wait_on();
-        final_check.trigger();
+        // Phase 1: every lane and the hub thread have ended; the workers check
+        // all endpoints. Phase 2: those checks are done.
+        phase_barrier.wait_for();
+        phase_barrier.wait_for();
+        finish_scenario(host, stop);
+        // Phase 3: the workers check all endpoints again at shutdown.
+        phase_barrier.wait_for();
       end
     join
-    host.stop.trigger();
-
-    // Re-admit one child after the sweep. Its port reset raises C_PORT_RESET, so the
-    // status-change poll returns data and the hub retires the toggle reset left by
-    // the hub thread's ClearFeature(ENDPOINT_HALT).
-    readmit = $urandom_range(0, 1);
-    `uvm_info("USB_EP_SWEEP", $sformatf("Re-admitting DEV%0d after the sweep", readmit), UVM_LOW)
-    controller_initializers[readmit].run_host_scenario();
-    if (!controller_initializers[readmit].host_scenario_completed) begin
-      `uvm_fatal("USB_EP_SWEEP", $sformatf("DEV%0d re-admission did not complete", readmit))
-    end
-
-    // Each persistent controller service runs its final INIT checks after stop.
-    stop.trigger();
-    fork
-      begin
-        fork
-          wait (controller_initializers[0].completed && controller_initializers[1].completed);
-          #(lane_timeout);
-        join_any
-        disable fork;
-      end
-    join
-    if (!controller_initializers[0].completed || !controller_initializers[1].completed) begin
-      `uvm_fatal("USB_EP_SWEEP", "Persistent controller services did not retire after stop")
-    end
     completed = workers[0].completed && workers[1].completed;
     if (!completed) begin
       `uvm_fatal("USB_EP_SWEEP", "Endpoint sweep returned incomplete")

@@ -39,10 +39,10 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
   time lane_timeout = 1ms;
   int unsigned completed_lanes;
   bit completed;
-  // Optional barrier: signal lanes_done, then recheck every endpoint once the
-  // owner triggers final_check after all traffic in the scenario has ended.
-  uvm_event lanes_done;
-  uvm_event final_check;
+  // Optional 3-party phase barrier with the owner and the other controller:
+  // (1) all lanes and the hub thread end, (2) post-sweep checks end,
+  // (3) the owner has re-admitted a child and stopped the EP0 services.
+  uvm_barrier phase_barrier;
   // usbhsd.rdl EPSKIP is sw=rw: a write replaces every pending skip bit, so
   // one skip request may be outstanding per controller.
   protected semaphore skip_lock;
@@ -104,7 +104,7 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
 
   // Recheck every generic endpoint once all traffic has ended, so later lanes
   // cannot disturb an earlier lane's final state without detection.
-  task check_idle_state();
+  task check_idle_state(string when);
     usb_ep_entry_t entry;
     logic [31:0] mask;
     logic [31:0] toggles;
@@ -119,19 +119,19 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, status);
     ral_read32("EPSKIP", p_sequencer.reg_model.combo.dev0_csr.EPSKIP, skips);
     if (((toggles | status | skips) & mask) !== 32'h0) begin
-      `uvm_fatal(report_id(), $sformatf("DEV%0d final endpoint state not idle: EPTOGGLE=0x%08h INTSTAT=0x%08h EPSKIP=0x%08h mask=0x%08h",
-        device_index, toggles, status, skips, mask))
+      `uvm_fatal(report_id(), $sformatf("DEV%0d endpoint state not idle %s: EPTOGGLE=0x%08h INTSTAT=0x%08h EPSKIP=0x%08h mask=0x%08h",
+        device_index, when, toggles, status, skips, mask))
     end
     foreach (p_sequencer.cfg.endpoint_cfgs[i]) begin
       for (int unsigned buffer_select = 0; buffer_select < 2; buffer_select++) begin
         read_endpoint_entry(p_sequencer.cfg.endpoint_cfgs[i], entry, buffer_select);
-        if (entry.active !== 1'b0 || entry.stall !== 1'b0 || entry.toggle_reset !== 1'b0) begin
-          `uvm_fatal(report_id(), $sformatf("DEV%0d %s buffer %0d final entry not idle: %s", device_index,
-            p_sequencer.cfg.endpoint_cfgs[i].short_name(), buffer_select, describe_entry(entry)))
+        if (entry.active !== 1'b0 || entry.disabled !== 1'b0 || entry.stall !== 1'b0 || entry.toggle_reset !== 1'b0) begin
+          `uvm_fatal(report_id(), $sformatf("DEV%0d %s buffer %0d entry not idle %s: %s", device_index,
+            p_sequencer.cfg.endpoint_cfgs[i].short_name(), buffer_select, when, describe_entry(entry)))
         end
       end
     end
-    `uvm_info(report_id(), $sformatf("DEV%0d final endpoint state idle on all %0d endpoints", device_index,
+    `uvm_info(report_id(), $sformatf("DEV%0d endpoint state idle %s on all %0d endpoints", device_index, when,
       p_sequencer.cfg.endpoint_cfgs.size()), UVM_LOW)
   endtask
 
@@ -309,13 +309,17 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     if (completed_lanes != endpoints.size()) begin
       `uvm_fatal(report_id(), $sformatf("DEV%0d completed %0d of %0d lanes", device_index, completed_lanes, endpoints.size()))
     end
-    if (lanes_done != null) begin
-      lanes_done.trigger();
+    if (phase_barrier != null) begin
+      phase_barrier.wait_for();
     end
-    if (final_check != null) begin
-      final_check.wait_on();
+    check_idle_state("after the sweep");
+    if (phase_barrier != null) begin
+      phase_barrier.wait_for();
+      phase_barrier.wait_for();
+      // Re-admission changed only Disabled on one controller and its bus reset
+      // cleared that controller's toggles; every endpoint must still be idle.
+      check_idle_state("at shutdown");
     end
-    check_idle_state();
     completed = 1'b1;
     `uvm_info(report_id(), $sformatf("DEV%0d endpoint sweep complete: %0d lanes", device_index, completed_lanes), UVM_LOW)
   endtask
