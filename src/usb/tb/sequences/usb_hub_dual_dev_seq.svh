@@ -538,6 +538,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     `uvm_info("USB_DUAL_DEV", $sformatf("%s: starting endpoint halt and toggle-reset checks", label), UVM_LOW)
     prime_to_data1(index, ep1_in);
     prime_to_data1(index, ep1_out);
+    // The OUT toggle is device state that the wire does not show; read it.
+    wait_toggle(index, ep1_in, 1'b1, {label, " before halt"});
+    wait_toggle(index, ep1_out, 1'b1, {label, " before halt"});
 
     endpoint_request(index, usb_dual_dev_request_host_seq::ENDPOINT_SET_HALT, 8'h81);
     endpoint_request(index, usb_dual_dev_request_host_seq::ENDPOINT_SET_HALT, 8'h01);
@@ -567,6 +570,10 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     arm_out(index, 8, out_buffer_offset);
     run_host(device_transfer(index, ep1_out, 8, $sformatf("DEV%0d bulk OUT after clear halt", index)));
     wait_retired(index, ep1_out, label);
+    // TR = 1, TV = 0 is applied when the DMA reads the word; one accepted
+    // DATA0 packet then advances the toggle to 1 again.
+    wait_toggle(index, ep1_in, 1'b1, {label, " after one DATA0 IN"});
+    wait_toggle(index, ep1_out, 1'b1, {label, " after one DATA0 OUT"});
     check_out_payload(index, out_buffer_offset, 8, label);
     expect_pid(first_data_pid(since, address, 1, svt_usb_packet::IN, label), svt_usb_packet::DATA0,
                $sformatf("%s first IN after ClearFeature(ENDPOINT_HALT)", label));
