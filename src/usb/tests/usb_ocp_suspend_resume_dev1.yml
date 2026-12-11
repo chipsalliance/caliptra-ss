@@ -19,3 +19,4 @@ plusargs:
   - '+usb_ocp_cov'
   - '+usb_ocp_l2_mode=DEV1'
   - '+usb_ocp_image_words=64'
+  - '+usb_phy_if=RAND'

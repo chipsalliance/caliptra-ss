@@ -17,3 +17,4 @@ testname: usb_ocp_write_crc_error
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_write_crc_error_test'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'

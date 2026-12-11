@@ -137,3 +137,6 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init_phy_rand                            
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_iso_phy_rand                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_double_buffer_bulk_phy_rand                  , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_init_phy_rand                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_bringup_phy_rand                            , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_dev0_epn_overlap_phy_rand                   , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_dev1_ep0_overlap_phy_rand                   , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
