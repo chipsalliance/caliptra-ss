@@ -84,8 +84,25 @@ class usb_env_cfg extends uvm_object;
   // the bus through the helpers below instead of a virtual interface.
   virtual aaxi_intf bus_vif;
 
+  // TB-owned driver of that bus reset, for sequences that pulse it mid-test.
+  virtual usb_bus_reset_if bus_reset_vif;
+
   // Negotiated bus selection; translated to vendor types only in the builder.
   usb_speed_e speed = USB_SPEED_HIGH;
+
+  // DUT PHY interface. usb_base_test randomizes it from +usb_phy_if=UTMI|ULPI|RAND
+  // after configure_env_cfg(); UTMI is the soft default. A test that only works
+  // on one PHY calls require_phy_if(), so a conflicting plusarg fails.
+  rand usb_phy_if_e phy_if;
+  bit phy_if_required = 1'b0;
+  usb_phy_if_e required_phy_if = USB_PHY_UTMI;
+  constraint phy_if_default_c { soft phy_if == USB_PHY_UTMI; }
+  constraint phy_if_required_c { phy_if_required -> phy_if == required_phy_if; }
+
+  function void require_phy_if(usb_phy_if_e phy);
+    phy_if_required = 1'b1;
+    required_phy_if = phy;
+  endfunction
 
   // Hub_bypass device (or upstream hub) address assigned by SET_ADDRESS.
   bit [6:0] device_address = USB_DEFAULT_DEVICE_ADDRESS;
@@ -101,7 +118,7 @@ class usb_env_cfg extends uvm_object;
   usb_hub_image_verify_mode_e hub_image_verify = USB_HUB_IMAGE_LOCAL_MEMORY;
 
   // Return the address assigned by INIT, independently of DUT reset state.
-  function bit [6:0] init_device_address(int unsigned index);
+  virtual function bit [6:0] init_device_address(int unsigned index);
     return hub_enabled ? 7'(int'(device_address) + index + 1) : device_address;
   endfunction
 
@@ -111,7 +128,7 @@ class usb_env_cfg extends uvm_object;
   endfunction
 
   // These addresses are never used in USB requests.
-  static function bit [6:0] init_parked_address(int unsigned index);
+  virtual function bit [6:0] init_parked_address(int unsigned index);
     return 7'(127 - index);
   endfunction
 
@@ -287,12 +304,30 @@ class usb_env_cfg extends uvm_object;
   endfunction
 
   // Explain fixture-only limits without rejecting otherwise valid generic cfgs.
+  virtual function string init_address_allocation_error();
+    if (hub_enabled && device_address > 123) return "Common hub INIT requires base address 1-123 for its address allocation";
+    return "";
+  endfunction
+
+  // Validate the selected address policy and the shared EP0 fixture.
   function string init_fixture_error();
     if ((!hub_enabled && active_devices !== 2'b01) ||
-        (hub_enabled && !(active_devices inside {2'b01, 2'b11}))) begin
-      return "Common INIT supports hub_bypass DEV0, hub DEV0, or hub DEV0+DEV1";
+        (hub_enabled && !(active_devices inside {2'b01, 2'b10, 2'b11}))) begin
+      return "Common INIT supports hub_bypass DEV0, hub DEV0, hub DEV1, or hub DEV0+DEV1";
     end
-    if (hub_enabled && device_address > 123) return "Common hub INIT requires base address 1-123 for its address allocation";
+    if (init_address_allocation_error() != "") return init_address_allocation_error();
+    if (hub_enabled) begin
+      for (int unsigned index = 0; index < 2; index++) begin
+        if (!active_devices[index]) continue;
+        if (init_device_address(index) == 0 || init_device_address(index) == device_address ||
+            init_device_address(index) inside {init_parked_address(0), init_parked_address(1)}) begin
+          return "Common hub INIT requires distinct nonzero assigned addresses outside native parking metadata";
+        end
+      end
+      if (active_devices === 2'b11 && init_device_address(0) == init_device_address(1)) begin
+        return "Common hub INIT requires distinct child addresses";
+      end
+    end
     if (hub_enabled && active_devices[1] &&
         (USB_DEV1_NBPHYSEP != USB_DEV0_NBPHYSEP || USB_DEV1_RAM_DEPTH != USB_DEV0_RAM_DEPTH)) begin
       return "Common INIT shared layout requires equal DEV0/DEV1 endpoint and SRAM geometry";
@@ -462,6 +497,9 @@ class usb_env_cfg extends uvm_object;
     lpm_timing_policy = rhs_cfg.lpm_timing_policy;
     resume_timing_policy = rhs_cfg.resume_timing_policy;
     speed = rhs_cfg.speed;
+    phy_if = rhs_cfg.phy_if;
+    phy_if_required = rhs_cfg.phy_if_required;
+    required_phy_if = rhs_cfg.required_phy_if;
     device_address = rhs_cfg.device_address;
     hub_enabled = rhs_cfg.hub_enabled;
     active_devices = rhs_cfg.active_devices;
@@ -503,6 +541,9 @@ class usb_env_cfg extends uvm_object;
         lpm_timing_policy !== rhs_cfg.lpm_timing_policy ||
         resume_timing_policy !== rhs_cfg.resume_timing_policy ||
         speed != rhs_cfg.speed ||
+        phy_if != rhs_cfg.phy_if ||
+        phy_if_required != rhs_cfg.phy_if_required ||
+        required_phy_if != rhs_cfg.required_phy_if ||
         device_address != rhs_cfg.device_address ||
         hub_enabled != rhs_cfg.hub_enabled ||
         active_devices !== rhs_cfg.active_devices ||
@@ -534,11 +575,12 @@ class usb_env_cfg extends uvm_object;
 
   virtual function string convert2string();
     return $sformatf(
-      {{"speed=%s axi_delay_random=%0b lpm_timing_policy=%s resume_timing_policy=%s ",
+      {{"speed=%s phy_if=%s axi_delay_random=%0b lpm_timing_policy=%s resume_timing_policy=%s ",
        "device_address=%0d hub=%0b active_devices=%02b image_requested=%s/%s endpoint_list_base=0x%08h ",
        "reset_timeout=%0t transfer_timeout=%0t vbus_timeout=%0t link_timeout=%0t ",
        "control_transfer_timeout=%0t recovery_transfer_timeout=%0t endpoints: %s"}},
       speed.name(),
+      phy_if.name(),
       axi_delay_random,
       lpm_timing_policy.name(),
       resume_timing_policy.name(),
@@ -561,6 +603,7 @@ class usb_env_cfg extends uvm_object;
   virtual function void do_print(uvm_printer printer);
     super.do_print(printer);
     printer.print_string("speed", speed.name());
+    printer.print_string("phy_if", phy_if.name());
     printer.print_field_int("axi_delay_random", axi_delay_random, 1, UVM_BIN);
     printer.print_string("lpm_timing_policy", lpm_timing_policy.name());
     printer.print_string("resume_timing_policy", resume_timing_policy.name());

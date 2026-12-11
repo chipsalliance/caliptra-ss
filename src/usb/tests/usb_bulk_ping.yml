@@ -13,10 +13,11 @@
 # limitations under the License.
 #
 # Runs the high-speed bulk OUT PING flow-control scenario with the SVT host
-# connected to the compound USB DUT over UTMI, verifying NAK/PING retry
+# connected to the compound USB DUT over UTMI or ULPI (+usb_phy_if=RAND), verifying NAK/PING retry
 # handling and subsequent payload reception on EP1 OUT.
 ---
 seed: 1
 testname: usb_bulk_ping
 plusargs:
   - '+UVM_TESTNAME=usb_bulk_ping_test'
+  - '+usb_phy_if=RAND'

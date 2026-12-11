@@ -14,7 +14,7 @@
 //
 // Active test-local access adapter, deliberately separate from the passive
 // observer. Reuse the subsystem's existing AXI BFM, never a second bus driver.
-// Only the two diagnostic addresses are accessible to the register test.
+// Diagnostics and control readback use the same existing AXI master.
 // CALIPTRA_STATUS has one W1C field; the remaining fields are read-only.
 `include "soc_address_map_defines.svh"
 `include "soc_address_map_field_defines.svh"
@@ -58,5 +58,33 @@ interface caliptra_ss_usb_supersession_csr_if(input logic [31:0] axi_user);
             caliptra_ss_top_tb.u_caliptra_ss_top_tb_soc_bfm.bfm_axi_read_single_response(
                 ocp_supersession_get_csr_address(setup_debug), axi_user, read_data, resp);
         response = resp;
+    endtask
+
+    task automatic ocp_termination_read_control(output logic [31:0] read_data,
+                                               output logic [1:0] response);
+        axi_resp_e resp;
+        if (!enabled || $isunknown(axi_user))
+            `uvm_fatal("SETUP_TERMINATION_CSR", "Control readback without valid AXI context")
+        read_data = 'x;
+        caliptra_ss_top_tb.u_caliptra_ss_top_tb_soc_bfm.bfm_axi_read_single_response(
+            `SOC_USB_COMBO_RECOVERY_CALIPTRA_CTRL, axi_user, read_data, resp);
+        response = resp;
+    endtask
+
+    task automatic ocp_termination_read_dcon(output logic [31:0] read_data,
+                                            output logic dcon,
+                                            output logic [1:0] response);
+        axi_resp_e resp;
+        if (!enabled || $isunknown(axi_user))
+            `uvm_fatal("SETUP_TERMINATION_CSR", "DCON readback without valid AXI context")
+        read_data = 'x;
+        // Launch away from the AXI sampling edge so the BFM's NBA ARVALID
+        // assertion precedes its first posedge/ARREADY test. The caller's
+        // read and final-confirmation watchdogs also cover this edge wait.
+        @(negedge caliptra_ss_top_tb.u_caliptra_ss_top_tb_soc_bfm.m_axi_bfm_if.clk);
+        caliptra_ss_top_tb.u_caliptra_ss_top_tb_soc_bfm.bfm_axi_read_single_response(
+            `SOC_USB_COMBO_DEV0_CSR_DEVCMDSTAT, axi_user, read_data, resp);
+        response = resp;
+        dcon = |(read_data & `DEV0_CSR_DEVCMDSTAT_DCON_MASK);
     endtask
 endinterface

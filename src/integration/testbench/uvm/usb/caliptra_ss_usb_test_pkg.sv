@@ -25,7 +25,7 @@
 package caliptra_ss_usb_test_pkg;
 
   // Force VCS recompile when USB UVM package contents change.
-  localparam int USB_PKG_VERSION = 390;
+  localparam int USB_PKG_VERSION = 396;
 
 
   import uvm_pkg::*;
@@ -137,7 +137,12 @@ package caliptra_ss_usb_test_pkg;
   //   _err_sequence_sequence        -> wrong_data_toggle (0xF)
   //   _err_stall_sequence           -> sent_stall (0xA), firmware driven
   //   _err_pkt_unexpected_sequence  -> packet_unexpected (0x3), ISO only
+  // The quiet-bus catcher is referenced by the base sequence, so it has to be
+  // included ahead of it. It is only constructed when a test sets
+  // expect_quiet_bus, so including it here changes nothing for the sequences
+  // that do not opt in.
   `include "caliptra_ss_usb_err_inject_packet_sequence.svh"
+  `include "caliptra_ss_usb_err_inject_quiet_bus_catcher.svh"
   `include "caliptra_ss_usb_err_inject_base_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_err_crc_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_err_pid_sequence.svh"
@@ -585,8 +590,10 @@ package caliptra_ss_usb_test_pkg;
   `include "caliptra_ss_usb_supersession_selftest_catcher.svh"
   `include "caliptra_ss_usb_supersession_checker.svh"
   `include "caliptra_ss_usb_ocp_malformed_timeout_catcher.svh"
+  `include "caliptra_ss_usb_ocp_corrupt_setup_timeout_catcher.svh"
   `include "caliptra_ss_usb_stale_publication_protocol.svh"
   `include "caliptra_ss_usb_supersession_fault_callback.svh"
+  `include "caliptra_ss_usb_setup_incomplete_callback.svh"
   `include "caliptra_ss_usb_ocp_post_sync_arbiter_base_sequence.svh"
   `include "caliptra_ss_usb_ocp_disconnect_sequence.svh"
   `include "caliptra_ss_usb_ocp_fifo_flow_control_sequence.svh"
@@ -616,6 +623,10 @@ package caliptra_ss_usb_test_pkg;
   `include "caliptra_ss_usb_ocp_setup_malformed_sequence.svh"
   `include "caliptra_ss_usb_ocp_setup_stale_negative_sequence.svh"
   `include "caliptra_ss_usb_ocp_setup_debug_csr_sequence.svh"
+  `include "caliptra_ss_usb_ocp_setup_debug_wrap_sequence.svh"
+  `include "caliptra_ss_usb_ocp_setup_termination_sequence.svh"
+  `include "caliptra_ss_usb_ocp_setup_address_handoff_sequence.svh"
+  `include "caliptra_ss_usb_ocp_setup_incomplete_packet_sequence.svh"
 
   `include "caliptra_ss_usb_ocp_recovery_env.svh"
 
@@ -643,6 +654,10 @@ package caliptra_ss_usb_test_pkg;
   `include "caliptra_ss_usb_ocp_setup_malformed_test.svh"
   `include "caliptra_ss_usb_ocp_setup_stale_negative_test.svh"
   `include "caliptra_ss_usb_ocp_setup_debug_csr_test.svh"
+  `include "caliptra_ss_usb_ocp_setup_debug_wrap_test.svh"
+  `include "caliptra_ss_usb_ocp_setup_termination_test.svh"
+  `include "caliptra_ss_usb_ocp_setup_address_handoff_test.svh"
+  `include "caliptra_ss_usb_ocp_setup_incomplete_packet_test.svh"
   `include "caliptra_ss_usb_ocp_disconnect_test.svh"
   `include "caliptra_ss_usb_ocp_dcon_disconnect_test.svh"
   `include "caliptra_ss_usb_ocp_protocol_stall_matrix_test.svh"

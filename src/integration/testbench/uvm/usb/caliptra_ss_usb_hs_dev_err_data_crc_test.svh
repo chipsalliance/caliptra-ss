@@ -68,6 +68,16 @@ class caliptra_ss_usb_hs_dev_err_data_crc_test extends caliptra_ss_usb_base_test
         // pre_start() on why the data-check handle is resolved later.
         seq = caliptra_ss_usb_hs_dev_err_crc_sequence::type_id::create("seq");
         seq.crc_target = svt_usb_packet_exception::CRC16_ERROR;
+
+        // A data packet whose CRC16 does not verify is discarded by the PIE
+        // with no handshake at all (usb_pie.m.vhdl, ERROR_DATA_CRC leg), which
+        // is the correct device behaviour per USB 2.0 section 8.7.1. The host
+        // link cannot know the corruption was deliberate, so it reports the
+        // absent response against its end-to-end delay budget. Open the
+        // quiet-bus window around the injection so that anticipated
+        // observation does not decide the verdict; see
+        // caliptra_ss_usb_err_inject_quiet_bus_catcher.svh.
+        seq.expect_quiet_bus = 1'b1;
         uvm_config_db#(uvm_sequence_base)::set(this,
             "env.host_agent.virt_sequencer.main_phase", "default_sequence", seq);
 

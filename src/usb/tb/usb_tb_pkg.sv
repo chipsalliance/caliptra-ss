@@ -159,6 +159,8 @@ package usb_tb_pkg;
 
   // Hub_bypass USB 2.0 bus selection; UTMI PHY capability is independent.
   typedef enum int { USB_SPEED_HIGH, USB_SPEED_FULL } usb_speed_e;
+  // Runtime DUT PHY interface; usb_top_tb ties off the unselected PHY clock.
+  typedef enum int { USB_PHY_UTMI, USB_PHY_ULPI } usb_phy_if_e;
   typedef enum int { USB_HUB_IMAGE_MEMORY, USB_HUB_IMAGE_FRONTDOOR } usb_hub_image_init_mode_e;
   typedef enum int { USB_HUB_IMAGE_LOCAL_MEMORY, USB_HUB_IMAGE_FRONTDOOR_READBACK } usb_hub_image_verify_mode_e;
 
@@ -295,6 +297,8 @@ package usb_tb_pkg;
   `include "checkers/usb_utmi_silence_checker.svh"
   `include "sequences/usb_bad_pid_packet_seq.svh"
   `include "sequences/usb_bad_pid_seq.svh"
+  `include "sequences/usb_old_address_packet_seq.svh"
+  `include "sequences/usb_old_address_probe.svh"
   `include "sequences/usb_packet_buffer_seq.svh"
   `include "sequences/usb_bulk_transfer_base_seq.svh"
   `include "sequences/usb_transfer_length_seq.svh"
@@ -337,7 +341,6 @@ package usb_tb_pkg;
   `include "tests/usb_endpoint_rw_test.svh"
   `include "tests/usb_init_test.svh"
   `include "tests/usb_hub_init_test.svh"
-  `include "tests/usb_hub_dev0_init_test.svh"
   `include "tests/usb_test_packet_test.svh"
   `include "tests/usb_test_modes_test.svh"
   `include "tests/usb_unsupported_request_test.svh"
@@ -491,4 +494,14 @@ package usb_tb_pkg;
   `include "tests/usb_ocp_dev1_epn_overlap_test.svh"
   `include "tests/usb_ocp_dev1_epn_fs_overlap_test.svh"
   `include "tests/usb_ocp_mixed_traffic_test.svh"
+  // Address consumers reuse native callback snapshots; refresh this owner after completion/reset-gate repairs.
+  `include "env/usb_address_env_cfg.svh"
+  `include "checkers/usb_address_observer.svh"
+  `include "checkers/usb_address_setter_fifo.svh"
+  `include "checkers/usb_address_scoreboard.svh"
+  `include "env/usb_address_env.svh"
+  `include "sequences/usb_address_service_seq.svh"
+  `include "sequences/usb_address_randomization_host_seq.svh"
+  `include "sequences/usb_address_randomization_seq.svh"
+  `include "tests/usb_address_randomization_test.svh"
 endpackage

@@ -29,7 +29,9 @@ contents:
         - ../tests/usb_high_bandwidth_iso.yml
         - ../tests/usb_hs_init.yml
         - ../tests/usb_hs_hub_init.yml
+        - ../tests/usb_hs_address_randomization.yml
         - ../tests/usb_hs_hub_dev0_init.yml
+        - ../tests/usb_hs_hub_dev1_init.yml
         - ../tests/usb_hs_hub_image_frontdoor_init.yml
         - ../tests/usb_fs_hub_image_frontdoor_init.yml
         - ../tests/usb_ocp_ep0_retry.yml
@@ -52,7 +54,9 @@ contents:
         - ../tests/usb_hs_iso.yml
         - ../tests/usb_fs_init.yml
         - ../tests/usb_fs_hub_init.yml
+        - ../tests/usb_fs_address_randomization.yml
         - ../tests/usb_fs_hub_dev0_init.yml
+        - ../tests/usb_fs_hub_dev1_init.yml
         - ../tests/usb_fs_dev_skip.yml
         - ../tests/usb_fs_double_buffer_bulk.yml
         - ../tests/usb_fs_transfer_length_n1.yml
@@ -67,3 +71,25 @@ contents:
         - ../tests/usb_fs_l2_host_resume.yml
         - ../tests/usb_fs_l1_remote_wake.yml
         - ../tests/usb_fs_l2_remote_wake.yml
+        - ../tests/usb_ulpi_fs_l2_bus_reset.yml
+        - ../tests/usb_ulpi_fs_l2_host_resume.yml
+        - ../tests/usb_ulpi_fs_l2_remote_wake.yml
+        - ../tests/usb_ulpi_hs_l2_host_resume.yml
+        - ../tests/usb_ulpi_hs_l2_remote_wake.yml
+        - ../tests/usb_ulpi_fs_l1_bus_reset.yml
+        - ../tests/usb_ulpi_fs_l1_host_resume.yml
+        - ../tests/usb_ulpi_fs_l1_remote_wake.yml
+        - ../tests/usb_ulpi_hs_l1_host_resume.yml
+        - ../tests/usb_ulpi_hs_l1_remote_wake.yml
+        - ../tests/usb_ulpi_fs_hub_init.yml
+        - ../tests/usb_ulpi_hs_hub_init.yml
+        - ../tests/usb_axi_filter_phy_rand.yml
+        - ../tests/usb_axi_read_backpressure_phy_rand.yml
+        - ../tests/usb_axi_write_backpressure_phy_rand.yml
+        - ../tests/usb_bad_crc16_phy_rand.yml
+        - ../tests/usb_dev_skip_during_rx_phy_rand.yml
+        - ../tests/usb_endpoint_rw_phy_rand.yml
+        - ../tests/usb_fs_init_phy_rand.yml
+        - ../tests/usb_high_bandwidth_iso_phy_rand.yml
+        - ../tests/usb_hs_double_buffer_bulk_phy_rand.yml
+        - ../tests/usb_hs_init_phy_rand.yml

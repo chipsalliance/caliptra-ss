@@ -96,7 +96,7 @@ module caliptra_ss_top_tb
     logic cptra_ss_usb_utmi_xcvrselect_o, cptra_ss_usb_utmi_termselect_o, cptra_ss_usb_utmi_vcontrolloadm_o;
     logic [1:0] cptra_ss_usb_utmi_opmode_o, cptra_ss_usb_utmi_linestate_i, usb_dut_vip_xcvrselect;
     logic [3:0] cptra_ss_usb_utmi_vcontrol_o;
-    logic cptra_ss_usb_USB_VBus_i, cptra_ss_usb_async_disable_i;
+    logic cptra_ss_usb_USB_VBus_i, cptra_ss_usb_scan_pie_clk_sel_i;
     logic cptra_ss_usb_ulpi_clk_i, cptra_ss_usb_ulpi_txenable_o, cptra_ss_usb_ulpi_dir_i, cptra_ss_usb_ulpi_stp_o;
     logic cptra_ss_usb_ulpi_nxt_i;
     logic [7:0] cptra_ss_usb_ulpi_rxdata_i, cptra_ss_usb_ulpi_txdata_o;
@@ -2138,7 +2138,7 @@ module caliptra_ss_top_tb
     assign cptra_ss_usb_ulpi_nxt_i     = '0;       // TODO: connect to USB VIP
 
     // USB AXI USER filtering policy is driven by caliptra_ss_top_tb_soc_bfm
-    assign cptra_ss_usb_async_disable_i = 1'b0;
+    assign cptra_ss_usb_scan_pie_clk_sel_i = 1'b0;
 
     //instantiate caliptra ss top module
     logic [124:0] cptra_ss_cptra_generic_fw_exec_ctrl_o;
@@ -2537,7 +2537,7 @@ module caliptra_ss_top_tb
         .cptra_ss_usb_ulpi_nxt_i        (cptra_ss_usb_ulpi_nxt_i),
 
         .cptra_ss_usb_USB_VBus_i        (cptra_ss_usb_USB_VBus_i),
-        .cptra_ss_usb_async_disable_i   (cptra_ss_usb_async_disable_i),
+        .cptra_ss_usb_scan_pie_clk_sel_i(cptra_ss_usb_scan_pie_clk_sel_i),
 
         .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality
 

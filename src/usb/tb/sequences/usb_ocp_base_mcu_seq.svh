@@ -33,6 +33,8 @@ class usb_ocp_base_mcu_seq extends usb_ocp_firmware_base_seq;
       p_sequencer.reg_model.combo.hub.DESCRIPTOR_LOW.m_mem,2),32'hca00_1209);
     hub_shadow |= ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.ENABLE);
     ral_write32("HUB_ENABLE",p_sequencer.reg_model.combo.hub.CONTROL,hub_shadow);
+    // ULPI reports VBUS through RXCMDs; select it before any VBUS poll.
+    ulpi_hub_prepare(hub_shadow);
     super.ocp_initialize_controller();
   endtask
 
@@ -53,6 +55,7 @@ class usb_ocp_base_mcu_seq extends usb_ocp_firmware_base_seq;
     join
     if (!ready) `uvm_fatal("OCP_HUB", "Both downstream devices/recovery not prepared")
     hub_shadow |= ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.DCON);
+    ulpi_hub_connect(hub_shadow);
     ral_write32("HUB_CONNECT",p_sequencer.reg_model.combo.hub.CONTROL,hub_shadow);
   endtask
 endclass

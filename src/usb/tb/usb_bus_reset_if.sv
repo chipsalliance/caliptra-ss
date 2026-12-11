@@ -13,17 +13,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Exact-DEV0 hub profile retains the shared entry/default/requirements flow.
-class usb_hub_dev0_init_test extends usb_hub_init_test;
-  `uvm_component_utils(usb_hub_dev0_init_test)
-
-  // Construct the shared HS/FS exact-DEV0 profile.
-  function new(string name = "usb_hub_dev0_init_test", uvm_component parent = null);
-    super.new(name, parent);
-  endfunction
-
-  // Both required and allowed masks become DEV0 only.
-  virtual function bit [1:0] scenario_devices();
-    return 2'b01;
-  endfunction
-endclass
+// Owns the standalone TB AXI bus reset. The top-level POR and UVM sequences
+// both drive reset_n here, so mid-test reset pulses do not need VPI write
+// access (coverage builds elaborate without it).
+interface usb_bus_reset_if(input logic clk);
+  logic reset_n;
+endinterface

@@ -179,6 +179,7 @@ class usb_env extends uvm_env;
   // creating the host child that consumes it.
   function void build_phase(uvm_phase phase);
     svt_usb_configuration remote_cfg;
+    string usb_vif_name;
 
     super.build_phase(phase);
 
@@ -207,6 +208,9 @@ class usb_env extends uvm_env;
 
     // All managers share one bus clock and reset; the combo port is the reference.
     cfg.bus_vif = combo_config.vif;
+    if (!uvm_config_db#(virtual usb_bus_reset_if)::get(this, "", "bus_reset_vif", cfg.bus_reset_vif) || cfg.bus_reset_vif == null) begin
+      `uvm_fatal("USB_ENV", "Missing bus_reset_vif; the testbench top must publish usb_bus_reset_if to this environment")
+    end
 
     // ---------------------------------------------------------------------------
     // AXI USER filter policy agents
@@ -262,9 +266,10 @@ class usb_env extends uvm_env;
     // USB VIP setup
     // -------------------------------------------------------------------------
 
-    `uvm_info("USB_ENV", "Configuring Synopsys SVT USB host agent and remote UTMI device PHY", UVM_LOW)
-    if (!uvm_config_db#(usb_vif_t)::get(this, "", "usb_20_mac_if", usb_20_mac_if) || usb_20_mac_if == null) begin
-      `uvm_fatal("USB_ENV", "Missing usb_20_mac_if for SVT USB INIT")
+    `uvm_info("USB_ENV", $sformatf("Configuring Synopsys SVT USB host agent and remote %s device PHY", cfg.phy_if.name()), UVM_LOW)
+    usb_vif_name = (cfg.phy_if == USB_PHY_ULPI) ? "usb_20_ulpi_if" : "usb_20_mac_if";
+    if (!uvm_config_db#(usb_vif_t)::get(this, "", usb_vif_name, usb_20_mac_if) || usb_20_mac_if == null) begin
+      `uvm_fatal("USB_ENV", {"Missing ", usb_vif_name, " for SVT USB INIT"})
     end
 
     // Prepare both peers before exposing configuration to the host agent.

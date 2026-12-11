@@ -34,6 +34,10 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     super.new(name);
   endfunction
 
+  // Optional address-boundary stimulus before the first new-address request.
+  virtual task after_hub_address_recovery();
+  endtask
+
   // Submit standard or hub-class requests through the same checked EP0 path.
   task hub_control(byte unsigned bmrequesttype, byte unsigned request, bit [15:0] value,
                    bit [15:0] index, bit [15:0] length, bit [6:0] address, string label,
@@ -208,8 +212,9 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     void'(validate_standard_descriptor(device_data, svt_usb_types::DESC_TYPE_DEVICE));
     validate_hub_identity(device_data);
     hub_control(0, 5, 16'(topology.device_address), 0, 0, 0, "HUB_SET_ADDRESS", empty);
-    #(SCALED_SET_ADDRESS_RECOVERY);
+    #(address_recovery_time);
     set_slot_address(0, topology.device_address);
+    after_hub_address_recovery();
     hub_control(8'h80, 6, 16'h0100, 0, 18, topology.device_address, "HUB_DEVICE_ADDRESSED", device_data);
     expected = '{8'h00};
     hub_control(8'h80, 8, 0, 0, 1, topology.device_address, "HUB_UNCONFIGURED", expected);
@@ -217,6 +222,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     header = discovered_payload;
     total = {header[3], header[2]};
     configuration = header[5];
+    selected_configuration = configuration;
     if (header[0] !== 9 || header[1] !== 2 || total < 9 || total > 64 || configuration === 0) begin
       `uvm_fatal("USB_HUB_HOST", "Invalid hub configuration header")
     end
@@ -293,7 +299,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
       port_index, topology.init_device_anchor(port_index)), UVM_LOW)
   endtask
 
-  // Audit the topology through USB, including the inactive DEV1 port.
+  // Audit both USB ports, including either inactive child.
   task audit_ports();
     for (int unsigned index = 0; index < 2; index++) begin
       get_port_status(index + 1);

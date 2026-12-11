@@ -8,3 +8,4 @@ plusargs:
   - '+usb_ocp_fifo_epn_peer=DEV1'
   - '+usb_ocp_epn_type=ISOCHRONOUS'
   - '+usb_ocp_fifo_epn_variant=partial'
+  - '+usb_phy_if=RAND'

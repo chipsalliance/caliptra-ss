@@ -11,3 +11,4 @@ plusargs:
   - '+usb_hub_image_init=frontdoor'
   - '+usb_hub_image_verify=frontdoor'
   - '+UVM_TIMEOUT=200000000,YES'
+  - '+usb_phy_if=RAND'

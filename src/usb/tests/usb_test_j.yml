@@ -12,10 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# Runs the UVM USB 2.0 TEST_J electrical test-mode scenario over UTMI.
+# Runs the UVM USB 2.0 TEST_J electrical test-mode scenario over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_test_j
 plusargs:
   - '+UVM_TESTNAME=usb_test_modes_test'
   - '+usb_test_mode=TEST_J'
+  - '+usb_phy_if=RAND'
