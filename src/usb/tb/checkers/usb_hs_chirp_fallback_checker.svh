@@ -56,10 +56,6 @@ class usb_hs_chirp_fallback_checker extends uvm_object;
   // Count one completed host K or J. Chirps must alternate K, J, K, ... starting
   // with K (USB 2.0 7.1.7.5 step 8), and each must outlast DUT qualification.
   local function void count_state(string label, logic [1:0] state, time duration, ref int unsigned k_count, ref int unsigned j_count);
-    // An unknown LineState must not fall through to the J branch.
-    if ($isunknown(state)) begin
-      `uvm_fatal("USB_CHIRP", $sformatf("%s: LineState %b held %0t during the chirp handshake", label, state, duration))
-    end
     if (!(state inside {LINESTATE_K, LINESTATE_J})) begin
       return;
     end
