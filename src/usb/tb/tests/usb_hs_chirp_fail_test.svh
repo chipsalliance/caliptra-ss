@@ -12,22 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// USB 2.0 7.1.7.5 step 8b: an HS-capable host answers the DUT chirp K with fewer
-// than the three Chirp K-J pairs the device needs. The DUT must time out (TWTFS)
-// in its HS detection handshake, revert to FS before reset ends, and then pass
-// the normal FS INIT enumeration and speed check.
+// USB 2.0 7.1.7.5 step 8b: the host answers the DUT chirp K with fewer than the
+// three Chirp K-J pairs the device needs. usb_hs_chirp_fallback_checker proves
+// the DUT reverts to FS TWTFS after its chirp while reset SE0 is still driven;
+// the normal FS INIT enumeration and speed check follow.
 //   +usb_chirp_kj_pairs=N  native host K-J pairs, 0..2 (usb_base_test)
 //   +usb_chirp_raw_k       with N=0, drive one native physical-service K instead,
 //                          so the DUT sees a Chirp K but never a Chirp J
 class usb_hs_chirp_fail_test extends usb_init_test;
   `uvm_component_utils(usb_hs_chirp_fail_test)
 
-  // UTMI 1.05 Table 1 LineState encoding.
-  localparam logic [1:0] LINESTATE_J = 2'b01;
-  localparam logic [1:0] LINESTATE_K = 2'b10;
-  // Host chirps end tens of us after the DUT chirp; the 1500 us reset hides FS
-  // traffic, so this window sees only reset signaling.
-  localparam time CHIRP_OBSERVE_WINDOW = 500us;
   // Longer than the DUT 2.5 us (3.2 us debounced) Chirp K filter (USB 2.0 TFILT).
   localparam time RAW_K_DURATION = 8us;
 
@@ -45,6 +39,8 @@ class usb_hs_chirp_fail_test extends usb_init_test;
     if (cfg.speed != USB_SPEED_FULL || kj_pairs < 0 || (raw_k && kj_pairs != 0)) begin
       `uvm_fatal("USB_CHIRP", "Requires +usb_speed=FS and +usb_chirp_kj_pairs=0..2; +usb_chirp_raw_k requires 0 pairs")
     end
+    // The checker observes the DUT UTMI XcvrSelect, OpMode, TXValid and LineState.
+    cfg.require_phy_if(USB_PHY_UTMI);
   endfunction
 
   // Drive one native SVT physical-service line state on the host PHY.
@@ -67,19 +63,19 @@ class usb_hs_chirp_fail_test extends usb_init_test;
     env.host_agent.virt_sequencer.usb_20_phys_service_sequencer.execute_item(service);
   endtask
 
-  // Prove the stimulus: the DUT drove its Chirp K, then the bus carried exactly
-  // the requested host chirp. The raw K starts after the host's own TWTDCH.
+  // Check the power-on reset chirp. With +usb_chirp_raw_k, one native host K
+  // starts after the host's own TWTDCH following the DUT chirp.
   task check_reset_chirp();
-    int unsigned k_count;
-    int unsigned j_count;
-    logic [1:0] previous;
+    usb_hs_chirp_fallback_checker chirp_checker;
 
-    wait (env.usb_20_mac_if.utmi_dut_mac_if.TXValid === 1'b1);
-    wait (env.usb_20_mac_if.utmi_dut_mac_if.TXValid === 1'b0);
-    `uvm_info("USB_CHIRP", $sformatf("DUT Chirp K ended; expecting %0d host Chirp K-J pairs raw_k=%0b", kj_pairs, raw_k), UVM_LOW)
+    chirp_checker = usb_hs_chirp_fallback_checker::type_id::create("chirp_checker");
+    chirp_checker.mac_if = env.usb_20_mac_if;
+    chirp_checker.expected_k = raw_k ? 1 : kj_pairs;
+    chirp_checker.expected_j = kj_pairs;
     if (raw_k) begin
       fork
         begin
+          wait (chirp_checker.dut_chirp_done);
           #(env.vip_cfg_builder.host_cfg.twtdch * 1ps + 10us);
           drive_line(svt_usb_physical_service::DRIVE_K);
           #(RAW_K_DURATION);
@@ -87,32 +83,7 @@ class usb_hs_chirp_fail_test extends usb_init_test;
         end
       join_none
     end
-    fork
-      begin
-        fork
-          begin
-            forever begin
-              @(env.usb_20_mac_if.utmi_dut_mac_if.LineState);
-              previous = env.usb_20_mac_if.utmi_dut_mac_if.LineState;
-              if (previous === LINESTATE_K) begin
-                k_count++;
-              end else if (previous === LINESTATE_J) begin
-                j_count++;
-              end
-            end
-          end
-          begin
-            #(CHIRP_OBSERVE_WINDOW);
-          end
-        join_any
-        disable fork;
-      end
-    join
-    if (k_count != (raw_k ? 1 : kj_pairs) || j_count != kj_pairs) begin
-      `uvm_fatal("USB_CHIRP", $sformatf("Reset chirp mismatch: K=%0d J=%0d, expected K=%0d J=%0d",
-        k_count, j_count, raw_k ? 1 : kj_pairs, kj_pairs))
-    end
-    `uvm_info("USB_CHIRP", $sformatf("Reset chirp verified: host K=%0d J=%0d", k_count, j_count), UVM_LOW)
+    chirp_checker.check_reset("Power-on reset");
   endtask
 
   task run_phase(uvm_phase phase);

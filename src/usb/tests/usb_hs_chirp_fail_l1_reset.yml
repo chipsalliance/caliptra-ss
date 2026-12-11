@@ -3,7 +3,7 @@
 seed: 1
 testname: usb_hs_chirp_fail_l1_reset
 plusargs:
-  - '+UVM_TESTNAME=usb_bus_reset_test'
+  - '+UVM_TESTNAME=usb_hs_chirp_fail_reset_test'
   - '+usb_speed=FS'
   - '+usb_reset_origin=L1'
   - '+usb_chirp_kj_pairs=2'

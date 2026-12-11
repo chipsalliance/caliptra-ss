@@ -77,7 +77,7 @@ class usb_base_test extends uvm_test;
       "FS": env_cfg.select_full_speed();
       default: `uvm_fatal("USB_SPEED", $sformatf("+usb_speed must be HS or FS, not '%s'", speed_mode))
     endcase
-    // FS only, checked by usb_env_cfg::validate(): HS-capable host sends N < 3 Chirp K-J pairs.
+    // FS only, checked by usb_env_cfg::validate(): the host answers the device chirp with N < 3 Chirp K-J pairs.
     void'($value$plusargs("usb_chirp_kj_pairs=%d", env_cfg.hs_chirp_kj_pairs));
     configure_env_cfg(env_cfg);
     resolve_phy_if(clp);

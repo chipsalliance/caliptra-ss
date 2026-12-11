@@ -88,7 +88,7 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
       default: fail_reset("Supported native gate diagnostic syntax is +usb_native_gate_diag=0|1");
     endcase
     if (!native_gate_diag_enabled) return;
-    if (!l1 || !(usb_cfg.speed === svt_usb_types::FS)) fail_reset("Native gate diagnostics require the FS/L1 reset origin");
+    if (!l1 || !(usb_cfg.remote_device_cfg[0].connected_bus_speed === svt_usb_types::FS)) fail_reset("Native gate diagnostics require the FS/L1 reset origin");
     if (shared_status.NOTIFY_LINK20_LPM_STATE_CHANGE == null) begin
       fail_reset("Native gate diagnostic capability missing: NOTIFY_LINK20_LPM_STATE_CHANGE");
     end

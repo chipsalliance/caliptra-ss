@@ -41,8 +41,8 @@ class usb_env_cfg extends uvm_object;
   } usb_resume_timing_policy_e;
   usb_resume_timing_policy_e resume_timing_policy = USB_RESUME_TIMING_DEFAULT;
 
-  // USB 2.0 7.1.7.5 step 8b: HS-capable host sends only this many Chirp K-J
-  // pairs at power-on reset, so the device must revert to FS after TWTFS.
+  // USB 2.0 7.1.7.5 step 8b: the host answers the device chirp with only this
+  // many Chirp K-J pairs on every reset, so the device must revert to FS after TWTFS.
   // -1 keeps the native host chirp. 0..2 requires an FS environment.
   int hs_chirp_kj_pairs = -1;
 

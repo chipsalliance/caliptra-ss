@@ -184,6 +184,8 @@ class usb_hs_early_resume_test extends usb_init_test;
     if (cfg.speed != USB_SPEED_HIGH) begin
       `uvm_fatal("USB_EARLY_RESUME", "Requires +usb_speed=HS")
     end
+    // T1 is taken from the DUT UTMI XcvrSelect.
+    cfg.require_phy_if(USB_PHY_UTMI);
   endfunction
 
   task run_phase(uvm_phase phase);
