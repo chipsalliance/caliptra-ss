@@ -350,8 +350,8 @@ The following USB parameters are set on [caliptra_ss_top](../src/integration/rtl
 | External | input     | 32     | `cptra_ss_strap_mcu_reset_vector_i`       | MCU reset vector strap input             |
 | External | input     | 64     | `cptra_ss_strap_caliptra_base_addr_i`     | Caliptra base address strap input        |
 | External | input     | 64     | `cptra_ss_strap_mci_base_addr_i`          | MCI base address strap input             |
-| External | input     | 64     | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB Recovery interface base address strap input |
-| External | input     | 64     | `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | I3C Recovery interface base address strap input |
+| External | input     | 64     | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | Drive with the SoC-assigned USB base address + `0x800` (recovery block base, not `PROT_CAP_0`). Example: `0x20000800`. |
+| External | input     | 64     | `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | Drive with the SoC-assigned I3C base address + `0x100` (recovery block base, not `PROT_CAP_0`). Example: `0x20004100`. |
 | External | input     | 64     | `cptra_ss_strap_external_staging_area_base_addr_i` | External staging area base address input |
 | External | input     | 64     | `cptra_ss_strap_otp_fc_base_addr_i`       | OTP FC base address strap input          |
 | External | input     | 64     | `cptra_ss_strap_uds_seed_base_addr_i`     | UDS seed base address strap input        |
