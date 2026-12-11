@@ -48,6 +48,8 @@ class usb_init_host_seq extends usb_host_base_seq;
   localparam time SET_ADDRESS_RECOVERY = 2ms;
   localparam int unsigned SET_ADDRESS_RECOVERY_SCALE = 400;
   localparam time SCALED_SET_ADDRESS_RECOVERY = SET_ADDRESS_RECOVERY / SET_ADDRESS_RECOVERY_SCALE;
+  // Specialized address tests can request the unscaled USB2 recovery allowance.
+  time address_recovery_time = SCALED_SET_ADDRESS_RECOVERY;
 
   int unsigned validated_transfer_count;
   localparam int unsigned ENUMERATION_REQUEST_COUNT = 9;
@@ -302,7 +304,7 @@ class usb_init_host_seq extends usb_host_base_seq;
   // Submits one control request and validates the resulting completion against
   // its intent. The shared observer is armed before submission so a fast
   // completion cannot be missed, and its timeout bounds the request.
-  task run_control_transfer(
+  virtual task run_control_transfer(
     svt_usb_types::setup_data_bmrequesttype_dir_enum direction,
     svt_usb_types::setup_data_brequest_enum request,
     bit [15:0] value,
