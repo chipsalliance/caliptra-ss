@@ -38,6 +38,7 @@ class usb_dual_dev_ep_host_seq extends usb_host_base_seq;
   int unsigned max_packet_size;
   int unsigned payload_byte_count;
   logic [7:0] payload_base;
+  int unsigned payload_offset;
   byte unsigned expected_in[$];
   outcome_e expected_outcome = EXPECT_ACCEPT;
   time transfer_timeout = 1ms;
@@ -67,8 +68,14 @@ class usb_dual_dev_ep_host_seq extends usb_host_base_seq;
     max_packet_size = endpoint.max_packet_size;
   endfunction
 
+  // Byte n of a payload stream. The n >> 8 term makes every 256-byte block
+  // different, so a 512-byte HS packet read from the wrong offset miscompares.
+  static function logic [7:0] stream_byte(logic [7:0] base, int unsigned stream_index);
+    return base + 8'(stream_index) + 8'(stream_index >> 8);
+  endfunction
+
   function logic [7:0] payload_byte(int unsigned byte_index);
-    return payload_base + byte_index;
+    return stream_byte(payload_base, payload_offset + byte_index);
   endfunction
 
   function svt_usb_transfer::transfer_type_enum native_type();

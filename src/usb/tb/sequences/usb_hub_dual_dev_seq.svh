@@ -142,7 +142,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
 
       word = 0;
       for (int unsigned lane = 0; lane < 4 && offset + lane < byte_count; lane++) begin
-        word[8 * lane +: 8] = base + 8'(first_byte + offset + lane);
+        word[8 * lane +: 8] = usb_dual_dev_ep_host_seq::stream_byte(base, first_byte + offset + lane);
       end
       fw.write32(fw.device_sram_target(), buffer_offset + offset, word);
     end
@@ -221,7 +221,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
 
       expected = 0;
       for (int unsigned lane = 0; lane < 4; lane++) begin
-        expected[8 * lane +: 8] = base + 8'(offset + lane);
+        expected[8 * lane +: 8] = usb_dual_dev_ep_host_seq::stream_byte(base, offset + lane);
       end
       mask = controllers[index].byte_lane_mask(byte_count - offset);
       controllers[index].read32(controllers[index].device_sram_target(), buffer_offset + offset, observed);
@@ -294,6 +294,23 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
   task hub_port_request(bit set, bit [15:0] feature, bit [7:0] port);
     endpoint_request(-1, set ? usb_dual_dev_request_host_seq::HUB_PORT_SET_FEATURE :
                                usb_dual_dev_request_host_seq::HUB_PORT_CLEAR_FEATURE, 0, 0, feature, port);
+  endtask
+
+  // Wait for a wPortStatus bit (USB 2.0 Table 11-21) to reach a value.
+  task wait_port_status(bit [7:0] port, int unsigned status_bit, bit value, string label);
+    realtime deadline;
+
+    deadline = $realtime + p_sequencer.cfg.link_timeout;
+    forever begin
+      endpoint_request(-1, usb_dual_dev_request_host_seq::HUB_GET_PORT_STATUS, 0, 0, 0, port);
+      if (last_port_status.size() == 4 && last_port_status[0][status_bit] === value) begin
+        break;
+      end
+      if ($realtime >= deadline) begin
+        `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: port %0d status bit %0d never became %0b: %p", label, port, status_bit, value, last_port_status))
+      end
+      #20us;
+    end
   endtask
 
   // Wait for a wPortChange bit (USB 2.0 Table 11-22) with bounded polling.
@@ -374,7 +391,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     count = (total - offset < endpoint.max_packet_size) ? total - offset : endpoint.max_packet_size;
     transfer = device_transfer(index, endpoint, count,
       $sformatf("DEV%0d concurrent %s bytes %0d-%0d", index, endpoint.short_name(), offset, offset + count - 1));
-    transfer.payload_base = payload_base(index, endpoint.direction) + 8'(offset);
+    transfer.payload_offset = offset;
     run_host(transfer);
   endtask
 
@@ -656,7 +673,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       logic [31:0] word;
 
       for (int unsigned lane = 0; lane < 4; lane++) begin
-        word[8 * lane +: 8] = base + 8'(offset + lane);
+        word[8 * lane +: 8] = usb_dual_dev_ep_host_seq::stream_byte(base, offset + lane);
       end
       fw.write32(fw.device_sram_target(), in_buffer_offset + offset, word);
     end
@@ -747,9 +764,15 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     // Table 11-17: PORT_SUSPEND = 2, C_PORT_SUSPEND = 18.
     hub_port_request(1'b1, 2, 2);
     #100us;
+    // Table 11-21 bit 2 PORT_SUSPEND. Without a real suspend, usb2#169 can set
+    // C_PORT_SUSPEND on the clear alone.
+    wait_port_status(2, 2, 1'b1, {label, " suspend"});
     hub_port_request(1'b0, 2, 2);
     // 11.24.2.7.2.3: C_PORT_SUSPEND is set when the resume completes.
     wait_port_change(2, 2, label);
+    if (last_port_status[0][2] !== 1'b0) begin
+      `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: port 2 still suspended with C_PORT_SUSPEND set: %p", label, last_port_status))
+    end
     since = recorder.mark();
     for (int unsigned poll_index = 0; poll_index < 3; poll_index++) begin
       run_host(hub_poll($sformatf("Hub status poll %0d", poll_index)));
