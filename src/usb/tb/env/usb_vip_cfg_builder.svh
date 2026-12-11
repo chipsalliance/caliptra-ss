@@ -99,6 +99,8 @@ class usb_vip_cfg_builder extends uvm_object;
     status_endpoint.ep_type = svt_usb_types::INTERRUPT;
     status_endpoint.speed = host_cfg.speed;
     status_endpoint.max_packet_size = 1;
+    // USB 2.0 5.7.3/11.12.4: the change bitmap alone completes a status-change poll.
+    status_endpoint.allow_aligned_transfer_without_zero_length = 1;
     status_endpoint.interval = status_endpoint.get_endpoint_cfg_interval(bus_speed == USB_SPEED_FULL ? 8'hff : 8'd12);
     device_phy_cfg.local_device_cfg[0].endpoint_cfg = '{device_phy_cfg.local_device_cfg[0].endpoint_cfg[0], status_endpoint};
     device_phy_cfg.local_device_cfg[0].num_endpoints = 2;
