@@ -17,7 +17,8 @@
 // scenario_completed only after all scenario-specific checking has finished.
 //
 // The test owns the environment configuration: build_phase creates usb_env_cfg
-// for +usb_speed=HS|FS (default HS), lets the derived test adjust it through
+// for +usb_speed=HS|FS (default HS) and optional +usb_chirp_kj_pairs=0..2 (FS
+// only), lets the derived test adjust it through
 // configure_env_cfg(), applies topology/mask CLI selections, enforces separate
 // scenario requirements/fixture checks, and publishes it through uvm_config_db.
 // Legacy speed-dependent virtual endpoint construction keeps its original order.
@@ -75,6 +76,8 @@ class usb_base_test extends uvm_test;
       "FS": env_cfg.select_full_speed();
       default: `uvm_fatal("USB_SPEED", $sformatf("+usb_speed must be HS or FS, not '%s'", speed_mode))
     endcase
+    // FS only, checked by usb_env_cfg::validate(): HS-capable host sends N < 3 Chirp K-J pairs.
+    void'($value$plusargs("usb_chirp_kj_pairs=%d", env_cfg.hs_chirp_kj_pairs));
     configure_env_cfg(env_cfg);
     scenario_requirements = usb_scenario_requirements::type_id::create("scenario_requirements", this);
     configure_scenario_requirements(scenario_requirements);

@@ -336,6 +336,8 @@ package usb_tb_pkg;
   `include "tests/usb_axi_unsupported_access_test.svh"
   `include "tests/usb_endpoint_rw_test.svh"
   `include "tests/usb_init_test.svh"
+  `include "tests/usb_hs_chirp_fail_test.svh"
+  `include "tests/usb_hs_suspend_glitch_test.svh"
   `include "tests/usb_hub_init_test.svh"
   `include "tests/usb_hub_dev0_init_test.svh"
   `include "tests/usb_test_packet_test.svh"

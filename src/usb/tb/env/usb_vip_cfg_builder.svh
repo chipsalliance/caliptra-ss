@@ -57,6 +57,7 @@ class usb_vip_cfg_builder extends uvm_object;
     configure_timers();
     configure_resume_timers(cfg);
     configure_lpm_timers(cfg);
+    configure_hs_chirp(cfg);
     configure_tracing();
     configure_coverage();
     // Corrupt-PID rejection needs known-exception timeout handling AND the mandatory scoped UTMI silence check.
@@ -262,6 +263,20 @@ class usb_vip_cfg_builder extends uvm_object;
     end
     `uvm_info("USB_CFG", $sformatf("FS reset profile %s: drive=%0.0f ps retained window=%0.0f..%0.0f ps; native link admission",
       cfg.get_name(), cfg.tdrst, cfg.tdrst_min, cfg.tdrst_max), UVM_LOW)
+  endfunction
+
+  // USB 2.0 7.1.7.5 step 8b: the FS bench is built unchanged, then only the host
+  // becomes HS-capable so it answers the device chirp with a short K-J sequence.
+  // The FS reset (1500 us) outlasts the DUT TWTFS, so the fallback ends in reset.
+  protected virtual function void configure_hs_chirp(usb_env_cfg cfg);
+    if (cfg.hs_chirp_kj_pairs < 0) begin
+      return;
+    end
+    host_cfg.speed = svt_usb_types::HS;
+    host_cfg.number_of_kj_pairs_suspend = cfg.hs_chirp_kj_pairs;
+    device_phy_cfg.number_of_kj_pairs_suspend = cfg.hs_chirp_kj_pairs;
+    `uvm_info("USB_CFG", $sformatf("HS chirp fallback: HS-capable host sends %0d power-on Chirp K-J pairs; reset=%0.0f ps",
+      cfg.hs_chirp_kj_pairs, host_cfg.tdrst), UVM_LOW)
   endfunction
 
   // Apply only the existing resume opt-ins after common timers and before LPM.

@@ -192,7 +192,7 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
         host_agent.link == null || host_agent.prot == null || scenario_timeout == 0) begin
       fail_reset("Reset requires native link/protocol observation, coordination events and a finite bound");
     end
-    if (!(usb_cfg.speed === svt_usb_types::FS) || device_address == 0 ||
+    if (!(usb_cfg.remote_device_cfg[0].connected_bus_speed === svt_usb_types::FS) || device_address == 0 ||
         !((usb_cfg.tdrst == usb_vip_cfg_builder::vip_ps(USB_FS_RESET_DURATION)) === 1'b1) ||
         !((usb_cfg.tdrst >= usb_cfg.tdrst_min && usb_cfg.tdrst <= usb_cfg.tdrst_max) === 1'b1)) begin
       fail_reset("Reset requires an addressed FS device and coherent native FS1500us drive/check bounds");
