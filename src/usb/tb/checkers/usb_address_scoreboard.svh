@@ -20,7 +20,8 @@ class usb_address_scoreboard extends uvm_scoreboard;
   usb_address_env_cfg cfg;
   logic [63:0] command_address[2];
   logic [63:0] packet_memory_base[2];
-  int unsigned reset_entry_checks[2];
+  // EP0 reset entries checked since the latest reset of each child domain.
+  bit [2:0] reset_entries_seen[2];
   logic [31:0] address_mask[2];
   logic [31:0] reset_mask[2];
   int unsigned address_shift[2];
@@ -62,6 +63,7 @@ class usb_address_scoreboard extends uvm_scoreboard;
     addressed_identity[slot] = 0;
     if (slot != 0) begin
       csr_address_failure[slot - 1] = 0;
+      reset_entries_seen[slot - 1] = '0;
     end
     `uvm_info("USB_ADDRESS_SCB", $sformatf("Observed reset domain=%0d; address/configuration model returned to zero", slot), UVM_LOW)
   endfunction
@@ -94,7 +96,7 @@ class usb_address_scoreboard extends uvm_scoreboard;
         expected[2] = cfg.ep0_in_offset >> 6;
         for (int unsigned entry = 0; entry < 3; entry++) begin
           if (item.axi_address !== packet_memory_base[index] + 64'(cfg.endpoint_list_base + 4 * entry)) continue;
-          reset_entry_checks[index]++;
+          reset_entries_seen[index][entry] = 1'b1;
           if (word !== expected[entry]) begin
             reject($sformatf("DEV%0d EP0 reset readback mismatch: entry=%0d actual=%08h expected=%08h", index, entry, word, expected[entry]));
           end
@@ -187,14 +189,14 @@ class usb_address_scoreboard extends uvm_scoreboard;
     super.check_phase(phase);
     if (identity_known[1] && identity_known[2] && identity[1] === identity[2]) reject("Child fixture identities were not independently distinguishable");
     if (cfg != null && cfg.final_reset) begin
-      foreach (reset_entry_checks[i]) begin
-        if (reset_entry_checks[i] < 3) begin
-          reject($sformatf("DEV%0d EP0 reset readback checked %0d of 3 entries", i, reset_entry_checks[i]));
+      foreach (reset_entries_seen[i]) begin
+        if (reset_entries_seen[i] !== 3'b111) begin
+          reject($sformatf("DEV%0d EP0 entries checked after its final reset: %03b, expected 111", i, reset_entries_seen[i]));
         end
       end
     end
-    `uvm_info("USB_ADDRESS_SCB", $sformatf("Final totals: processed=%0d mismatches=%0d assignments=%0d reset_entry_checks=%0d/%0d",
-      completion_count, mismatches, assignments, reset_entry_checks[0], reset_entry_checks[1]), UVM_LOW)
+    `uvm_info("USB_ADDRESS_SCB", $sformatf("Final totals: processed=%0d mismatches=%0d assignments=%0d reset_entries_seen=%03b/%03b",
+      completion_count, mismatches, assignments, reset_entries_seen[0], reset_entries_seen[1]), UVM_LOW)
   endfunction
 
   // Emit bootstrap context without printing every observed transaction.

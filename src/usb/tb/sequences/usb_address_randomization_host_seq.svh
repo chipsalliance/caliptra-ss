@@ -13,7 +13,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Exercise all address patterns: enumerate once, re-address in place, then one terminal reset.
+// Exercise all address patterns: each epoch moves every entity with an in-place
+// SET_ADDRESS from its previous address; children are re-admitted after each hub
+// reconfiguration; one terminal reset ends the scenario.
 class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
   `uvm_object_utils(usb_address_randomization_host_seq)
   usb_address_env_cfg address_cfg;
@@ -305,7 +307,8 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
     void'(validate_standard_descriptor(discovered_payload, svt_usb_types::DESC_TYPE_DEVICE));
   endtask
 
-  // Move all three entities to the next epoch in place, without a bus reset.
+  // Move all three entities to the next epoch with in-place SET_ADDRESS, without an
+  // upstream bus reset; the hub reconfiguration then requires child re-admission.
   // Each move targets the address freed by the previous one, so addresses stay distinct.
   task move_epoch(int unsigned epoch);
     bit [6:0] hub_old;
@@ -333,11 +336,11 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
       address_child(index);
     end
     verify_peers(2);
-    `uvm_info("USB_ADDRESS_HOST", $sformatf("All epoch=%0d moves retired in place: hub=%02h DEV0=%02h DEV1=%02h",
+    `uvm_info("USB_ADDRESS_HOST", $sformatf("All epoch=%0d moves retired: hub=%02h DEV0=%02h DEV1=%02h",
       epoch, topology.device_address, topology.init_device_address(0), topology.init_device_address(1)), UVM_LOW)
   endtask
 
-  // Enumerate once, then move through the remaining epochs in place; one terminal reset.
+  // Enumerate once, then move through the remaining epochs; one terminal reset.
   virtual task body();
     completed = 0;
     if (!$cast(address_cfg, topology) || topology.active_devices !== 2'b11 || !topology.hub_enabled) begin
@@ -348,7 +351,7 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
     if (!uvm_config_db#(usb_address_setter_fifo)::get(p_sequencer, "", "address_setter_fifo", setter_fifo) || setter_fifo == null) begin
       `uvm_fatal("USB_ADDRESS_HOST", "Passive SetAddress pacing FIFO is unavailable")
     end
-    `uvm_info("USB_ADDRESS_HOST", "Starting hub/DEV0/DEV1 address epochs: enumerate once, then re-address in place", UVM_LOW)
+    `uvm_info("USB_ADDRESS_HOST", "Starting hub/DEV0/DEV1 address epochs: enumerate once, then re-address each epoch", UVM_LOW)
     address_cfg.select_epoch(0);
     device_anchor_index = 0;
     validated_transfer_count = 0;

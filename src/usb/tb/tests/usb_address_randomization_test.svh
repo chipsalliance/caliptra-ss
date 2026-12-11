@@ -30,9 +30,15 @@ class usb_address_randomization_test extends usb_hub_init_test;
 
   // Install extensions before the shared base constructs configuration/environment.
   virtual function void build_phase(uvm_phase phase);
+    usb_address_env_cfg address_cfg;
     usb_env_cfg::type_id::set_type_override(usb_address_env_cfg::get_type());
     usb_env::type_id::set_type_override(usb_address_env::get_type());
     super.build_phase(phase);
+    // Persistent controller services share the resolved whole-test budget.
+    if (!$cast(address_cfg, env_cfg)) begin
+      `uvm_fatal("USB_ADDRESS_TEST", "Address epoch configuration is required")
+    end
+    address_cfg.scenario_timeout = test_timeout;
   endfunction
 
   // CLI conflicts remain fatal through the existing hub/active-set requirements.
