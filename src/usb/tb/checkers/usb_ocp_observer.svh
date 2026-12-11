@@ -116,10 +116,6 @@ class usb_ocp_observer extends uvm_component;
     if (!stream_only) pending.push_back(item);
   endfunction
 
-  // Specialized passive consumers can preserve additional native packet metadata.
-  virtual function void ocp_configure_packet_snapshot(svt_usb_packet pkt, usb_ocp_event item, logic host_tx);
-  endfunction
-
   function void ocp_capture_packet(svt_usb_packet pkt, logic host_tx);
     usb_ocp_event item;
     if (pkt == null) `uvm_fatal("OCP_OBSERVER", "Null packet callback")
@@ -149,7 +145,6 @@ class usb_ocp_observer extends uvm_component;
       item.bytes.push_back(pkt.payload.get_byte_val(pkt.payload_offset + i));
     end
     packet_count++;
-    ocp_configure_packet_snapshot(pkt, item, host_tx);
     ocp_publish_snapshot(item);
   endfunction
 

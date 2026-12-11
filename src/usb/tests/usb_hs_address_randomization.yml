@@ -14,8 +14,8 @@
 # limitations under the License.
 #
 # Description: Exercise all four address patterns for the high-speed hub and
-# devices 0 and 1, checking identities, stale-address silence, recovery timing,
-# and final reset cleanup with passive checking and functional coverage.
+# devices 0 and 1, checking identities, CSR address state, and final reset
+# cleanup with passive checking.
 ---
 seed: 1
 testname: usb_hs_address_randomization

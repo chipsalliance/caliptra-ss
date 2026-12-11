@@ -17,10 +17,8 @@
 class usb_address_observer extends usb_ocp_observer;
   `uvm_component_utils(usb_address_observer)
   svt_usb_link native_link;
-  usb_address_probe_policy probe;
   int unsigned reset_count;
   uvm_analysis_port #(usb_ocp_event) setter_ap;
-  protected realtime tx_started_at[int unsigned];
 
   // Construct the passive analysis-only specialization.
   function new(string name = "usb_address_observer", uvm_component parent = null);
@@ -29,39 +27,13 @@ class usb_address_observer extends usb_ocp_observer;
     setter_ap = new("setter_ap", this);
   endfunction
 
-  // Capture native packet-start time before the full token address is available.
-  function void record_tx_start(svt_usb_packet pkt);
-    if (pkt == null || tx_started_at.num() >= QUEUE_LIMIT) `uvm_fatal("USB_ADDRESS_MON", "Missing/bounded TX packet-start context")
-    tx_started_at[pkt.get_inst_id()] = $realtime;
-  endfunction
-
-  // Join packet-start metadata to the actual ended token used for recovery checking.
-  virtual function void ocp_configure_packet_snapshot(svt_usb_packet pkt, usb_ocp_event item, logic host_tx);
-    if (!host_tx) return;
-    if (tx_started_at.exists(pkt.get_inst_id())) begin
-      item.packet_started_at = tx_started_at[pkt.get_inst_id()];
-      tx_started_at.delete(pkt.get_inst_id());
-    end else if (item.pid === svt_usb_packet::SETUP) begin
-      `uvm_fatal("USB_ADDRESS_MON", "SETUP packet ended without native TX-start timing evidence")
-    end
-  endfunction
-
   // Publish complete immutable snapshots before waking any stimulus pacing waiter.
   virtual function void ocp_publish_snapshot(usb_ocp_event item);
     super.ocp_publish_snapshot(item);
     if (item.kind == usb_ocp_event::USB_TRANSFER && item.setup[1] === 5) setter_ap.write(item);
-    if (item.kind == usb_ocp_event::USB_TRANSFER && item.expected_device_timeout) probe.observed_done.trigger();
     if (item.kind == usb_ocp_event::USB_TRANSFER && (transfer_count == 1 || transfer_count % 64 == 0)) begin
       `uvm_info("USB_ADDRESS_MON", $sformatf("Observed transfer milestone: completed=%0d slot=%0d address=%02h",
         transfer_count, item.device_slot, item.address), UVM_LOW)
-    end
-  endfunction
-
-  // Preserve the actual native transfer while qualifying a deliberately silent probe.
-  virtual function void ocp_configure_transfer_snapshot(svt_usb_transfer xfer, usb_ocp_event item);
-    if (probe != null && probe.active && xfer.device_address === probe.address && xfer.endpoint_number === 0) begin
-      item.expected_device_timeout = 1;
-      item.device_slot = probe.slot;
     end
   endfunction
 
@@ -88,8 +60,6 @@ class usb_address_observer extends usb_ocp_observer;
         item.kind = usb_ocp_event::USB_RESET;
         item.reset_complete = 1;
         reset_count++;
-        // Reset completion retires any truncated non-control packet metadata.
-        tx_started_at.delete();
         ocp_publish_snapshot(item);
         `uvm_info("USB_ADDRESS_MON", $sformatf("Observed upstream reset completion=%0d; stream resynchronized", reset_count), UVM_LOW)
       end

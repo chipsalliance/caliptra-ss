@@ -50,6 +50,7 @@ class usb_address_randomization_seq extends usb_hub_init_seq;
     host.topology = p_sequencer.cfg;
     host.fixture = image_info;
     host.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
+    host.mac_if = p_sequencer.usb_20_mac_if;
     fork
       services[0].start(p_sequencer, this);
       services[1].start(p_sequencer, this);

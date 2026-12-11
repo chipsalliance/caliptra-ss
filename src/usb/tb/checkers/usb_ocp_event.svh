@@ -24,7 +24,6 @@ class usb_ocp_event extends uvm_sequence_item;
   kind_e kind;
   longint unsigned order;
   realtime observed_at;
-  realtime packet_started_at;
   logic host_tx;
   svt_usb_packet::pid_name_enum pid;
   logic packet_valid;

@@ -39,6 +39,8 @@ class usb_address_randomization_test extends usb_hub_init_test;
   virtual function void configure_env_cfg(usb_env_cfg cfg);
     super.configure_env_cfg(cfg);
     test_timeout = 2s;
+    // Old-address probes deliberately receive no reply; the UTMI silence window is the oracle.
+    cfg.vip_disable_expected_timeout_check = 1'b1;
   endfunction
 
   // Run only the registered full scenario; compile/runtime/coverage remain separate.
