@@ -46,7 +46,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   } lpm_case_t;
 
   lpm_response_e mode = LPM_RESPONSE_ACK;
-  // A value 0..15 runs only that HIRD (debug); -1 runs all 16.
+  // A value 0..15 runs only that HIRD (debug; hub PORT2 uses HIRD XOR 5); -1 runs all 16.
   int hird_only = -1;
   time l1_timeout = 2ms;
   time status_poll_interval = 500ns;
@@ -56,6 +56,8 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   bit check_hub_change_pending;
   // Requires C_PORT_L1 = 0 after a successful SetAndTest (LPM ECN 4.10.2.2, Table 4-10: set only on L1 exit).
   bit check_l1_entry_change;
+  // Repeats SetAndTest to a port already in L1 (LPM ECN 4.10.3: no-op, Success).
+  bit check_l1_noop;
   // Accepted before the NYET/STALL token sweeps, so HIRD_HW retention differs from a reset value.
   localparam bit [3:0] PRIME_HIRD = 4'hA;
   bit completed;
@@ -105,6 +107,10 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     lpm_case_t cases[$];
 
     completed = 1'b0;
+    // Hub mode checks both downstream devices (PORT2, DEV1 L1 and isolation).
+    if (p_sequencer.cfg.hub_enabled && p_sequencer.cfg.active_devices !== 2'b11) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Hub LPM tests need DEV0 and DEV1 active (+usb_active_devices=3), not %02b", p_sequencer.cfg.active_devices))
+    end
     if (p_sequencer.cfg.hub_enabled) begin
       initialize_hub();
     end else begin
@@ -262,7 +268,8 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       if (p_sequencer.cfg.hub_enabled) begin
         add_token_cases(cases, TARGET_HUB, h);
         add_port_cases(cases, TARGET_PORT1, h);
-        add_port_cases(cases, TARGET_PORT2, h);
+        // PORT2 HIRD differs from PORT1 in every iteration, so a cross-port HIRD_HW write is visible.
+        add_port_cases(cases, TARGET_PORT2, h ^ 5);
       end else begin
         add_token_cases(cases, TARGET_DEV0, h);
       end
@@ -454,6 +461,9 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     if (c.expected == LPM_RESPONSE_ACK) begin
       // In hub mode the device remote-wake permission is the port's wIndex[15] or the upstream bRemoteWake.
       check_lpm_rewp(status_target, accepted_token_rw | c.hird[1], $sformatf("Port %0d SetAndTest", port));
+      if (check_l1_noop) begin
+        run_l1_noop_case(c, port, status_target);
+      end
       run_port_op(usb_lpm_hub_port_host_seq::CLEAR_PORT_L1, port, 1'b0);
       poll_csr_bits("Port L1 exit", dev_reg(status_target, "DEVCMDSTAT"),
                     field_mask(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS"), 1'b0, l1_timeout, value, status_poll_interval);
@@ -465,6 +475,38 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
         check_port_status(port, 1'b0, 1'b0, 1'b1, "after ClearPortFeature(C_PORT_L1)");
       end
     end
+  endtask
+
+  // LPM ECN 4.10.3: "If the port is in the L1 state, the hub must treat a
+  // SetandTestPortFeature(PORT_L1) request as a functional no-operation and
+  // report a Success completion code." The repeat uses another HIRD and
+  // remote-wake bit, with the device LPM_SUP = 0 (a new request would STALL).
+  protected task run_l1_noop_case(lpm_case_t c, int unsigned port, lpm_target_e status_target);
+    usb_lpm_hub_port_host_seq port_seq;
+    logic [31:0] hird_before;
+    logic [31:0] value;
+    read_field(dev_reg(status_target, "LPM"), "HIRD_HW", hird_before);
+    program_lpm_controls(c.target, c.hird_sw, c.data_pending, 1'b0);
+    port_seq = usb_lpm_hub_port_host_seq::type_id::create("port_l1_again");
+    port_seq.topology = p_sequencer.cfg;
+    port_seq.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
+    port_seq.port_op = usb_lpm_hub_port_host_seq::SET_AND_TEST_L1;
+    port_seq.port = port;
+    port_seq.lpm_hird = ~c.hird;
+    port_seq.child_address = 7'(p_sequencer.cfg.device_address + port);
+    port_seq.remote_wake = ~c.hird[1];
+    port_seq.check_status = 1'b0;
+    port_seq.start(p_sequencer.host_sequencer);
+    if (port_seq.observed_status !== 8'h00) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Port %0d in L1: repeated SetAndTest returned %02h, expected 00 (no-op)", port, port_seq.observed_status))
+    end
+    check_lpm_sus(status_target, 1'b1, $sformatf("Port %0d repeated SetAndTest", port));
+    read_field(dev_reg(status_target, "LPM"), "HIRD_HW", value);
+    if (value !== hird_before) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Port %0d in L1: repeated SetAndTest changed HIRD_HW %0d -> %0d", port, hird_before, value))
+    end
+    check_lpm_rewp(status_target, accepted_token_rw | c.hird[1], $sformatf("Port %0d repeated SetAndTest", port));
+    program_lpm_controls(c.target, c.hird_sw, c.data_pending, c.lpm_sup);
   endtask
 
   protected function lpm_target_e other_port_target(lpm_target_e target);
