@@ -35,7 +35,7 @@ class usb_lpm_hub_port_host_seq extends usb_hub_init_host_seq;
   // 0: SET_AND_TEST_L1 does not compare the completion code; it is returned in observed_status.
   bit check_status = 1'b1;
   byte unsigned observed_status;
-  // GET_PORT_STATUS result (USB 2.0 11.24.2.7; LPM ECN Tables 4-8 and 4-9: bit 5 is PORT_L1 / C_PORT_L1).
+  // GET_PORT_STATUS result (USB 2.0 11.24.2.7; LPM ECN Tables 4-9 and 4-10: bit 5 is PORT_L1 / C_PORT_L1).
   bit [15:0] port_status;
   bit [15:0] port_change;
   // CLEAR_PORT_L1 also clears C_PORT_L1 unless this is 0 (leaves a hub status change pending).

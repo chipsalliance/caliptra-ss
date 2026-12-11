@@ -54,7 +54,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   bit check_set_and_test_wlength;
   // Adds a HUB NYET case with a hub status change pending (structure hub_lpm_nyet intent).
   bit check_hub_change_pending;
-  // Requires C_PORT_L1 = 0 after a successful SetAndTest (LPM ECN Table 4-9: set only on L1 exit).
+  // Requires C_PORT_L1 = 0 after a successful SetAndTest (LPM ECN 4.10.2.2, Table 4-10: set only on L1 exit).
   bit check_l1_entry_change;
   // Accepted before the NYET/STALL token sweeps, so HIRD_HW retention differs from a reset value.
   localparam bit [3:0] PRIME_HIRD = 4'hA;
@@ -411,8 +411,11 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   protected task run_port_case(lpm_case_t c, lpm_target_e status_target, bit clear_change = 1'b1);
     usb_lpm_hub_port_host_seq port_seq;
     logic [31:0] value;
+    logic [31:0] other_hird_before;
     int unsigned port;
     port = (c.target == TARGET_PORT1) ? 1 : 2;
+    // The other port's HIRD_HW must not follow this request.
+    read_field(dev_reg(other_port_target(c.target), "LPM"), "HIRD_HW", other_hird_before);
     port_seq = usb_lpm_hub_port_host_seq::type_id::create("port_l1");
     port_seq.topology = p_sequencer.cfg;
     port_seq.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
@@ -429,6 +432,10 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     end
     // Port L1 must not reach the other downstream device.
     check_lpm_sus(other_port_target(c.target), 1'b0, $sformatf("Port %0d SetAndTest", port));
+    read_field(dev_reg(other_port_target(c.target), "LPM"), "HIRD_HW", value);
+    if (value !== other_hird_before) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Port %0d SetAndTest changed the other port's HIRD_HW %0d -> %0d", port, other_hird_before, value))
+    end
     // C_PORT_L1 stays 0 after a refused request. After Success it is checked only with check_l1_entry_change.
     check_port_status(port, c.expected == LPM_RESPONSE_ACK, 1'b0, (c.expected == LPM_RESPONSE_ACK) ? check_l1_entry_change : 1'b1, "after SetAndTest");
     if (c.expected == LPM_RESPONSE_ACK) begin
@@ -607,7 +614,8 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   endtask
 
   // LPM token ACK: native L1 entry and host resume (usb_host_resume_host_seq),
-  // with the DUT side observed through DEV0 DEVCMDSTAT.LPM_SUS.
+  // with the DUT side observed through DEVCMDSTAT.LPM_SUS. In hub mode the
+  // upstream L1 reaches both enabled ports, so DEV1 is observed too.
   protected task run_ack_cycle(bit [3:0] hird, bit [6:0] address);
     usb_host_resume_host_seq host_sequence;
     uvm_event dut_suspended;
@@ -615,8 +623,10 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     uvm_event recovery_complete;
     logic [31:0] command;
     logic [31:0] suspend_mask;
+    logic [31:0] dev1_suspend_mask;
 
     suspend_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.LPM_SUS);
+    dev1_suspend_mask = field_mask(dev_reg(TARGET_PORT2, "DEVCMDSTAT"), "LPM_SUS");
     dut_suspended = new("dut_suspended");
     host_ready = new("host_ready");
     recovery_complete = new("recovery_complete");
@@ -636,9 +646,17 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       begin
         poll_csr_bits("DUT L1 entry", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT,
                       suspend_mask, 1'b1, l1_timeout, command, status_poll_interval);
+        if (p_sequencer.cfg.hub_enabled) begin
+          poll_csr_bits("DEV1 L1 entry", dev_reg(TARGET_PORT2, "DEVCMDSTAT"),
+                        dev1_suspend_mask, 1'b1, l1_timeout, command, status_poll_interval);
+        end
         dut_suspended.trigger();
         poll_csr_bits("DUT L1 exit", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT,
                       suspend_mask, 1'b0, l1_timeout, command, status_poll_interval);
+        if (p_sequencer.cfg.hub_enabled) begin
+          poll_csr_bits("DEV1 L1 exit", dev_reg(TARGET_PORT2, "DEVCMDSTAT"),
+                        dev1_suspend_mask, 1'b0, l1_timeout, command, status_poll_interval);
+        end
         host_ready.wait_on();
         recovery_complete.trigger();
       end
