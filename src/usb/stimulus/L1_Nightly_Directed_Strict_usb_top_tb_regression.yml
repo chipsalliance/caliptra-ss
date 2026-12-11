@@ -52,6 +52,8 @@ contents:
         - ../tests/usb_hs_iso.yml
         - ../tests/usb_fs_init.yml
         - ../tests/usb_fs_hub_init.yml
+        - ../tests/usb_hs_ep_index_sweep.yml
+        - ../tests/usb_fs_ep_index_sweep.yml
         - ../tests/usb_fs_hub_dev0_init.yml
         - ../tests/usb_fs_dev_skip.yml
         - ../tests/usb_fs_double_buffer_bulk.yml

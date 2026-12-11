@@ -99,6 +99,8 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt                                
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso                                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init                                         , Directed       , Nightly       , L0  , L1  , usb_top_tb        , Promote        , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_init                                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep_index_sweep                               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_ep_index_sweep                               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dev0_init                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_dev_skip                                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_double_buffer_bulk                           , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100

@@ -275,8 +275,19 @@ class usb_hub_init_seq extends usb_init_seq;
       if (child.device_index != index) `uvm_fatal("USB_INIT_PROFILE", "Configured initializer has the wrong controller context")
       `uvm_info("USB_HUB_INIT", $sformatf("Starting DEV%0d INIT: port=%0d anchor=%0d address=%0d",
         index, index + 1, p_sequencer.cfg.init_device_anchor(index), p_sequencer.cfg.init_device_address(index)), UVM_LOW)
-      child.start(p_sequencer, this);
-      if (!child.completed) `uvm_fatal("USB_HUB_INIT", $sformatf("DEV%0d INIT returned incomplete", index))
+      if (child.service_stop == null) begin
+        child.start(p_sequencer, this);
+        if (!child.completed) begin
+          `uvm_fatal("USB_HUB_INIT", $sformatf("DEV%0d INIT returned incomplete", index))
+        end
+      end else begin
+        // A persistent controller keeps servicing EP0 until its owner triggers
+        // service_stop, then runs its final INIT checks. Continue after enumeration.
+        fork
+          child.start(p_sequencer, this);
+        join_none
+        wait (child.host_scenario_completed);
+      end
       initialized_devices[index] = 1;
       run_hub_operation(usb_hub_init_host_seq::AUDIT_PORTS, initialized_devices, initialized_devices);
       `uvm_info("USB_HUB_INIT", $sformatf("DEV%0d INIT and port audit complete; initialized_devices=%02b",
