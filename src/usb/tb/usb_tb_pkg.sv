@@ -159,6 +159,8 @@ package usb_tb_pkg;
 
   // Hub_bypass USB 2.0 bus selection; UTMI PHY capability is independent.
   typedef enum int { USB_SPEED_HIGH, USB_SPEED_FULL } usb_speed_e;
+  // Runtime DUT PHY interface; usb_top_tb ties off the unselected PHY clock.
+  typedef enum int { USB_PHY_UTMI, USB_PHY_ULPI } usb_phy_if_e;
   typedef enum int { USB_HUB_IMAGE_MEMORY, USB_HUB_IMAGE_FRONTDOOR } usb_hub_image_init_mode_e;
   typedef enum int { USB_HUB_IMAGE_LOCAL_MEMORY, USB_HUB_IMAGE_FRONTDOOR_READBACK } usb_hub_image_verify_mode_e;
 

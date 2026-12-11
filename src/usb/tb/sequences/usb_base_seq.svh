@@ -109,6 +109,36 @@ class usb_base_seq extends uvm_sequence;
     return p_sequencer.cfg.endpoint_list_base;
   endfunction
 
+  // ULPI reports VBUS through RXCMDs, so select ULPI before any VBUS poll.
+  // The caller holds a FORCE_NEEDCLK bit so the receiver is awake for the
+  // first VBUS RXCMD. Write only PHY_MODE: ULPIDEBUG also holds PHY_ACCESS.
+  task select_phy_if();
+    logic [31:0] debug;
+    logic [31:0] phy_mode;
+    if (p_sequencer.cfg.phy_if != USB_PHY_ULPI) return;
+    phy_mode = ral_field_mask(p_sequencer.reg_model.combo.hub.ULPIDEBUG.PHY_MODE);
+    ral_read32("ULPIDEBUG", p_sequencer.reg_model.combo.hub.ULPIDEBUG, debug);
+    if ((debug & phy_mode) === phy_mode) return;
+    ral_write32("Select ULPI", p_sequencer.reg_model.combo.hub.ULPIDEBUG, phy_mode);
+  endtask
+
+  // ULPI only: wait for the FS termination that DCON requests. The caller
+  // holds FORCE_NEEDCLK until this returns; a clock-request gap during the
+  // attach writes requests ULPI low power.
+  task wait_ulpi_fs_termination();
+    if (p_sequencer.cfg.phy_if != USB_PHY_ULPI) return;
+    fork begin
+      fork
+        wait (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.TermSelect === 1'b1);
+        begin
+          #(p_sequencer.cfg.link_timeout);
+          `uvm_fatal("USB_SEQ", $sformatf("ULPI PHY did not select FS termination within %0t", p_sequencer.cfg.link_timeout))
+        end
+      join_any
+      disable fork;
+    end join
+  endtask
+
   // Clear accumulated per-target traffic and comparison counts without
   // changing the DUT, register model, or sequencer configuration.
   function void initialize_target_stats();
