@@ -52,6 +52,10 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_packet: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_se0_nak: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_unsupported_request: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep0_wlength: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_ep0_wlength: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_ep0_wlength: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_ep0_wlength: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l1_host_resume: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l2_host_resume: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l1_remote_wake: { weight: 100 }
@@ -59,6 +63,8 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_utility_timeout: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_buffer1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_buffer1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_address_randomization: { weight: 100 }
@@ -72,6 +78,8 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_bulk_response_stress_n64: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_buffer1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_buffer1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_bus_reset: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l2_bus_reset: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_host_resume: { weight: 100 }
