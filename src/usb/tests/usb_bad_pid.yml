@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # Verifies malformed PID check-field detection (ERROR_PID_ENCODING) and
-# subsequent bulk OUT recovery over UTMI.
+# subsequent bulk OUT recovery over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_bad_pid

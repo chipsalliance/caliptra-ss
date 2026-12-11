@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # Verifies data CRC16 error detection (ERROR_DATA_CRC), pre-retry endpoint
-# state preservation, and retried bulk OUT recovery over UTMI.
+# state preservation, and retried bulk OUT recovery over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_bad_crc16_phy_rand

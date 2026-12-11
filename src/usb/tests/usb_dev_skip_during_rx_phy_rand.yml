@@ -13,7 +13,7 @@
 # limitations under the License.
 #
 # Runs the USB endpoint skip-during-receive and token-overlap skip scenario
-# with the SVT host connected to the compound USB DUT over UTMI.
+# with the SVT host connected to the compound USB DUT over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_dev_skip_during_rx_phy_rand

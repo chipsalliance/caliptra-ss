@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# Runs the UVM USB 2.0 TEST_K electrical test-mode scenario over UTMI.
+# Runs the UVM USB 2.0 TEST_K electrical test-mode scenario over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_test_k
