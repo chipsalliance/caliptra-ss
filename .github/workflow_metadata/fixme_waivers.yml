@@ -113,8 +113,8 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/mcu_intr_handler/mcu_intr_handler.c"
   text: "        // TODO i3c triggers ?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Additional directed I3C interrupt stimulus is deferred beyond 2.2. Existing interrupt checks remain unchanged; missing I3C trigger coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/aaxi4_interconnect.sv"
   text: "        slave[`CSS_INTC_SINTF_I3C_IDX].cfg_info.limit_address[0] = 64'(`SOC_I3CCSR_BASE_ADDR) + 64'hFFF; // FIXME hardcoded offset"
@@ -373,8 +373,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
   text: "        // TODO: Check for NMI Cause?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Additional NMI-cause checking in the validation warm-reset flow is currently out of scope for UVM testbench. The existing flow is retained; cause-specific coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
   text: "        //TODO: Enhancement - Check the integrity of the firmware"
@@ -388,8 +388,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/rand_test_dma/rand_test_dma.c"
   text: "        // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Directed testing of each malformed DMA command is covered in smoke_test_dma. Existing random-test checks remain unchanged."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_aes_kv_out_rand/smoke_test_aes_kv_out_rand.c"
   text: "        // TODO add AES_GCM support"
@@ -413,28 +413,28 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_ras/smoke_test_ras.c"
   text: "// TODO Test the FW FATAL/NON_FATAL regs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Bare R/W register accesses are not meaningful in this test. Existing RAS checks remain unchanged; omitted register coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_ras/smoke_test_ras.c"
   text: "// TODO should test both DMA slave and internal DCCM accesses?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Expansion of DCCM fault-access coverage is deferred beyond 2.2. Existing exercised paths and checks remain unchanged; additional path coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_ras/smoke_test_ras.c"
   text: "    // Skip the FORCE_DMA test if running in Verilator - it's bugged FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain the explicitly reported Verilator FORCE_DMA skip for 2.2. Skipped scenarios are covered in VCS regressions."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_ras/smoke_test_ras.c"
   text: "    // TODO check for AMO/Store exception here?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Additional pre-read AMO/store exception-cause checking is deferred beyond 2.2. Existing read-phase exception checks remain; the omitted pre-read check is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_ras/smoke_test_ras.c"
   text: "    // Skip the FORCE_DMA test if running in Verilator - it's bugged FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain the explicitly reported Verilator FORCE_DMA skip for 2.2. Skipped scenarios are covered in VCS regressions."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/sequences/src/caliptra_top_rand_sequence.svh"
   text: "                // TODO AXI_USER init first?"
