@@ -51,16 +51,18 @@
     return 32'(entry.buffer_offset) << 6;
   endfunction
 
-  // Fail if a packet-memory buffer would overlap the DEV0 endpoint list.
-  // Buffer offsets are relative to DATABUFSTART, which the bench keeps at 0.
+  // Fail if a packet-memory buffer would overlap this controller's endpoint
+  // list. Buffer offsets are relative to DATABUFSTART.
   function void check_buffer_clear_of_endpoint_list(string label, logic [31:0] buffer_offset, int unsigned byte_count);
     longint unsigned list_start;
     longint unsigned list_end;
+    logic [31:0] buffer_start;
 
     list_start = endpoint_list_base();
     list_end = list_start + p_sequencer.cfg.endpoint_list_bytes();
-    if (buffer_offset < list_end && 64'(buffer_offset) + byte_count > list_start) begin
-      `uvm_fatal("USB_EP", $sformatf("%s buffer [0x%08h, +%0d) overlaps the endpoint list [0x%08h, 0x%08h)", label, buffer_offset, byte_count, list_start, list_end))
+    buffer_start = buffer_address(buffer_offset);
+    if (buffer_start < list_end && 64'(buffer_start) + byte_count > list_start) begin
+      `uvm_fatal("USB_EP", $sformatf("%s buffer [0x%08h, +%0d) overlaps the endpoint list [0x%08h, 0x%08h)", label, buffer_start, byte_count, list_start, list_end))
     end
   endfunction
 
@@ -138,7 +140,7 @@
   // byte_count in a partial final word are written as zero.
   task fill_endpoint_buffer(logic [31:0] buffer_offset, int unsigned byte_count, logic [31:0] fill_word);
     for (int unsigned offset = 0; offset < byte_count; offset += 4) begin
-      write32(device_sram_target(), buffer_offset + offset, fill_word & byte_lane_mask(byte_count - offset));
+      write32(device_sram_target(), buffer_address(buffer_offset + offset), fill_word & byte_lane_mask(byte_count - offset));
     end
     `uvm_info("USB_EP", $sformatf("Filled %0d bytes at buffer 0x%03h with 0x%08h", byte_count, buffer_offset, fill_word), UVM_HIGH)
   endtask

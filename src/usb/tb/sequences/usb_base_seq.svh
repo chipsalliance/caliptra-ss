@@ -103,10 +103,34 @@ class usb_base_seq extends uvm_sequence;
     return p_sequencer.cfg.transfer_timeout;
   endfunction
 
-  // Per-controller endpoint list base in its packet memory, from usb_env_cfg;
-  // usb_init_seq programs EPLISTSTART to match.
+  // Per-controller EPLISTSTART and DATABUFSTART values that usb_init_seq
+  // programs. An unknown ep_list_start selects usb_env_cfg.endpoint_list_base.
+  logic [31:0] ep_list_start = 'x;
+  logic [31:0] data_buffer_start = '0;
+
+  function logic [31:0] programmed_ep_list_start();
+    return $isunknown(ep_list_start) ? p_sequencer.cfg.endpoint_list_base : ep_list_start;
+  endfunction
+
+  // The compound structure masks DMA addresses to the packet-RAM range
+  // (ip_xxx_3511_hs_mem_compound_structure.a.vhdl AHB_ADDR_INDEX), so a list
+  // or buffer is at its DMA address modulo the controller's RAM size.
+  function logic [31:0] packet_ram_offset(logic [31:0] dma_address);
+    int unsigned ram_bytes;
+
+    ram_bytes = (device_index == 0 ? USB_DEV0_RAM_DEPTH : USB_DEV1_RAM_DEPTH) * (USB_PACKET_RAM_DATA_WIDTH / 8);
+    return dma_address & (ram_bytes - 1);
+  endfunction
+
+  // Per-controller endpoint list base in its packet memory.
   function logic [31:0] endpoint_list_base();
-    return p_sequencer.cfg.endpoint_list_base;
+    return packet_ram_offset(programmed_ep_list_start());
+  endfunction
+
+  // Packet-memory offset of a buffer; entry offsets are relative to
+  // DATABUFSTART (Programmer's Guide 4.2.3).
+  function logic [31:0] buffer_address(logic [31:0] buffer_offset);
+    return packet_ram_offset(data_buffer_start + buffer_offset);
   endfunction
 
   // ULPI reports VBUS through RXCMDs, so select ULPI before any VBUS poll.

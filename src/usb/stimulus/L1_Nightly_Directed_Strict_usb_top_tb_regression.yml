@@ -32,6 +32,7 @@ contents:
         - ../tests/usb_hs_address_randomization.yml
         - ../tests/usb_hs_hub_dev0_init.yml
         - ../tests/usb_hs_hub_dev1_init.yml
+        - ../tests/usb_hs_dma_address_sweep.yml
         - ../tests/usb_hs_hub_image_frontdoor_init.yml
         - ../tests/usb_fs_hub_image_frontdoor_init.yml
         - ../tests/usb_ocp_ep0_retry.yml
@@ -57,6 +58,7 @@ contents:
         - ../tests/usb_fs_address_randomization.yml
         - ../tests/usb_fs_hub_dev0_init.yml
         - ../tests/usb_fs_hub_dev1_init.yml
+        - ../tests/usb_fs_dma_address_sweep.yml
         - ../tests/usb_fs_dev_skip.yml
         - ../tests/usb_fs_double_buffer_bulk.yml
         - ../tests/usb_fs_transfer_length_n1.yml
