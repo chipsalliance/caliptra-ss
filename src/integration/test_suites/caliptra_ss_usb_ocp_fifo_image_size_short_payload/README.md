@@ -33,6 +33,11 @@ not a pass; require the final UVM verdict and process result as well.
 
 ## Running and validation
 
+The YAML selectors use `+fifo_short_payload=1`, `+fifo_long_payload=1`, and
+`+fifo_full_nack=1`. Keep the explicit `=1`: the documented
+`run_caliptra_test.py` launcher forwards only `+NAME=VALUE` plusargs; bare flags
+can silently select the default campaigns instead (issue #1553).
+
 All three focused selections and the related default regressions passed with
 USB revision `e20e220fceb6ad57c59a215dcb76e865b8896534` and package version 389.
 Registered in L1 Directed/Strict, not in Promote.
@@ -52,6 +57,9 @@ FIFO_008 initially failed on the stale USB checkout `9a706d9f`; synchronizing to
 the parent repository's already-pinned revision above and rebuilding resolved
 the failure without changing RTL or relaxing checks. FIFO_007 was rerun on the
 updated revision; its earlier pass is not used as current-revision evidence.
+These historical runs used `ss_build` with bare selectors and verified focused
+case markers; they do not validate forwarding of the corrected `=1` selectors
+through `run_caliptra_test.py`.
 
 From an initialized workspace, run the short case with a full build:
 
