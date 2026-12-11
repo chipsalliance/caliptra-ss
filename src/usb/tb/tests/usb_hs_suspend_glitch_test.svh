@@ -197,6 +197,12 @@ class usb_hs_suspend_glitch_test extends usb_init_test;
     test_timeout = 12ms;
   endfunction
 
+  // The suspend checks read DEV0 status, so DEV0 must be active; DEV1 may also be.
+  virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
+    super.configure_scenario_requirements(requirements);
+    requirements.require_active_devices(2'b01, 2'b11);
+  endfunction
+
   virtual function void configure_env_cfg(usb_env_cfg cfg);
     super.configure_env_cfg(cfg);
     if (cfg.speed != USB_SPEED_HIGH) begin
