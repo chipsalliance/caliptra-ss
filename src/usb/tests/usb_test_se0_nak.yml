@@ -19,3 +19,4 @@ testname: usb_test_se0_nak
 plusargs:
   - '+UVM_TESTNAME=usb_test_modes_test'
   - '+usb_test_mode=TEST_SE0_NAK'
+  - '+usb_phy_if=RAND'

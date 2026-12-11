@@ -21,3 +21,4 @@ plusargs:
   # longer than the Axi4PC advisory limit by design.
   - '+usb_axi_disable_ready_max_wait_recs'
   - '+usb_axi_disable_resp_ready_max_wait_recs'
+  - '+usb_phy_if=RAND'

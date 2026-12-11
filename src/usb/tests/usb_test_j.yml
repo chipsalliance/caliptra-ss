@@ -19,3 +19,4 @@ testname: usb_test_j
 plusargs:
   - '+UVM_TESTNAME=usb_test_modes_test'
   - '+usb_test_mode=TEST_J'
+  - '+usb_phy_if=RAND'

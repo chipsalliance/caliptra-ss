@@ -20,3 +20,4 @@ seed: 1
 testname: usb_bulk_ping
 plusargs:
   - '+UVM_TESTNAME=usb_bulk_ping_test'
+  - '+usb_phy_if=RAND'

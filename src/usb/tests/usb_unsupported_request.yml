@@ -19,3 +19,4 @@ seed: 1
 testname: usb_unsupported_request
 plusargs:
   - '+UVM_TESTNAME=usb_unsupported_request_test'
+  - '+usb_phy_if=RAND'

@@ -18,3 +18,4 @@ seed: 1
 testname: usb_bad_pid
 plusargs:
   - '+UVM_TESTNAME=usb_bad_pid_test'
+  - '+usb_phy_if=RAND'

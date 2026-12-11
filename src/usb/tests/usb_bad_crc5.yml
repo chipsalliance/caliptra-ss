@@ -18,3 +18,4 @@ seed: 1
 testname: usb_bad_crc5
 plusargs:
   - '+UVM_TESTNAME=usb_bad_crc5_test'
+  - '+usb_phy_if=RAND'
