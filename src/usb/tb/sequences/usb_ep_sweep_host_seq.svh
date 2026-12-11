@@ -260,7 +260,9 @@ class usb_ep_sweep_host_seq extends usb_host_base_seq;
   function void check_outcome(svt_usb_transfer transfer, string label, bit expect_stall, int unsigned bytes,
                               bit [`SVT_USB_RESULTS_STATUS_SIZE-1:0] expected_results = '0);
     if (expect_stall) begin
-      if (transfer.results_status[RESULTS_STALL_BIT] !== 1'b1 || transfer.completed_payload_bytes() !== 0) begin
+      // Match usb_unsupported_request_host_seq: ABORTED with only the STALL result bit.
+      if (transfer.status !== svt_sequence_item::ABORTED || transfer.results_status !== (1 << RESULTS_STALL_BIT) ||
+          transfer.completed_payload_bytes() !== 0) begin
         `uvm_fatal(report_id(), $sformatf("%s expected a STALL: status=%s results=%h bytes=%0d",
           label, transfer.status.name(), transfer.results_status, transfer.completed_payload_bytes()))
       end

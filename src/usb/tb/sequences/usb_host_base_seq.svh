@@ -413,12 +413,13 @@ class usb_host_base_seq extends uvm_sequence;
     if (transfer == null || timeout == 0) begin
       `uvm_fatal(report_id(), "Owned transfer requires a started item and a nonzero timeout")
     end
-    finish_item(transfer);
     ended = 1'b0;
+    // The deadline also covers submission: finish_item() waits for the driver.
     fork
       begin
         fork
           begin
+            finish_item(transfer);
             get_response(response, transfer.get_transaction_id());
             if (response == null || response.get_sequence_id() != transfer.get_sequence_id() ||
                 response.get_transaction_id() != transfer.get_transaction_id()) begin

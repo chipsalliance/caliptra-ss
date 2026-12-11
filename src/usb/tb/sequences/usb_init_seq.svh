@@ -277,14 +277,15 @@ class usb_init_seq extends usb_base_seq;
   endfunction
 
   // USB 2.0 9.4.1/9.4.5/9.4.9: wIndex names the endpoint (bit 7 direction, bits 3:0
-  // number). Only configured bulk/interrupt endpoints carry the Halt feature here.
+  // number). Only configured bulk endpoints carry the Halt feature here: interrupt
+  // entries use bit 27 as RF (PG 4.2.3), so the TV=0 toggle reset would change their type.
   function usb_endpoint_cfg halt_feature_endpoint(logic [15:0] index);
     usb_endpoint_cfg endpoint;
     if (current_configuration == 0 || index[15:8] != 0 || index[6:4] != 0 || index[3:0] == 0) begin
       return null;
     end
     endpoint = p_sequencer.cfg.find_endpoint(index[3:0], index[7] ? USB_DIRECTION_IN : USB_DIRECTION_OUT);
-    if (endpoint == null || endpoint.transfer_type == USB_TRANSFER_TYPE_ISOCHRONOUS) begin
+    if (endpoint == null || endpoint.transfer_type != USB_TRANSFER_TYPE_BULK) begin
       return null;
     end
     return endpoint;
@@ -293,7 +294,14 @@ class usb_init_seq extends usb_base_seq;
   // USB 2.0 9.4.5: a halted endpoint returns STALL, and ClearFeature(ENDPOINT_HALT)
   // always reinitializes the data toggle to DATA0. PG 4.2.3: STALL is sent only while
   // Active=0, and TR loads TV into the hardware toggle on the next endpoint access.
+  // EPINUSE selects the entry hardware uses next, so only that entry gets TR; a TR
+  // left on the other entry of a double-buffered endpoint would restart at DATA0 again.
   task apply_endpoint_halt(usb_endpoint_cfg endpoint, bit halt);
+    logic [31:0] in_use;
+    int unsigned selected;
+
+    ral_read32("EPINUSE", p_sequencer.reg_model.combo.dev0_csr.EPINUSE, in_use);
+    selected = (in_use & endpoint.csr_bit_mask()) != 0;
     for (int unsigned buffer_select = 0; buffer_select < 2; buffer_select++) begin
       usb_ep_entry_t entry;
 
@@ -305,8 +313,10 @@ class usb_init_seq extends usb_base_seq;
       end
       entry.stall = halt;
       if (!halt) begin
-        entry.toggle_reset = 1'b1;
-        entry.toggle_value = 1'b0;
+        entry.toggle_reset = buffer_select == selected;
+        if (buffer_select == selected) begin
+          entry.toggle_value = 1'b0;
+        end
       end
       write_endpoint_entry(endpoint, entry, buffer_select);
     end
@@ -542,6 +552,7 @@ class usb_init_seq extends usb_base_seq;
     if (byte_count == 0 || byte_count > data_bytes.size() || byte_count > USB_INIT_EP0_IN_BUFFER_BYTES) begin
       `uvm_fatal("USB_INIT_SEQ", "Invalid EP0 data response length")
     end
+    check_buffer_clear_of_endpoint_list("EP0 IN response", ep0_in_buffer_offset, ((byte_count + 3) / 4) * 4);
     // Unused lanes of a partial final word are written as zero.
     for (int unsigned byte_index = 0; byte_index < byte_count; byte_index += 4) begin
       word = 0;

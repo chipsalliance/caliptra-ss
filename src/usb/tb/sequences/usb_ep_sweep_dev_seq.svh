@@ -28,6 +28,9 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
   localparam logic [31:0] LANE_BUFFER_BASE = 32'h0000_0400;
   localparam int unsigned TRANSFER_PACKETS = 3;
   localparam int unsigned RECOVERY_PACKETS = 2;
+  // Per-packet pattern offset: 512-byte HS packets would otherwise repeat the
+  // 256-byte incrementing pattern, hiding repeated or reordered packets.
+  localparam logic [7:0] PACKET_STRIDE = 8'h11;
 
   usb_ep_sweep_host_seq host;
   int unsigned slot;
@@ -85,6 +88,16 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     end
   endtask
 
+  // INTSTAT is write-one-to-clear; require this endpoint's bit to read back 0.
+  task check_interrupt_cleared(usb_endpoint_cfg endpoint, string label);
+    logic [31:0] status;
+
+    ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, status);
+    if ((status & endpoint.csr_bit_mask()) !== 32'h0) begin
+      `uvm_fatal(report_id(), $sformatf("%s: %s INTSTAT bit did not clear: INTSTAT=0x%08h", label, endpoint.short_name(), status))
+    end
+  endtask
+
   // One checked transfer of packets maximum-size packets on an armed buffer.
   task run_transfer(usb_endpoint_cfg endpoint, logic [31:0] buffer, int unsigned packets, int unsigned phase, string label);
     usb_ep_entry_t armed;
@@ -98,9 +111,10 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     in_direction = endpoint.direction == USB_DIRECTION_IN;
     bytes = packets * endpoint.max_packet_size;
     base = pattern_base(endpoint, phase);
-    prepare_packet_region(buffer, bytes, bytes, base, in_direction, USB_PACKET_PAYLOAD_ONLY);
+    prepare_packet_region(buffer, bytes, bytes, base, in_direction, USB_PACKET_PAYLOAD_ONLY,
+                          endpoint.max_packet_size, PACKET_STRIDE);
     for (int unsigned i = 0; i < bytes && !in_direction; i++) begin
-      out_data.push_back(packet_pattern_byte(base, i));
+      out_data.push_back(packet_pattern_byte(base, i, endpoint.max_packet_size, PACKET_STRIDE));
     end
     arm_owned(endpoint, bytes, buffer, armed);
     // usb_dma.m.vhdl writes TR back as 0 after applying it.
@@ -111,15 +125,17 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
       check_packet_retired_until(endpoint, writeback, bytes, $realtime + lane_timeout, label);
     join
     wait_for_endpoint_interrupt(endpoint, lane_timeout);
+    check_interrupt_cleared(endpoint, label);
     if (in_direction) begin
       foreach (in_data[i]) begin
-        if (in_data[i] !== packet_pattern_byte(base, i)) begin
+        if (in_data[i] !== packet_pattern_byte(base, i, endpoint.max_packet_size, PACKET_STRIDE)) begin
           `uvm_fatal(report_id(), $sformatf("%s IN byte %0d: host received 0x%02h, expected 0x%02h",
-            label, i, in_data[i], packet_pattern_byte(base, i)))
+            label, i, in_data[i], packet_pattern_byte(base, i, endpoint.max_packet_size, PACKET_STRIDE)))
         end
       end
     end else begin
-      check_packet_region(buffer, bytes, bytes, base, 1'b0, label, USB_PACKET_PAYLOAD_ONLY);
+      check_packet_region(buffer, bytes, bytes, base, 1'b0, label, USB_PACKET_PAYLOAD_ONLY,
+                          endpoint.max_packet_size, PACKET_STRIDE);
     end
   endtask
 
@@ -151,6 +167,8 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     usb_ep_entry_t armed;
     usb_ep_entry_t observed;
     usb_ep_entry_t expected;
+    usb_ep_entry_t active_mask;
+    logic [31:0] observed_word;
     int unsigned bytes;
 
     bytes = endpoint.max_packet_size;
@@ -161,8 +179,21 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     request_endpoint_skip(endpoint);
     wait_for_endpoint_skip_clear(endpoint, lane_timeout);
     skip_lock.put();
+    // EPSKIP self-clears before the DMA writeback is granted, so wait for Active=0.
+    active_mask = '0;
+    active_mask.active = 1'b1;
+    poll_csr_bits(
+      .label({label, " skip writeback"}),
+      .register_handle(null),
+      .mask(active_mask),
+      .want_set(1'b0),
+      .timeout(lane_timeout),
+      .final_value(observed_word),
+      .endpoint(endpoint),
+      .buffer_select(0)
+    );
     // PG 4.2.1: skip clears only Active; the buffer word is otherwise unchanged.
-    read_endpoint_entry(endpoint, observed);
+    observed = observed_word;
     expected = armed;
     expected.active = 1'b0;
     if (observed !== expected) begin
@@ -170,6 +201,7 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
         describe_entry(observed), describe_entry(expected)))
     end
     wait_for_endpoint_interrupt(endpoint, lane_timeout);
+    check_interrupt_cleared(endpoint, label);
   endtask
 
   task run_lane(usb_endpoint_cfg endpoint, logic [31:0] buffer);
