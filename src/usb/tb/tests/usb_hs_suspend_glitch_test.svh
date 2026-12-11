@@ -14,24 +14,23 @@
 //
 // USB 2.0 7.1.7.6: after HS idle the device reverts to FS and samples the line
 // TWTRSTHS later to choose suspend (J) or reset (SE0). This test makes LineState
-// change within the DUT's 3.2 us debounce just before that sample, so the DUT
-// reads an inconsistent line, takes neither branch, and recovers only through
-// its bus-event timer saturation path to FS_IDLE (usb_pie.m.vhdl:1224-1231).
-// It then checks the DUT still suspends, and recovers to HS through a native
-// port reset while suspended.
-//   +usb_suspend_glitch=0  positive control: no glitch, the DUT stays HS in suspend
+// change within the DUT's 3.2 us debounce just before that sample. The device
+// must still decide on the stable line, suspend at its normal time while
+// remembering HS (chipsalliance/usb2#160), and not wait for its bus-event timer
+// to saturate. It then checks recovery to HS through a native port reset while
+// suspended.
+//   +usb_suspend_glitch=0  positive control: no glitch
 class usb_hs_suspend_glitch_seq extends usb_base_seq;
   `uvm_object_utils(usb_hs_suspend_glitch_seq)
 
-  // DUT TWTRSTHS with G_SIM_CHIRP_TIMERS=1 (usb_pie.m.vhdl:208, usb_top_tb.sv:298).
+  // DUT TWTRSTHS with G_SIM_CHIRP_TIMERS=1 (usb_pie.m.vhdl:209, usb_top_tb.sv:298).
   localparam time DUT_TWTRSTHS = 100us;
   // Glitch ends inside the 3.2 us debounce window that precedes the sample.
   localparam time GLITCH_LEAD = 1500ns;
   localparam time GLITCH_WIDTH = 200ns;
-  // Timer saturation (3.072 ms), then FS suspend detection and entry.
   localparam time SUSPEND_TIMEOUT = 6ms;
   localparam time RESET_TIMEOUT = 2ms;
-  // Without the glitch, suspend follows TWTRSTHS + TWTRSM; with it, saturation is required.
+  // Normal suspend follows TWTRSTHS + TWTRSM (200 us); bus-event timer saturation takes 3.072 ms.
   localparam time SATURATION_MIN = 3ms;
 
   bit glitch = 1'b1;
@@ -96,11 +95,11 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
     end
 
     poll_csr_bits("DEVCMDSTAT.DSUS set", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, dsus_mask, 1'b1, SUSPEND_TIMEOUT, command);
-    if (glitch != (($time - sample_entry) >= SATURATION_MIN)) begin
-      `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("Suspend %0t after FS reversion does not match glitch=%0b", $time - sample_entry, glitch))
+    if (($time - sample_entry) >= SATURATION_MIN) begin
+      `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("Suspend %0t after FS reversion: the device waited for timer saturation (glitch=%0b)", $time - sample_entry, glitch))
     end
-    // The saturation path sets FS (usb_pie.m.vhdl:1231); a normal suspend keeps HS.
-    check_speed("Suspended", command, glitch ? 2'b01 : 2'b10);
+    // USB 2.0 7.1.7.6: a device suspended from HS remembers HS.
+    check_speed("Suspended", command, 2'b10);
 
     l2_reset = svt_usb_link_service_port_reset_while_suspend_sequence::type_id::create("l2_reset");
     l2_reset.enable_rand_delay = 1'b0;

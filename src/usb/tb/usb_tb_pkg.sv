@@ -338,6 +338,7 @@ package usb_tb_pkg;
   `include "tests/usb_init_test.svh"
   `include "tests/usb_hs_chirp_fail_test.svh"
   `include "tests/usb_hs_suspend_glitch_test.svh"
+  `include "tests/usb_hs_early_resume_test.svh"
   `include "tests/usb_hub_init_test.svh"
   `include "tests/usb_hub_dev0_init_test.svh"
   `include "tests/usb_test_packet_test.svh"

@@ -57,6 +57,8 @@ contents:
         - ../tests/usb_hs_chirp_fail_l2_reset.yml
         - ../tests/usb_hs_chirp_fail_l1_reset.yml
         - ../tests/usb_hs_suspend_glitch.yml
+        - ../tests/usb_hs_early_resume_k.yml
+        - ../tests/usb_hs_early_resume_debounce.yml
         - ../tests/usb_fs_hub_init.yml
         - ../tests/usb_fs_hub_dev0_init.yml
         - ../tests/usb_fs_dev_skip.yml
