@@ -503,7 +503,13 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
         end while (peer_entry.nbytes === 15'(skip_peer_bytes));
         fw.request_endpoint_skip(ep1_out);
         fw.wait_for_endpoint_skip_clear(ep1_out, 100us, 100ns);
+        // Read after the skip completed: the peer must still be mid-transfer,
+        // so the skip was serviced while the other device moved data.
         controllers[peer_index].read_endpoint_entry(peer_endpoint, peer_entry);
+        if (peer_entry.active !== 1'b1 || peer_entry.nbytes === 0) begin
+          `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: peer was no longer Active when EPSKIP completed: %s", label,
+            controllers[peer_index].describe_entry(peer_entry)))
+        end
         `uvm_info("USB_DUAL_DEV", $sformatf("%s: EPSKIP self-cleared while peer word was %s", label,
           controllers[peer_index].describe_entry(peer_entry)), UVM_LOW)
         fw.check_endpoint_entry_writeback(ep1_out, expected, "Skip writeback altered more than the Active bit");
