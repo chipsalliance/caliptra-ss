@@ -19,6 +19,8 @@ class usb_address_scoreboard extends uvm_scoreboard;
   uvm_analysis_imp #(usb_ocp_event, usb_address_scoreboard) analysis_export;
   usb_address_env_cfg cfg;
   logic [63:0] command_address[2];
+  logic [63:0] packet_memory_base[2];
+  int unsigned reset_entry_checks[2];
   logic [31:0] address_mask[2];
   logic [31:0] reset_mask[2];
   int unsigned address_shift[2];
@@ -91,7 +93,8 @@ class usb_address_scoreboard extends uvm_scoreboard;
         expected[1] = cfg.setup_offset >> 6;
         expected[2] = cfg.ep0_in_offset >> 6;
         for (int unsigned entry = 0; entry < 3; entry++) begin
-          if (item.axi_address !== 64'(cfg.endpoint_list_base + 4 * entry)) continue;
+          if (item.axi_address !== packet_memory_base[index] + 64'(cfg.endpoint_list_base + 4 * entry)) continue;
+          reset_entry_checks[index]++;
           if (word !== expected[entry]) begin
             reject($sformatf("DEV%0d EP0 reset readback mismatch: entry=%0d actual=%08h expected=%08h", index, entry, word, expected[entry]));
           end
@@ -183,8 +186,15 @@ class usb_address_scoreboard extends uvm_scoreboard;
   virtual function void check_phase(uvm_phase phase);
     super.check_phase(phase);
     if (identity_known[1] && identity_known[2] && identity[1] === identity[2]) reject("Child fixture identities were not independently distinguishable");
-    `uvm_info("USB_ADDRESS_SCB", $sformatf("Final totals: processed=%0d mismatches=%0d assignments=%0d",
-      completion_count, mismatches, assignments), UVM_LOW)
+    if (cfg != null && cfg.final_reset) begin
+      foreach (reset_entry_checks[i]) begin
+        if (reset_entry_checks[i] < 3) begin
+          reject($sformatf("DEV%0d EP0 reset readback checked %0d of 3 entries", i, reset_entry_checks[i]));
+        end
+      end
+    end
+    `uvm_info("USB_ADDRESS_SCB", $sformatf("Final totals: processed=%0d mismatches=%0d assignments=%0d reset_entry_checks=%0d/%0d",
+      completion_count, mismatches, assignments, reset_entry_checks[0], reset_entry_checks[1]), UVM_LOW)
   endfunction
 
   // Emit bootstrap context without printing every observed transaction.

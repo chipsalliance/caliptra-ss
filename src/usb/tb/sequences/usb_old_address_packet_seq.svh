@@ -49,6 +49,8 @@ class usb_old_address_packet_seq extends svt_usb_packet_base_sequence;
       end
       packet.payload = exact_payload;
     end
+    // The VIP uses ET for unsplit response tracking too (USB 2.0 Table 8-3); EP0 is control.
+    packet.et = 2'(svt_usb_types::CONTROL);
     finish_item(packet);
     if (!packet.end_is_on()) begin
       packet.wait_end();

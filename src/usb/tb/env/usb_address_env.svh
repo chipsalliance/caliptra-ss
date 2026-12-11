@@ -47,6 +47,8 @@ class usb_address_env extends usb_env;
     address_observer.setter_ap.connect(setter_fifo.analysis_export);
     address_scoreboard.command_address[0] = reg_model.combo.dev0_csr.DEVCMDSTAT.get_address(reg_model.combo.default_map);
     address_scoreboard.command_address[1] = reg_model.dev1_csr.DEVCMDSTAT.get_address(reg_model.dev1_csr.default_map);
+    address_scoreboard.packet_memory_base[0] = reg_model.dev0_mem_map.get_base_addr(UVM_NO_HIER);
+    address_scoreboard.packet_memory_base[1] = reg_model.dev1_mem_map.get_base_addr(UVM_NO_HIER);
     address_scoreboard.address_shift[0] = reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR.get_lsb_pos();
     address_scoreboard.address_shift[1] = reg_model.dev1_csr.DEVCMDSTAT.DEV_ADDR.get_lsb_pos();
     address_scoreboard.address_mask[0] = 32'h7f << address_scoreboard.address_shift[0];

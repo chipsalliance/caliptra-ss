@@ -327,6 +327,11 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
     vip_set_address(0, hub_old, topology.device_address, $sformatf("EPOCH%0d_HUB_SET_ADDRESS", epoch));
     vip_set_configuration(0, topology.device_address, selected_configuration, $sformatf("EPOCH%0d_HUB_RECONFIGURE", epoch));
     probe_old_address(hub_old);
+    // USB 2.0 11.5.1.1/11.5.1.2: deconfiguring and reconfiguring the hub leaves its
+    // ports Powered-off, so re-admit both children at their new epoch addresses.
+    for (int unsigned index = 0; index < 2; index++) begin
+      address_child(index);
+    end
     verify_peers(2);
     `uvm_info("USB_ADDRESS_HOST", $sformatf("All epoch=%0d moves retired in place: hub=%02h DEV0=%02h DEV1=%02h",
       epoch, topology.device_address, topology.init_device_address(0), topology.init_device_address(1)), UVM_LOW)
