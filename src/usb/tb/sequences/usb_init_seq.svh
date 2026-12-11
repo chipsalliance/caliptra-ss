@@ -371,9 +371,13 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] enable_connect_value;
     logic [31:0] vbus_mask;
     bit vbus_detected;
+    bit ulpi_attach;
 
     enter_reset_recovery();
-    if (p_sequencer.cfg.phy_if == USB_PHY_ULPI) begin
+    // In hub mode usb_hub_init_seq already selected ULPI and attached the
+    // upstream port, which may now be in HS with TermSelect=0.
+    ulpi_attach = (p_sequencer.cfg.phy_if == USB_PHY_ULPI) && !p_sequencer.cfg.hub_enabled;
+    if (ulpi_attach) begin
       // Keep the receiver awake for the first VBUS RXCMD while still detached;
       // the enable/connect write below clears FORCE_NEEDCLK again.
       write_devcmdstat(ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.FORCE_NEEDCLK));
@@ -409,7 +413,7 @@ class usb_init_seq extends usb_base_seq;
     end
 
     `uvm_info("USB_INIT_SEQ", "VBUS detected with service active; enabling DEV_EN/DCON for native link bring-up", UVM_LOW)
-    if (p_sequencer.cfg.phy_if == USB_PHY_ULPI) begin
+    if (ulpi_attach) begin
       // Do not drop the clock request before DCON crosses into the link. A
       // momentary gap requests ULPI low power during the attach writes.
       write_devcmdstat(enable_connect_value | ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.FORCE_NEEDCLK));
