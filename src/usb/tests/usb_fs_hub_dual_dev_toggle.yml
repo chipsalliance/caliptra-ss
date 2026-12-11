@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hub topology with DEV0 and DEV1 active. Endpoint halt, STALL and ClearFeature(ENDPOINT_HALT) toggle reset to DATA0 on DEV0, DEV1 and the hub status endpoint.
+---
+seed: 1
+testname: usb_fs_hub_dual_dev_toggle
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_dual_dev_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_dual_dev_scenario=toggle'
+  - '+UVM_TIMEOUT=200000000,YES'

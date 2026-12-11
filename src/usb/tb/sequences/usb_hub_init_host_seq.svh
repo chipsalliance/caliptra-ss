@@ -165,6 +165,8 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
             `uvm_fatal("USB_HUB_HOST", "Invalid two-port hub status endpoint size/interval")
           end
           status_endpoint.interval = status_endpoint.get_endpoint_cfg_interval(data[offset + 6]);
+          // USB2 5.7.3: an interrupt transfer of exactly the requested length is complete without a ZLP.
+          status_endpoint.allow_aligned_transfer_without_zero_length = 1;
           next_cfg.remote_device_cfg[0].endpoint_cfg[1] = status_endpoint;
         end
         default: `uvm_fatal("USB_HUB_HOST", "Unexpected descriptor in hub configuration")
