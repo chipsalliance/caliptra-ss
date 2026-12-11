@@ -122,7 +122,7 @@
   ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "    logic [63:0]  usb_legacy_ep0_host_ack; //FIXME clean up this UVM<->FW handshake so it doesn't rely on MCI regs"
+  text: "    logic [63:0]  usb_legacy_ep0_host_ack; //FIXME"
   comment: "Legacy EP0 bridge retirement is cleanup after 2.2. Keep the existing connected handshake and its consumers intact."
   ok_for_release: 2.2
   owner: "Caleb Whitehead"

@@ -107,7 +107,7 @@ module caliptra_ss_top_tb
     logic [31:0] cptra_ss_usb_combo_priv_axi_users_i [USB_COMBO_NUM_PRIV_AXI_USERS_TB];
     logic cptra_ss_usb_dev1_enable_axi_user_filtering_i;
     logic [31:0] cptra_ss_usb_dev1_priv_axi_users_i [USB_DEV1_NUM_PRIV_AXI_USERS_TB];
-    logic [63:0]  usb_legacy_ep0_host_ack; //FIXME clean up this UVM<->FW handshake so it doesn't rely on MCI regs
+    logic [63:0]  usb_legacy_ep0_host_ack; //FIXME
     logic [31:0]  usb_legacy_ep0_mcu_command; //FIXME
     logic         usb_legacy_ep0_mcu_command_active; //FIXME
     logic [63:0]  cptra_ss_mci_generic_output_wires_o; //FIXME
