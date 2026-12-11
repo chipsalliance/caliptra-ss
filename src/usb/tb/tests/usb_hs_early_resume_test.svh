@@ -134,12 +134,14 @@ class usb_hs_early_resume_seq extends usb_base_seq;
     logic [31:0] info_second;
     uvm_reg_field speed_field;
     uvm_reg_field frame_field;
+    uvm_reg_field addr_field;
     int unsigned frame_first;
     int unsigned frame_second;
 
     completed = 1'b0;
     speed_field = p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.Speed;
     frame_field = p_sequencer.reg_model.combo.dev0_csr.INFO.FRAME_NR;
+    addr_field = p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR;
     host_sequence = usb_hs_early_resume_host_seq::type_id::create("host_sequence");
     host_sequence.mac_if = p_sequencer.usb_20_mac_if;
     host_sequence.k_before_t2_ns = k_before_t2_ns;
@@ -161,6 +163,14 @@ class usb_hs_early_resume_seq extends usb_base_seq;
     end
     if ((command & ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DSUS)) != 0) begin
       `uvm_fatal("USB_EARLY_RESUME", $sformatf("Device is still suspended after host resume; DEVCMDSTAT=0x%08h", command))
+    end
+    // A resume is not a reset: no reset indication, and the INIT address is kept.
+    if ((command & ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DRES_C)) != 0) begin
+      `uvm_fatal("USB_EARLY_RESUME", $sformatf("Bus reset indicated during host resume; DEVCMDSTAT=0x%08h", command))
+    end
+    if (7'((command & ral_field_mask(addr_field)) >> addr_field.get_lsb_pos()) !== p_sequencer.cfg.init_device_address(0)) begin
+      `uvm_fatal("USB_EARLY_RESUME", $sformatf("Device address changed during host resume: expected %0d; DEVCMDSTAT=0x%08h",
+        p_sequencer.cfg.init_device_address(0), command))
     end
     // Modulo 2^11 allows wraparound; the upper bound rejects a backward jump.
     if (!(((frame_second - frame_first) & 11'h7ff) inside {[FRAME_DELTA_MIN:FRAME_DELTA_MAX]})) begin

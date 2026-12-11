@@ -28,10 +28,12 @@ class usb_hs_chirp_fallback_checker extends uvm_object;
   localparam logic [1:0] OPMODE_CHIRP = 2'b10;
   // USB 2.0 Table 7-14.
   localparam time TFILT = 2.5us;
-  // The DUT qualifies a Chirp K or J after MAX_LINESTATE_DBC_CNT = 192 PHY
-  // clocks (3.2 us, usb_pie.m.vhdl:178). Each host chirp must last this long.
-  localparam time DUT_DEBOUNCE = 3.2us;
-  localparam time CHIRP_MIN = (DUT_DEBOUNCE > TFILT) ? DUT_DEBOUNCE : TFILT;
+  // The DUT qualifies a Chirp K or J about 195 PHY clocks after it starts:
+  // LineState register, MAX_LINESTATE_DBC_CNT = 192 stable clocks, then ls_dbc
+  // (usb_pie.m.vhdl:178, 4158-4168), about 3.25 us. Require 3.4 us (12-clock
+  // margin) so every counted chirp was qualified; host chirps are far longer.
+  localparam time DUT_QUALIFY = 3.4us;
+  localparam time CHIRP_MIN = (DUT_QUALIFY > TFILT) ? DUT_QUALIFY : TFILT;
   localparam time TWTFS_MIN = 1.0ms;
   localparam time TWTFS_MAX = 2.5ms;
   // The simulation DUT timer T_TWTFS_SIM (G_SIM_CHIRP_TIMERS=1) is exactly 1.0 ms
@@ -52,13 +54,13 @@ class usb_hs_chirp_fallback_checker extends uvm_object;
   endfunction
 
   // Count one completed host K or J. Chirps must alternate K, J, K, ... starting
-  // with K (USB 2.0 7.1.7.5 step 8), and each must outlast the DUT debounce.
+  // with K (USB 2.0 7.1.7.5 step 8), and each must outlast DUT qualification.
   local function void count_state(string label, logic [1:0] state, time duration, ref int unsigned k_count, ref int unsigned j_count);
     if (!(state inside {LINESTATE_K, LINESTATE_J})) begin
       return;
     end
     if (duration < CHIRP_MIN) begin
-      `uvm_fatal("USB_CHIRP", $sformatf("%s: host Chirp %s lasted %0t, shorter than %0t (TFILT and DUT debounce)", label,
+      `uvm_fatal("USB_CHIRP", $sformatf("%s: host Chirp %s lasted %0t, shorter than %0t (TFILT and DUT qualification)", label,
         state == LINESTATE_K ? "K" : "J", duration, CHIRP_MIN))
     end
     if ((state == LINESTATE_K) != (k_count == j_count)) begin
