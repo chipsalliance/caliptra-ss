@@ -40,6 +40,8 @@ class usb_lpm_hub_port_host_seq extends usb_hub_init_host_seq;
   bit [15:0] port_change;
   // CLEAR_PORT_L1 also clears C_PORT_L1 unless this is 0 (leaves a hub status change pending).
   bit clear_change = 1'b1;
+  // CLEAR_PORT_L1 wIndex[7:4] (LPM ECN Table 4-8: same HIRD as the SetAndTest).
+  bit [3:0] clear_hird;
 
   function new(string name = "usb_lpm_hub_port_host_seq");
     super.new(name);
@@ -69,7 +71,7 @@ class usb_lpm_hub_port_host_seq extends usb_hub_init_host_seq;
         end
       end
       CLEAR_PORT_L1: begin
-        hub_control(8'h23, 1, PORT_L1, 16'(port), 0, topology.device_address, $sformatf("CLEAR_PORT_L1_P%0d", port), empty);
+        hub_control(8'h23, 1, PORT_L1, {8'h00, clear_hird, 4'(port)}, 0, topology.device_address, $sformatf("CLEAR_PORT_L1_P%0d_HIRD%0d", port, clear_hird), empty);
         if (clear_change) begin
           hub_control(8'h23, 1, C_PORT_L1, 16'(port), 0, topology.device_address, $sformatf("CLEAR_C_PORT_L1_P%0d", port), empty);
         end

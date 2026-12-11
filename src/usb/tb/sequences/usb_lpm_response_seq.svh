@@ -58,6 +58,9 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   bit check_l1_entry_change;
   // Repeats SetAndTest to a port already in L1 (LPM ECN 4.10.3: no-op, Success).
   bit check_l1_noop;
+  // Sends the SetAndTest HIRD in ClearPortFeature(PORT_L1) wIndex[7:4] (LPM ECN Table 4-8).
+  // Default 0: the current usb2 decodes the port from wIndex[7:0].
+  bit check_clear_hird;
   // Accepted before the NYET/STALL token sweeps, so HIRD_HW retention differs from a reset value.
   localparam bit [3:0] PRIME_HIRD = 4'hA;
   bit completed;
@@ -472,7 +475,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       // Clear C_PORT_L1 while in L1 (the current RTL also sets it on entry), so the exit check below needs the exit to set it.
       run_port_op(usb_lpm_hub_port_host_seq::CLEAR_C_PORT_L1, port, 1'b1);
       check_port_status(port, 1'b1, 1'b0, 1'b1, "in L1 after ClearPortFeature(C_PORT_L1)");
-      run_port_op(usb_lpm_hub_port_host_seq::CLEAR_PORT_L1, port, 1'b0);
+      run_port_op(usb_lpm_hub_port_host_seq::CLEAR_PORT_L1, port, 1'b0, check_clear_hird ? c.hird : 4'h0);
       poll_csr_bits("Port L1 exit", dev_reg(status_target, "DEVCMDSTAT"),
                     field_mask(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS"), 1'b0, l1_timeout, value, status_poll_interval);
       check_lpm_sus(other_port_target(c.target), 1'b0, $sformatf("Port %0d L1 exit", port));
@@ -587,7 +590,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   endtask
 
   // One ClearPortFeature operation on a hub downstream port.
-  protected task run_port_op(usb_lpm_hub_port_host_seq::port_op_e op, int unsigned port, bit clear_change);
+  protected task run_port_op(usb_lpm_hub_port_host_seq::port_op_e op, int unsigned port, bit clear_change, bit [3:0] clear_hird = 4'h0);
     usb_lpm_hub_port_host_seq port_seq;
     port_seq = usb_lpm_hub_port_host_seq::type_id::create("port_op");
     port_seq.topology = p_sequencer.cfg;
@@ -595,6 +598,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     port_seq.port_op = op;
     port_seq.port = port;
     port_seq.clear_change = clear_change;
+    port_seq.clear_hird = clear_hird;
     port_seq.start(p_sequencer.host_sequencer);
   endtask
 

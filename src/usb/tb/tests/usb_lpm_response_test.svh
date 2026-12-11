@@ -18,6 +18,7 @@
 // +usb_lpm_check_hub_pending adds a HUB NYET case with a hub status change pending (hub NYET).
 // +usb_lpm_check_l1_entry_change requires C_PORT_L1 = 0 after a successful SetAndTest (hub).
 // +usb_lpm_check_l1_noop repeats SetAndTest to a port in L1 and requires a no-op with Success (hub ACK).
+// +usb_lpm_check_clear_hird sends the SetAndTest HIRD in ClearPortFeature(PORT_L1) wIndex[7:4] (hub ACK).
 class usb_lpm_response_test extends usb_base_test;
   `uvm_component_utils(usb_lpm_response_test)
 
@@ -75,6 +76,7 @@ class usb_lpm_response_test extends usb_base_test;
     sequence_handle.check_hub_change_pending = clp.get_arg_matches("+usb_lpm_check_hub_pending", values) > 0;
     sequence_handle.check_l1_entry_change = clp.get_arg_matches("+usb_lpm_check_l1_entry_change", values) > 0;
     sequence_handle.check_l1_noop = clp.get_arg_matches("+usb_lpm_check_l1_noop", values) > 0;
+    sequence_handle.check_clear_hird = clp.get_arg_matches("+usb_lpm_check_clear_hird", values) > 0;
     if (env_cfg.speed == USB_SPEED_FULL) begin
       sequence_handle.l1_timeout = USB_FS_L1_CYCLE_TIMEOUT;
     end
