@@ -16,6 +16,7 @@
 // HIRD 0..15 is swept. +usb_lpm_hird=N runs one HIRD only (debug).
 // +usb_lpm_check_wlength adds the SetAndTest wLength Request Error cases (hub STALL).
 // +usb_lpm_check_hub_pending adds a HUB NYET case with a hub status change pending (hub NYET).
+// +usb_lpm_check_l1_entry_change requires C_PORT_L1 = 0 after a successful SetAndTest (hub).
 class usb_lpm_response_test extends usb_base_test;
   `uvm_component_utils(usb_lpm_response_test)
 
@@ -71,6 +72,7 @@ class usb_lpm_response_test extends usb_base_test;
     end
     sequence_handle.check_set_and_test_wlength = clp.get_arg_matches("+usb_lpm_check_wlength", values) > 0;
     sequence_handle.check_hub_change_pending = clp.get_arg_matches("+usb_lpm_check_hub_pending", values) > 0;
+    sequence_handle.check_l1_entry_change = clp.get_arg_matches("+usb_lpm_check_l1_entry_change", values) > 0;
     if (env_cfg.speed == USB_SPEED_FULL) begin
       sequence_handle.l1_timeout = USB_FS_L1_CYCLE_TIMEOUT;
     end

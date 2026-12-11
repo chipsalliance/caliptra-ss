@@ -54,6 +54,10 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   bit check_set_and_test_wlength;
   // Adds a HUB NYET case with a hub status change pending (structure hub_lpm_nyet intent).
   bit check_hub_change_pending;
+  // Requires C_PORT_L1 = 0 after a successful SetAndTest (LPM ECN Table 4-9: set only on L1 exit).
+  bit check_l1_entry_change;
+  // Accepted before the NYET/STALL token sweeps, so HIRD_HW retention differs from a reset value.
+  localparam bit [3:0] PRIME_HIRD = 4'hA;
   bit completed;
 
   protected usb_init_seq init_sequence;
@@ -105,6 +109,9 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       enumerate_with_lpm();
     end
     build_cases(cases);
+    if (mode != LPM_RESPONSE_ACK && hird_only < 0) begin
+      prime_accepted_hird();
+    end
     // Before the sweep, so the sweep also shows EP0 recovers after each STALL.
     if (p_sequencer.cfg.hub_enabled && mode == LPM_RESPONSE_STALL) begin
       run_invalid_set_and_test();
@@ -351,11 +358,15 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       token.lpm_hird = c.hird;
       token.lpm_blinkstate = c.blinkstate;
       token.lpm_bremotewake = c.hird[0];
+      // At FS the host may start the transaction only after post-resume idle and a frame boundary.
+      if (p_sequencer.cfg.speed == USB_SPEED_FULL) begin
+        token.handshake_timeout = USB_FS_FRAME_PERIOD;
+      end
       token.start(p_sequencer.host_sequencer);
       observed = token.observed_handshake;
-      read_field(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS", value);
-      if (value != 0) begin
-        `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Case %0d: DUT entered L1 after a refused LPM", index))
+      check_lpm_sus(TARGET_DEV0, 1'b0, $sformatf("Case %0d refused LPM", index));
+      if (p_sequencer.cfg.hub_enabled) begin
+        check_lpm_sus(TARGET_PORT2, 1'b0, $sformatf("Case %0d refused LPM", index));
       end
     end
     if (observed != handshake_name(c.expected)) begin
@@ -364,6 +375,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     check_hird_hw(index, c);
     if (c.change_pending) begin
       run_port_op(usb_lpm_hub_port_host_seq::CLEAR_C_PORT_L1, 1, 1'b1);
+      check_port_status(1, 1'b0, 1'b0, 1'b1, "after ClearPortFeature(C_PORT_L1)");
     end
     program_lpm_controls(c.target, 4'h0, 1'b0, 1'b1);
     `uvm_info("USB_LPM_RESPONSE", $sformatf("Case %0d PASS: %s %s", index, c.target.name(), observed), UVM_LOW)
@@ -415,10 +427,63 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     if (value != (c.expected == LPM_RESPONSE_ACK)) begin
       `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Port %0d: LPM_SUS=%0d after completion code %02h", port, value, completion_code(c.expected)))
     end
+    // Port L1 must not reach the other downstream device.
+    check_lpm_sus(other_port_target(c.target), 1'b0, $sformatf("Port %0d SetAndTest", port));
+    // C_PORT_L1 stays 0 after a refused request. After Success it is checked only with check_l1_entry_change.
+    check_port_status(port, c.expected == LPM_RESPONSE_ACK, 1'b0, (c.expected == LPM_RESPONSE_ACK) ? check_l1_entry_change : 1'b1, "after SetAndTest");
     if (c.expected == LPM_RESPONSE_ACK) begin
       run_port_op(usb_lpm_hub_port_host_seq::CLEAR_PORT_L1, port, clear_change);
       poll_csr_bits("Port L1 exit", dev_reg(status_target, "DEVCMDSTAT"),
                     field_mask(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS"), 1'b0, l1_timeout, value, status_poll_interval);
+      check_lpm_sus(other_port_target(c.target), 1'b0, $sformatf("Port %0d L1 exit", port));
+      // Host-initiated exit sets C_PORT_L1; CLEAR_PORT_L1 also clears it unless clear_change = 0.
+      check_port_status(port, 1'b0, !clear_change, 1'b1, "after ClearPortFeature");
+    end
+  endtask
+
+  protected function lpm_target_e other_port_target(lpm_target_e target);
+    return (target == TARGET_PORT1) ? TARGET_PORT2 : TARGET_PORT1;
+  endfunction
+
+  protected task check_lpm_sus(lpm_target_e target, bit expected, string label);
+    logic [31:0] value;
+    read_field(dev_reg(target, "DEVCMDSTAT"), "LPM_SUS", value);
+    if (value != expected) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("%s: %s LPM_SUS=%0d, expected %0d", label, (target == TARGET_PORT2) ? "DEV1" : "DEV0", value, expected))
+    end
+  endtask
+
+  // GetPortStatus: PORT_L1 (wPortStatus[5]) and, when check_change = 1, C_PORT_L1 (wPortChange[5]).
+  protected task check_port_status(int unsigned port, bit exp_l1, bit exp_change, bit check_change, string label);
+    usb_lpm_hub_port_host_seq status_seq;
+    status_seq = usb_lpm_hub_port_host_seq::type_id::create("port_status");
+    status_seq.topology = p_sequencer.cfg;
+    status_seq.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
+    status_seq.port_op = usb_lpm_hub_port_host_seq::GET_PORT_STATUS;
+    status_seq.port = port;
+    status_seq.start(p_sequencer.host_sequencer);
+    if (status_seq.port_status[5] !== exp_l1 || (check_change && status_seq.port_change[5] !== exp_change)) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Port %0d %s: wPortStatus=%04h wPortChange=%04h, expected PORT_L1=%0b%s", port, label,
+        status_seq.port_status, status_seq.port_change, exp_l1, check_change ? $sformatf(" C_PORT_L1=%0b", exp_change) : ""))
+    end
+  endtask
+
+  // One accepted LPM token with a nonzero HIRD before a NYET/STALL token sweep.
+  protected task prime_accepted_hird();
+    lpm_target_e target;
+    logic [31:0] value;
+    target = p_sequencer.cfg.hub_enabled ? TARGET_HUB : TARGET_DEV0;
+    `uvm_info("USB_LPM_RESPONSE", $sformatf("Priming %s with an accepted LPM, HIRD=%0d", target.name(), PRIME_HIRD), UVM_LOW)
+    program_lpm_controls(target, 4'h0, 1'b0, 1'b1);
+    run_ack_cycle(PRIME_HIRD, p_sequencer.cfg.device_address);
+    accepted_token_hird = PRIME_HIRD;
+    if (target == TARGET_HUB) begin
+      read_field(p_sequencer.reg_model.combo.hub.LPM, "BESL_HW", value);
+    end else begin
+      read_field(dev_reg(target, "LPM"), "HIRD_HW", value);
+    end
+    if (4'(value) !== PRIME_HIRD) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Prime: %s HIRD_HW=%0d, expected %0d", target.name(), value, PRIME_HIRD))
     end
   endtask
 

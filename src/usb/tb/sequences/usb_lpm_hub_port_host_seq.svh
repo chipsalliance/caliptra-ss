@@ -25,7 +25,7 @@ class usb_lpm_hub_port_host_seq extends usb_hub_init_host_seq;
   // USB 2.0 Table 11-17.
   localparam bit [15:0] PORT_ENABLE = 16'd1;
 
-  typedef enum {SET_AND_TEST_L1, CLEAR_PORT_L1, CLEAR_C_PORT_L1, DISABLE_PORT} port_op_e;
+  typedef enum {SET_AND_TEST_L1, CLEAR_PORT_L1, CLEAR_C_PORT_L1, DISABLE_PORT, GET_PORT_STATUS} port_op_e;
   port_op_e port_op = SET_AND_TEST_L1;
   int unsigned port = 1;
   bit [3:0] lpm_hird;
@@ -35,6 +35,9 @@ class usb_lpm_hub_port_host_seq extends usb_hub_init_host_seq;
   // 0: SET_AND_TEST_L1 does not compare the completion code; it is returned in observed_status.
   bit check_status = 1'b1;
   byte unsigned observed_status;
+  // GET_PORT_STATUS result (USB 2.0 11.24.2.7; LPM ECN Tables 4-8 and 4-9: bit 5 is PORT_L1 / C_PORT_L1).
+  bit [15:0] port_status;
+  bit [15:0] port_change;
   // CLEAR_PORT_L1 also clears C_PORT_L1 unless this is 0 (leaves a hub status change pending).
   bit clear_change = 1'b1;
 
@@ -73,6 +76,11 @@ class usb_lpm_hub_port_host_seq extends usb_hub_init_host_seq;
       end
       DISABLE_PORT: begin
         hub_control(8'h23, 1, PORT_ENABLE, 16'(port), 0, topology.device_address, $sformatf("CLEAR_PORT_ENABLE_P%0d", port), empty);
+      end
+      GET_PORT_STATUS: begin
+        get_port_status(port);
+        port_status = {discovered_payload[1], discovered_payload[0]};
+        port_change = {discovered_payload[3], discovered_payload[2]};
       end
       CLEAR_C_PORT_L1: begin
         hub_control(8'h23, 1, C_PORT_L1, 16'(port), 0, topology.device_address, $sformatf("CLEAR_C_PORT_L1_P%0d", port), empty);
