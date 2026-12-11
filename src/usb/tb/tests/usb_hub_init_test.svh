@@ -13,8 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Hub-only, both-device profile. Defaults choose the scenario; requirements
-// independently reject conflicting CLI selections before env construction.
+// Hub-only profile with runtime child selection; defaults enable both children.
+// Requirements and INIT validation reject conflicts before env construction.
 class usb_hub_init_test extends usb_init_test;
   `uvm_component_utils(usb_hub_init_test)
 
@@ -23,22 +23,17 @@ class usb_hub_init_test extends usb_init_test;
     super.new(name, parent);
   endfunction
 
-  // Allow the exact-DEV0 profile to reuse policy/default construction.
-  virtual function bit [1:0] scenario_devices();
-    return 2'b11;
-  endfunction
-
   // Supply defaults only; CLI processing remains in the common base.
   virtual function void configure_env_cfg(usb_env_cfg cfg);
     super.configure_env_cfg(cfg);
     cfg.hub_enabled = 1;
-    cfg.active_devices = scenario_devices();
+    cfg.active_devices = 2'b11;
   endfunction
 
-  // Require the scenario's exact active set, rather than repairing overrides.
+  // Allow either or both children; inherited INIT validation rejects an empty set.
   virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
     super.configure_scenario_requirements(requirements);
     requirements.require_hub();
-    requirements.require_active_devices(scenario_devices(), scenario_devices());
+    requirements.require_active_devices(2'b00, 2'b11);
   endfunction
 endclass
