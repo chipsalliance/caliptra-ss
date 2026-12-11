@@ -98,3 +98,13 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_hs_l1_remote_wake: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_fs_hub_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_hs_hub_init: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_filter_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_read_backpressure_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_write_backpressure_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_bad_crc16_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_dev_skip_during_rx_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_endpoint_rw_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_iso_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_double_buffer_bulk_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_init_phy_rand: { weight: 100 }

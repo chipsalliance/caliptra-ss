@@ -19,3 +19,4 @@ plusargs:
   - '+usb_ocp_cov'
   # Exercise native retry timing without the directed software-service backoff.
   - '+usb_ocp_peer_setup_retry=immediate'
+  - '+usb_phy_if=RAND'

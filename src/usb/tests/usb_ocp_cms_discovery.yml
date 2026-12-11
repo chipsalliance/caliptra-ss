@@ -19,3 +19,4 @@ plusargs:
   - '+usb_ocp_cms_discovery=check'
   - '+usb_ocp_cms_count=1'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'

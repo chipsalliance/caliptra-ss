@@ -8,3 +8,4 @@ plusargs:
   - '+usb_ocp_epn_type=BULK'
   - '+usb_ocp_image_words=130'
   - '+UVM_TIMEOUT=25000000'
+  - '+usb_phy_if=RAND'
