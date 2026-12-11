@@ -133,22 +133,30 @@ class usb_dual_dev_init_seq extends usb_init_seq;
     end
     endpoint = request_endpoint(index);
     endpoint_key = index[7:0];
-    if (!endpoint_halted.exists(endpoint_key)) endpoint_halted[endpoint_key] = 1'b0;
+    if (!endpoint_halted.exists(endpoint_key)) begin
+      endpoint_halted[endpoint_key] = 1'b0;
+    end
     case (request)
       GET_STATUS_REQUEST: begin
-        if (value != 0 || length != 2) `uvm_fatal("USB_DUAL_DEV_FW", "Unexpected GET_STATUS(endpoint) request")
+        if (value != 0 || length != 2) begin
+          `uvm_fatal("USB_DUAL_DEV_FW", "Unexpected GET_STATUS(endpoint) request")
+        end
         response_bytes = '{8'(endpoint_halted[endpoint_key]), 8'h00};
         send_ep0_data_data1(response_bytes, 2);
         arm_ep0_out();
       end
       SET_FEATURE_REQUEST, CLEAR_FEATURE_REQUEST: begin
-        if (value != ENDPOINT_HALT_FEATURE || length != 0) `uvm_fatal("USB_DUAL_DEV_FW", "Unexpected endpoint feature request")
+        if (value != ENDPOINT_HALT_FEATURE || length != 0) begin
+          `uvm_fatal("USB_DUAL_DEV_FW", "Unexpected endpoint feature request")
+        end
         program_endpoint_halt(endpoint, request == SET_FEATURE_REQUEST);
         endpoint_halted[endpoint_key] = request == SET_FEATURE_REQUEST;
         send_ep0_zlp();
         arm_ep0_out();
       end
-      default: `uvm_fatal("USB_DUAL_DEV_FW", "Unreachable endpoint request")
+      default: begin
+        `uvm_fatal("USB_DUAL_DEV_FW", "Unreachable endpoint request")
+      end
     endcase
     clear_setup_bit();
     serviced_request_count++;

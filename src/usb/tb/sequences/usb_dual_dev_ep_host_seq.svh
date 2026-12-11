@@ -118,7 +118,9 @@ class usb_dual_dev_ep_host_seq extends usb_host_base_seq;
         disable fork;
       end
     join
-    if (!ended) `uvm_fatal(report_id(), $sformatf("%s did not end within %0t of submission", transfer_label, transfer_timeout))
+    if (!ended) begin
+      `uvm_fatal(report_id(), $sformatf("%s did not end within %0t of submission", transfer_label, transfer_timeout))
+    end
     ended_at = $realtime;
     completed_transfer = transfer;
     check_outcome(transfer);

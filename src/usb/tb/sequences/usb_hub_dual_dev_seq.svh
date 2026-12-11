@@ -19,8 +19,8 @@
 //      EP1, so all four endpoints are Active together. The host moves the data
 //      one packet at a time in turn: DEV0 OUT, DEV1 OUT, DEV0 IN, DEV1 IN.
 //      After the first round all four words must be Active and mid-transfer.
-//      Every payload is checked, and on the wire the span of each stream's
-//      ACKed data packets must overlap a stream on the other device.
+//      Every payload is checked, and on the wire each stream must have exactly
+//      one ACKed data packet per payload packet (no toggle retransmissions).
 //   B. DEV1 firmware skips an armed EP1 OUT buffer (EPSKIP) while a DEV0
 //      multi-packet bulk OUT is in progress, then DEV0 skips an armed EP1 OUT
 //      buffer while a DEV1 bulk IN is in progress. Each skip must clear only
@@ -101,8 +101,12 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       hub_initialization.controller_initializers[index] = controllers[index];
     end
     hub_initialization.start(p_sequencer, this);
-    if (!hub_initialization.completed) `uvm_fatal("USB_DUAL_DEV", "Hub INIT returned incomplete")
-    if (hub_initialization.initialized_devices !== 2'b11) `uvm_fatal("USB_DUAL_DEV", "Both device controllers must be initialized")
+    if (!hub_initialization.completed) begin
+      `uvm_fatal("USB_DUAL_DEV", "Hub INIT returned incomplete")
+    end
+    if (hub_initialization.initialized_devices !== 2'b11) begin
+      `uvm_fatal("USB_DUAL_DEV", "Both device controllers must be initialized")
+    end
   endtask
 
   task attach_recorder();
@@ -115,7 +119,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
   endtask
 
   task detach_recorder();
-    if (recorder != null) uvm_callbacks#(svt_usb_link_monitor)::delete(host_agent.link_mon, recorder);
+    if (recorder != null) begin
+      uvm_callbacks#(svt_usb_link_monitor)::delete(host_agent.link_mon, recorder);
+    end
   endtask
 
   // ---------------------------------------------------------------------------
@@ -173,7 +179,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     deadline = $realtime + 50us;
     forever begin
       controllers[index].ral_read32("EPTOGGLE", p_sequencer.reg_model.combo.dev0_csr.EPTOGGLE, toggles);
-      if (((toggles & endpoint.csr_bit_mask()) != 0) == value) break;
+      if (((toggles & endpoint.csr_bit_mask()) != 0) == value) begin
+        break;
+      end
       if ($realtime >= deadline) begin
         `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: DEV%0d EPTOGGLE.%s never became %0b: EPTOGGLE=0x%08h", label, index, endpoint.short_name(), value, toggles))
       end
@@ -190,7 +198,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     deadline = $realtime + device_timeout;
     forever begin
       controllers[index].read_endpoint_entry(endpoint, entry, buffer_select);
-      if (entry.active === 1'b0 && entry.nbytes === 0) break;
+      if (entry.active === 1'b0 && entry.nbytes === 0) begin
+        break;
+      end
       if ($realtime >= deadline) begin
         `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: DEV%0d %s buffer %0d did not retire: %s", label, index, endpoint.short_name(),
           buffer_select, controllers[index].describe_entry(entry)))
@@ -210,7 +220,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       logic [31:0] mask;
 
       expected = 0;
-      for (int unsigned lane = 0; lane < 4; lane++) expected[8 * lane +: 8] = base + 8'(offset + lane);
+      for (int unsigned lane = 0; lane < 4; lane++) begin
+        expected[8 * lane +: 8] = base + 8'(offset + lane);
+      end
       mask = controllers[index].byte_lane_mask(byte_count - offset);
       controllers[index].read32(controllers[index].device_sram_target(), buffer_offset + offset, observed);
       if ((observed & mask) !== (expected & mask)) begin
@@ -240,7 +252,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
 
   task run_host(usb_dual_dev_ep_host_seq transfer);
     transfer.start(p_sequencer.host_sequencer);
-    if (!transfer.completed) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s returned incomplete", transfer.transfer_label))
+    if (!transfer.completed) begin
+      `uvm_fatal("USB_DUAL_DEV", $sformatf("%s returned incomplete", transfer.transfer_label))
+    end
   endtask
 
   // One control request; device firmware services it concurrently when the
@@ -265,10 +279,14 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
         host_request.start(p_sequencer.host_sequencer);
       end
       begin
-        if (index >= 0) controllers[index].service_more(1);
+        if (index >= 0) begin
+          controllers[index].service_more(1);
+        end
       end
     join
-    if (!host_request.completed) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s returned incomplete", request.name()))
+    if (!host_request.completed) begin
+      `uvm_fatal("USB_DUAL_DEV", $sformatf("%s returned incomplete", request.name()))
+    end
     last_port_status = host_request.discovered_payload;
   endtask
 
@@ -285,8 +303,12 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     deadline = $realtime + p_sequencer.cfg.link_timeout;
     forever begin
       endpoint_request(-1, usb_dual_dev_request_host_seq::HUB_GET_PORT_STATUS, 0, 0, 0, port);
-      if (last_port_status.size() == 4 && last_port_status[2][change_bit] === 1'b1) break;
-      if ($realtime >= deadline) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: port %0d change bit %0d never set: %p", label, port, change_bit, last_port_status))
+      if (last_port_status.size() == 4 && last_port_status[2][change_bit] === 1'b1) begin
+        break;
+      end
+      if ($realtime >= deadline) begin
+        `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: port %0d change bit %0d never set: %p", label, port, change_bit, last_port_status))
+      end
       #20us;
     end
   endtask
@@ -301,7 +323,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     usb_toggle_record found[$];
 
     recorder.data_records(since, address, endpoint, token, found);
-    if (found.size() == 0) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: no %s data packet to addr=%0d ep=%0d was recorded", label, token.name(), address, endpoint))
+    if (found.size() == 0) begin
+      `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: no %s data packet to addr=%0d ep=%0d was recorded", label, token.name(), address, endpoint))
+    end
     return found[0].data_pid;
   endfunction
 
@@ -310,7 +334,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     usb_toggle_record found[$];
 
     recorder.data_records(since, address, endpoint, token, found);
-    if (found.size() == 0) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: no %s data packet to addr=%0d ep=%0d was recorded", label, token.name(), address, endpoint))
+    if (found.size() == 0) begin
+      `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: no %s data packet to addr=%0d ep=%0d was recorded", label, token.name(), address, endpoint))
+    end
     return found[$].data_pid;
   endfunction
 
@@ -328,7 +354,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
 
     recorder.token_records(since, address, endpoint, token, found);
     foreach (found[index]) begin
-      if (found[index].has_handshake && found[index].handshake_pid == svt_usb_packet::STALL) return;
+      if (found[index].has_handshake && found[index].handshake_pid == svt_usb_packet::STALL) begin
+        return;
+      end
     end
     `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: no STALL handshake recorded for %s addr=%0d ep=%0d", label, token.name(), address, endpoint))
   endfunction
@@ -378,6 +406,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     realtime last[4];
     int unsigned count[4];
     int unsigned since;
+    int unsigned expected_packets;
     string windows;
 
     `uvm_info("USB_DUAL_DEV", $sformatf("Phase A: bulk OUT and IN on both devices, %0d bytes each, one packet per device in turn",
@@ -399,7 +428,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       host_packet(1, ep1_out, offset, concurrent_bytes);
       host_packet(0, ep1_in, offset, concurrent_bytes);
       host_packet(1, ep1_in, offset, concurrent_bytes);
-      if (offset == 0) check_mid_transfer(concurrent_bytes);
+      if (offset == 0) begin
+        check_mid_transfer(concurrent_bytes);
+      end
     end
     for (int unsigned index = 0; index < 2; index++) begin
       wait_retired(index, ep1_out, "Phase A");
@@ -407,34 +438,24 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       check_out_payload(index, out_buffer_offset, concurrent_bytes, "Phase A");
     end
 
-    // Bus-activity window of each stream: first to last ACKed data packet.
-    // Every DEV0 window must overlap a DEV1 window and every DEV1 window a
-    // DEV0 window; serial service of the four streams cannot pass this.
+    // Each stream must show exactly one ACKed data packet per packet of
+    // payload. A packet that the receiver ACKs but discards for a data-toggle
+    // mismatch (USB 2.0 8.6.4) is retransmitted and would add one more.
     labels = '{"DEV0 EP1 OUT", "DEV0 EP1 IN", "DEV1 EP1 OUT", "DEV1 EP1 IN"};
     addresses = '{device_address(0), device_address(0), device_address(1), device_address(1)};
     tokens = '{svt_usb_packet::OUT, svt_usb_packet::IN, svt_usb_packet::OUT, svt_usb_packet::IN};
+    expected_packets = (concurrent_bytes + ep1_out.max_packet_size - 1) / ep1_out.max_packet_size;
     windows = "";
     foreach (labels[index]) begin
       recorder.data_window(since, addresses[index], 1, tokens[index], first[index], last[index], count[index]);
-      if (count[index] < 2) begin
-        `uvm_fatal("USB_DUAL_DEV", $sformatf("Phase A: %s recorded %0d data packets; at least 2 are needed", labels[index], count[index]))
-      end
       windows = {windows, $sformatf(" %s=[%0t..%0t,%0d pkts]", labels[index], first[index], last[index], count[index])};
-    end
-    foreach (labels[a]) begin
-      bit overlapped;
-
-      overlapped = 1'b0;
-      foreach (labels[b]) begin
-        if ((a < 2) == (b < 2)) continue;
-        if (first[a] < last[b] && first[b] < last[a]) overlapped = 1'b1;
-      end
-      if (!overlapped) begin
-        `uvm_fatal("USB_DUAL_DEV", $sformatf("Phase A: %s did not overlap any stream on the other device:%s", labels[a], windows))
+      if (count[index] != expected_packets) begin
+        `uvm_fatal("USB_DUAL_DEV", $sformatf("Phase A: %s recorded %0d ACKed data packets, expected %0d:%s",
+          labels[index], count[index], expected_packets, windows))
       end
     end
-    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A passed: every stream overlaps the other device on the bus, %0d DEV0/DEV1 data switches:%s",
-      recorder.address_switches(since, device_address(0), device_address(1)), windows), UVM_LOW)
+    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A passed: %0d ACKed data packets per stream, %0d DEV0/DEV1 data switches:%s",
+      expected_packets, recorder.address_switches(since, device_address(0), device_address(1)), windows), UVM_LOW)
   endtask
 
   // Skip an armed OUT word on skip_index while peer_index moves data.
@@ -454,8 +475,11 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     peer_offset = peer_endpoint.direction == USB_DIRECTION_OUT ? out_buffer_offset : in_buffer_offset;
     controllers[peer_index].check_buffer_clear_of_endpoint_list("Peer", peer_offset, skip_peer_bytes);
     fw.check_buffer_clear_of_endpoint_list("Skip", skip_buffer_offset, 64);
-    if (peer_endpoint.direction == USB_DIRECTION_OUT) arm_out(peer_index, skip_peer_bytes, peer_offset);
-    else arm_in(peer_index, skip_peer_bytes, peer_offset);
+    if (peer_endpoint.direction == USB_DIRECTION_OUT) begin
+      arm_out(peer_index, skip_peer_bytes, peer_offset);
+    end else begin
+      arm_in(peer_index, skip_peer_bytes, peer_offset);
+    end
     fw.enable_endpoint_interrupt(ep1_out);
     fw.clear_endpoint_interrupt(ep1_out);
     arm_out(skip_index, 64, skip_buffer_offset);
@@ -464,14 +488,18 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     expected.active = 1'b0;
     peer_transfer = device_transfer(peer_index, peer_endpoint, skip_peer_bytes, $sformatf("DEV%0d peer %s", peer_index, peer_endpoint.short_name()));
     fork
-      run_host(peer_transfer);
+      begin
+        run_host(peer_transfer);
+      end
       begin
         usb_ep_entry_t peer_entry;
 
         // Skip only after the peer transfer has started moving data.
         do begin
           controllers[peer_index].read_endpoint_entry(peer_endpoint, peer_entry);
-          if (peer_entry.active === 1'b0) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: peer finished before the skip was requested", label))
+          if (peer_entry.active === 1'b0) begin
+            `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: peer finished before the skip was requested", label))
+          end
         end while (peer_entry.nbytes === 15'(skip_peer_bytes));
         fw.request_endpoint_skip(ep1_out);
         fw.wait_for_endpoint_skip_clear(ep1_out, 100us, 100ns);
@@ -487,7 +515,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       end
     join
     wait_retired(peer_index, peer_endpoint, label);
-    if (peer_endpoint.direction == USB_DIRECTION_OUT) check_out_payload(peer_index, peer_offset, skip_peer_bytes, label);
+    if (peer_endpoint.direction == USB_DIRECTION_OUT) begin
+      check_out_payload(peer_index, peer_offset, skip_peer_bytes, label);
+    end
 
     // The skipped endpoint must still accept data.
     arm_out(skip_index, 64, skip_buffer_offset);
@@ -513,11 +543,16 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     offset = endpoint.direction == USB_DIRECTION_IN ? in_buffer_offset : out_buffer_offset;
     for (int unsigned attempt = 0; attempt < 2; attempt++) begin
       since = recorder.mark();
-      if (endpoint.direction == USB_DIRECTION_IN) arm_in(index, 8, offset);
-      else arm_out(index, 8, offset);
+      if (endpoint.direction == USB_DIRECTION_IN) begin
+        arm_in(index, 8, offset);
+      end else begin
+        arm_out(index, 8, offset);
+      end
       run_host(device_transfer(index, endpoint, 8, $sformatf("DEV%0d %s prime %0d", index, endpoint.short_name(), attempt)));
       wait_retired(index, endpoint, "Toggle prime");
-      if (endpoint.direction == USB_DIRECTION_OUT) check_out_payload(index, offset, 8, "Toggle prime");
+      if (endpoint.direction == USB_DIRECTION_OUT) begin
+        check_out_payload(index, offset, 8, "Toggle prime");
+      end
       last = last_data_pid(since, device_address(index), 4'(endpoint.ep_number), token, "Toggle prime");
       if (last == svt_usb_packet::DATA0) begin
         `uvm_info("USB_DUAL_DEV", $sformatf("DEV%0d %s toggle is now DATA1", index, endpoint.short_name()), UVM_LOW)
@@ -614,7 +649,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     for (int unsigned offset = 0; offset < 8; offset += 4) begin
       logic [31:0] word;
 
-      for (int unsigned lane = 0; lane < 4; lane++) word[8 * lane +: 8] = base + 8'(offset + lane);
+      for (int unsigned lane = 0; lane < 4; lane++) begin
+        word[8 * lane +: 8] = base + 8'(offset + lane);
+      end
       fw.write32(fw.device_sram_target(), in_buffer_offset + offset, word);
     end
     entry = fw.endpoint_entry(1'b0, 1'b0, 0, in_buffer_offset);
@@ -624,13 +661,17 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     since = recorder.mark();
     transfer = device_transfer(index, ep1_in, 8, label);
     fork
-      run_host(transfer);
+      begin
+        run_host(transfer);
+      end
       begin
         realtime deadline;
 
         deadline = $realtime + device_timeout;
         while (!recorder.nak_recorded(since, device_address(index), 1, svt_usb_packet::IN)) begin
-          if ($realtime >= deadline) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: no NAKed IN consumed the TR=1 TV=0 word", label))
+          if ($realtime >= deadline) begin
+            `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: no NAKed IN consumed the TR=1 TV=0 word", label))
+          end
           #1us;
         end
         wait_toggle(index, ep1_in, 1'b0, {label, " after TR=1 TV=0"});
@@ -673,7 +714,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     poll.transfer_label = label;
     poll.device_anchor_index = 0;
     poll.device_address = p_sequencer.cfg.device_address;
-    // The hub status endpoint is anchor 1 on the hub anchor (usb_vip_cfg_builder).
+    // The hub status endpoint is anchor 1 on the hub anchor (usb_hub_init_host_seq).
     poll.endpoint_anchor_index = 1;
     poll.ep_number = 1;
     poll.direction = USB_DIRECTION_IN;
@@ -712,9 +753,13 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       usb_toggle_record found[$];
 
       recorder.data_records(since, hub_address, 1, svt_usb_packet::IN, found);
-      if (found.size() < 3) `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: expected 3 status data packets, recorded %0d", label, found.size()))
+      if (found.size() < 3) begin
+        `uvm_fatal("USB_DUAL_DEV", $sformatf("%s: expected 3 status data packets, recorded %0d", label, found.size()))
+      end
       foreach (found[index]) begin
-        if (index >= 3) break;
+        if (index >= 3) begin
+          break;
+        end
         expect_pid(found[index].data_pid, expected, $sformatf("Hub status poll %0d", index));
         expected = expected == svt_usb_packet::DATA0 ? svt_usb_packet::DATA1 : svt_usb_packet::DATA0;
       end
@@ -744,10 +789,14 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     p_sequencer.cfg.validate_init_fixture();
     `uvm_info("USB_DUAL_DEV", $sformatf("Starting dual-device scenario %s at %s", scenario.name(), p_sequencer.cfg.speed.name()), UVM_LOW)
     if (p_sequencer.cfg.speed == USB_SPEED_FULL) begin
-      if (skip_peer_bytes > 1000) skip_peer_bytes = 1000;
+      if (skip_peer_bytes > 1000) begin
+        skip_peer_bytes = 1000;
+      end
       // FS moves about 1.5 bytes/us; four concurrent 1000-byte transfers need
       // more than 2.7 ms of bus time.
-      if (device_timeout < 10ms) device_timeout = 10ms;
+      if (device_timeout < 10ms) begin
+        device_timeout = 10ms;
+      end
     end
     run_initialization();
     ep1_in = get_endpoint(1, USB_DIRECTION_IN);
@@ -768,7 +817,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
         explicit_toggle_check(0, 0);
         explicit_toggle_check(1, 1);
       end
-      default: `uvm_fatal("USB_DUAL_DEV", "Unknown scenario")
+      default: begin
+        `uvm_fatal("USB_DUAL_DEV", "Unknown scenario")
+      end
     endcase
     detach_recorder();
     completed = 1'b1;

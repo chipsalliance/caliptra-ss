@@ -49,12 +49,22 @@ class usb_hub_dual_dev_test extends usb_hub_init_test;
       `uvm_fatal("USB_DUAL_DEV_TEST", "The dual-device scenario requires an active SVT host agent")
     end
     scenario_sequence = usb_hub_dual_dev_seq::type_id::create("scenario_sequence");
-    if (!$value$plusargs("usb_dual_dev_scenario=%s", scenario_name)) scenario_name = "traffic";
+    if (!$value$plusargs("usb_dual_dev_scenario=%s", scenario_name)) begin
+      scenario_name = "traffic";
+    end
     case (scenario_name)
-      "traffic": scenario_sequence.scenario = usb_hub_dual_dev_seq::SCENARIO_TRAFFIC;
-      "toggle": scenario_sequence.scenario = usb_hub_dual_dev_seq::SCENARIO_TOGGLE;
-      "toggle_explicit": scenario_sequence.scenario = usb_hub_dual_dev_seq::SCENARIO_TOGGLE_EXPLICIT;
-      default: `uvm_fatal("USB_DUAL_DEV_TEST", $sformatf("Unknown +usb_dual_dev_scenario=%s", scenario_name))
+      "traffic": begin
+        scenario_sequence.scenario = usb_hub_dual_dev_seq::SCENARIO_TRAFFIC;
+      end
+      "toggle": begin
+        scenario_sequence.scenario = usb_hub_dual_dev_seq::SCENARIO_TOGGLE;
+      end
+      "toggle_explicit": begin
+        scenario_sequence.scenario = usb_hub_dual_dev_seq::SCENARIO_TOGGLE_EXPLICIT;
+      end
+      default: begin
+        `uvm_fatal("USB_DUAL_DEV_TEST", $sformatf("Unknown +usb_dual_dev_scenario=%s", scenario_name))
+      end
     endcase
     `uvm_info("USB_DUAL_DEV_TEST", $sformatf("Starting dual-device scenario %s; timeout=%0t", scenario_name, test_timeout), UVM_LOW)
     scenario_sequence.start(env.virtual_sequencer);

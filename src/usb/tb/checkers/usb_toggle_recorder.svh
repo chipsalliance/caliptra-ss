@@ -62,7 +62,9 @@ class usb_toggle_recorder extends svt_usb_link_monitor_callback;
   protected function void capture(svt_usb_packet packet, bit host_tx);
     svt_usb_packet::pid_name_enum pid;
 
-    if (packet == null) `uvm_fatal("USB_TOGGLE_REC", "Missing native wire packet")
+    if (packet == null) begin
+      `uvm_fatal("USB_TOGGLE_REC", "Missing native wire packet")
+    end
     pid = packet.get_pid_name_val();
     // PING is a Special PID (USB 2.0 Table 8-1); SVT reports it as SPECIAL.
     if (packet.pid_type == svt_usb_packet::TOKEN ||
@@ -78,7 +80,9 @@ class usb_toggle_recorder extends svt_usb_link_monitor_callback;
       records.push_back(open_record);
       return;
     end
-    if (open_record == null) return;
+    if (open_record == null) begin
+      return;
+    end
     if (packet.pid_type == svt_usb_packet::DATA && !open_record.has_data && !open_record.has_handshake) begin
       open_record.has_data = 1'b1;
       open_record.data_pid = pid;
@@ -134,11 +138,19 @@ class usb_toggle_recorder extends svt_usb_link_monitor_callback;
     switches = 0;
     last_address = -1;
     for (int unsigned index = since; index < records.size(); index++) begin
-      if (!(records[index].token_pid inside {svt_usb_packet::IN, svt_usb_packet::OUT})) continue;
-      if (!(records[index].device_address inside {address_a, address_b})) continue;
+      if (!(records[index].token_pid inside {svt_usb_packet::IN, svt_usb_packet::OUT})) begin
+        continue;
+      end
+      if (!(records[index].device_address inside {address_a, address_b})) begin
+        continue;
+      end
       if (!records[index].has_data || !records[index].has_handshake ||
-          !(records[index].handshake_pid inside {svt_usb_packet::ACK, svt_usb_packet::NYET})) continue;
-      if (last_address >= 0 && last_address != records[index].device_address) switches++;
+          !(records[index].handshake_pid inside {svt_usb_packet::ACK, svt_usb_packet::NYET})) begin
+        continue;
+      end
+      if (last_address >= 0 && last_address != records[index].device_address) begin
+        switches++;
+      end
       last_address = records[index].device_address;
     end
     return switches;
@@ -156,8 +168,12 @@ class usb_toggle_recorder extends svt_usb_link_monitor_callback;
     for (int unsigned index = since; index < records.size(); index++) begin
       if (records[index].device_address != address || records[index].endpoint_number != endpoint ||
           records[index].token_pid != token || !records[index].has_data || !records[index].has_handshake ||
-          !(records[index].handshake_pid inside {svt_usb_packet::ACK, svt_usb_packet::NYET})) continue;
-      if (count == 0) first = records[index].token_time;
+          !(records[index].handshake_pid inside {svt_usb_packet::ACK, svt_usb_packet::NYET})) begin
+        continue;
+      end
+      if (count == 0) begin
+        first = records[index].token_time;
+      end
       last = records[index].token_time;
       count++;
     end
@@ -168,7 +184,9 @@ class usb_toggle_recorder extends svt_usb_link_monitor_callback;
     for (int unsigned index = since; index < records.size(); index++) begin
       if (records[index].device_address == address && records[index].endpoint_number == endpoint &&
           records[index].token_pid == token && records[index].has_handshake &&
-          records[index].handshake_pid == svt_usb_packet::NAK) return 1'b1;
+          records[index].handshake_pid == svt_usb_packet::NAK) begin
+        return 1'b1;
+      end
     end
     return 1'b0;
   endfunction

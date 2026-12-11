@@ -63,14 +63,18 @@ class usb_dual_dev_request_host_seq extends usb_hub_init_host_seq;
           dev_add == local::target_address;
           ep_number == local::endpoint_address[3:0];
           dir_seq == ep_direction;
-        }) `uvm_fatal(report_id(), "Unable to randomize the native clear-halt service")
+        }) begin
+      `uvm_fatal(report_id(), "Unable to randomize the native clear-halt service")
+    end
     clear_halt.start(p_sequencer.prot_service_sequencer);
     reset_seqnum = svt_usb_protocol_service_reset_ep_seqnum_sequence::type_id::create("host_reset_ep_seqnum");
     if (!reset_seqnum.randomize() with {
           dev_add == local::target_address;
           ep_number == local::endpoint_address[3:0];
           dir_seq == ep_direction;
-        }) `uvm_fatal(report_id(), "Unable to randomize the native reset-seqnum service")
+        }) begin
+      `uvm_fatal(report_id(), "Unable to randomize the native reset-seqnum service")
+    end
     reset_seqnum.start(p_sequencer.prot_service_sequencer);
     `uvm_info(report_id(), $sformatf("Host endpoint state synchronized after ClearFeature(ENDPOINT_HALT): addr=%0d ep=0x%02h",
       target_address, endpoint_address), UVM_LOW)
@@ -95,7 +99,9 @@ class usb_dual_dev_request_host_seq extends usb_hub_init_host_seq;
         expected = '{8'(expected_halt), 8'h00};
         hub_control(8'h82, 0, 0, {8'h00, endpoint_address}, 2, target_address, label, expected);
       end
-      ENDPOINT_SET_HALT: hub_control(8'h02, 3, ENDPOINT_HALT_FEATURE, {8'h00, endpoint_address}, 0, target_address, label, empty);
+      ENDPOINT_SET_HALT: begin
+        hub_control(8'h02, 3, ENDPOINT_HALT_FEATURE, {8'h00, endpoint_address}, 0, target_address, label, empty);
+      end
       ENDPOINT_CLEAR_HALT: begin
         hub_control(8'h02, 1, ENDPOINT_HALT_FEATURE, {8'h00, endpoint_address}, 0, target_address, label, empty);
         synchronize_host_endpoint();
@@ -105,10 +111,16 @@ class usb_dual_dev_request_host_seq extends usb_hub_init_host_seq;
         hub_control(8'h23, request == HUB_PORT_SET_FEATURE ? 3 : 1, port_feature, {8'h00, port_number}, 0, target_address, label, empty);
       end
       // wPortStatus/wPortChange (USB 2.0 11.24.2.7) land in discovered_payload.
-      HUB_GET_PORT_STATUS: get_port_status(port_number);
-      default: `uvm_fatal(report_id(), "Unknown endpoint request")
+      HUB_GET_PORT_STATUS: begin
+        get_port_status(port_number);
+      end
+      default: begin
+        `uvm_fatal(report_id(), "Unknown endpoint request")
+      end
     endcase
     completed = validated_transfer_count == 1;
-    if (!completed) `uvm_fatal(report_id(), $sformatf("%s returned without one checked control transfer", label))
+    if (!completed) begin
+      `uvm_fatal(report_id(), $sformatf("%s returned without one checked control transfer", label))
+    end
   endtask
 endclass
