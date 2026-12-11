@@ -12,9 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # Verifies token CRC5 error detection (ERROR_TOKEN_CRC), pre-retry endpoint
-# state preservation, and retried bulk OUT recovery over UTMI.
+# state preservation, and retried bulk OUT recovery over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_bad_crc5
 plusargs:
   - '+UVM_TESTNAME=usb_bad_crc5_test'
+  - '+usb_phy_if=RAND'

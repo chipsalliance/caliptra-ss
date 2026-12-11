@@ -17,3 +17,4 @@ seed: 1
 testname: usb_axi_unsupported_access
 plusargs:
   - '+UVM_TESTNAME=usb_axi_unsupported_access_test'
+  - '+usb_phy_if=RAND'

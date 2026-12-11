@@ -1,12 +1,28 @@
 # SPDX-License-Identifier: Apache-2.0
+# Copyright (c) Microsoft Corporation. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Description: Discover and configure the high-speed hub, then initialize
+# device 0 while device 1 remains inactive.
 # Image transport follows the common default without a per-profile override.
-# Hub discovery/configuration and DEV0 initialization; DEV1 stays inactive.
-# Keep INIT's default speed. The whole-test ceiling also budgets optional FS.
+# Keep the initialization test's default speed; the timeout also permits full speed.
 ---
 seed: 1
 testname: usb_hs_hub_dev0_init
 plusargs:
-  - '+UVM_TESTNAME=usb_hub_dev0_init_test'
+  - '+UVM_TESTNAME=usb_hub_init_test'
   - '+usb_hub=1'
   - '+usb_active_devices=1'
   - '+UVM_TIMEOUT=200000000,YES'
+  - '+usb_phy_if=RAND'

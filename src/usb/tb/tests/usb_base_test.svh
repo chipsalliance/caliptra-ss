@@ -19,7 +19,8 @@
 // The test owns the environment configuration: build_phase creates usb_env_cfg
 // for +usb_speed=HS|FS (default HS) and optional +usb_chirp_kj_pairs=0..2 (FS
 // only), lets the derived test adjust it through
-// configure_env_cfg(), applies topology/mask CLI selections, enforces separate
+// configure_env_cfg(), resolves +usb_phy_if=UTMI|ULPI|RAND (default UTMI),
+// applies topology/mask CLI selections, enforces separate
 // scenario requirements/fixture checks, and publishes it through uvm_config_db.
 // Legacy speed-dependent virtual endpoint construction keeps its original order.
 //
@@ -79,6 +80,7 @@ class usb_base_test extends uvm_test;
     // FS only, checked by usb_env_cfg::validate(): HS-capable host sends N < 3 Chirp K-J pairs.
     void'($value$plusargs("usb_chirp_kj_pairs=%d", env_cfg.hs_chirp_kj_pairs));
     configure_env_cfg(env_cfg);
+    resolve_phy_if(clp);
     scenario_requirements = usb_scenario_requirements::type_id::create("scenario_requirements", this);
     configure_scenario_requirements(scenario_requirements);
     if (clp.get_arg_values("+usb_hub=", hub_options) > 1) begin
@@ -115,6 +117,61 @@ class usb_base_test extends uvm_test;
     `uvm_info("USB_HUB_IMAGE_MODE", "Effective common hub image operation: N/A until the common hub-image entry is invoked", UVM_LOW)
 
     env = usb_env::type_id::create("env", this);
+  endfunction
+
+  // Resolve +usb_phy_if=UTMI|ULPI|RAND (default UTMI) after derived test
+  // requirements, then lock the selection in usb_top_tb before PHY lock.
+  // RAND in a regression template is a default: one explicit UTMI or ULPI on
+  // the command line overrides it for debug. Conflicting explicit values fail.
+  function void resolve_phy_if(uvm_cmdline_processor clp);
+    string phy_options[$];
+    string explicit_options[$];
+    string phy_request = "<none>";
+    virtual usb_phy_sel_if phy_sel;
+    bit ok;
+
+    void'(clp.get_arg_values("+usb_phy_if=", phy_options));
+    foreach (phy_options[i]) begin
+      if (phy_options[i] == "UTMI" || phy_options[i] == "ULPI") begin
+        if (explicit_options.size() != 0 && explicit_options[0] != phy_options[i]) begin
+          `uvm_fatal("USB_PHY_IF", $sformatf("Conflicting +usb_phy_if=%s and +usb_phy_if=%s", explicit_options[0], phy_options[i]))
+        end
+        explicit_options.push_back(phy_options[i]);
+      end else if (phy_options[i] != "RAND") begin
+        `uvm_fatal("USB_PHY_IF", $sformatf("+usb_phy_if must be UTMI, ULPI or RAND, not '%s'", phy_options[i]))
+      end
+    end
+    if (explicit_options.size() != 0) begin
+      phy_request = explicit_options[0];
+      if (phy_options.size() > explicit_options.size()) begin
+        `uvm_info("USB_PHY_IF", $sformatf("+usb_phy_if=%s overrides +usb_phy_if=RAND", phy_request), UVM_LOW)
+      end
+    end else if (phy_options.size() != 0) begin
+      phy_request = "RAND";
+    end
+    if (phy_options.size() == 0) begin
+      // The soft default selects UTMI unless the test requires another PHY.
+      ok = env_cfg.randomize();
+    end else begin
+      case (phy_request)
+        "UTMI": ok = env_cfg.randomize() with { phy_if == USB_PHY_UTMI; };
+        "ULPI": ok = env_cfg.randomize() with { phy_if == USB_PHY_ULPI; };
+        default: begin
+          env_cfg.phy_if_default_c.constraint_mode(0);
+          ok = env_cfg.randomize();
+        end
+      endcase
+    end
+    if (!ok) begin
+      `uvm_fatal("USB_PHY_IF", $sformatf("+usb_phy_if=%s conflicts with %s, which requires %s",
+                                         phy_request, get_type_name(), env_cfg.required_phy_if.name()))
+    end
+    if (!uvm_config_db#(virtual usb_phy_sel_if)::get(this, "", "phy_sel_vif", phy_sel) || phy_sel == null) begin
+      `uvm_fatal("USB_PHY_IF", "Missing phy_sel_vif from usb_top_tb")
+    end
+    phy_sel.ulpi = (env_cfg.phy_if == USB_PHY_ULPI);
+    phy_sel.locked = 1'b1;
+    `uvm_info("USB_PHY_IF", $sformatf("+usb_phy_if=%s selected %s", phy_request, env_cfg.phy_if.name()), UVM_LOW)
   endfunction
 
   // Resolve typed transport/verification once after derived defaults and before pre-env policy checks.

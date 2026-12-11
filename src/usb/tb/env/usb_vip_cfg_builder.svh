@@ -60,6 +60,10 @@ class usb_vip_cfg_builder extends uvm_object;
     configure_hs_chirp(cfg);
     configure_tracing();
     configure_coverage();
+    // ULPI runs enable the native SVT ULPI protocol checks (svt_usb_physical_ulpi_check).
+    // The attribute only enables checking; it does not change VIP behavior.
+    host_cfg.usb_20_signal_interface_ulpi = (cfg.phy_if == USB_PHY_ULPI);
+    device_phy_cfg.usb_20_signal_interface_ulpi = (cfg.phy_if == USB_PHY_ULPI);
     // Corrupt-PID rejection needs known-exception timeout handling AND the mandatory scoped UTMI silence check.
     // Apply at build time by bench choice; the native attribute is documented dynamic.
     host_cfg.disable_tend_to_end_delay_check_for_expected_timeout = cfg.vip_disable_expected_timeout_check;

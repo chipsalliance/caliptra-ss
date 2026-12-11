@@ -15,3 +15,4 @@ plusargs:
   - '+usb_ocp_cov'
   - '+usb_ocp_crc_profile=read_status'
   - '+usb_ocp_image_words=2'
+  - '+usb_phy_if=RAND'
