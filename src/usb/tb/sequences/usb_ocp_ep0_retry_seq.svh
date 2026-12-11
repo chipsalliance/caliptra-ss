@@ -74,6 +74,19 @@ class usb_ocp_ep0_retry_seq extends usb_ocp_bringup_seq;
     `uvm_info("OCP_EP0_RETRY_COMMIT", $sformatf(
       "Public WRITE_INDEX=%0d before repeated OUT; expected from original payload=%0d",
       write_index,expected_index), UVM_NONE)
+    // USB 2.0 8.6.4: discard the duplicate, without another FIFO write.
+    // Keep the host paused through this read so later writes cannot hide it.
+    wait (host.retry.status_acked);
+    ral_read32("retry_final_write_index",
+      p_sequencer.reg_model.combo.recovery.INDIRECT_FIFO_STATUS_1,write_index);
+    if (write_index !== expected_index)
+      `uvm_fatal("OCP_EP0_RETRY_DUPLICATE", $sformatf(
+        "WRITE_INDEX=%0h after duplicate/Status, expected original commit only=%0d",
+        write_index,expected_index))
+    `uvm_info("OCP_EP0_RETRY_NONCOMMIT", $sformatf(
+      "Public WRITE_INDEX=%0d unchanged after duplicate DATA and acknowledged Status",
+      write_index), UVM_NONE)
+    host.retry.write_noncommit_checked = 1;
   endtask
 
   task ocp_poll_check_final_ack_retirement();

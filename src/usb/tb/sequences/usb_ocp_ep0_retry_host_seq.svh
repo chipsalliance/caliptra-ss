@@ -28,6 +28,7 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
   bit status_probe;
   bit read_probe;
   bit write_selected;
+  bit single_dword_write;
   bit watchdog_canary;
   int unsigned read_cases;
   int unsigned write_cases;
@@ -58,6 +59,8 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
       if (offset < fifo_depth && chunk_words > fifo_depth-offset)
         chunk_words = fifo_depth-offset;
     end
+    if (single_dword_write && offset == (nak_mode == "out" ? fifo_depth : 0))
+      chunk_words = 1;
   endfunction
 
   virtual function void ocp_configure_control_request(svt_usb_transfer tr, int device);
@@ -118,6 +121,8 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     if (nak_mode inside {"out","in"} &&
         (retry.data_naks == 0 || retry.loss_data_tokens < 2))
       `uvm_error("OCP_EP0_RETRY_NAK", "Selected native DATA/Status NAK boundary was not reached")
+    if (retry.kind == usb_ocp_ep0_retry_control::WRITE_RETRY && retry.loss_applied)
+      wait (retry.write_noncommit_checked);
     retry.ocp_check_completion();
   endtask
 
@@ -180,6 +185,9 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     resolve_host_context(1);
     void'($value$plusargs("usb_ocp_ep0_retry=%s",mode));
     void'($value$plusargs("usb_ocp_ep0_retry_nak=%s",nak_mode));
+    single_dword_write = $test$plusargs("usb_ocp_ep0_retry_single_dword");
+    if (single_dword_write && (!(mode inside {"both","write"}) || nak_mode == "status"))
+      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "One-DWORD DATA retry requires write/both mode without a Status-only probe")
     if (!(nak_mode inside {"","out","in","status"}) ||
         (nak_mode == "in" && mode != "read") ||
         (nak_mode inside {"out","status"} && mode != "write"))
@@ -220,7 +228,7 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
         write_cases != (mode inside {"both","write"}))
       `uvm_fatal("OCP_EP0_RETRY_COVERAGE", "Selected native retry experiment did not complete")
     `uvm_info("OCP_EP0_RETRY_COMPLETE", $sformatf(
-      "mode=%s read_cases=%0d write_cases=%0d; existing image/activation/drain checks retained",
-      mode,read_cases,write_cases), UVM_NONE)
+      "mode=%s one_dword=%0b read_cases=%0d write_cases=%0d; existing image/activation/drain checks retained",
+      mode,single_dword_write,read_cases,write_cases), UVM_NONE)
   endtask
 endclass

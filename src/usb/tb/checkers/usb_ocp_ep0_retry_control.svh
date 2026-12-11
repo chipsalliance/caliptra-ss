@@ -32,6 +32,7 @@ class usb_ocp_ep0_retry_control extends uvm_object;
   bit loss_applied;
   bit status_acked;
   bit write_committed_before_retry;
+  bit write_noncommit_checked;
   bit skip_loss;
   bit expected_timeout_seen;
   int unsigned data_packets;
@@ -71,6 +72,7 @@ class usb_ocp_ep0_retry_control extends uvm_object;
     final_ack_retired = 0;
     final_status_data = 0;
     write_committed_before_retry = 0;
+    write_noncommit_checked = 0;
     expected_timeout_seen = 0;
     expected_timeout_armed = 0;
     data_packets = 0;
@@ -241,15 +243,17 @@ class usb_ocp_ep0_retry_control extends uvm_object;
   function void ocp_check_completion();
     expected_timeout_armed = 0;
     `uvm_info("OCP_EP0_RETRY_RESULT", $sformatf(
-      "kind=%s native=%0d status=%s loss=%0b setups=%0d tokens=%0d data=%0d ACK_or_NYETs=%0d NAKs=%0d status_acked=%0b committed_before_retry=%0b",
+      "kind=%s native=%0d status=%s loss=%0b setups=%0d tokens=%0d data=%0d ACK_or_NYETs=%0d NAKs=%0d status_acked=%0b committed_before_retry=%0b noncommit_checked=%0b",
       kind.name(),original.get_inst_id(),original.status.name(),loss_applied,
       setup_tokens,data_tokens,data_packets,data_acks,naks,status_acked,
-      write_committed_before_retry), UVM_NONE)
+      write_committed_before_retry,write_noncommit_checked), UVM_NONE)
     if (!loss_applied || setup_tokens != 1 || !ocp_post_loss_token_seen() ||
         data_packets <= loss_data_packets)
       `uvm_error("OCP_EP0_RETRY_INJECTION", "One-shot loss and same-CONTROL wire retry were not established")
     if (kind == WRITE_RETRY && loss_applied && !expected_timeout_seen)
       `uvm_error("OCP_EP0_RETRY_INJECTION", "Selected received-handshake loss lacked its expected timeout")
+    if (kind == WRITE_RETRY && loss_applied && !write_noncommit_checked)
+      `uvm_error("OCP_EP0_RETRY_DUPLICATE", "Missing public WRITE_INDEX noncommit proof after duplicate and Status")
     if (original.status != svt_sequence_item::ACCEPT || !status_acked ||
         data_acks < (kind == READ_RETRY ? 1 : 2))
       `uvm_error("OCP_EP0_RETRY_RECOVERY", "Native CONTROL retry failed to recover through acknowledged Status")
