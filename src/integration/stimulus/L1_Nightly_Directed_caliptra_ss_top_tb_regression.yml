@@ -26,6 +26,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_setup_address_handoff/caliptra_ss_usb_ocp_setup_address_handoff: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_device_status_access_semantics/caliptra_ss_usb_ocp_device_status_access_semantics: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_w1dc_access_semantics/caliptra_ss_usb_ocp_w1dc_access_semantics: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_recovery_activation_access_semantics/caliptra_ss_usb_ocp_recovery_activation_access_semantics: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_protocol_stall_matrix/caliptra_ss_usb_ocp_protocol_stall_matrix: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_protocol_stall_matrix/caliptra_ss_usb_ocp_persistent_stall: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_protocol_stall_matrix/caliptra_ss_usb_ocp_packet_observer_selftest: { weight: 100 }
@@ -34,9 +35,13 @@ contents:
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_arb_001/caliptra_ss_usb_ocp_arb_001: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_arb_002/caliptra_ss_usb_ocp_arb_002: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_arb_003/caliptra_ss_usb_ocp_arb_003: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_arb_004/caliptra_ss_usb_ocp_arb_004: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_arb_005/caliptra_ss_usb_ocp_arb_005: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_arb_006/caliptra_ss_usb_ocp_arb_006: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_arb_007/caliptra_ss_usb_ocp_arb_007: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_fifo_flow_usb_nak/caliptra_ss_usb_ocp_fifo_flow_usb_nak: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_fifo_flow_status_flags/caliptra_ss_usb_ocp_fifo_flow_status_flags: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_fifo_ring/caliptra_ss_usb_ocp_fifo_ring: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_fifo_boundaries/caliptra_ss_usb_ocp_fifo_boundaries: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_fifo_image_size_short_payload/caliptra_ss_usb_ocp_fifo_image_size_short_payload: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/integration/test_suites/caliptra_ss_usb_ocp_fifo_image_size_long_payload/caliptra_ss_usb_ocp_fifo_image_size_long_payload: { weight: 100 }

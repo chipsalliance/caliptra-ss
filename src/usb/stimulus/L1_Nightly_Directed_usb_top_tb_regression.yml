@@ -40,10 +40,16 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_image_frontdoor_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_image_frontdoor_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_single_dword: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_control: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_read: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_read_in_nak: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_final_in_ack_status: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_write: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_write_single_dword: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_write_out_nak: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_write_out_nak_single_dword: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_ep0_retry_write_status_nak: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_tx_setup: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_j: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_k: { weight: 100 }
