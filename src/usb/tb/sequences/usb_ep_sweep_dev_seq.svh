@@ -264,6 +264,7 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     logic [31:0] initial_enables;
     logic [31:0] enables;
     int unsigned region_bytes;
+    int unsigned region_count;
 
     completed = 1'b0;
     completed_lanes = 0;
@@ -281,12 +282,17 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
     end
     ral_write32("INTEN", p_sequencer.reg_model.combo.dev0_csr.INTEN, enables);
     region_bytes = 0;
+    region_count = 0;
     foreach (endpoints[i]) begin
       region_bytes = packet_allocation_bytes(TRANSFER_PACKETS * endpoints[i].max_packet_size) > region_bytes ?
                      packet_allocation_bytes(TRANSFER_PACKETS * endpoints[i].max_packet_size) : region_bytes;
+      // Lane buffers are indexed by physical endpoint, so the span ends after
+      // the highest physical index, not after endpoints.size() regions.
+      region_count = endpoints[i].physical_index() + 1 > region_count ? endpoints[i].physical_index() + 1 : region_count;
     end
-    if (LANE_BUFFER_BASE + endpoints.size() * region_bytes > USB_DEV0_RAM_DEPTH * (USB_PACKET_RAM_DATA_WIDTH / 8)) begin
-      `uvm_fatal(report_id(), "Lane buffers do not fit packet memory")
+    if (LANE_BUFFER_BASE + region_count * region_bytes > USB_DEV0_RAM_DEPTH * (USB_PACKET_RAM_DATA_WIDTH / 8)) begin
+      `uvm_fatal(report_id(), $sformatf("Lane buffers do not fit packet memory: base=0x%05h regions=%0d region_bytes=%0d",
+        LANE_BUFFER_BASE, region_count, region_bytes))
     end
     endpoints.shuffle();
     `uvm_info(report_id(), $sformatf("DEV%0d sweeping %0d endpoints with up to %0d concurrent lanes",
