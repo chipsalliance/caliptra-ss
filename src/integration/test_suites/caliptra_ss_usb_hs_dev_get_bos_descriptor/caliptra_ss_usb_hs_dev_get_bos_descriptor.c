@@ -43,7 +43,7 @@
 // mcu_isr.o for this test (see tools/scripts/Makefile).
 #include "mcu_isr.h"
 
-#define USB_POLL_TIMEOUT 10000
+#define USB_POLL_TIMEOUT 4000
 
 volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
 

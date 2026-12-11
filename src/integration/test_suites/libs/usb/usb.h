@@ -301,37 +301,38 @@ static inline uint32_t usb_event_vector_take(volatile uint32_t *event_vector) {
 //
 // Added by the hub IP release that also moved C_HUB_CS from word 15 to word
 // 12. The hub DEVICE descriptor bcdUSB is now 0x0210 so the hub advertises
-// LPM, and the ROM answers GET_DESCRIPTOR(BOS) from this block:
+// LPM, and the hub EP0 hardware answers GET_DESCRIPTOR(BOS) from this block:
 //
 //   word0 @ +0x140 = bLength 0x05 | bDescriptorType 0x0F (BOS) <<8 |
 //                    wTotalLength 0x000C <<16
 //   word1 @ +0x144 = bNumDeviceCaps 0x01 | cap bLength 0x07 <<8 |
 //                    cap bDescriptorType 0x10 (DEVICE_CAPABILITY) <<16 |
 //                    cap bDevCapabilityType 0x02 (USB 2.0 Extension) <<24
-//   word2 @ +0x148 = bmAttributes 0x0000_0002 (LPM supported)
+//   word2 @ +0x148 = bmAttributes 0x0000_0006 (bit1 LPM supported,
+//                    bit2 BESL and Alternate HIRD supported). Set to X"06"
+//                    by usb_ep0_hub_descr.m.vhdl:252; usb2 commit ed2f0b8
+//                    raised it from X"02" to enable the BESL format.
 //
 // Descriptor block placement is unchanged for every pre-existing block
 // (CONFIGURATION +0x40, HUB +0x80, DEVICE_QUALIFIER +0xC0,
 // OTHER_SPEED_CONFIGURATION +0x100); BOS was appended at +0x140 and only the
 // SETUP match table moved (word 80 -> word 96, +0x180).
+//
+// This block deliberately has NO address or value macros. Unlike the HUB
+// class descriptor (USB_HUB_DESC_HUB_WORD1, written by
+// usb_hub_init_and_connect() in usb.c), the BOS block is answered by the
+// hub with no firmware participation, so there is nothing for firmware to
+// program. An earlier revision defined seven
+// unused BOS macros here plus four unused descriptor-type encodings; they
+// were deleted rather than corrected because their stale bmAttributes value
+// of 0x00000002 would have silently removed the BESL capability the moment
+// anyone wired them up. Do not restore them without a real caller. The
+// expected wire values live in the testbench check_bos_descriptor().
 // -------------------------------------------------------------------------
-#define USB_HUB_DESC_BOS_BASE        (USB_HUB_DESC_DEVICE_BASE + 0x140u)
-#define USB_HUB_DESC_BOS_WORD0       (USB_HUB_DESC_BOS_BASE + 0x00u)
-#define USB_HUB_DESC_BOS_WORD1       (USB_HUB_DESC_BOS_BASE + 0x04u)
-#define USB_HUB_DESC_BOS_WORD2       (USB_HUB_DESC_BOS_BASE + 0x08u)
-#define USB_HUB_DESC_BOS_WORD0_VAL   0x000C0F05u
-#define USB_HUB_DESC_BOS_WORD1_VAL   0x02100701u
-#define USB_HUB_DESC_BOS_WORD2_VAL   0x00000002u
 
 // Hub SETUP match table base (hub table word 96, base +0x180). Moved from
 // word 80 by the BOS descriptor insertion.
 #define USB_HUB_SETUP_TABLE_BASE     (USB_HUB_DESC_DEVICE_BASE + 0x180u)
-
-// BOS descriptor type and USB 2.0 Extension device-capability encodings.
-#define USB_DESC_BOS                       0x0Fu
-#define USB_DESC_DEVICE_CAPABILITY         0x10u
-#define USB_DEV_CAP_TYPE_USB2_EXTENSION    0x02u
-#define USB_BOS_USB2_EXT_LPM_MASK          (1u << 1)
 
 // -------------------------------------------------------------------------
 // Legacy EP0 observer telemetry (MCI generic-wire handshake). Retained from
