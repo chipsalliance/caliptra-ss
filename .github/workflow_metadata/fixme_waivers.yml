@@ -93,13 +93,13 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/usb/usb.c"
   text: "    // FIXME does fs_en need to wait for VBUS_DEBOUNCED?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer hypothetical FS VBUS sequencing refinement beyond 2.2; retain current forced-VBUS fixture. No concrete failing sequence established; physical VBUS qualification is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/usb/usb.c"
   text: "        // FIXME remove the FORCE_VBUS call?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Removing the FS fixture's forced VBUS is optional topology cleanup, not a demonstrated correctness repair. Retain the override for 2.2; natural VBUS qualification remains outside this path."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/mci_reg_rand_test/mci_reg_rand_test.c"
   text: "        // TODO"
@@ -122,44 +122,44 @@
   ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "    logic [63:0]  usb_legacy_ep0_host_ack; //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  text: "    logic [63:0]  usb_legacy_ep0_host_ack; //FIXME clean up this UVM<->FW handshake so it doesn't rely on MCI regs"
+  comment: "Legacy EP0 bridge retirement is cleanup after 2.2. Keep the existing connected handshake and its consumers intact."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    logic [31:0]  usb_legacy_ep0_mcu_command; //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Legacy EP0 bridge retirement is cleanup after 2.2. Keep the existing connected command path and its consumers intact."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    logic         usb_legacy_ep0_mcu_command_active; //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Legacy EP0 bridge retirement is cleanup after 2.2. Preserve command-active selection with the existing command path."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    logic [63:0]  cptra_ss_mci_generic_output_wires_o; //FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Renaming or restructuring the connected MCI observation alias is TB cleanup after 2.2; retain existing snapshot consumers."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain the MCU LSU alignment/strobe workaround for the interconnect VIP in 2.2. Removing it depends on validated VIP narrow-write support; native narrow-transfer shape is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    assign axi_interconnect.mintf_arr[`CSS_INTC_MINTF_MCU_LSU_IDX].AWADDR[31:0]  = cptra_ss_mcu_lsu_m_axi_if.awaddr[31:0] & 32'hFFFF_FFFC /*FIXME*/;"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain aligned AWADDR with original byte strobes for the existing VIP workaround. Restoring native narrow-transfer shape is deferred beyond 2.2, not counted as current coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    assign axi_interconnect.mintf_arr[`CSS_INTC_MINTF_MCU_LSU_IDX].AWSIZE  = 2; // FIXME cptra_ss_mcu_lsu_m_axi_if.awsize;"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain word-sized AWSIZE with original byte strobes for the existing VIP workaround. Remove only with validated narrow-write support after 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    // FIXME remove this downsizer once Avery VIP supports downsizing"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Replacing the working TB downsizer with native VIP conversion is a maintenance enhancement after 2.2; retain its documented alignment limitations."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    assign axi_interconnect.sintf_arr[`CSS_INTC_SINTF_FC_IDX].BUSER   = '0; // FIXME connect?"
@@ -183,33 +183,33 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    assign cptra_ss_usb_ulpi_clk_i     = '0;       // TODO: connect to USB VIP"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "A separate ULPI verification topology is deferred beyond 2.2. This bench exercises UTMI and intentionally ties ULPI inactive; no ULPI coverage is claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    assign cptra_ss_usb_ulpi_rxdata_i  = '0;       // TODO: connect to USB VIP"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "A separate ULPI verification topology is deferred beyond 2.2. This bench exercises UTMI and intentionally ties ULPI inactive; no ULPI coverage is claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    assign cptra_ss_usb_ulpi_dir_i     = '0;       // TODO: connect to USB VIP"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "A separate ULPI verification topology is deferred beyond 2.2. This bench exercises UTMI and intentionally ties ULPI inactive; no ULPI coverage is claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    assign cptra_ss_usb_ulpi_nxt_i     = '0;       // TODO: connect to USB VIP"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "A separate ULPI verification topology is deferred beyond 2.2. This bench exercises UTMI and intentionally ties ULPI inactive; no ULPI coverage is claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
   text: "    // USB non-AXI signals (TODO: connect to Synopsys USB VIP)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The blanket connectivity note is deferred cleanup: current USB signals use explicit named connections and the UTMI fixture. No missing-port repair or additional topology coverage is established by this marker."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb_axi_64_to_32_downsizer.sv"
   text: "// TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain the documented aligned-only TB downsizer for 2.2. Replacing it when VIP conversion is available is maintenance, not a demonstrated current failure."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/sv_tests/ai3c/cptra_ss_ext_basic.svh"
   text: "\t\tdata[1] = 'h0; // FIFO reset -- FIXME should be 'h1. Tracking https://github.com/chipsalliance/caliptra-ss/issues/146"
@@ -223,8 +223,8 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/uvm/usb/caliptra_ss_usb_ocp_recovery_env.svh"
   text: "//   TODO: if a direct host_agent.monitor.<analysis_port> is later"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Replacing the existing native event forwarder with a hypothetical equivalent monitor API is optional architecture cleanup after 2.2; retain the current observation path."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/docs/CaliptraReleaseChecklist.md"
   text: "- Audit RTL and testbenches for FIXME/TODO items"
@@ -353,13 +353,13 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_soc_bfm.sv"
   text: "                cptra_hek_tb = 256'h7dca6154c2510ae1c87b1b422b02b621bb06cac280023894fcff3406af08ee9b; // FIXME unique value?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Naming fixture constants and introducing distinct HEK/field-entropy patterns are deferred beyond 2.2; no current mismatch established. Name constants after 2.2; equal patterns do not prove cross-source isolation."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_soc_bfm.sv"
   text: "                cptra_hek_tb = 256'hb32e2b171b63827034ebb0d1909f7ef1d51c5f82c1bb9bc26bc4ac4dccdee835; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Naming fixture constants and introducing distinct HEK/field-entropy patterns are deferred beyond 2.2; no current mismatch established. Name constants after 2.2; equal patterns do not prove cross-source isolation."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_rt/caliptra_rt.c"
   text: "                        // TODO Remove the mailbox sanitization op in Gen2 validation framework."
@@ -443,8 +443,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/sequences/src/caliptra_top_rand_sequence.svh"
   text: "        // FIXME get rid of this ugly workaround after GitHub issue #340 has been fixed"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain mailbox sanitization compensation with the existing firmware workaround for 2.2. Removing the paired workaround is deferred maintenance, not new coverage."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .cptra_csr_hmac_key         ('0/* TODO */                                                     ),"
@@ -458,13 +458,13 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_cmdline_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale warning-suppression note is cleanup after 2.2: the severity-action overrides in this test are commented out. Existing verbosity selection is retained; no active warning suppression is approved here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/libs/aaxi_uvm/caliptra_reg2axi_adapter.svh"
   text: "        bit unsigned [aaxi_pkg::AAXI_AWUSER_WIDTH-1:0] addr_user = '1; // FIXME default val"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Fallback initialization cleanup is deferred beyond 2.2. Valid RAL extensions supply AxUSER explicitly; missing or invalid extensions already emit UVM_ERROR and are not accepted silently."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/libs/rtl/apb_slv_sif.sv"
   text: "//TODO CALIPTRA_ASSERTS"
@@ -473,8 +473,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/libs/uvmf/qvip_apb5_slave_dir/uvmf/caliptra_reg2apb_adapter.svh"
   text: "    bit unsigned [apb5_master_0_params::PAUSER_WIDTH-1:0] addr_user = '1; // FIXME default val"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Fallback initialization cleanup is deferred beyond 2.2. Valid RAL extensions supply PAUSER explicitly; missing or invalid extensions already emit UVM_ERROR and are not accepted silently."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/pcrvault/rtl/pv_gen_hash.sv"
   text: "        //TODO Error condition"
@@ -1313,13 +1313,13 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/tools/scripts/reg_gen.py"
   text: "    # TODO just make a new exporter template instead of scrubbing?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Exporter-template replacement is refactoring after 2.2; retain existing register post-processing and generated interfaces. No current generation failure established."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/usb2/tools/scripts/usb2_reg_gen.py"
   text: "    # TODO just make a new exporter template instead of scrubbing?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Exporter-template replacement is refactoring after 2.2; retain existing register post-processing and generated interfaces. No current generation failure established."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "tools/scripts/Makefile"
   text: "# TODO add some scripting to include fuse_ctrl_mmap.o here"
@@ -1373,18 +1373,18 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/rand_test_dma/rand_test_dma.c"
   text: "            //TODO: Read RESET_REASON register"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale marker cleanup after 2.2: the following statement already reads and masks RESET_REASON. This waiver does not add or claim stronger reset-cause assertions."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/sequences/src/caliptra_top_rand_sequence.svh"
   text: "  // TODO: To add new sequences to the randomized portion of this test:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Developer instructions for extending the random sequence list, not an identified missing test. Reword the marker after 2.2; no coverage credit added."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_rand_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale warning-suppression note is cleanup after 2.2: the severity-action overrides in this test are commented out. Existing verbosity selection is retained; no active warning suppression is approved here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/verification_ip/environment_packages/caliptra_top_env_pkg/src/caliptra_top_env_configuration.svh"
   text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO!!!!!!!!! A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this message after the covergroup has been reviewed.\", UVM_NONE)"
@@ -1413,18 +1413,18 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_rand_test_sequence.svh"
   text: "  // TODO: To add new sequences to the randomized portion of this test:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Developer instructions for extending the random sequence list, not an identified missing test. Reword the marker after 2.2; no coverage credit added."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_rand_test_sequence.svh"
   text: "  // FIXME we're also running multiple iterations of this testcase in the regression."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Tuning inner iterations versus regression reseeding is a runtime/coverage-efficiency enhancement after 2.2. Retain the current bounded randomized iterations."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_trng_test_sequence.svh"
   text: "    // FIXME we're also running multiple iterations of this testcase in the regression."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Tuning inner iterations versus regression reseeding is a runtime/coverage-efficiency enhancement after 2.2. Retain the current bounded randomized iterations."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_trng_test_sequence.svh"
   text: "    if (1) // TODO -- how to properly choose which to print?"
@@ -1433,8 +1433,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/tests/src/soc_ifc_rand_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale warning-suppression note is cleanup after 2.2: the severity-action overrides in this test are commented out. Existing verbosity selection is retained; no active warning suppression is approved here."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/tests/src/soc_ifc_trng_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
@@ -1448,8 +1448,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/mbox/soc_ifc/soc_ifc_env_mbox_sequence_base.svh"
   text: "// TODO these functions are all intended to be overridden by inheriting sequence"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Clarifying or restructuring inherited mailbox helper overrides is API cleanup after 2.2. This marker identifies no concrete missing override or failing sequence."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/trng/soc_ifc_env_top_trng_reset_sequence.svh"
   text: "  /*if (!std::randomize(delay_clks) with {delay_clks < 10;}) begin // FIXME - need to randomize this to be less than the time it takes for SoC to respond with TRNG data"
@@ -1458,8 +1458,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/sequences/trng/soc_ifc_env_top_trng_reset_sequence.svh"
   text: "        // FIXME - should probably not rely on this - instead, any subsequent sequence"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Centralizing post-reset readiness in subsequent sequences is deferred architecture cleanup after 2.2; retain the explicit reset-wait sequence. No observed readiness race is established by this note."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_env_configuration.svh"
   text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO!!!!!!!!! A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this message after the covergroup has been reviewed.\", UVM_NONE)"
@@ -1493,8 +1493,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/tools/scripts/run_verilator_l0_regression.py"
   text: "        # TODO: Parse output for status?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Extra textual status parsing for the Verilator BUILD is an optional script enhancement after 2.2. Existing nonzero subprocess-return checks remain; this is not a waiver of simulation-result checking."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/rtl/caliptra_ss_top.sv"
   text: "        .cptra_obf_uds_seed_vld     (uds_field_entrpy_valid), //TODO"
@@ -1503,28 +1503,28 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "// numbers as defined in caliptra_defines.h.... TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Generating validation ISR/vector associations through additional preprocessing is maintenance after 2.2. Existing explicit vector bindings remain."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "// TODO args to control per-component enables"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Per-component interrupt-enable arguments are an optional validation-library feature after 2.2, not a demonstrated failure of the current initialization API."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "            //uint32_t * const meipx      = (uint32_t*) VEER_MM_PIC_MEIPX;      // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Commented-out local declaration cleanup is deferred beyond 2.2. Actual handler dispatch remains; this waiver does not claim the adjacent proposed MEIPX checks exist."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "            // (TODO) in a loop until all interrupts at current priority level"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Same-entry interrupt chaining is an optional validation ISR enhancement after 2.2. Retain one-handler dispatch per entry; no known lost-interrupt failure was identified and chaining coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "            } while (0); // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Same-entry interrupt chaining is an optional validation ISR enhancement after 2.2. Retain one-handler dispatch per entry; no known lost-interrupt failure was identified and chaining coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "                csr_write_mepc(tmp_reg + 4); // FIXME this has no guarantee of working. E.g. Compressed instructions are 2, not 4, bytes..."
@@ -1533,13 +1533,13 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
   text: "    bit          [31:0]         mem_signature_begin = 32'd0; // TODO:"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The bare marker names no concrete defect; extending optional memory-signature setup is deferred beyond 2.2. Preserve the existing begin/end range guard and dump path."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
   text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Parameterizing fixed DCCM preload indices is TB portability/literal cleanup after 2.2. No current geometry mismatch identified; replace unnamed indices after 2.2."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/riscv_core/veer_el2/rtl/design/css_mcu0_el2_pmp.sv"
   text: "    parameter PMP_GRANULARITY = 0,  // TODO: Move to veer.config"
