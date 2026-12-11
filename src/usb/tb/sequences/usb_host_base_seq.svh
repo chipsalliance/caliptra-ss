@@ -403,6 +403,36 @@ class usb_host_base_seq extends uvm_sequence;
     return 1'b1;
   endfunction
 
+  // Start one item with its per-call deadline already running, so sequencer
+  // arbitration counts against the same budget as completion. remaining is
+  // the time left for submission and completion (run_owned_transfer).
+  task start_timed_item(uvm_sequence_item item, uvm_sequencer_base sequencer, string label, time timeout,
+                        output time remaining);
+    time deadline;
+    bit granted;
+
+    deadline = $time + timeout;
+    granted = 1'b0;
+    fork
+      begin
+        fork
+          begin
+            start_item(item, -1, sequencer);
+            granted = 1'b1;
+          end
+          begin
+            #(timeout);
+          end
+        join_any
+        disable fork;
+      end
+    join
+    if (!granted || $time >= deadline) begin
+      `uvm_fatal(report_id(), $sformatf("%s was not granted within %0t", label, timeout))
+    end
+    remaining = deadline - $time;
+  endtask
+
   // Finish one started transfer and wait for this item's own routed response and
   // end event. Unlike the transfer watch above, this is safe while other
   // transfers are outstanding, so concurrent scenarios use it.

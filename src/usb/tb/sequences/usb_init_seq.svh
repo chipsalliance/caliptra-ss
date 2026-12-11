@@ -359,9 +359,9 @@ class usb_init_seq extends usb_base_seq;
   // USB 2.0 9.1.1.5/9.4.5: bus reset, SetConfiguration and SetInterface clear Halt,
   // and a configuration event restores DATA0. Guide 5 uses the halt-clear
   // procedure (TR=1, TV=0 on the EPINUSE-selected entry, as apply_endpoint_halt);
-  // bus reset already cleared the hardware toggle, so TR is written only for a
-  // bulk endpoint still at DATA1. Periodic entries use bit 27 as RF, so a
-  // periodic toggle reset is unsupported.
+  // bus reset already cleared the hardware toggle, so TR is set only for a
+  // bulk endpoint still at DATA1, and any other bulk TR is cleared. Periodic
+  // entries use bit 27 as RF, so a periodic toggle reset is unsupported.
   task update_generic_endpoint_policy(byte unsigned configuration, byte unsigned alternate, output bit applied);
     bit endpoints_enabled;
     logic [31:0] toggles;
@@ -402,9 +402,13 @@ class usb_init_seq extends usb_base_seq;
         updated = entry;
         updated.disabled = !endpoints_enabled;
         updated.stall = 1'b0;
-        if (reset_toggle && buffer_select == selected) begin
-          updated.toggle_reset = 1'b1;
-          updated.toggle_value = 1'b0;
+        if (endpoint.transfer_type == USB_TRANSFER_TYPE_BULK) begin
+          // Only the selected entry may hold a pending reset; a stale TR on the
+          // other entry would reset the toggle again after its first packet.
+          updated.toggle_reset = reset_toggle && buffer_select == selected;
+          if (updated.toggle_reset) begin
+            updated.toggle_value = 1'b0;
+          end
         end
         if (updated === entry) begin
           continue;

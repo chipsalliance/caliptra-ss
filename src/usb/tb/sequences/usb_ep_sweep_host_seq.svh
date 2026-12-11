@@ -72,35 +72,6 @@ class usb_ep_sweep_host_seq extends usb_host_base_seq;
     return usb_cfg.remote_device_cfg[slot].connected_bus_speed;
   endfunction
 
-  // Start one item with the per-call transfer_timeout already running, so
-  // sequencer arbitration counts against the same budget as completion.
-  // remaining is the time left for submission and completion.
-  task start_timed_item(uvm_sequence_item item, uvm_sequencer_base sequencer, string label, output time remaining);
-    time deadline;
-    bit granted;
-
-    deadline = $time + transfer_timeout;
-    granted = 1'b0;
-    fork
-      begin
-        fork
-          begin
-            start_item(item, -1, sequencer);
-            granted = 1'b1;
-          end
-          begin
-            #(transfer_timeout);
-          end
-        join_any
-        disable fork;
-      end
-    join
-    if (!granted || $time >= deadline) begin
-      `uvm_fatal(report_id(), $sformatf("%s was not granted within %0t", label, transfer_timeout))
-    end
-    remaining = deadline - $time;
-  endtask
-
   // One bulk transfer of bytes to or from a configured endpoint. OUT sends
   // out_data; IN returns the received bytes. With expect_stall the transfer
   // must end on a STALL handshake (USB 2.0 8.4.5, 9.4.5).
@@ -123,7 +94,7 @@ class usb_ep_sweep_host_seq extends usb_host_base_seq;
     // USB 2.0 5.8.3: a transfer of exactly the requested size ends without a ZLP.
     aligned = bytes % endpoint.max_packet_size == 0;
     transfer = svt_usb_transfer::type_id::create(label);
-    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, remaining);
+    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, transfer_timeout, remaining);
     transfer.cfg = usb_cfg;
     transfer.fix_anchors(slot, endpoint.anchor_index, 0);
     if (endpoint.direction == USB_DIRECTION_OUT) begin
@@ -177,7 +148,7 @@ class usb_ep_sweep_host_seq extends usb_host_base_seq;
     recipient = svt_usb_types::setup_data_bmrequesttype_recipient_enum'(request_type[4:0]);
     control_lock[slot].get();
     transfer = svt_usb_transfer::type_id::create(label);
-    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, remaining);
+    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, transfer_timeout, remaining);
     transfer.cfg = usb_cfg;
     transfer.fix_anchors(slot, control_endpoint.anchor_index, 0);
     if (!transfer.randomize() with {
@@ -246,7 +217,7 @@ class usb_ep_sweep_host_seq extends usb_host_base_seq;
 
     label = $sformatf("%s addr=%0d EP%0d", command.name(), address, ep_number);
     service = svt_usb_protocol_service::type_id::create("endpoint_command");
-    start_timed_item(service, p_sequencer.prot_service_sequencer, label, remaining);
+    start_timed_item(service, p_sequencer.prot_service_sequencer, label, transfer_timeout, remaining);
     service.service_type = svt_usb_protocol_service::CMD;
     service.protocol_command_type = command;
     service.device_address = address;
@@ -283,10 +254,11 @@ class usb_ep_sweep_host_seq extends usb_host_base_seq;
     time remaining;
 
     bitmap.delete();
+    transfer = svt_usb_transfer::type_id::create(label);
+    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, transfer_timeout, remaining);
+    // Sample the target (micro)frame after the grant so arbitration cannot move it into the past.
     microframe = (shared_status.local_host_status.micro_frame_count +
                   (topology.speed == USB_SPEED_FULL ? 1 : 2)) & 'h3fff;
-    transfer = svt_usb_transfer::type_id::create(label);
-    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, remaining);
     transfer.cfg = usb_cfg;
     transfer.reasonable_start_uframe_bus_interval.constraint_mode(0);
     if (!transfer.randomize() with {

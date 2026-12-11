@@ -57,6 +57,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
   task poll_status_change(int unsigned port, string label);
     svt_usb_transfer transfer;
     time frame_period;
+    time remaining;
     int microframe;
     byte unsigned bitmap;
 
@@ -65,10 +66,13 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     // usb_app_hw_hub loads the bitmap into EP1 IN at SOF (USB 2.0 Figure 11-23
     // samples change bits per frame), so let an SOF pass after the change.
     #(2 * frame_period);
+    transfer = svt_usb_transfer::type_id::create(label);
+    // One deadline covers arbitration, submission and completion; the poll
+    // waits for its scheduled (micro)frame before the transaction runs.
+    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, 4 * frame_period + topology.control_transfer_timeout, remaining);
+    // Sample the target (micro)frame after the grant so arbitration cannot move it into the past.
     microframe = (shared_status.local_host_status.micro_frame_count +
                   (topology.speed == USB_SPEED_FULL ? 1 : 2)) & 'h3fff;
-    transfer = svt_usb_transfer::type_id::create(label);
-    start_item(transfer, -1, p_sequencer.xfer_sequencer);
     transfer.cfg = usb_cfg;
     transfer.reasonable_start_uframe_bus_interval.constraint_mode(0);
     if (!transfer.randomize() with {
@@ -84,8 +88,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
         }) begin
       `uvm_fatal("USB_HUB_HOST", $sformatf("Unable to randomize %s", label))
     end
-    // The poll waits for its scheduled (micro)frame before the transaction runs.
-    run_owned_transfer(transfer, label, 4 * frame_period + topology.control_transfer_timeout);
+    run_owned_transfer(transfer, label, remaining);
     if (!(transfer.status === svt_sequence_item::ACCEPT) || transfer.results_status !== 0 ||
         transfer.completed_payload_bytes() !== 1 || transfer.payload == null) begin
       `uvm_fatal("USB_HUB_HOST", $sformatf("%s did not return a one-byte change bitmap: status=%s results=%h bytes=%0d",
