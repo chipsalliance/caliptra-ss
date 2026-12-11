@@ -17,9 +17,10 @@
 // TRAFFIC
 //   A. Each device firmware arms one 1000-byte bulk OUT and one bulk IN word on
 //      EP1, so all four endpoints are Active together. The host moves the data
-//      as four concurrent streams of one-packet transfers. Every payload is
-//      checked, and on the wire the span of each stream's ACKed data packets
-//      must overlap a stream on the other device.
+//      one packet at a time in turn: DEV0 OUT, DEV1 OUT, DEV0 IN, DEV1 IN.
+//      After the first round all four words must be Active and mid-transfer.
+//      Every payload is checked, and on the wire the span of each stream's
+//      ACKed data packets must overlap a stream on the other device.
 //   B. DEV1 firmware skips an armed EP1 OUT buffer (EPSKIP) while a DEV0
 //      multi-packet bulk OUT is in progress, then DEV0 skips an armed EP1 OUT
 //      buffer while a DEV1 bulk IN is in progress. Each skip must clear only
@@ -336,30 +337,40 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
   // TRAFFIC scenario
   // ---------------------------------------------------------------------------
 
-  // Host side of one Phase A stream: back-to-back one-packet transfers that
-  // together move total bytes of the endpoint's pattern. Each transfer ends on
-  // its exact length (USB 2.0 5.8.3), so the SVT host can serve the other
-  // streams between packets.
-  task host_packet_stream(int unsigned index, usb_endpoint_cfg endpoint, int unsigned total,
-                          ref usb_dual_dev_ep_host_seq transfers[$]);
-    for (int unsigned offset = 0; offset < total; offset += endpoint.max_packet_size) begin
-      usb_dual_dev_ep_host_seq transfer;
-      int unsigned count;
+  // One packet of a Phase A stream: an exact-length one-packet host transfer
+  // (USB 2.0 5.8.3) carrying bytes offset..offset+count-1 of the pattern.
+  task host_packet(int unsigned index, usb_endpoint_cfg endpoint, int unsigned offset, int unsigned total);
+    usb_dual_dev_ep_host_seq transfer;
+    int unsigned count;
 
-      count = (total - offset < endpoint.max_packet_size) ? total - offset : endpoint.max_packet_size;
-      transfer = device_transfer(index, endpoint, count,
-        $sformatf("DEV%0d concurrent %s bytes %0d-%0d", index, endpoint.short_name(), offset, offset + count - 1));
-      transfer.payload_base = payload_base(index, endpoint.direction) + 8'(offset);
-      run_host(transfer);
-      transfers.push_back(transfer);
+    count = (total - offset < endpoint.max_packet_size) ? total - offset : endpoint.max_packet_size;
+    transfer = device_transfer(index, endpoint, count,
+      $sformatf("DEV%0d concurrent %s bytes %0d-%0d", index, endpoint.short_name(), offset, offset + count - 1));
+    transfer.payload_base = payload_base(index, endpoint.direction) + 8'(offset);
+    run_host(transfer);
+  endtask
+
+  // After the first round both devices must still own partly used OUT and IN
+  // words: Active = 1 and NBytes reduced by exactly one packet.
+  task check_mid_transfer(int unsigned total);
+    usb_endpoint_cfg endpoints[2];
+
+    endpoints = '{ep1_out, ep1_in};
+    for (int unsigned index = 0; index < 2; index++) begin
+      foreach (endpoints[e]) begin
+        usb_ep_entry_t entry;
+
+        controllers[index].read_endpoint_entry(endpoints[e], entry);
+        if (entry.active !== 1'b1 || entry.nbytes !== 15'(total - endpoints[e].max_packet_size)) begin
+          `uvm_fatal("USB_DUAL_DEV", $sformatf("Phase A: DEV%0d %s is not mid-transfer after one packet: %s",
+            index, endpoints[e].short_name(), controllers[index].describe_entry(entry)))
+        end
+      end
     end
+    `uvm_info("USB_DUAL_DEV", "Phase A: DEV0 and DEV1 EP1 OUT and IN words are all Active and mid-transfer", UVM_LOW)
   endtask
 
   task traffic_concurrent();
-    usb_dual_dev_ep_host_seq stream0_out[$];
-    usb_dual_dev_ep_host_seq stream0_in[$];
-    usb_dual_dev_ep_host_seq stream1_out[$];
-    usb_dual_dev_ep_host_seq stream1_in[$];
     string labels[4];
     bit [6:0] addresses[4];
     svt_usb_packet::pid_name_enum tokens[4];
@@ -369,7 +380,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     int unsigned since;
     string windows;
 
-    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A: concurrent bulk OUT and IN on both devices, %0d bytes each in one-packet host transfers",
+    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A: bulk OUT and IN on both devices, %0d bytes each, one packet per device in turn",
       concurrent_bytes), UVM_LOW)
     // One Active word per endpoint for the whole phase: all four endpoints on
     // both devices are owned by hardware at the same time.
@@ -379,13 +390,17 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       arm_out(index, concurrent_bytes, out_buffer_offset);
       arm_in(index, concurrent_bytes, in_buffer_offset);
     end
+    // The SVT host is free to serve concurrent transfers in any order, so the
+    // host issues one packet per stream in a fixed round-robin:
+    // DEV0 OUT, DEV1 OUT, DEV0 IN, DEV1 IN.
     since = recorder.mark();
-    fork
-      host_packet_stream(0, ep1_out, concurrent_bytes, stream0_out);
-      host_packet_stream(0, ep1_in, concurrent_bytes, stream0_in);
-      host_packet_stream(1, ep1_out, concurrent_bytes, stream1_out);
-      host_packet_stream(1, ep1_in, concurrent_bytes, stream1_in);
-    join
+    for (int unsigned offset = 0; offset < concurrent_bytes; offset += ep1_out.max_packet_size) begin
+      host_packet(0, ep1_out, offset, concurrent_bytes);
+      host_packet(1, ep1_out, offset, concurrent_bytes);
+      host_packet(0, ep1_in, offset, concurrent_bytes);
+      host_packet(1, ep1_in, offset, concurrent_bytes);
+      if (offset == 0) check_mid_transfer(concurrent_bytes);
+    end
     for (int unsigned index = 0; index < 2; index++) begin
       wait_retired(index, ep1_out, "Phase A");
       wait_retired(index, ep1_in, "Phase A");
