@@ -82,8 +82,10 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
     logic [31:0] dsus_mask;
     time sample_entry;
     time t2;
-    time glitch_se0;
-    time glitch_j;
+    time glitch_se0 = 0;
+    time glitch_j = 0;
+    bit se0_seen;
+    bit j_seen;
     bit reset_drive_ended;
     bit reset_completed;
 
@@ -110,8 +112,10 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
         begin
           wait (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.LineState === LINESTATE_SE0);
           glitch_se0 = $time;
+          se0_seen = 1'b1;
           wait (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.LineState === LINESTATE_J);
           glitch_j = $time;
+          j_seen = 1'b1;
         end
       join_none
       drive_line(svt_usb_physical_service::DRIVE_SE0);
@@ -120,7 +124,7 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
       if ($time < t2) begin
         #(t2 - $time);
       end
-      if (glitch_se0 == 0 || glitch_j == 0 || glitch_se0 < t2 - DUT_DEBOUNCE || glitch_j >= t2) begin
+      if (!(se0_seen && j_seen && glitch_se0 >= t2 - DUT_DEBOUNCE && glitch_j < t2)) begin
         `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("LineState glitch not inside the debounce window before T2=%0t: SE0 at %0t, J at %0t",
           t2, glitch_se0, glitch_j))
       end
