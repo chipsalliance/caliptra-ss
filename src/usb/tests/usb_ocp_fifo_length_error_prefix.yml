@@ -18,3 +18,4 @@ plusargs:
   - '+UVM_TESTNAME=usb_ocp_fifo_length_error_test'
   - '+usb_ocp_length_profile=prefix'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'

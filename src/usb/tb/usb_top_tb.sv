@@ -106,6 +106,28 @@ module usb_top_tb;
     end
   end
 
+  // ULPI form of the same injection. ULPI 1.1 3.8.2.4: during USB receive nxt
+  // equals RxValid, and the cycle where dir rises is a turnaround, so a receive
+  // byte needs dir high on the previous cycle. RX CMDs and register reads have
+  // nxt low. Only the DUT's copy of the byte is corrupted.
+  logic [7:0] dut_ulpi_rxdata;
+  bit ulpi_dir_q;
+  wire ulpi_final_ack_rx = usb_ulpi_selected && final_in_ack_armed && ulpi_dir_q &&
+    usb_20_ulpi_if.ulpi_dut_mac_if.dir === 1'b1 && usb_20_ulpi_if.ulpi_dut_mac_if.nxt === 1'b1;
+  assign dut_ulpi_rxdata = ulpi_link_rxdata ^ (ulpi_final_ack_rx ? 8'h10 : 8'h00);
+
+  always @(posedge usb_20_ulpi_if.ulpi_dut_mac_if.clock) begin
+    ulpi_dir_q <= usb_20_ulpi_if.ulpi_dut_mac_if.dir === 1'b1;
+    if (ulpi_final_ack_rx) begin
+      if (ulpi_link_rxdata !== USB_ACK_PID_BYTE || dut_ulpi_rxdata !== (USB_ACK_PID_BYTE ^ 8'h10))
+        `uvm_fatal("OCP_FINAL_IN_ACK", "Selected DUT ULPI receive byte is not the corrupted host ACK")
+      uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_HIT).trigger();
+      final_in_ack_armed <= 0;
+      `uvm_info("OCP_FINAL_IN_ACK",
+        "DUT samples ULPI ACK PID c2 instead of host/VIP d2; PID complement invalid", UVM_NONE)
+    end
+  end
+
   // Device 0 packet-memory signals.
   logic [63:0] dev0_memory_read_data;
   logic [63:0] dev0_memory_write_data;
@@ -369,7 +391,7 @@ module usb_top_tb;
     .utmi_vstatus(8'h00),
     // The ULPI path is always connected; the DUT selects it with PHY_MODE.
     .ulpi_clk(dut_ulpi_clk),
-    .ulpi_rxdata(ulpi_link_rxdata),
+    .ulpi_rxdata(dut_ulpi_rxdata),
     .ulpi_txdata(ulpi_link_data),
     .ulpi_txenable(ulpi_link_oe),
     .ulpi_dir(usb_20_ulpi_if.ulpi_dut_mac_if.dir),
