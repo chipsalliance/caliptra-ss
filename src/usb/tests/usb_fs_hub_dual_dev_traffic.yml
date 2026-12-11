@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Hub topology with DEV0 and DEV1 active. Concurrent DEV0/DEV1 bulk traffic and cross-device EPSKIP during peer traffic.
+# Hub topology with DEV0 and DEV1 active, UTMI or ULPI (+usb_phy_if=RAND). Concurrent DEV0/DEV1 bulk traffic and cross-device EPSKIP during peer traffic.
 ---
 seed: 1
 testname: usb_fs_hub_dual_dev_traffic
@@ -8,5 +8,6 @@ plusargs:
   - '+usb_speed=FS'
   - '+usb_hub=1'
   - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
   - '+usb_dual_dev_scenario=traffic'
   - '+UVM_TIMEOUT=200000000,YES'
