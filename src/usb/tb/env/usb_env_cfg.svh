@@ -122,7 +122,7 @@ class usb_env_cfg extends uvm_object;
   usb_hub_image_verify_mode_e hub_image_verify = USB_HUB_IMAGE_LOCAL_MEMORY;
 
   // Return the address assigned by INIT, independently of DUT reset state.
-  function bit [6:0] init_device_address(int unsigned index);
+  virtual function bit [6:0] init_device_address(int unsigned index);
     return hub_enabled ? 7'(int'(device_address) + index + 1) : device_address;
   endfunction
 
@@ -132,7 +132,7 @@ class usb_env_cfg extends uvm_object;
   endfunction
 
   // These addresses are never used in USB requests.
-  static function bit [6:0] init_parked_address(int unsigned index);
+  virtual function bit [6:0] init_parked_address(int unsigned index);
     return 7'(127 - index);
   endfunction
 
@@ -308,12 +308,30 @@ class usb_env_cfg extends uvm_object;
   endfunction
 
   // Explain fixture-only limits without rejecting otherwise valid generic cfgs.
+  virtual function string init_address_allocation_error();
+    if (hub_enabled && device_address > 123) return "Common hub INIT requires base address 1-123 for its address allocation";
+    return "";
+  endfunction
+
+  // Validate the selected address policy and the shared EP0 fixture.
   function string init_fixture_error();
     if ((!hub_enabled && active_devices !== 2'b01) ||
-        (hub_enabled && !(active_devices inside {2'b01, 2'b11}))) begin
-      return "Common INIT supports hub_bypass DEV0, hub DEV0, or hub DEV0+DEV1";
+        (hub_enabled && !(active_devices inside {2'b01, 2'b10, 2'b11}))) begin
+      return "Common INIT supports hub_bypass DEV0, hub DEV0, hub DEV1, or hub DEV0+DEV1";
     end
-    if (hub_enabled && device_address > 123) return "Common hub INIT requires base address 1-123 for its address allocation";
+    if (init_address_allocation_error() != "") return init_address_allocation_error();
+    if (hub_enabled) begin
+      for (int unsigned index = 0; index < 2; index++) begin
+        if (!active_devices[index]) continue;
+        if (init_device_address(index) == 0 || init_device_address(index) == device_address ||
+            init_device_address(index) inside {init_parked_address(0), init_parked_address(1)}) begin
+          return "Common hub INIT requires distinct nonzero assigned addresses outside native parking metadata";
+        end
+      end
+      if (active_devices === 2'b11 && init_device_address(0) == init_device_address(1)) begin
+        return "Common hub INIT requires distinct child addresses";
+      end
+    end
     if (hub_enabled && active_devices[1] &&
         (USB_DEV1_NBPHYSEP != USB_DEV0_NBPHYSEP || USB_DEV1_RAM_DEPTH != USB_DEV0_RAM_DEPTH)) begin
       return "Common INIT shared layout requires equal DEV0/DEV1 endpoint and SRAM geometry";

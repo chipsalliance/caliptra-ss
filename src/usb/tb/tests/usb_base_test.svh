@@ -118,29 +118,44 @@ class usb_base_test extends uvm_test;
 
   // Resolve +usb_phy_if=UTMI|ULPI|RAND (default UTMI) after derived test
   // requirements, then lock the selection in usb_top_tb before PHY lock.
+  // RAND in a regression template is a default: one explicit UTMI or ULPI on
+  // the command line overrides it for debug. Conflicting explicit values fail.
   function void resolve_phy_if(uvm_cmdline_processor clp);
     string phy_options[$];
+    string explicit_options[$];
     string phy_request = "<none>";
     virtual usb_phy_sel_if phy_sel;
     bit ok;
 
-    if (clp.get_arg_values("+usb_phy_if=", phy_options) > 1) begin
-      `uvm_fatal("USB_PHY_IF", "Specify +usb_phy_if only once; duplicate selections are ambiguous")
+    void'(clp.get_arg_values("+usb_phy_if=", phy_options));
+    foreach (phy_options[i]) begin
+      if (phy_options[i] == "UTMI" || phy_options[i] == "ULPI") begin
+        if (explicit_options.size() != 0 && explicit_options[0] != phy_options[i]) begin
+          `uvm_fatal("USB_PHY_IF", $sformatf("Conflicting +usb_phy_if=%s and +usb_phy_if=%s", explicit_options[0], phy_options[i]))
+        end
+        explicit_options.push_back(phy_options[i]);
+      end else if (phy_options[i] != "RAND") begin
+        `uvm_fatal("USB_PHY_IF", $sformatf("+usb_phy_if must be UTMI, ULPI or RAND, not '%s'", phy_options[i]))
+      end
+    end
+    if (explicit_options.size() != 0) begin
+      phy_request = explicit_options[0];
+      if (phy_options.size() > explicit_options.size()) begin
+        `uvm_info("USB_PHY_IF", $sformatf("+usb_phy_if=%s overrides +usb_phy_if=RAND", phy_request), UVM_LOW)
+      end
+    end else if (phy_options.size() != 0) begin
+      phy_request = "RAND";
     end
     if (phy_options.size() == 0) begin
       // The soft default selects UTMI unless the test requires another PHY.
       ok = env_cfg.randomize();
     end else begin
-      phy_request = phy_options[0];
       case (phy_request)
         "UTMI": ok = env_cfg.randomize() with { phy_if == USB_PHY_UTMI; };
         "ULPI": ok = env_cfg.randomize() with { phy_if == USB_PHY_ULPI; };
-        "RAND": begin
+        default: begin
           env_cfg.phy_if_default_c.constraint_mode(0);
           ok = env_cfg.randomize();
-        end
-        default: begin
-          `uvm_fatal("USB_PHY_IF", $sformatf("+usb_phy_if must be UTMI, ULPI or RAND, not '%s'", phy_request))
         end
       endcase
     end

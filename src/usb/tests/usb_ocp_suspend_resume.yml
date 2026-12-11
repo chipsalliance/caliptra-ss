@@ -18,3 +18,4 @@ plusargs:
   - '+UVM_TESTNAME=usb_ocp_suspend_resume_test'
   - '+usb_ocp_cov'
   - '+usb_ocp_l2_mode=GLOBAL'
+  - '+usb_phy_if=RAND'

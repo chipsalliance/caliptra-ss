@@ -67,3 +67,6 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_read_status_crc_error: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_unsupported_parameter: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_transfer_length: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_bringup_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_dev0_epn_overlap_phy_rand: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_dev1_ep0_overlap_phy_rand: { weight: 100 }

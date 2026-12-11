@@ -20,12 +20,6 @@ class usb_ocp_base_test extends usb_base_test;
     test_timeout = 3s;
   endfunction
 
-  // OCP bring-up (usb_ocp_base_mcu_seq) never selects ULPI, so OCP is UTMI-only.
-  virtual function void configure_env_cfg(usb_env_cfg cfg);
-    super.configure_env_cfg(cfg);
-    cfg.require_phy_if(USB_PHY_UTMI);
-  endfunction
-
   function void build_phase(uvm_phase phase);
     uvm_cmdline_processor cli;
     string args[$];

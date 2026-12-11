@@ -125,13 +125,18 @@ class usb_init_seq extends usb_base_seq;
     remote_wakeup_supported = source.remote_wakeup_supported;
   endfunction
 
-  // Plain controller children retain their type and enforce the fixture at entry.
-  virtual task pre_start();
-    super.pre_start();
-    p_sequencer.cfg.validate_init_fixture();
+  // Controller children require their own active bit; coordinators specialize this context check.
+  virtual function void validate_init_context();
     if (!p_sequencer.cfg.active_devices[device_index]) begin
       `uvm_fatal("USB_INIT_PROFILE", $sformatf("DEV%0d is not selected for common INIT", device_index))
     end
+  endfunction
+
+  // Retain common startup and fixture validation for controllers and coordinators.
+  virtual task pre_start();
+    super.pre_start();
+    p_sequencer.cfg.validate_init_fixture();
+    validate_init_context();
   endtask
 
   // Address follows the selected topology without editing shared cfg.
@@ -211,7 +216,7 @@ class usb_init_seq extends usb_base_seq;
 
   // USB 2.0 sections 9.6.1, 9.6.3, 9.6.5 and 9.6.6. This device fixture
   // exposes one bus-powered, vendor-specific interface containing its endpoints.
-  function void build_descriptors();
+  virtual function void build_descriptors();
     int unsigned total_length;
 
     total_length = p_sequencer.cfg.init_configuration_bytes();
@@ -485,7 +490,7 @@ class usb_init_seq extends usb_base_seq;
 
   // Acknowledge a detected USB reset, restore address/configuration protocol
   // state, and rearm EP0 before the next SETUP packet.
-  task handle_bus_reset(logic [31:0] command);
+  virtual task handle_bus_reset(logic [31:0] command);
     logic [31:0] dev_addr_mask;
     logic [31:0] reset_change_mask;
     bit policy_applied;
@@ -868,6 +873,18 @@ class usb_init_seq extends usb_base_seq;
     ep0_service_callers--;
   endtask
 
+  // Resolve and validate reusable controller-service storage before any connection.
+  task prepare_controller_service();
+    ep0_out_endpoint = get_endpoint(0, USB_DIRECTION_OUT);
+    ep0_in_endpoint = get_endpoint(0, USB_DIRECTION_IN);
+    build_descriptors();
+    `uvm_info("USB_INIT_SEQ", $sformatf("Control endpoint resolved: %s / %s", ep0_out_endpoint.convert2string(), ep0_in_endpoint.convert2string()), UVM_LOW)
+    check_buffer_clear_of_endpoint_list("EP0 SETUP", setup_buffer_offset, 8);
+    check_buffer_clear_of_endpoint_list("EP0 OUT", ep0_out_buffer_offset, ep0_out_endpoint.max_packet_size);
+    check_buffer_clear_of_endpoint_list("EP0 IN", ep0_in_buffer_offset, ep0_in_endpoint.max_packet_size);
+    initialize_controller();
+  endtask
+
   // Run the speed-neutral host flow; concurrent reset/EP0 service remains active.
   virtual task run_host_scenario();
     usb_init_host_seq host_sequence;
@@ -918,14 +935,7 @@ class usb_init_seq extends usb_base_seq;
 
     `uvm_info("USB_INIT_SEQ", $sformatf("Starting standalone USB INIT scenario: hub=%b DEV%0d address=%0d",
       p_sequencer.cfg.hub_enabled, device_index, enumeration_address()), UVM_LOW)
-    ep0_out_endpoint = get_endpoint(0, USB_DIRECTION_OUT);
-    ep0_in_endpoint = get_endpoint(0, USB_DIRECTION_IN);
-    build_descriptors();
-    `uvm_info("USB_INIT_SEQ", $sformatf("Control endpoint resolved: %s / %s", ep0_out_endpoint.convert2string(), ep0_in_endpoint.convert2string()), UVM_LOW)
-    check_buffer_clear_of_endpoint_list("EP0 SETUP", setup_buffer_offset, 8);
-    check_buffer_clear_of_endpoint_list("EP0 OUT", ep0_out_buffer_offset, ep0_out_endpoint.max_packet_size);
-    check_buffer_clear_of_endpoint_list("EP0 IN", ep0_in_buffer_offset, ep0_in_endpoint.max_packet_size);
-    initialize_controller();
+    prepare_controller_service();
 
     // The host blocks on real bus completions while service_ep0 supplies each
     // response through the DUT's CSRs and packet memory.

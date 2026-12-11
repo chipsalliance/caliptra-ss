@@ -7,3 +7,4 @@ plusargs:
   - '+usb_speed=FS'
   - '+usb_bulk_mode=LENGTH_RANDOM'
   - '+usb_bulk_length_random_iterations=1'
+  - '+usb_phy_if=RAND'

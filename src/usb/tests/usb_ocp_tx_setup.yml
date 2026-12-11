@@ -19,3 +19,4 @@ testname: usb_ocp_tx_setup
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_tx_setup_test'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'
