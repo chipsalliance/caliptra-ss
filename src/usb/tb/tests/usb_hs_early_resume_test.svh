@@ -89,6 +89,10 @@ class usb_hs_early_resume_host_seq extends usb_host_base_seq;
       `uvm_fatal(report_id(), $sformatf("Host suspended at %0t, after the requested resume start %0t", $time, k_target))
     end
     #(k_target - $time);
+    // A K already on the line would be timestamped at k_target and hide an early start.
+    if (mac_if.utmi_dut_mac_if.LineState === 2'b10) begin
+      `uvm_fatal(report_id(), $sformatf("LineState is already K at the requested resume start %0t", k_target))
+    end
     fork
       begin
         wait (mac_if.utmi_dut_mac_if.LineState === 2'b10);
