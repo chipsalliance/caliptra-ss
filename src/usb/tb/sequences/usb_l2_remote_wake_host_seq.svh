@@ -23,6 +23,8 @@ class usb_l2_remote_wake_host_seq extends usb_host_base_seq;
   uvm_event recovery_complete;
   bit [6:0] device_address;
   time link_state_timeout = 35ms;
+  // Bound from the software wake request to the first DUT-origin K.
+  time wake_start_timeout = 1ms;
   time scaled_remote_wake_idle;
   time scaled_recovery;
   int unsigned post_resume_sof_count;
@@ -163,7 +165,18 @@ class usb_l2_remote_wake_host_seq extends usb_host_base_seq;
     `uvm_info(report_id(), "Native suspend and scaled idle qualified; authorizing software wake request", UVM_LOW)
     host_suspended.trigger();
     wake_requested.wait_on();
-    wait (device_origin);
+    // Fail fast when the DUT never starts resume K, instead of waiting for
+    // the full link_state_timeout. A working DUT drives K within ~150 ns.
+    fork begin
+      fork
+        wait (device_origin);
+        begin
+          #(wake_start_timeout);
+          `uvm_fatal(report_id(), $sformatf("DUT did not drive remote-wake K within %0t of the software wake request", wake_start_timeout))
+        end
+      join_any
+      disable fork;
+    end join
     // Rearm native framing during the observed device resume, before EOR.
     // The native link FSM still owns takeover/EOR; this is not host resume.
     sof_on = svt_usb_protocol_service_20_sof_on_sequence::type_id::create("sof_on");

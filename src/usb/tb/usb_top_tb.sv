@@ -15,11 +15,14 @@
 `include "uvm_macros.svh"
 `include "svt_usb_defines.svi"
 `include "svt_usb_if.uvm.svi"
+`include "verilog/src/vcs/svt_usb_phy_ulpi_constants.vp"
+`include "verilog/src/vcs/svt_usb_phy_ulpi.vp"
 
 // Standalone UVM harness for the compound USB subsystem. It supplies four
-// independent AXI managers, two packet SRAMs, and an SVT UTMI PHY.
-// The DUT remains in device mode; unused host, ULPI, wake, and test controls
-// are tied to their inactive values.
+// independent AXI managers, two packet SRAMs, and SVT UTMI and ULPI PHY paths.
+// usb_base_test selects one PHY at time zero through usb_phy_sel_if; the
+// unselected PHY clock is tied low for the whole test. The DUT remains in
+// device mode; unused host and test controls are tied to their inactive values.
 module usb_top_tb;
   timeunit 1ns;
   timeprecision 1ps;
@@ -49,6 +52,20 @@ module usb_top_tb;
   // It synchronizes bootstrap without waiting for a bus-clock edge or advancing time.
   clocking reset_asserted_cb @(negedge bus_reset_n);
   endclocking
+
+  // Runtime PHY selection. Each mode models an SoC with only that PHY, so the
+  // unselected PHY clock stays low; the selected one is never gated here.
+  usb_phy_sel_if phy_sel();
+  wire usb_utmi_selected = phy_sel.locked === 1'b1 && phy_sel.ulpi === 1'b0;
+  wire usb_ulpi_selected = phy_sel.locked === 1'b1 && phy_sel.ulpi === 1'b1;
+  wire dut_utmi_clk = usb_utmi_selected ? usb_20_mac_if.utmi_dut_mac_if.CLK : 1'b0;
+  wire dut_ulpi_clk = usb_ulpi_selected ? usb_20_ulpi_if.ulpi_dut_mac_if.clock : 1'b0;
+
+  // ULPI connections between the DUT and the SVT ULPI transceiver.
+  bit ulpi_ddr = $test$plusargs("USB_ULPI_DDR");
+  wire [7:0] ulpi_link_rxdata;
+  wire [7:0] ulpi_link_data;
+  wire ulpi_link_oe;
 
   // UTMI connections between the DUT and the SVT USB VIP.
   logic [7:0] dut_utmi_txdata;
@@ -109,6 +126,7 @@ module usb_top_tb;
   // Testbench interfaces
   // --------------------------------------------------------------------------
   svt_usb_if usb_20_mac_if();
+  svt_usb_if usb_20_ulpi_if();
   logic ocp_payload_available;
   logic ocp_image_activated;
   usb_ocp_recovery_if ocp_recovery_if (
@@ -330,9 +348,9 @@ module usb_top_tb;
     .usb_frametoggle(),
     .payload_available     (ocp_payload_available),
     .ocp_firmware_activated(ocp_image_activated),
-    // Device-mode VBus indication comes from SVT.
-    .USB_VBus(usb_20_mac_if.utmi_dut_mac_if.VbusValid),
-    .utmi_clk(usb_20_mac_if.utmi_dut_mac_if.CLK),
+    // Device-mode VBus indication comes from the selected SVT PHY path.
+    .USB_VBus(usb_ulpi_selected ? usb_20_ulpi_if.utmi_dut_mac_if.VbusValid : usb_20_mac_if.utmi_dut_mac_if.VbusValid),
+    .utmi_clk(dut_utmi_clk),
     .utmi_rxdata(dut_utmi_rxdata),
     .utmi_rxvalid(usb_20_mac_if.utmi_dut_mac_if.RXValid),
     .utmi_rxactive(usb_20_mac_if.utmi_dut_mac_if.RXActive),
@@ -349,15 +367,15 @@ module usb_top_tb;
     .utmi_vcontrol(),
     .utmi_vcontrolloadm(),
     .utmi_vstatus(8'h00),
-    // ULPI is not exercised; all ULPI inputs are held at inactive values.
-    .ulpi_clk(phy_clk),
-    .ulpi_rxdata(8'h00),
-    .ulpi_txdata(),
-    .ulpi_txenable(),
-    .ulpi_dir(1'b0),
-    .ulpi_stp(),
-    .ulpi_nxt(1'b0),
-    .ulpi_ddr_sel(1'b0),
+    // The ULPI path is always connected; the DUT selects it with PHY_MODE.
+    .ulpi_clk(dut_ulpi_clk),
+    .ulpi_rxdata(ulpi_link_rxdata),
+    .ulpi_txdata(ulpi_link_data),
+    .ulpi_txenable(ulpi_link_oe),
+    .ulpi_dir(usb_20_ulpi_if.ulpi_dut_mac_if.dir),
+    .ulpi_stp(usb_20_ulpi_if.ulpi_dut_mac_if.stp),
+    .ulpi_nxt(usb_20_ulpi_if.ulpi_dut_mac_if.nxt),
+    .ulpi_ddr_sel(ulpi_ddr),
     .usb_needclk(),
     // System wake/test policy is not modeled by this standalone harness.
     .sys_donotwakeup_n(1'b1),
@@ -455,6 +473,30 @@ module usb_top_tb;
   assign usb_20_mac_if.utmi_dut_mac_if.TxBitstuffEnableH = 1'b0;
   assign usb_20_mac_if.testbench_clock = phy_clk;
 
+  // ULPI path: the SVT ULPI transceiver drives this interface's UTMI MAC-side
+  // controls, so only the static pins above are repeated here. The device
+  // FS pull-up follows the transceiver's TermSelect.
+  assign usb_20_ulpi_if.utmi_dut_mac_if.SleepM = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.L1SuspendM = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.DpPulldown = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.DmPulldown = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.FsPullup = (usb_20_ulpi_if.utmi_dut_mac_if.TermSelect == 1'b1) ? 1'b1 : 1'bz;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.LsPullup = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.TXValidH = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.DataBus16_8 = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.Tx_Enable_N = 1'b1;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.Tx_DAT = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.Tx_SE0 = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.FsLsSerialMode = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.IdPullup = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.DrvVbus = 1'b1;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.ChrgVbus = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.DischrgVbus = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.TxBitstuffEnable = 1'b0;
+  assign usb_20_ulpi_if.utmi_dut_mac_if.TxBitstuffEnableH = 1'b0;
+  assign usb_20_ulpi_if.testbench_clock = phy_clk;
+  `include "usb_ulpi_phy_connection.svh"
+
   // --------------------------------------------------------------------------
   // Testbench control and UVM startup
   // --------------------------------------------------------------------------
@@ -464,7 +506,40 @@ module usb_top_tb;
   initial begin
     usb_20_mac_if.utmi_dut_mac_if.generate_clk = 1'b1;
     usb_20_mac_if.utmi_dut_mac_if.enable_hs_fs_clk = 1'b1;
+    // Both SVT UTMI PHYs own a suspend-gated CLK; on the ULPI path it is the
+    // ULPI transceiver's PHYCLOCK.
+    usb_20_ulpi_if.utmi_dut_mac_if.generate_clk = 1'b1;
+    usb_20_ulpi_if.utmi_dut_mac_if.enable_hs_fs_clk = 1'b1;
     `uvm_info("USB_TOP", "SVT PHY owns suspend-gated UTMI CLK; DUT wakeup is required", UVM_LOW)
+  end
+
+  // The PHY selection is fixed for the whole test once the test locks it.
+  // Declaration initialization (x to 0) is itself a negedge, so track the lock.
+  bit phy_sel_was_locked = 1'b0;
+  logic phy_sel_locked_ulpi;
+  always @(phy_sel.locked) begin
+    if (phy_sel.locked === 1'b1) begin
+      phy_sel_was_locked = 1'b1;
+      phy_sel_locked_ulpi = phy_sel.ulpi;
+    end else if (phy_sel_was_locked) begin
+      `uvm_fatal("USB_PHY_IF", "PHY selection lock was released")
+    end
+  end
+  always @(phy_sel.ulpi) begin
+    if (phy_sel_was_locked && phy_sel.ulpi !== phy_sel_locked_ulpi) begin
+      `uvm_fatal("USB_PHY_IF", "PHY selection changed after it was locked")
+    end
+  end
+  // The unselected PHY models an SoC without that PHY clock.
+  always @(posedge dut.utmi_clk) begin
+    if (!usb_utmi_selected) begin
+      `uvm_error("USB_PHY_IF", "DUT utmi_clk toggled while UTMI is not selected")
+    end
+  end
+  always @(posedge dut.ulpi_clk) begin
+    if (!usb_ulpi_selected) begin
+      `uvm_error("USB_PHY_IF", "DUT ulpi_clk toggled while ULPI is not selected")
+    end
   end
 
   // Preserve the time-zero reset/bootstrap owner.
@@ -474,6 +549,9 @@ module usb_top_tb;
     `uvm_info("USB_TOP", "Time-zero reset assertion scheduled; starting bus and UTMI PHY clocks", UVM_LOW)
     // Establish PHY lock before releasing the AXI reset.
     repeat (8) @(negedge bus_clk);
+    if (phy_sel.locked !== 1'b1) begin
+      `uvm_fatal("USB_PHY_IF", "usb_base_test must lock the PHY selection before PHY clock lock")
+    end
     phy_clock_locked = 1'b1;
     repeat (8) @(negedge bus_clk);
     bus_reset_ctrl.reset_n = 1'b1;
@@ -510,6 +588,8 @@ module usb_top_tb;
     uvm_config_db#(virtual aaxi_intf)::set(null, "*.env", "dev1_csr_vif", dev1_csr_manager_vif);
     uvm_config_db#(virtual aaxi_intf)::set(null, "*.env", "dev1_memory_vif", dev1_memory_manager_vif);
     uvm_config_db#(virtual svt_usb_if)::set(null, "*.env", "usb_20_mac_if", usb_20_mac_if);
+    uvm_config_db#(virtual svt_usb_if)::set(null, "*.env", "usb_20_ulpi_if", usb_20_ulpi_if);
+    uvm_config_db#(virtual usb_phy_sel_if)::set(null, "uvm_test_top", "phy_sel_vif", phy_sel);
     uvm_config_db#(virtual usb_ocp_recovery_if)::set(null, "*.env", "ocp_recovery_vif", ocp_recovery_if);
     uvm_config_db#(virtual usb_hub_image_control_if)::set(null, "*.env.hub_image_access", "control_vif", hub_image_control);
     uvm_config_db#(virtual usb_bus_reset_if)::set(null, "*.env", "bus_reset_vif", bus_reset_ctrl);
