@@ -773,6 +773,33 @@ class usb_init_seq extends usb_base_seq;
     )
   endtask
 
+  // After a persistent service stops, no control traffic remains. The last
+  // control transfer's data or status stage set EP0IN/EP0OUT on retirement,
+  // after the service last cleared them; require EP0 IN retired and no SETUP
+  // pending, then clear both and verify they read back 0.
+  task drain_ep0_interrupts();
+    usb_ep_entry_t entry;
+    logic [31:0] command;
+    logic [31:0] ep0_mask;
+    logic [31:0] status;
+
+    ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
+    if (command & ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.SETUP)) begin
+      `uvm_fatal("USB_INIT_SEQ", $sformatf("DEV%0d stopped with an unserviced SETUP: DEVCMDSTAT=0x%08h", device_index, command))
+    end
+    read_endpoint_entry(ep0_in_endpoint, entry);
+    if (entry.active !== 1'b0) begin
+      `uvm_fatal("USB_INIT_SEQ", $sformatf("DEV%0d stopped with EP0 IN still active: %s", device_index, describe_entry(entry)))
+    end
+    ep0_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTSTAT.EP0IN) |
+               ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTSTAT.EP0OUT);
+    ral_write32("INTSTAT.EP0", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, ep0_mask);
+    ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, status);
+    if ((status & ep0_mask) !== 32'h0) begin
+      `uvm_fatal("USB_INIT_SEQ", $sformatf("DEV%0d EP0 interrupt status did not clear: INTSTAT=0x%08h", device_index, status))
+    end
+  endtask
+
   // Poll reset and interrupt state until every expected SETUP packet is serviced.
   // Device events are acknowledged independently from EP0 OUT events so a
   // reset cannot be hidden by simultaneous control traffic.
@@ -829,6 +856,9 @@ class usb_init_seq extends usb_base_seq;
         // Pace EP0 polling while waiting for the next controller interrupt.
         #50ns;
       end
+    end
+    if (service_stop != null) begin
+      drain_ep0_interrupts();
     end
     `uvm_info(
       "USB_INIT_SEQ",

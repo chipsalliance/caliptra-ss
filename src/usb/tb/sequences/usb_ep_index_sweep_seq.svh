@@ -54,9 +54,11 @@ class usb_ep_index_sweep_seq extends usb_hub_init_seq;
     usb_ep_sweep_host_seq host;
     usb_ep_sweep_dev_seq workers[2];
     uvm_event stop;
+    uvm_event final_check;
     int unsigned readmit;
 
     stop = new("ep_sweep_services_stop");
+    final_check = new("ep_sweep_final_check");
     for (int unsigned index = 0; index < 2; index++) begin
       controller_initializers[index] = usb_init_seq::type_id::create($sformatf("dev%0d_service", index), null, get_full_name());
       controller_initializers[index].device_index = index;
@@ -84,13 +86,22 @@ class usb_ep_index_sweep_seq extends usb_hub_init_seq;
       workers[index].address = p_sequencer.cfg.init_device_address(index);
       workers[index].max_lanes = $urandom_range(2, 8);
       workers[index].lane_timeout = lane_timeout;
+      workers[index].lanes_done = new($sformatf("dev%0d_lanes_done", index));
+      workers[index].final_check = final_check;
     end
     `uvm_info("USB_EP_SWEEP", $sformatf("Starting concurrent sweep: DEV0 lanes=%0d DEV1 lanes=%0d plus hub EP1 IN",
       workers[0].max_lanes, workers[1].max_lanes), UVM_LOW)
     fork
       workers[0].start(p_sequencer, this);
       workers[1].start(p_sequencer, this);
-      run_hub_thread(host);
+      begin
+        run_hub_thread(host);
+        // Both controllers are quiet only when every lane and the hub thread end;
+        // the workers then recheck all endpoints before re-admission resets one.
+        workers[0].lanes_done.wait_on();
+        workers[1].lanes_done.wait_on();
+        final_check.trigger();
+      end
     join
     host.stop.trigger();
 
