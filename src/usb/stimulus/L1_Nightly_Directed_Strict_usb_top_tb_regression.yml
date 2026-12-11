@@ -77,3 +77,5 @@ contents:
         - ../tests/usb_ulpi_fs_l1_remote_wake.yml
         - ../tests/usb_ulpi_hs_l1_host_resume.yml
         - ../tests/usb_ulpi_hs_l1_remote_wake.yml
+        - ../tests/usb_ulpi_fs_hub_init.yml
+        - ../tests/usb_ulpi_hs_hub_init.yml
