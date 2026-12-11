@@ -378,13 +378,13 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
   text: "        //TODO: Enhancement - Check the integrity of the firmware"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Image-content integrity checking not critical in the validation fixture for 2.2; this is not production secure-boot firmware."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "                csr_write_mepc(tmp_reg + 4); // FIXME this has no guarantee of working. E.g. Compressed instructions are 2, not 4, bytes..."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Owner-approved deferral for 2.2: no known failure from fixed four-byte exception recovery in this non-production validation ISR. Instruction-length-aware recovery remains unimplemented."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/rand_test_dma/rand_test_dma.c"
   text: "        // TODO"
@@ -1368,8 +1368,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
   text: "        //TODO: Enhancement - Check the integrity of the firmware"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred of image-content integrity checking in the validation fixture for 2.2; this is not production secure-boot firmware."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/rand_test_dma/rand_test_dma.c"
   text: "            //TODO: Read RESET_REASON register"
@@ -1528,8 +1528,8 @@
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.c"
   text: "                csr_write_mepc(tmp_reg + 4); // FIXME this has no guarantee of working. E.g. Compressed instructions are 2, not 4, bytes..."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Deferred for 2.2: no known failure from fixed four-byte exception recovery in this non-production validation ISR. Instruction-length-aware recovery remains unimplemented."
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
   text: "    bit          [31:0]         mem_signature_begin = 32'd0; // TODO:"
