@@ -798,8 +798,9 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
       if (skip_peer_bytes > 1000) begin
         skip_peer_bytes = 1000;
       end
-      // FS moves about 1.5 bytes/us; four concurrent 1000-byte transfers need
-      // more than 2.7 ms of bus time.
+      // device_timeout bounds each host transfer and each firmware wait, not a
+      // whole phase. At FS (about 1.5 bytes/us) the Phase B peer transfer
+      // alone takes about 0.7 ms, plus NAKs while the other device is served.
       if (device_timeout < 10ms) begin
         device_timeout = 10ms;
       end
