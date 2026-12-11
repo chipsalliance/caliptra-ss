@@ -555,6 +555,20 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     end
   endtask
 
+  // GetPortStatus: PORT_ENABLE (wPortStatus[1], USB 2.0 Table 11-21) and PORT_L1 must be 0.
+  protected task check_port_disabled(int unsigned port, string label);
+    usb_lpm_hub_port_host_seq status_seq;
+    status_seq = usb_lpm_hub_port_host_seq::type_id::create("port_status");
+    status_seq.topology = p_sequencer.cfg;
+    status_seq.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
+    status_seq.port_op = usb_lpm_hub_port_host_seq::GET_PORT_STATUS;
+    status_seq.port = port;
+    status_seq.start(p_sequencer.host_sequencer);
+    if (status_seq.port_status[1] !== 1'b0 || status_seq.port_status[5] !== 1'b0) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Port %0d %s: wPortStatus=%04h, expected PORT_ENABLE=0 and PORT_L1=0", port, label, status_seq.port_status))
+    end
+  endtask
+
   // One accepted LPM token with a nonzero HIRD before a NYET/STALL token sweep.
   protected task prime_accepted_hird();
     lpm_target_e target;
@@ -614,6 +628,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     program_lpm_controls(TARGET_PORT2, 4'h0, 1'b0, 1'b1);
     read_field(dev_reg(TARGET_PORT2, "LPM"), "HIRD_HW", hird_before);
     run_port_op(usb_lpm_hub_port_host_seq::DISABLE_PORT, 2, 1'b1);
+    check_port_disabled(2, "after ClearPortFeature(PORT_ENABLE)");
     // Snapshot after the disable: the upstream remote-wake term no longer reaches a disabled port.
     read_field(dev_reg(TARGET_PORT2, "DEVCMDSTAT"), "LPM_REWP", rewp_before);
     port_seq = usb_lpm_hub_port_host_seq::type_id::create("port_l1_disabled");
@@ -638,6 +653,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       `uvm_fatal("USB_LPM_RESPONSE", $sformatf("SetAndTest to disabled port 2 changed HIRD_HW %0d -> %0d", hird_before, value))
     end
     check_lpm_rewp(TARGET_PORT2, rewp_before[0], "SetAndTest to disabled port 2");
+    check_port_disabled(2, "after SetAndTest");
     `uvm_info("USB_LPM_RESPONSE", $sformatf("Disabled port 2 PASS: no-operation, completion code %02h", port_seq.observed_status), UVM_LOW)
   endtask
 
