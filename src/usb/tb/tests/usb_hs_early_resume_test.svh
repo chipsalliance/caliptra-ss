@@ -116,6 +116,9 @@ class usb_hs_early_resume_seq extends usb_base_seq;
   localparam time SETTLE = 1ms;
   // HS frame number advances every 1 ms; two frames must pass in this window.
   localparam time FRAME_WINDOW = 2500us;
+  // 2.5 ms plus the register read time allows at most four frame increments.
+  localparam int unsigned FRAME_DELTA_MIN = 2;
+  localparam int unsigned FRAME_DELTA_MAX = 4;
 
   int k_before_t2_ns;
   bit completed;
@@ -159,8 +162,10 @@ class usb_hs_early_resume_seq extends usb_base_seq;
     if ((command & ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DSUS)) != 0) begin
       `uvm_fatal("USB_EARLY_RESUME", $sformatf("Device is still suspended after host resume; DEVCMDSTAT=0x%08h", command))
     end
-    if (((frame_second - frame_first) & 11'h7ff) < 2) begin
-      `uvm_fatal("USB_EARLY_RESUME", $sformatf("Device did not receive SOFs after resume: FRAME_NR %0d -> %0d", frame_first, frame_second))
+    // Modulo 2^11 allows wraparound; the upper bound rejects a backward jump.
+    if (!(((frame_second - frame_first) & 11'h7ff) inside {[FRAME_DELTA_MIN:FRAME_DELTA_MAX]})) begin
+      `uvm_fatal("USB_EARLY_RESUME", $sformatf("Device did not receive %0d-%0d SOFs after resume: FRAME_NR %0d -> %0d",
+        FRAME_DELTA_MIN, FRAME_DELTA_MAX, frame_first, frame_second))
     end
     completed = 1'b1;
   endtask

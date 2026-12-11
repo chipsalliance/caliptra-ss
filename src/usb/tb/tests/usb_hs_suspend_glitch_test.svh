@@ -28,6 +28,11 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
   // Glitch ends inside the 3.2 us debounce window that precedes the sample.
   localparam time GLITCH_LEAD = 1500ns;
   localparam time GLITCH_WIDTH = 200ns;
+  // DUT LineState debounce before the sample (3.2 us).
+  localparam time DUT_DEBOUNCE = 3200ns;
+  // UTMI 1.05 Table 1 LineState encoding.
+  localparam logic [1:0] LINESTATE_SE0 = 2'b00;
+  localparam logic [1:0] LINESTATE_J = 2'b01;
   localparam time SUSPEND_TIMEOUT = 6ms;
   localparam time RESET_TIMEOUT = 2ms;
   // Normal suspend follows TWTRSTHS + TWTRSM (200 us); bus-event timer saturation takes 3.072 ms.
@@ -76,6 +81,9 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
     logic [31:0] command;
     logic [31:0] dsus_mask;
     time sample_entry;
+    time t2;
+    time glitch_se0;
+    time glitch_j;
     bit reset_drive_ended;
     bit reset_completed;
 
@@ -92,10 +100,32 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
       // Synopsys short_reset pattern: glitch SE0, then drive J explicitly
       // because the remote UTMI PHY LineState is driven externally.
       #(DUT_TWTRSTHS - GLITCH_LEAD);
+      t2 = sample_entry + DUT_TWTRSTHS;
+      if (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.LineState !== LINESTATE_J) begin
+        `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("Expected idle J before the glitch; LineState=%b",
+          p_sequencer.usb_20_mac_if.utmi_dut_mac_if.LineState))
+      end
+      // Prove the glitch reaches the DUT LineState inside the debounce window before T2.
+      fork
+        begin
+          wait (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.LineState === LINESTATE_SE0);
+          glitch_se0 = $time;
+          wait (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.LineState === LINESTATE_J);
+          glitch_j = $time;
+        end
+      join_none
       drive_line(svt_usb_physical_service::DRIVE_SE0);
       #(GLITCH_WIDTH);
       drive_line(svt_usb_physical_service::DRIVE_J);
-      `uvm_info("USB_SUSPEND_GLITCH", "LineState glitch driven before the DUT suspend/reset sample", UVM_LOW)
+      if ($time < t2) begin
+        #(t2 - $time);
+      end
+      if (glitch_se0 == 0 || glitch_j == 0 || glitch_se0 < t2 - DUT_DEBOUNCE || glitch_j >= t2) begin
+        `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("LineState glitch not inside the debounce window before T2=%0t: SE0 at %0t, J at %0t",
+          t2, glitch_se0, glitch_j))
+      end
+      `uvm_info("USB_SUSPEND_GLITCH", $sformatf("LineState glitch SE0 at %0t, J at %0t, before the DUT sample at T2=%0t",
+        glitch_se0, glitch_j, t2), UVM_LOW)
     end
 
     poll_csr_bits("DEVCMDSTAT.DSUS set", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, dsus_mask, 1'b1, SUSPEND_TIMEOUT, command);
