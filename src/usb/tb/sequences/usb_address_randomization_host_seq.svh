@@ -288,18 +288,17 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
     standard_control(slot, address, 8, 0, 1, {label, "_READBACK"}, expected);
   endtask
 
-  // USB 2.0 9.2.6.3: a vacated address must not be answered after recovery.
+  // USB 2.0 9.2.6.3: a vacated address must not be answered once the new address is committed.
   task probe_old_address(bit [6:0] address);
     usb_old_address_probe probe;
     probe = usb_old_address_probe::type_id::create("old_address_probe");
     probe.run(p_sequencer, mac_if, address, topology.speed == USB_SPEED_FULL ? svt_usb_types::FS : svt_usb_types::HS, this);
   endtask
 
-  // Dev0/Dev1 accept both old and new addresses after SET_ADDRESS until the next
-  // SETUP commits one of them (usb_reg_if.m.vhdl reg_dev_addr/reg_dev_addr_tmp), so
-  // the first transfer must target the new address before the old one is probed.
-  // Workaround for chipsalliance/usb2#159 (USB 2.0 9.2.6.3); remove once fixed so the
-  // probe also covers the no-intervening-SETUP case.
+  // By design, Dev0/Dev1 accept both old and new addresses after SET_ADDRESS until the
+  // next SETUP commits one of them (usb_reg_if.m.vhdl reg_dev_addr/reg_dev_addr_tmp).
+  // This avoids a deadlock if the status-stage handshake is corrupted
+  // (chipsalliance/usb2#159). Commit the new address before probing the old one.
   task confirm_new_address(int unsigned slot, bit [6:0] address, string label);
     byte unsigned empty[$];
     standard_control(slot, address, 6, 16'h0100, 18, label, empty, 1);

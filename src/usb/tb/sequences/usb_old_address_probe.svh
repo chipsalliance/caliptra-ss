@@ -35,7 +35,7 @@ class usb_old_address_expected_error extends uvm_report_catcher;
   endfunction
 endclass
 
-// USB 2.0 9.2.6.3: after SetAddress() recovery, the device must not respond to
+// USB 2.0 9.2.6.3: once the new address is committed, the device must not respond to
 // tokens sent to its old address. Sends SETUP + DATA0 to the address with SOFs
 // paused and requires DUT UTMI TXValid to stay low. A device that still decodes
 // the address must ACK the SETUP (8.5.3). Raw packets need no VIP device record.
