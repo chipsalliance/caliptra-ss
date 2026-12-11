@@ -11,9 +11,12 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 3.0
   owner: "Caleb Whitehead"
+  # Recommendation: Add const definitions in tb_top_pkg
+  #                 Use those consts in aaxi4_interconnect.sv
+  #                 Same consts in caliptra_ss_top_cov_if.sv
 - filename: "src/integration/coverage/caliptra_ss_top_cov_if.sv"
   text: "        // FIXME replace these magic numbers with some macro once soc_address_map is updated"
-  comment: "Shared address constants are a maintenance enhancement; no incorrect current coverage bounds established. Deferred beyond 2.2."
+  comment: "Known coverage limitation: FC read/write coverpoints include 0x7000_0200-0x7000_03ff beyond the routed FC aperture ending at 0x7000_01ff (aaxi4_interconnect.sv); out-of-aperture requests can count as FC coverage without reaching the controller. Correct bounds and centralize constants after 2.2."
   ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/caliptra_ss_mcu_sram_to_sha/cptra_mcu_sram_to_sha.c"
