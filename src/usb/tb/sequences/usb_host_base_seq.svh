@@ -152,6 +152,21 @@ class usb_host_base_seq extends uvm_sequence;
       device_slot, usb_cfg.remote_device_cfg[device_slot].connected_bus_speed.name(), packet_size), UVM_LOW)
   endfunction
 
+  // Reprogram the host's legacy LPM resume drive for one HIRD on a quiescent link.
+  function void configure_legacy_lpm_hird(bit [3:0] hird);
+    svt_usb_configuration hird_cfg;
+    if (host_agent == null || usb_cfg == null || watch_active) begin
+      `uvm_fatal(report_id(), "LPM HIRD reconfiguration requires resolved, quiescent native context")
+    end
+    if (!$cast(hird_cfg, usb_cfg.clone())) begin
+      `uvm_fatal(report_id(), "Unable to clone native configuration for LPM HIRD")
+    end
+    usb_vip_cfg_builder::set_legacy_lpm_resume_drive(hird_cfg, hird);
+    host_agent.reconfigure(hird_cfg);
+    usb_cfg = hird_cfg;
+    `uvm_info(report_id(), $sformatf("Native legacy LPM resume drive set for HIRD=%0d: %0.0f ps", hird, usb_cfg.tl1hubdrvresume1), UVM_LOW)
+  endfunction
+
   // USB2 5.5.3: bootstrap FS at8; HS uses its required64-byte control pipe.
   function void prepare_ep0_discovery(int unsigned device_slot);
     if (usb_cfg == null || device_slot >= usb_cfg.remote_device_cfg.size() ||

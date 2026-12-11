@@ -321,6 +321,9 @@ package usb_tb_pkg;
   // Common native L1/L2 host-resume engines for both configured USB2 speeds.
   `include "sequences/usb_host_resume_host_seq.svh"
   `include "sequences/usb_host_resume_seq.svh"
+  `include "sequences/usb_lpm_token_host_seq.svh"
+  `include "sequences/usb_lpm_hub_port_host_seq.svh"
+  `include "sequences/usb_lpm_response_seq.svh"
   `include "sequences/usb_bus_reset_host_seq.svh"
   `include "sequences/usb_bus_reset_seq.svh"
 
@@ -349,6 +352,7 @@ package usb_tb_pkg;
   `include "tests/usb_bad_pid_test.svh"
   `include "tests/usb_l2_host_resume_test.svh"
   `include "tests/usb_l1_host_resume_test.svh"
+  `include "tests/usb_lpm_response_test.svh"
   `include "tests/usb_bus_reset_test.svh"
   `include "tests/usb_double_buffer_bulk_test.svh"
   `include "tests/usb_axi_during_usb_traffic_test.svh"

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# LPM HIRD 0..15 sweep where DEV0 answers every LPM with STALL (usb_pie EXT token response).
+---
+seed: 1
+testname: usb_fs_lpm_stall
+plusargs:
+  - '+UVM_TESTNAME=usb_lpm_response_test'
+  - '+usb_speed=FS'
+  - '+usb_lpm_response=STALL'

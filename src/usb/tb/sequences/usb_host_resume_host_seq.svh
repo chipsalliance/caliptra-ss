@@ -23,6 +23,7 @@ class usb_host_resume_host_seq extends usb_host_base_seq;
   bit legacy_lpm_confirmed;
   bit [6:0] device_address = USB_DEFAULT_DEVICE_ADDRESS;
   bit [3:0] lpm_hird = 4'h1;
+  bit lpm_bremotewake = 1'b1;
   uvm_event dut_suspended;
   uvm_event host_ready;
   uvm_event recovery_complete;
@@ -83,11 +84,15 @@ class usb_host_resume_host_seq extends usb_host_base_seq;
       real expected_ps;
       real tolerance_ps;
 
-      if (!(legacy_lpm_confirmed === 1'b1) || !(lpm_hird === 4'h1)) begin
-        `uvm_fatal(report_id(), "Legacy LPM host resume requires on-wire confirmation and HIRD1")
+      if (!(legacy_lpm_confirmed === 1'b1)) begin
+        `uvm_fatal(report_id(), "Legacy LPM host resume requires on-wire confirmation")
       end
       expected_ps = usb_vip_cfg_builder::vip_ps(50us + 75us * int'(lpm_hird));
       tolerance_ps = usb_vip_cfg_builder::vip_ps(1us);
+      // The build-time policy programs HIRD=1; other HIRD values reprogram the drive.
+      if (!((usb_cfg.tl1hubdrvresume1 == expected_ps) === 1'b1)) begin
+        configure_legacy_lpm_hird(lpm_hird);
+      end
       if (!(usb_cfg.select_lpm_errata_mode === 1'b0) ||
           !((usb_cfg.tl1hubdrvresume1 == expected_ps) === 1'b1) ||
           !((usb_cfg.tl1hubdrvresume1_min == expected_ps - tolerance_ps) === 1'b1) ||
@@ -167,7 +172,7 @@ class usb_host_resume_host_seq extends usb_host_base_seq;
       lpm_sequence.blinkstate = 4'h1;
       lpm_sequence.dev_address = device_address;
       lpm_sequence.lpm_hird = lpm_hird;
-      lpm_sequence.lpm_bremotewake = 1'b1;
+      lpm_sequence.lpm_bremotewake = lpm_bremotewake;
       begin_l1_host_residency_watch(link_state_timeout);
       run_native_service(lpm_sequence, p_sequencer.prot_service_sequencer);
     end else begin
