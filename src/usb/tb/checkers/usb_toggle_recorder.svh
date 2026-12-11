@@ -64,7 +64,9 @@ class usb_toggle_recorder extends svt_usb_link_monitor_callback;
 
     if (packet == null) `uvm_fatal("USB_TOGGLE_REC", "Missing native wire packet")
     pid = packet.get_pid_name_val();
-    if (packet.pid_type == svt_usb_packet::TOKEN) begin
+    // PING is a Special PID (USB 2.0 Table 8-1); SVT reports it as SPECIAL.
+    if (packet.pid_type == svt_usb_packet::TOKEN ||
+        (packet.pid_type == svt_usb_packet::SPECIAL && pid == svt_usb_packet::PING)) begin
       if (!host_tx || !(pid inside {svt_usb_packet::IN, svt_usb_packet::OUT, svt_usb_packet::SETUP, svt_usb_packet::PING})) begin
         return;
       end
@@ -140,6 +142,25 @@ class usb_toggle_recorder extends svt_usb_link_monitor_callback;
       last_address = records[index].device_address;
     end
     return switches;
+  endfunction
+
+  // Time window of the successful data transactions (DATA packet plus ACK or
+  // NYET) for one device endpoint and token since a mark. count is zero when
+  // there were none.
+  function void data_window(int unsigned since, bit [6:0] address, bit [3:0] endpoint,
+                            svt_usb_packet::pid_name_enum token, output realtime first,
+                            output realtime last, output int unsigned count);
+    first = 0;
+    last = 0;
+    count = 0;
+    for (int unsigned index = since; index < records.size(); index++) begin
+      if (records[index].device_address != address || records[index].endpoint_number != endpoint ||
+          records[index].token_pid != token || !records[index].has_data || !records[index].has_handshake ||
+          !(records[index].handshake_pid inside {svt_usb_packet::ACK, svt_usb_packet::NYET})) continue;
+      if (count == 0) first = records[index].token_time;
+      last = records[index].token_time;
+      count++;
+    end
   endfunction
 
   // True when a NAK handshake was recorded for the endpoint since a mark.

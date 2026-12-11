@@ -12,13 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Hub topology with both device controllers configured. Two scenarios:
+// Hub topology with both device controllers configured. Three scenarios:
 //
 // TRAFFIC
-//   A. Bulk OUT and bulk IN on EP1 of DEV0 and DEV1 are armed and submitted at
-//      the same time. Every payload is checked, both device endpoint words
-//      must retire, and the wire recorder must see transactions to the two
-//      device addresses interleave (at least one A-B-A switch).
+//   A. Each device firmware arms one 1000-byte bulk OUT and one bulk IN word on
+//      EP1, so all four endpoints are Active together. The host moves the data
+//      as four concurrent streams of one-packet transfers. Every payload is
+//      checked, and on the wire the span of each stream's ACKed data packets
+//      must overlap a stream on the other device.
 //   B. DEV1 firmware skips an armed EP1 OUT buffer (EPSKIP) while a DEV0
 //      multi-packet bulk OUT is in progress, then DEV0 skips an armed EP1 OUT
 //      buffer while a DEV1 bulk IN is in progress. Each skip must clear only
@@ -123,7 +124,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
   // Fill an IN buffer with the host-checked pattern and hand it to hardware.
   // A pending firmware toggle reset (TR/TV) is preserved, as Guide 4.2.3
   // requires TR to stay set until hardware consumes it.
-  task arm_in(int unsigned index, int unsigned byte_count, logic [31:0] buffer_offset);
+  task arm_in(int unsigned index, int unsigned byte_count, logic [31:0] buffer_offset, int unsigned first_byte = 0);
     usb_dual_dev_init_seq fw;
     logic [7:0] base;
 
@@ -134,7 +135,7 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
 
       word = 0;
       for (int unsigned lane = 0; lane < 4 && offset + lane < byte_count; lane++) begin
-        word[8 * lane +: 8] = base + 8'(offset + lane);
+        word[8 * lane +: 8] = base + 8'(first_byte + offset + lane);
       end
       fw.write32(fw.device_sram_target(), buffer_offset + offset, word);
     end
@@ -335,49 +336,90 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
   // TRAFFIC scenario
   // ---------------------------------------------------------------------------
 
-  task traffic_concurrent();
-    usb_dual_dev_ep_host_seq transfers[4];
-    int unsigned since;
-    int unsigned switches;
-    realtime latest_start;
-    realtime earliest_end;
+  // Host side of one Phase A stream: back-to-back one-packet transfers that
+  // together move total bytes of the endpoint's pattern. Each transfer ends on
+  // its exact length (USB 2.0 5.8.3), so the SVT host can serve the other
+  // streams between packets.
+  task host_packet_stream(int unsigned index, usb_endpoint_cfg endpoint, int unsigned total,
+                          ref usb_dual_dev_ep_host_seq transfers[$]);
+    for (int unsigned offset = 0; offset < total; offset += endpoint.max_packet_size) begin
+      usb_dual_dev_ep_host_seq transfer;
+      int unsigned count;
 
-    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A: concurrent bulk OUT and IN on both devices, %0d bytes each", concurrent_bytes), UVM_LOW)
+      count = (total - offset < endpoint.max_packet_size) ? total - offset : endpoint.max_packet_size;
+      transfer = device_transfer(index, endpoint, count,
+        $sformatf("DEV%0d concurrent %s bytes %0d-%0d", index, endpoint.short_name(), offset, offset + count - 1));
+      transfer.payload_base = payload_base(index, endpoint.direction) + 8'(offset);
+      run_host(transfer);
+      transfers.push_back(transfer);
+    end
+  endtask
+
+  task traffic_concurrent();
+    usb_dual_dev_ep_host_seq stream0_out[$];
+    usb_dual_dev_ep_host_seq stream0_in[$];
+    usb_dual_dev_ep_host_seq stream1_out[$];
+    usb_dual_dev_ep_host_seq stream1_in[$];
+    string labels[4];
+    bit [6:0] addresses[4];
+    svt_usb_packet::pid_name_enum tokens[4];
+    realtime first[4];
+    realtime last[4];
+    int unsigned count[4];
+    int unsigned since;
+    string windows;
+
+    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A: concurrent bulk OUT and IN on both devices, %0d bytes each in one-packet host transfers",
+      concurrent_bytes), UVM_LOW)
+    // One Active word per endpoint for the whole phase: all four endpoints on
+    // both devices are owned by hardware at the same time.
     for (int unsigned index = 0; index < 2; index++) begin
       controllers[index].check_buffer_clear_of_endpoint_list("Dual OUT", out_buffer_offset, concurrent_bytes);
       controllers[index].check_buffer_clear_of_endpoint_list("Dual IN", in_buffer_offset, concurrent_bytes);
       arm_out(index, concurrent_bytes, out_buffer_offset);
       arm_in(index, concurrent_bytes, in_buffer_offset);
-      transfers[2 * index] = device_transfer(index, ep1_out, concurrent_bytes, $sformatf("DEV%0d concurrent bulk OUT", index));
-      transfers[2 * index + 1] = device_transfer(index, ep1_in, concurrent_bytes, $sformatf("DEV%0d concurrent bulk IN", index));
     end
     since = recorder.mark();
     fork
-      run_host(transfers[0]);
-      run_host(transfers[1]);
-      run_host(transfers[2]);
-      run_host(transfers[3]);
+      host_packet_stream(0, ep1_out, concurrent_bytes, stream0_out);
+      host_packet_stream(0, ep1_in, concurrent_bytes, stream0_in);
+      host_packet_stream(1, ep1_out, concurrent_bytes, stream1_out);
+      host_packet_stream(1, ep1_in, concurrent_bytes, stream1_in);
     join
-    latest_start = 0;
-    earliest_end = transfers[0].ended_at;
-    foreach (transfers[index]) begin
-      if (transfers[index].submitted_at > latest_start) latest_start = transfers[index].submitted_at;
-      if (transfers[index].ended_at < earliest_end) earliest_end = transfers[index].ended_at;
-    end
-    if (!(latest_start < earliest_end)) begin
-      `uvm_fatal("USB_DUAL_DEV", $sformatf("Transfers did not overlap: latest submit=%0t earliest end=%0t", latest_start, earliest_end))
-    end
-    switches = recorder.address_switches(since, device_address(0), device_address(1));
-    if (switches < 2) begin
-      `uvm_fatal("USB_DUAL_DEV", $sformatf("Bus transactions to DEV0 and DEV1 did not interleave: %0d address switches", switches))
-    end
     for (int unsigned index = 0; index < 2; index++) begin
       wait_retired(index, ep1_out, "Phase A");
       wait_retired(index, ep1_in, "Phase A");
       check_out_payload(index, out_buffer_offset, concurrent_bytes, "Phase A");
     end
-    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A passed: 4 transfers overlapped (%0t..%0t), %0d DEV0/DEV1 bus switches",
-      latest_start, earliest_end, switches), UVM_LOW)
+
+    // Bus-activity window of each stream: first to last ACKed data packet.
+    // Every DEV0 window must overlap a DEV1 window and every DEV1 window a
+    // DEV0 window; serial service of the four streams cannot pass this.
+    labels = '{"DEV0 EP1 OUT", "DEV0 EP1 IN", "DEV1 EP1 OUT", "DEV1 EP1 IN"};
+    addresses = '{device_address(0), device_address(0), device_address(1), device_address(1)};
+    tokens = '{svt_usb_packet::OUT, svt_usb_packet::IN, svt_usb_packet::OUT, svt_usb_packet::IN};
+    windows = "";
+    foreach (labels[index]) begin
+      recorder.data_window(since, addresses[index], 1, tokens[index], first[index], last[index], count[index]);
+      if (count[index] < 2) begin
+        `uvm_fatal("USB_DUAL_DEV", $sformatf("Phase A: %s recorded %0d data packets; at least 2 are needed", labels[index], count[index]))
+      end
+      windows = {windows, $sformatf(" %s=[%0t..%0t,%0d pkts]", labels[index], first[index], last[index], count[index])};
+    end
+    foreach (labels[a]) begin
+      bit overlapped;
+
+      overlapped = 1'b0;
+      foreach (labels[b]) begin
+        if ((a < 2) == (b < 2)) continue;
+        if (first[a] < last[b] && first[b] < last[a]) overlapped = 1'b1;
+      end
+      if (!overlapped) begin
+        `uvm_fatal("USB_DUAL_DEV", $sformatf("Phase A: %s did not overlap any stream on the other device:%s", labels[a], windows))
+      end
+    end
+    `uvm_info("USB_DUAL_DEV", $sformatf("Phase A passed: every stream overlaps the other device on the bus, %0d DEV0/DEV1 data switches:%s",
+      recorder.address_switches(since, device_address(0), device_address(1)), windows), UVM_LOW)
   endtask
 
   // Skip an armed OUT word on skip_index while peer_index moves data.
@@ -679,7 +721,12 @@ class usb_hub_dual_dev_seq extends usb_base_seq;
     end
     p_sequencer.cfg.validate_init_fixture();
     `uvm_info("USB_DUAL_DEV", $sformatf("Starting dual-device scenario %s at %s", scenario.name(), p_sequencer.cfg.speed.name()), UVM_LOW)
-    if (p_sequencer.cfg.speed == USB_SPEED_FULL && skip_peer_bytes > 1000) skip_peer_bytes = 1000;
+    if (p_sequencer.cfg.speed == USB_SPEED_FULL) begin
+      if (skip_peer_bytes > 1000) skip_peer_bytes = 1000;
+      // FS moves about 1.5 bytes/us; four concurrent 1000-byte transfers need
+      // more than 2.7 ms of bus time.
+      if (device_timeout < 10ms) device_timeout = 10ms;
+    end
     run_initialization();
     ep1_in = get_endpoint(1, USB_DIRECTION_IN);
     ep1_out = get_endpoint(1, USB_DIRECTION_OUT);

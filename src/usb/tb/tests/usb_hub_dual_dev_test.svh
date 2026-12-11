@@ -27,6 +27,18 @@ class usb_hub_dual_dev_test extends usb_hub_init_test;
     test_timeout = 40ms;
   endfunction
 
+  // Phase A splits bulk IN into exact-length one-packet transfers; USB 2.0
+  // 5.8.3 ends such a transfer without a zero-length packet.
+  virtual function void configure_env_cfg(usb_env_cfg cfg);
+    super.configure_env_cfg(cfg);
+    foreach (cfg.endpoint_cfgs[index]) begin
+      if (cfg.endpoint_cfgs[index].transfer_type == USB_TRANSFER_TYPE_BULK &&
+          cfg.endpoint_cfgs[index].direction == USB_DIRECTION_IN) begin
+        cfg.endpoint_cfgs[index].allow_aligned_transfer_without_zero_length = 1'b1;
+      end
+    end
+  endfunction
+
   task run_phase(uvm_phase phase);
     usb_hub_dual_dev_seq scenario_sequence;
     string scenario_name;

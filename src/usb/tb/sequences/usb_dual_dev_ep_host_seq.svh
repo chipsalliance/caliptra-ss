@@ -80,12 +80,10 @@ class usb_dual_dev_ep_host_seq extends usb_host_base_seq;
 
   virtual task body();
     svt_usb_transfer transfer;
-    uvm_sequence_item response;
     svt_usb_transfer::transfer_type_enum expected_type;
     bit aligned_payload;
     bit no_zlp;
     bit ended;
-    int scheduled_microframe;
 
     completed = 1'b0;
     if (!(transfer_type inside {USB_TRANSFER_TYPE_BULK, USB_TRANSFER_TYPE_INTERRUPT}) ||
@@ -103,6 +101,38 @@ class usb_dual_dev_ep_host_seq extends usb_host_base_seq;
     no_zlp = aligned_payload &&
              usb_cfg.remote_device_cfg[device_anchor_index].endpoint_cfg[endpoint_anchor_index].allow_aligned_transfer_without_zero_length;
     transfer = svt_usb_transfer::type_id::create("dual_dev_transfer");
+    // One deadline bounds submission, the routed response and the item's end.
+    ended = 1'b0;
+    submitted_at = $realtime;
+    fork
+      begin
+        fork
+          begin
+            submit_and_wait(transfer, expected_type, no_zlp);
+            ended = 1'b1;
+          end
+          begin
+            #(transfer_timeout);
+          end
+        join_any
+        disable fork;
+      end
+    join
+    if (!ended) `uvm_fatal(report_id(), $sformatf("%s did not end within %0t of submission", transfer_label, transfer_timeout))
+    ended_at = $realtime;
+    completed_transfer = transfer;
+    check_outcome(transfer);
+    completed = 1'b1;
+    `uvm_info(report_id(), $sformatf("%s %s: bytes=%0d submit=%0t end=%0t", transfer_label,
+      expected_outcome == EXPECT_STALL ? "stalled as expected" : "accepted",
+      transfer.completed_payload_bytes(), submitted_at, ended_at), UVM_LOW)
+  endtask
+
+  // Submit one native item and wait for its routed response and end_event.
+  protected task submit_and_wait(svt_usb_transfer transfer, svt_usb_transfer::transfer_type_enum expected_type, bit no_zlp);
+    uvm_sequence_item response;
+    int scheduled_microframe;
+
     start_item(transfer, -1, p_sequencer.xfer_sequencer);
     transfer.cfg = usb_cfg;
     transfer.fix_anchors(device_anchor_index, endpoint_anchor_index, 0);
@@ -143,36 +173,13 @@ class usb_dual_dev_ep_host_seq extends usb_host_base_seq;
     `uvm_info(report_id(), $sformatf("%s submit: anchor=%0d addr=%0d ep=%0d %s %s bytes=%0d expect=%s",
       transfer_label, device_anchor_index, device_address, ep_number, direction.name(), transfer_type.name(),
       payload_byte_count, expected_outcome.name()), UVM_LOW)
-    submitted_at = $realtime;
     finish_item(transfer);
     get_response(response, transfer.get_transaction_id());
     if (response == null || response.get_sequence_id() != transfer.get_sequence_id() ||
         response.get_transaction_id() != transfer.get_transaction_id()) begin
       `uvm_fatal(report_id(), $sformatf("%s received a wrong routed response", transfer_label))
     end
-    ended = 1'b0;
-    fork
-      begin
-        fork
-          begin
-            transfer.end_event.wait_on();
-            ended = 1'b1;
-          end
-          begin
-            #(transfer_timeout);
-          end
-        join_any
-        disable fork;
-      end
-    join
-    if (!ended) `uvm_fatal(report_id(), $sformatf("%s did not end within %0t", transfer_label, transfer_timeout))
-    ended_at = $realtime;
-    completed_transfer = transfer;
-    check_outcome(transfer);
-    completed = 1'b1;
-    `uvm_info(report_id(), $sformatf("%s %s: bytes=%0d submit=%0t end=%0t", transfer_label,
-      expected_outcome == EXPECT_STALL ? "stalled as expected" : "accepted",
-      transfer.completed_payload_bytes(), submitted_at, ended_at), UVM_LOW)
+    transfer.end_event.wait_on();
   endtask
 
   protected function void check_outcome(svt_usb_transfer transfer);
