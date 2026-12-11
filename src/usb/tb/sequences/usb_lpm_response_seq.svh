@@ -220,7 +220,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
           add_case(cases, target, 4'(h), 4'h0, 1'b1, 1'b1, 4'h1, LPM_RESPONSE_NYET, "DATA_PENDING");
         end
         // usb_pie checks NYET before STALL.
-        if (h == 0 || h == hird_only) begin
+        if (h == 0 || hird_only >= 0) begin
           if (target == TARGET_DEV0) begin
             add_case(cases, target, 4'(h), 4'h0, 1'b1, 1'b0, 4'h1, LPM_RESPONSE_NYET, "DATA_PENDING beats LPM_SUP=0");
           end else if (h < 15) begin
@@ -255,7 +255,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       LPM_RESPONSE_STALL: begin
         add_case(cases, target, 4'(h), 4'h0, 1'b0, 1'b0, 4'h1, LPM_RESPONSE_STALL, "LPM_SUP=0");
         // usb_app_hw_hub checks STALL before NYET (opposite of usb_pie).
-        if (h == 0 || h == hird_only) begin
+        if (h == 0 || hird_only >= 0) begin
           add_case(cases, target, 4'(h), 4'h0, 1'b1, 1'b0, 4'h1, LPM_RESPONSE_STALL, "LPM_SUP=0 beats DATA_PENDING");
         end
       end
@@ -609,10 +609,13 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   protected task run_disabled_port_case();
     usb_lpm_hub_port_host_seq port_seq;
     logic [31:0] hird_before;
+    logic [31:0] rewp_before;
     logic [31:0] value;
     program_lpm_controls(TARGET_PORT2, 4'h0, 1'b0, 1'b1);
     read_field(dev_reg(TARGET_PORT2, "LPM"), "HIRD_HW", hird_before);
     run_port_op(usb_lpm_hub_port_host_seq::DISABLE_PORT, 2, 1'b1);
+    // Snapshot after the disable: the upstream remote-wake term no longer reaches a disabled port.
+    read_field(dev_reg(TARGET_PORT2, "DEVCMDSTAT"), "LPM_REWP", rewp_before);
     port_seq = usb_lpm_hub_port_host_seq::type_id::create("port_l1_disabled");
     port_seq.topology = p_sequencer.cfg;
     port_seq.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
@@ -620,6 +623,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     port_seq.port = 2;
     port_seq.lpm_hird = ~hird_before[3:0];
     port_seq.child_address = 7'(p_sequencer.cfg.device_address + 2);
+    port_seq.remote_wake = ~rewp_before[0];
     port_seq.check_status = 1'b0;
     port_seq.start(p_sequencer.host_sequencer);
     if (!(port_seq.observed_status inside {8'h00, 8'h10, 8'h11, 8'h30})) begin
@@ -633,6 +637,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     if (value !== hird_before) begin
       `uvm_fatal("USB_LPM_RESPONSE", $sformatf("SetAndTest to disabled port 2 changed HIRD_HW %0d -> %0d", hird_before, value))
     end
+    check_lpm_rewp(TARGET_PORT2, rewp_before[0], "SetAndTest to disabled port 2");
     `uvm_info("USB_LPM_RESPONSE", $sformatf("Disabled port 2 PASS: no-operation, completion code %02h", port_seq.observed_status), UVM_LOW)
   endtask
 

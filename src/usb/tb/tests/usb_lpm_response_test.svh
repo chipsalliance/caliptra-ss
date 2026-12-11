@@ -66,12 +66,28 @@ class usb_lpm_response_test extends usb_base_test;
       end
     endcase
     values.delete();
-    if (clp.get_arg_values("+usb_lpm_hird=", values) > 0) begin
-      sequence_handle.hird_only = values[0].atoi();
-    end
-    if (sequence_handle.hird_only > 15) begin
-      `uvm_fatal("USB_LPM_TEST", "+usb_lpm_hird must be 0..15")
-    end
+    case (clp.get_arg_values("+usb_lpm_hird=", values))
+      0: begin
+      end
+      1: begin
+        // Decimal 0..15 only; atoi() would turn a typo into HIRD 0.
+        if (values[0].len() == 0 || values[0].len() > 2) begin
+          `uvm_fatal("USB_LPM_TEST", $sformatf("+usb_lpm_hird must be 0..15, not '%s'", values[0]))
+        end
+        for (int i = 0; i < values[0].len(); i++) begin
+          if (values[0][i] < 8'h30 || values[0][i] > 8'h39) begin
+            `uvm_fatal("USB_LPM_TEST", $sformatf("+usb_lpm_hird must be 0..15, not '%s'", values[0]))
+          end
+        end
+        sequence_handle.hird_only = values[0].atoi();
+        if (sequence_handle.hird_only > 15) begin
+          `uvm_fatal("USB_LPM_TEST", $sformatf("+usb_lpm_hird must be 0..15, not '%s'", values[0]))
+        end
+      end
+      default: begin
+        `uvm_fatal("USB_LPM_TEST", "Supply at most one +usb_lpm_hird=N")
+      end
+    endcase
     sequence_handle.check_set_and_test_wlength = clp.get_arg_matches("+usb_lpm_check_wlength", values) > 0;
     sequence_handle.check_hub_change_pending = clp.get_arg_matches("+usb_lpm_check_hub_pending", values) > 0;
     sequence_handle.check_l1_entry_change = clp.get_arg_matches("+usb_lpm_check_l1_entry_change", values) > 0;
