@@ -356,8 +356,16 @@ class usb_init_seq extends usb_base_seq;
   // Caller serializes rearms with this task. Read once to preserve descriptor fields
   // and change Disabled only while software owns the word; Active-state recovery
   // remains unsupported. applied is true only after all required writes complete.
+  // USB 2.0 9.1.1.5/9.4.5: bus reset, SetConfiguration and SetInterface clear Halt,
+  // and a configuration event restores DATA0. Guide 5 uses the halt-clear
+  // procedure (TR=1, TV=0 on the EPINUSE-selected entry, as apply_endpoint_halt);
+  // bus reset already cleared the hardware toggle, so TR is written only for a
+  // bulk endpoint still at DATA1. Periodic entries use bit 27 as RF, so a
+  // periodic toggle reset is unsupported.
   task update_generic_endpoint_policy(byte unsigned configuration, byte unsigned alternate, output bit applied);
     bit endpoints_enabled;
+    logic [31:0] toggles;
+    logic [31:0] in_use;
 
     applied = 1'b0;
     enter_reset_recovery();
@@ -365,24 +373,50 @@ class usb_init_seq extends usb_base_seq;
                         (!p_sequencer.cfg.requires_alternate_setting() || alternate != 0);
     `uvm_info("USB_INIT_SEQ", $sformatf("Applying generic endpoint policy: configuration=%0d alternate=%0d endpoints_enabled=%0b advertised_endpoints=%0d",
       configuration, alternate, endpoints_enabled, p_sequencer.cfg.endpoint_cfgs.size()), UVM_LOW)
+    toggles = 32'h0;
+    in_use = 32'h0;
+    if (endpoints_enabled) begin
+      ral_read32("EPTOGGLE", p_sequencer.reg_model.combo.dev0_csr.EPTOGGLE, toggles);
+      ral_read32("EPINUSE", p_sequencer.reg_model.combo.dev0_csr.EPINUSE, in_use);
+    end
     foreach (p_sequencer.cfg.endpoint_cfgs[endpoint_index]) begin
       usb_endpoint_cfg endpoint;
+      bit reset_toggle;
+      int unsigned selected;
 
       endpoint = p_sequencer.cfg.endpoint_cfgs[endpoint_index];
+      reset_toggle = (toggles & endpoint.csr_bit_mask()) != 0;
+      selected = (in_use & endpoint.csr_bit_mask()) != 0;
+      if (reset_toggle && endpoint.transfer_type == USB_TRANSFER_TYPE_INTERRUPT) begin
+        `uvm_fatal("USB_EP_POLICY_TOGGLE",
+          $sformatf("Configuration toggle reset of periodic %s is unsupported: EPTOGGLE=0x%08h", endpoint.short_name(), toggles))
+        reset_recovery_callers--;
+        return;
+      end
+      reset_toggle &= endpoint.transfer_type == USB_TRANSFER_TYPE_BULK;
       for (int unsigned buffer_select = 0; buffer_select < 2; buffer_select++) begin
         usb_ep_entry_t entry;
+        usb_ep_entry_t updated;
 
         read_endpoint_entry(endpoint, entry, buffer_select);
-        if (entry.disabled === !endpoints_enabled) continue;
+        updated = entry;
+        updated.disabled = !endpoints_enabled;
+        updated.stall = 1'b0;
+        if (reset_toggle && buffer_select == selected) begin
+          updated.toggle_reset = 1'b1;
+          updated.toggle_value = 1'b0;
+        end
+        if (updated === entry) begin
+          continue;
+        end
         if (entry.active !== 1'b0) begin
           `uvm_fatal("USB_EP_POLICY_OWNERSHIP",
-            $sformatf("Disabled change requires software-owned %s buffer %0d; Active-state recovery is unsupported: %s",
+            $sformatf("Endpoint policy change requires software-owned %s buffer %0d; Active-state recovery is unsupported: %s",
               endpoint.short_name(), buffer_select, describe_entry(entry)))
           reset_recovery_callers--;
           return;
         end
-        entry.disabled = !endpoints_enabled;
-        write_endpoint_entry(endpoint, entry, buffer_select);
+        write_endpoint_entry(endpoint, updated, buffer_select);
       end
     end
     applied = 1'b1;
