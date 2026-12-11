@@ -94,11 +94,18 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
   endfunction
 
   // Reconfigure a copy, preserving every other device's address and anchors.
+  // Moving the hub (slot 0) also moves its children's parent address so the
+  // VIP topology never references a vacated hub address.
   task set_slot_address(int unsigned slot, bit [6:0] address);
     svt_usb_configuration next_cfg;
     if (!$cast(next_cfg, usb_cfg.clone())) `uvm_fatal("USB_HUB_HOST", "Cannot clone host topology")
     if (slot >= next_cfg.remote_device_cfg.size()) `uvm_fatal("USB_HUB_HOST", "Missing native device slot")
     next_cfg.remote_device_cfg[slot].device_address = address;
+    if (slot == 0) begin
+      for (int unsigned child = 1; child < next_cfg.remote_device_cfg.size(); child++) begin
+        next_cfg.remote_device_cfg[child].connected_hub_device_address = address;
+      end
+    end
     host_agent.reconfigure(next_cfg);
     usb_cfg = next_cfg;
   endtask
