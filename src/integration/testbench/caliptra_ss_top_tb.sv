@@ -1336,6 +1336,7 @@ module caliptra_ss_top_tb
 
 
     ras_test_ctrl_t ras_test_ctrl;
+    generic_input_wire_ctrl_t generic_input_wire_ctrl;
     logic [63:0] cptra_ss_cptra_core_generic_input_wires_i;
     logic [63:0] cptra_ss_cptra_core_generic_input_wires_bfm;
     logic [63:0] cptra_ss_cptra_core_generic_output_wires_o;
@@ -1491,6 +1492,7 @@ module caliptra_ss_top_tb
 
         // TB Controls
         .ras_test_ctrl(ras_test_ctrl),
+        .generic_input_wire_ctrl(generic_input_wire_ctrl),
         .cycleCnt(cycleCnt),
 
         //Interrupt flags
@@ -2214,8 +2216,12 @@ module caliptra_ss_top_tb
     assign ocp_access_semantics_if_inst.recovery_image_activated       = cptra_ss_usb_recovery_image_activated_o;
     assign ocp_access_semantics_if_inst.i3c_recovery_payload_available = cptra_ss_i3c_recovery_payload_available_o;
     assign ocp_access_semantics_if_inst.i3c_recovery_image_activated   = cptra_ss_i3c_recovery_image_activated_o;
+    // FW-directed override (caliptra_top_tb_services TB command 8'h96) takes
+    // precedence over the SoC BFM, but not over an active OCP FW command.
     assign cptra_ss_cptra_core_generic_input_wires_i                   = ocp_access_semantics_if_inst.fw_command_active ?
                                                                          ocp_access_semantics_if_inst.fw_command_wires :
+                                                                         generic_input_wire_ctrl.override_en ?
+                                                                         generic_input_wire_ctrl.value :
                                                                          cptra_ss_cptra_core_generic_input_wires_bfm;
 
     assign cptra_ss_mci_generic_input_wires_i[31:0] = cptra_ss_mci_generic_input_wires_services[31:0] |
