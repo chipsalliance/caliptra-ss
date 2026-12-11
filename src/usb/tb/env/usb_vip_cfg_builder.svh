@@ -334,9 +334,7 @@ class usb_vip_cfg_builder extends uvm_object;
     // The BOS fixture advertises legacy LPM, and host resume sends HIRD=1.
     // SVT's configuration reference requires programming the ECN drive explicitly.
     cfg.select_lpm_errata_mode = 1'b0;
-    cfg.tl1hubdrvresume1 = vip_ps(125us);
-    cfg.tl1hubdrvresume1_min = vip_ps(124us);
-    cfg.tl1hubdrvresume1_max = vip_ps(126us);
+    set_legacy_lpm_resume_drive(cfg, 4'h1);
     cfg.tl1tokenretry = vip_ps(8us);
     cfg.tl1tokenretry_min = vip_ps(8us);
     cfg.tl1residency = vip_ps(50us);
@@ -354,6 +352,16 @@ class usb_vip_cfg_builder extends uvm_object;
     cfg.tl1exitdevrecovery_min = vip_ps(10us);
     `uvm_info("USB_L1_CFG", $sformatf("Legacy LPM HIRD=1 policy: host drive/check bounds=%0.0f/%0.0f/%0.0f ps",
       cfg.tl1hubdrvresume1, cfg.tl1hubdrvresume1_min, cfg.tl1hubdrvresume1_max), UVM_LOW)
+  endfunction
+
+  // USB 2.0 LPM ECN Table 4-6: the legacy HIRD resume drive is 50 us + 75 us * HIRD.
+  // The checker bounds stay +/-1 us around the drive.
+  static function void set_legacy_lpm_resume_drive(svt_usb_configuration cfg, bit [3:0] hird);
+    real drive_ps;
+    drive_ps = vip_ps(50us + 75us * int'(hird));
+    cfg.tl1hubdrvresume1 = drive_ps;
+    cfg.tl1hubdrvresume1_min = drive_ps - vip_ps(1us);
+    cfg.tl1hubdrvresume1_max = drive_ps + vip_ps(1us);
   endfunction
 
   // Retain protocol-through-PHY traces on both sides for live USB debug.

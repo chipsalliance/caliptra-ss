@@ -44,6 +44,12 @@ contents:
         - ../tests/usb_test_se0_nak.yml
         - ../tests/usb_unsupported_request.yml
         - ../tests/usb_hs_l1_host_resume.yml
+        - ../tests/usb_hs_lpm_ack.yml
+        - ../tests/usb_hs_lpm_nyet.yml
+        - ../tests/usb_hs_lpm_stall.yml
+        - ../tests/usb_hs_hub_lpm_ack.yml
+        - ../tests/usb_hs_hub_lpm_nyet.yml
+        - ../tests/usb_hs_hub_lpm_stall.yml
         - ../tests/usb_hs_l2_host_resume.yml
         - ../tests/usb_hs_l1_remote_wake.yml
         - ../tests/usb_hs_l2_remote_wake.yml
@@ -64,6 +70,12 @@ contents:
         - ../tests/usb_fs_l1_bus_reset.yml
         - ../tests/usb_fs_l2_bus_reset.yml
         - ../tests/usb_fs_l1_host_resume.yml
+        - ../tests/usb_fs_lpm_ack.yml
+        - ../tests/usb_fs_lpm_nyet.yml
+        - ../tests/usb_fs_lpm_stall.yml
+        - ../tests/usb_fs_hub_lpm_ack.yml
+        - ../tests/usb_fs_hub_lpm_nyet.yml
+        - ../tests/usb_fs_hub_lpm_stall.yml
         - ../tests/usb_fs_l2_host_resume.yml
         - ../tests/usb_fs_l1_remote_wake.yml
         - ../tests/usb_fs_l2_remote_wake.yml

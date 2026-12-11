@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hub enabled: LPM HIRD 0..15 sweep where the hub (LPM token), port 1/DEV0 and port 2/DEV1
+# (SetAndTestPortFeature PORT_L1) answer every request with ACK.
+---
+seed: 1
+testname: usb_hs_hub_lpm_ack
+plusargs:
+  - '+UVM_TESTNAME=usb_lpm_response_test'
+  - '+usb_speed=HS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_lpm_response=ACK'
+  - '+UVM_TIMEOUT=400000000,YES'
