@@ -104,8 +104,8 @@ class usb_hs_early_resume_host_seq extends usb_host_base_seq;
     if (k_start == 0 || k_start < k_target || k_start > k_target + K_START_TOLERANCE) begin
       `uvm_fatal(report_id(), $sformatf("Resume K started at %0t, not at the requested %0t", k_start, k_target))
     end
-    `uvm_info(report_id(), $sformatf("Resume K started at %0t (%0d ns before T2); host ENABLED at HS=%0b",
-      k_start, (t2 - k_start) / 1ns, shared_status.host_hi_speed), UVM_LOW)
+    `uvm_info(report_id(), $sformatf("Resume K started at %0t (%0d ns before T2; negative is after); host ENABLED at HS=%0b",
+      k_start, (longint'(t2) - longint'(k_start)) / longint'(1ns), shared_status.host_hi_speed), UVM_LOW)
     completed = 1'b1;
   endtask
 endclass
