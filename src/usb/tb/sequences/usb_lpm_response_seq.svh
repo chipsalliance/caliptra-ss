@@ -64,6 +64,8 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   protected bit legacy_lpm;
   // LPM.HIRD_HW (hub LPM.BESL_HW) reset to 0 and change only on an accepted LPM token.
   protected bit [3:0] accepted_token_hird = 4'h0;
+  // bRemoteWake of the last accepted LPM token (usb_pie pie_lpm_remotewake_enable, reset 0).
+  protected bit accepted_token_rw = 1'b0;
 
   function new(string name = "usb_lpm_response_seq");
     super.new(name);
@@ -349,7 +351,8 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       run_port_case(c, status_target);
       observed = handshake_name(c.expected);
     end else if (c.expected == LPM_RESPONSE_ACK) begin
-      run_ack_cycle(c.hird, address);
+      run_ack_cycle(c.hird, address, c.hird[0]);
+      accepted_token_rw = c.hird[0];
       observed = "ACK";
     end else begin
       usb_lpm_token_host_seq token;
@@ -373,6 +376,10 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Case %0d: expected %s, observed %s", index, c.expected.name(), observed))
     end
     check_hird_hw(index, c);
+    // Bypass: DEVCMDSTAT.LPM_REWP is the bRemoteWake of the last accepted token; a refused token keeps it.
+    if (c.target == TARGET_DEV0) begin
+      check_lpm_rewp(TARGET_DEV0, accepted_token_rw, $sformatf("Case %0d", index));
+    end
     if (c.change_pending) begin
       run_port_op(usb_lpm_hub_port_host_seq::CLEAR_C_PORT_L1, 1, 1'b1);
       check_port_status(1, 1'b0, 1'b0, 1'b1, "after ClearPortFeature(C_PORT_L1)");
@@ -382,8 +389,10 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   endtask
 
   // LPM token targets load HIRD_HW (hub BESL_HW) only on an accepted LPM
-  // (usb_pie set_lpm_l1_state). SetAndTest loads the port's HIRD from wIndex on
-  // every request (usb_app_hw_hub), and DEV0/DEV1 LPM.HIRD_HW mirror it in hub mode.
+  // (usb_pie set_lpm_l1_state). After a SetAndTest Success the port's HIRD from
+  // wIndex is in DEV0/DEV1 LPM.HIRD_HW. For a refused SetAndTest the expected
+  // HIRD_HW is not documented (usb_app_hw_hub loads it on every request, usb_pie
+  // only on ACK), so it is not checked.
   protected task check_hird_hw(int index, lpm_case_t c);
     logic [31:0] value;
     bit [3:0] expected;
@@ -393,6 +402,9 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       read_field(dev_reg(c.target, "LPM"), "HIRD_HW", value);
     end
     if (c.target == TARGET_PORT1 || c.target == TARGET_PORT2) begin
+      if (c.expected != LPM_RESPONSE_ACK) begin
+        return;
+      end
       expected = c.hird;
     end else begin
       if (c.expected == LPM_RESPONSE_ACK) begin
@@ -423,7 +435,8 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     port_seq.port = port;
     port_seq.lpm_hird = c.hird;
     port_seq.child_address = 7'(p_sequencer.cfg.device_address + port);
-    port_seq.remote_wake = c.hird[0];
+    // HIRD[1], not HIRD[0], so it differs from the upstream bRemoteWake in half the iterations.
+    port_seq.remote_wake = c.hird[1];
     port_seq.expected_status = completion_code(c.expected);
     port_seq.start(p_sequencer.host_sequencer);
     read_field(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS", value);
@@ -439,18 +452,32 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     // C_PORT_L1 stays 0 after a refused request. After Success it is checked only with check_l1_entry_change.
     check_port_status(port, c.expected == LPM_RESPONSE_ACK, 1'b0, (c.expected == LPM_RESPONSE_ACK) ? check_l1_entry_change : 1'b1, "after SetAndTest");
     if (c.expected == LPM_RESPONSE_ACK) begin
-      run_port_op(usb_lpm_hub_port_host_seq::CLEAR_PORT_L1, port, clear_change);
+      // In hub mode the device remote-wake permission is the port's wIndex[15] or the upstream bRemoteWake.
+      check_lpm_rewp(status_target, accepted_token_rw | c.hird[1], $sformatf("Port %0d SetAndTest", port));
+      run_port_op(usb_lpm_hub_port_host_seq::CLEAR_PORT_L1, port, 1'b0);
       poll_csr_bits("Port L1 exit", dev_reg(status_target, "DEVCMDSTAT"),
                     field_mask(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS"), 1'b0, l1_timeout, value, status_poll_interval);
       check_lpm_sus(other_port_target(c.target), 1'b0, $sformatf("Port %0d L1 exit", port));
-      // Host-initiated exit sets C_PORT_L1; CLEAR_PORT_L1 also clears it unless clear_change = 0.
-      check_port_status(port, 1'b0, !clear_change, 1'b1, "after ClearPortFeature");
+      // L1 exit sets C_PORT_L1 (LPM ECN 4.10.2.3).
+      check_port_status(port, 1'b0, 1'b1, 1'b1, "after ClearPortFeature(PORT_L1)");
+      if (clear_change) begin
+        run_port_op(usb_lpm_hub_port_host_seq::CLEAR_C_PORT_L1, port, 1'b1);
+        check_port_status(port, 1'b0, 1'b0, 1'b1, "after ClearPortFeature(C_PORT_L1)");
+      end
     end
   endtask
 
   protected function lpm_target_e other_port_target(lpm_target_e target);
     return (target == TARGET_PORT1) ? TARGET_PORT2 : TARGET_PORT1;
   endfunction
+
+  protected task check_lpm_rewp(lpm_target_e target, bit expected, string label);
+    logic [31:0] value;
+    read_field(dev_reg(target, "DEVCMDSTAT"), "LPM_REWP", value);
+    if (value != expected) begin
+      `uvm_fatal("USB_LPM_RESPONSE", $sformatf("%s: %s LPM_REWP=%0d, expected %0d", label, (target == TARGET_PORT2) ? "DEV1" : "DEV0", value, expected))
+    end
+  endtask
 
   protected task check_lpm_sus(lpm_target_e target, bit expected, string label);
     logic [31:0] value;
@@ -482,8 +509,10 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     target = p_sequencer.cfg.hub_enabled ? TARGET_HUB : TARGET_DEV0;
     `uvm_info("USB_LPM_RESPONSE", $sformatf("Priming %s with an accepted LPM, HIRD=%0d", target.name(), PRIME_HIRD), UVM_LOW)
     program_lpm_controls(target, 4'h0, 1'b0, 1'b1);
-    run_ack_cycle(PRIME_HIRD, p_sequencer.cfg.device_address);
+    // bRemoteWake = 1 so the refused tokens that follow must keep LPM_REWP = 1.
+    run_ack_cycle(PRIME_HIRD, p_sequencer.cfg.device_address, 1'b1);
     accepted_token_hird = PRIME_HIRD;
+    accepted_token_rw = 1'b1;
     if (target == TARGET_HUB) begin
       read_field(p_sequencer.reg_model.combo.hub.LPM, "BESL_HW", value);
     end else begin
@@ -616,7 +645,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
   // LPM token ACK: native L1 entry and host resume (usb_host_resume_host_seq),
   // with the DUT side observed through DEVCMDSTAT.LPM_SUS. In hub mode the
   // upstream L1 reaches both enabled ports, so DEV1 is observed too.
-  protected task run_ack_cycle(bit [3:0] hird, bit [6:0] address);
+  protected task run_ack_cycle(bit [3:0] hird, bit [6:0] address, bit bremotewake);
     usb_host_resume_host_seq host_sequence;
     uvm_event dut_suspended;
     uvm_event host_ready;
@@ -634,8 +663,7 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     host_sequence.l1 = 1'b1;
     host_sequence.legacy_lpm_confirmed = legacy_lpm;
     host_sequence.lpm_hird = hird;
-    // Alternate bRemoteWake so the captured bit toggles both ways.
-    host_sequence.lpm_bremotewake = hird[0];
+    host_sequence.lpm_bremotewake = bremotewake;
     host_sequence.device_address = address;
     host_sequence.link_state_timeout = l1_timeout;
     host_sequence.dut_suspended = dut_suspended;
