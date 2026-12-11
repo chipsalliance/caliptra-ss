@@ -205,12 +205,7 @@ class usb_hub_init_seq extends usb_init_seq;
     end
     sticky = ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.LPM_SUP) |
              ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.ENABLE);
-    if (p_sequencer.cfg.phy_if == USB_PHY_ULPI) begin
-      // Keep the receiver awake for the first VBUS RXCMD while still detached;
-      // the connect writes below clear FORCE_NEEDCLK again.
-      ral_write32("HUB_FORCE_NEEDCLK", p_sequencer.reg_model.combo.hub.CONTROL, sticky | ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.FORCE_NEEDCLK));
-      select_phy_if();
-    end
+    ulpi_hub_prepare(sticky);
     vbus = ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.VBUS_DEBOUNCED);
     deadline = $realtime + p_sequencer.cfg.vbus_timeout;
     next_progress = $realtime;
@@ -232,10 +227,7 @@ class usb_hub_init_seq extends usb_init_seq;
       return;
     end
     connected = sticky | ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.DCON);
-    if (p_sequencer.cfg.phy_if == USB_PHY_ULPI) begin
-      ral_write32("HUB_CONNECT_NEEDCLK", p_sequencer.reg_model.combo.hub.CONTROL, connected | ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.FORCE_NEEDCLK));
-      wait_ulpi_fs_termination();
-    end
+    ulpi_hub_connect(connected);
     ral_write32("HUB_CONNECT", p_sequencer.reg_model.combo.hub.CONTROL, connected);
     ral_read32("HUB_CONNECTED", p_sequencer.reg_model.combo.hub.CONTROL, control);
     if (!((control & connected) === connected)) begin

@@ -8,3 +8,4 @@ seed: 1
 testname: usb_utility_timeout
 plusargs:
   - '+UVM_TESTNAME=usb_utility_timeout_test'
+  - '+usb_phy_if=RAND'
