@@ -78,7 +78,7 @@ class usb_host_resume_host_seq extends usb_host_base_seq;
     resume_returned = 1'b0;
     post_resume_sofs = 0;
     resolve_host_context(1'b1);
-    guard_fs_l2 = !l1 && usb_cfg.speed === svt_usb_types::FS;
+    guard_fs_l2 = !l1 && usb_cfg.remote_device_cfg[0].connected_bus_speed === svt_usb_types::FS;
     if (l1) begin
       real expected_ps;
       real tolerance_ps;
@@ -104,13 +104,13 @@ class usb_host_resume_host_seq extends usb_host_base_seq;
     if (guard_fs_l2) begin
       real budget_ps;
       budget_ps = usb_vip_cfg_builder::vip_ps(USB_ACCELERATED_HOST_RESUME_BUDGET);
-      if (l1 || !(usb_cfg.speed === svt_usb_types::FS) ||
+      if (l1 || !(usb_cfg.remote_device_cfg[0].connected_bus_speed === svt_usb_types::FS) ||
           !((usb_cfg.tdrsmdn == budget_ps) === 1'b1) || !((usb_cfg.tdrsmdn_min == budget_ps) === 1'b1) ||
           !((usb_cfg.tdrsmdn_nom == budget_ps) === 1'b1) ||
           !(usb_cfg.enable_sof_during_recovery === 1'b1) ||
           !((usb_cfg.trsmrcy == usb_vip_cfg_builder::vip_ps(800ns)) === 1'b1)) begin
         `uvm_fatal(report_id(), $sformatf("Invalid guarded FS L2 policy: L1=%b speed=%s downstream_ps=%0.0f/%0.0f/%0.0f integer_ps=%0d/%0d/%0d expected_ps=%0.0f recovery_ps=%0.0f recovery_SOF=%b",
-          l1, usb_cfg.speed.name(), usb_cfg.tdrsmdn, usb_cfg.tdrsmdn_min, usb_cfg.tdrsmdn_nom,
+          l1, usb_cfg.remote_device_cfg[0].connected_bus_speed.name(), usb_cfg.tdrsmdn, usb_cfg.tdrsmdn_min, usb_cfg.tdrsmdn_nom,
           usb_cfg.tdrsmdn_longint, usb_cfg.tdrsmdn_min_longint, usb_cfg.tdrsmdn_nom_longint, budget_ps,
           usb_cfg.trsmrcy, usb_cfg.enable_sof_during_recovery))
       end

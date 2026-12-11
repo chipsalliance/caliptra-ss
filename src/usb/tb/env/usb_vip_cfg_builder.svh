@@ -57,6 +57,7 @@ class usb_vip_cfg_builder extends uvm_object;
     configure_timers();
     configure_resume_timers(cfg);
     configure_lpm_timers(cfg);
+    configure_hs_chirp(cfg);
     configure_tracing();
     configure_coverage();
     // ULPI runs enable the native SVT ULPI protocol checks (svt_usb_physical_ulpi_check).
@@ -268,6 +269,24 @@ class usb_vip_cfg_builder extends uvm_object;
     end
     `uvm_info("USB_CFG", $sformatf("FS reset profile %s: drive=%0.0f ps retained window=%0.0f..%0.0f ps; native link admission",
       cfg.get_name(), cfg.tdrst, cfg.tdrst_min, cfg.tdrst_max), UVM_LOW)
+  endfunction
+
+  // USB 2.0 7.1.7.5 step 8b: the FS bench is built unchanged, then the SVT host
+  // speed becomes HS so it answers the device chirp with a short K-J sequence.
+  // local_host_cfg.high_speed_capable stays 0 (configure_topology): per the SVT
+  // svt_usb_host_configuration reference the bus speed after reset is then FS or
+  // LS, never HS, while the host still answers an HS reset chirp. That is the
+  // fallback this models. connected_bus_speed stays FS.
+  // The FS reset (1500 us) outlasts the DUT TWTFS, so the fallback ends in reset.
+  protected virtual function void configure_hs_chirp(usb_env_cfg cfg);
+    if (cfg.hs_chirp_kj_pairs < 0) begin
+      return;
+    end
+    host_cfg.speed = svt_usb_types::HS;
+    host_cfg.number_of_kj_pairs_suspend = cfg.hs_chirp_kj_pairs;
+    device_phy_cfg.number_of_kj_pairs_suspend = cfg.hs_chirp_kj_pairs;
+    `uvm_info("USB_CFG", $sformatf("HS chirp fallback: host answers the device chirp with %0d Chirp K-J pairs on every reset; FS bus; reset=%0.0f ps",
+      cfg.hs_chirp_kj_pairs, host_cfg.tdrst), UVM_LOW)
   endfunction
 
   // Apply only the existing resume opt-ins after common timers and before LPM.
