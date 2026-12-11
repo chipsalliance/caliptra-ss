@@ -22,6 +22,10 @@
 +incdir+${AVERY_AXI}/testbench
 +incdir+${CALIPTRA_SS_ROOT}/src/usb/coverage
 +incdir+${CALIPTRA_SS_ROOT}/src/usb/tb
++incdir+${CALIPTRA_SS_ROOT}/src/usb/tb/env
++incdir+${CALIPTRA_SS_ROOT}/src/usb/tb/checkers
++incdir+${CALIPTRA_SS_ROOT}/src/usb/tb/sequences
++incdir+${CALIPTRA_SS_ROOT}/src/usb/tb/tests
 +incdir+${CALIPTRA_SS_ROOT}/src/usb/tb/agents/usb_axi_user_filter
 +incdir+${DESIGNWARE_HOME_USB}/vip/svt/usb_svt/latest
 +incdir+${DESIGNWARE_HOME_USB}/vip/svt/usb_svt/latest/sverilog/include
