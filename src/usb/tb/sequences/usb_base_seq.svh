@@ -139,6 +139,24 @@ class usb_base_seq extends uvm_sequence;
     end join
   endtask
 
+  // ULPI only, hub mode: after hub ENABLE and before the hub VBUS poll, hold
+  // hub CONTROL.FORCE_NEEDCLK so the receiver is awake for the first VBUS
+  // RXCMD, then select ULPI. control is the caller's CONTROL value.
+  task ulpi_hub_prepare(logic [31:0] control);
+    if (p_sequencer.cfg.phy_if != USB_PHY_ULPI) return;
+    ral_write32("HUB_FORCE_NEEDCLK", p_sequencer.reg_model.combo.hub.CONTROL, control | ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.FORCE_NEEDCLK));
+    select_phy_if();
+  endtask
+
+  // ULPI only, hub mode: write the DCON value with FORCE_NEEDCLK still held and
+  // wait for FS termination. The caller's following CONTROL write (without
+  // FORCE_NEEDCLK) releases the clock request.
+  task ulpi_hub_connect(logic [31:0] control);
+    if (p_sequencer.cfg.phy_if != USB_PHY_ULPI) return;
+    ral_write32("HUB_CONNECT_NEEDCLK", p_sequencer.reg_model.combo.hub.CONTROL, control | ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.FORCE_NEEDCLK));
+    wait_ulpi_fs_termination();
+  endtask
+
   // Clear accumulated per-target traffic and comparison counts without
   // changing the DUT, register model, or sequencer configuration.
   function void initialize_target_stats();
