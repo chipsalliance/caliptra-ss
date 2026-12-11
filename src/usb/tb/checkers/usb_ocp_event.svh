@@ -20,7 +20,7 @@ class usb_ocp_event extends uvm_sequence_item;
   // SVT retains results_status[7] even after a timed-out transaction recovers.
   localparam int unsigned DEVICE_TIMEOUT_RESULT_BIT = 7;
 
-  typedef enum {USB_PACKET, USB_TRANSFER, AXI_COMPLETED} kind_e;
+  typedef enum {USB_PACKET, USB_TRANSFER, AXI_COMPLETED, USB_RESET} kind_e;
   kind_e kind;
   longint unsigned order;
   realtime observed_at;
@@ -29,6 +29,9 @@ class usb_ocp_event extends uvm_sequence_item;
   logic packet_valid;
   logic packet_crc16_error;
   logic [6:0] address;
+  // Native monitor context, not inferred from a DATA/handshake packet address.
+  int unsigned device_slot;
+  bit reset_complete;
   logic [3:0] endpoint;
   logic [7:0] bytes[$];
   logic [7:0] setup[8];
