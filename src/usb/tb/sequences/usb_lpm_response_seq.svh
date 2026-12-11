@@ -383,9 +383,13 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       `uvm_fatal("USB_LPM_RESPONSE", $sformatf("Case %0d: expected %s, observed %s", index, c.expected.name(), observed))
     end
     check_hird_hw(index, c);
-    // Bypass: DEVCMDSTAT.LPM_REWP is the bRemoteWake of the last accepted token; a refused token keeps it.
+    // DEVCMDSTAT.LPM_REWP is the bRemoteWake of the last accepted token; a refused token keeps it.
+    // Hub: both devices see the upstream value (refused port requests use wIndex[15] = 0).
     if (c.target == TARGET_DEV0) begin
       check_lpm_rewp(TARGET_DEV0, accepted_token_rw, $sformatf("Case %0d", index));
+    end else if (c.target == TARGET_HUB && c.expected != LPM_RESPONSE_ACK) begin
+      check_lpm_rewp(TARGET_DEV0, accepted_token_rw, $sformatf("Case %0d", index));
+      check_lpm_rewp(TARGET_PORT2, accepted_token_rw, $sformatf("Case %0d", index));
     end
     if (c.change_pending) begin
       run_port_op(usb_lpm_hub_port_host_seq::CLEAR_C_PORT_L1, 1, 1'b1);
@@ -442,8 +446,9 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
     port_seq.port = port;
     port_seq.lpm_hird = c.hird;
     port_seq.child_address = 7'(p_sequencer.cfg.device_address + port);
-    // HIRD[1], not HIRD[0], so it differs from the upstream bRemoteWake in half the iterations.
-    port_seq.remote_wake = c.hird[1];
+    // Success: HIRD[1], so it differs from the upstream bRemoteWake in half the iterations.
+    // Refused: 0, so the device LPM_REWP shows only the upstream bRemoteWake.
+    port_seq.remote_wake = (c.expected == LPM_RESPONSE_ACK) ? c.hird[1] : 1'b0;
     port_seq.expected_status = completion_code(c.expected);
     port_seq.start(p_sequencer.host_sequencer);
     read_field(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS", value);
@@ -464,6 +469,9 @@ class usb_lpm_response_seq extends usb_resume_recovery_seq;
       if (check_l1_noop) begin
         run_l1_noop_case(c, port, status_target);
       end
+      // Clear C_PORT_L1 while in L1 (the current RTL also sets it on entry), so the exit check below needs the exit to set it.
+      run_port_op(usb_lpm_hub_port_host_seq::CLEAR_C_PORT_L1, port, 1'b1);
+      check_port_status(port, 1'b1, 1'b0, 1'b1, "in L1 after ClearPortFeature(C_PORT_L1)");
       run_port_op(usb_lpm_hub_port_host_seq::CLEAR_PORT_L1, port, 1'b0);
       poll_csr_bits("Port L1 exit", dev_reg(status_target, "DEVCMDSTAT"),
                     field_mask(dev_reg(status_target, "DEVCMDSTAT"), "LPM_SUS"), 1'b0, l1_timeout, value, status_poll_interval);
