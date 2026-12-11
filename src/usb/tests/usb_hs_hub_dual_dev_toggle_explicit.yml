@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hub topology with DEV0 and DEV1 active, UTMI or ULPI (+usb_phy_if=RAND). Firmware TR/TV data-toggle clear and set on a generic bulk endpoint, single and double buffered.
+---
+seed: 1
+testname: usb_hs_hub_dual_dev_toggle_explicit
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_dual_dev_test'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
+  - '+usb_dual_dev_scenario=toggle_explicit'
+  - '+UVM_TIMEOUT=200000000,YES'

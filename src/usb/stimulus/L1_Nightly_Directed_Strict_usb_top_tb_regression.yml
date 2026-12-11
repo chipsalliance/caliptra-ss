@@ -93,3 +93,7 @@ contents:
         - ../tests/usb_high_bandwidth_iso_phy_rand.yml
         - ../tests/usb_hs_double_buffer_bulk_phy_rand.yml
         - ../tests/usb_hs_init_phy_rand.yml
+        - ../tests/usb_hs_hub_dual_dev_traffic.yml
+        - ../tests/usb_fs_hub_dual_dev_traffic.yml
+        - ../tests/usb_hs_hub_dual_dev_toggle.yml
+        - ../tests/usb_fs_hub_dual_dev_toggle.yml
