@@ -126,7 +126,9 @@ class usb_dev_int_status_dev_seq extends usb_packet_buffer_seq;
     logic [31:0] status;
     int unsigned mark;
 
-    wait_naks(start_mark, ep_number, direction, NAKS_PER_CHECK, {label, " with the enable clear"});
+    // A fresh mark: the NAKs must follow the caller's clear of the bit.
+    mark = recorder.mark();
+    wait_naks(mark, ep_number, direction, NAKS_PER_CHECK, {label, " with the enable clear"});
     expect_intstat(bit_mask, 1'b0, {label, " NAK with the enable clear"});
     mark = recorder.mark();
     set_intonnak(enable_mask, 1'b1, label);
