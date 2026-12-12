@@ -86,7 +86,13 @@ def main():
                         type=str,
                         default="./tools/scripts/fuse_ctrl_script/gen_fuse_ctrl_partitions.yml",
                         help='Vendor-specific fuses configuration file')
+    parser.add_argument('--seed',
+                        type=int,
+                        help='Non-negative decimal seed overriding the memory map template seed')
     args = parser.parse_args()
+
+    if args.seed is not None and args.seed < 0:
+        parser.error('--seed must be a non-negative integer')
 
     with open(args.f) as f:
         try:
@@ -119,7 +125,7 @@ def main():
     )
 
     # Parse rendered mmap file
-    otp_mmap = OtpMemMap.from_mmap_path(DATA_OUTPUT_PATH / MMAP_TEMPLATE.replace(".tpl", ""), None)
+    otp_mmap = OtpMemMap.from_mmap_path(DATA_OUTPUT_PATH / MMAP_TEMPLATE.replace(".tpl", ""), args.seed)
 
     # Render block HJSON
     render_template(

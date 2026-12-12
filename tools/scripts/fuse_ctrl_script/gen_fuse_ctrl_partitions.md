@@ -125,6 +125,26 @@ cd $CALIPTRA_SS_ROOT
 ./tools/scripts/fuse_ctrl_script/gen_fuse_ctrl_partitions.py -f tools/scripts/fuse_ctrl_script/gen_fuse_ctrl_partitions.yml
 ```
 
+### Scrambling Seed
+
+Use `--seed` to override the `seed` value in `src/fuse_ctrl/templates/otp_ctrl_mmap.hjson.tpl`
+for constant generation. The argument must be a non-negative decimal integer.
+If you omit `--seed`, the script uses the template value. Integrators can also replace
+the seed in the template manually.
+
+To meet `CSS_FC_17`, use a unique secret 256-bit seed, not the public template default.
+For example, set `OTP_SEED` to your seed and run:
+
+```sh
+./tools/scripts/fuse_ctrl_script/gen_fuse_ctrl_partitions.py -f tools/scripts/fuse_ctrl_script/gen_fuse_ctrl_partitions.yml --seed "$OTP_SEED"
+```
+
+The option does not change the template. Use the same seed to reproduce the generated
+constants. Keep the seed and generated scrambling constants secret.
+
+**Warning:** `OtpMemMap` logs the effective seed in hexadecimal at `INFO` level.
+If `INFO` logging is enabled, protect the logs as secret data.
+
 ### Verification
 Invalid edits to the `otp_ctrl_mmap.hjson.tpl` and `otp_ctrl.hjson.tpl` files are caught
 and signaled to the user. Potential invalid configurations include:
