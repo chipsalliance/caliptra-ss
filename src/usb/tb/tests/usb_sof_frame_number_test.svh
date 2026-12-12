@@ -112,18 +112,14 @@ class usb_sof_frame_number_seq extends usb_base_seq;
   // 555h and 2AAh toggle each bit both ways.
   localparam bit [10:0] FRAME_TARGETS[2] = '{11'h555, 11'h2AA};
   localparam int unsigned STEP_FRAMES = 4;
-  // Loaded just below the rollover; every frame through 7FFh and 000h is then checked.
+  // Loaded just below the rollover; every frame through 7FFh, 000h and 001h is then checked.
+  // Exact matches at 7FFh and 000h also check every FRAME_NR bit at both levels.
   localparam bit [10:0] ROLLOVER_TARGET = 11'h7FD;
   localparam int unsigned MAX_ROLLOVER_FRAMES = 8;
   // A frame boundary can split one bracketed read; retry at the next SOF.
   localparam int unsigned MAX_ATTEMPTS = 3;
-  // 16 consecutive frames check bits [3:0] at both levels.
-  localparam int unsigned MAX_EXTRA_FRAMES = 16;
 
   bit completed;
-  // FRAME_NR bits checked at 1 and at 0.
-  bit [10:0] seen_high;
-  bit [10:0] seen_low;
 
   function new(string name = "usb_sof_frame_number_seq");
     super.new(name);
@@ -174,8 +170,6 @@ class usb_sof_frame_number_seq extends usb_base_seq;
     if (dev0_frame_nr != host_before || dev1_frame_nr != host_before) begin
       `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR DEV0=%03h DEV1=%03h, host frame number=%03h", dev0_frame_nr, dev1_frame_nr, host_before))
     end
-    seen_high |= host_before;
-    seen_low |= ~host_before;
     frame_nr = host_before;
     `uvm_info("USB_SOF_FRAME", $sformatf("DEV0 and DEV1 FRAME_NR=%03h match the host", frame_nr), UVM_LOW)
   endtask
@@ -196,39 +190,34 @@ class usb_sof_frame_number_seq extends usb_base_seq;
     bit [10:0] frame_nr;
     bit saw_7ff;
     bit saw_000;
+    bit saw_001;
 
     completed = 1'b0;
-    seen_high = '0;
-    seen_low = '0;
     foreach (FRAME_TARGETS[i]) begin
       target = FRAME_TARGETS[i];
       host_frame(1'b1, target);
       #(STEP_FRAMES * FRAME_PERIOD);
       check_frame_nr(FRAME_TARGETS[i]);
     end
-    // USB 2.0 8.3.3: the frame number rolls over after 7FFh. Check 7FFh and 000h themselves.
+    // USB 2.0 8.3.3: the frame number rolls over after 7FFh. Check 7FFh, 000h, and that
+    // counting continues to 001h.
     target = ROLLOVER_TARGET;
     host_frame(1'b1, target);
     saw_7ff = 1'b0;
     saw_000 = 1'b0;
-    for (int i = 0; i < MAX_ROLLOVER_FRAMES && !saw_000; i++) begin
+    saw_001 = 1'b0;
+    for (int i = 0; i < MAX_ROLLOVER_FRAMES && !saw_001; i++) begin
       if (i > 0) begin
         #(NEXT_FRAME_DELAY);
       end
       sample_frame_nr(frame_nr);
       saw_7ff |= (frame_nr == 11'h7FF);
       saw_000 |= (frame_nr == 11'h000);
+      saw_001 |= (frame_nr == 11'h001);
     end
-    if (!saw_7ff || !saw_000) begin
-      `uvm_fatal("USB_SOF_FRAME", $sformatf("Rollover not checked after loading %03h: 7FFh seen=%0b, 000h seen=%0b", ROLLOVER_TARGET, saw_7ff, saw_000))
-    end
-    // The offset after each load varies, so check later frames until every bit was seen at both levels.
-    for (int i = 0; i < MAX_EXTRA_FRAMES && (seen_high & seen_low) != 11'h7FF; i++) begin
-      #(NEXT_FRAME_DELAY);
-      sample_frame_nr(frame_nr);
-    end
-    if ((seen_high & seen_low) != 11'h7FF) begin
-      `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR bits not checked at both levels: seen high %03h, seen low %03h", seen_high, seen_low))
+    if (!saw_7ff || !saw_000 || !saw_001) begin
+      `uvm_fatal("USB_SOF_FRAME", $sformatf("Rollover not checked after loading %03h: 7FFh seen=%0b, 000h seen=%0b, 001h seen=%0b",
+        ROLLOVER_TARGET, saw_7ff, saw_000, saw_001))
     end
     completed = 1'b1;
   endtask
