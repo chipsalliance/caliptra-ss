@@ -115,3 +115,5 @@ contents:
         - ../tests/usb_high_bandwidth_iso_phy_rand.yml
         - ../tests/usb_hs_double_buffer_bulk_phy_rand.yml
         - ../tests/usb_hs_init_phy_rand.yml
+        - ../tests/usb_hs_sof_frame_number.yml
+        - ../tests/usb_fs_sof_frame_number.yml
