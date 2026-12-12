@@ -330,6 +330,8 @@ Stretch Goal (Met in 2.0/2.1): DMA data payload back to destination (Caliptra)
 
 Please refer to [Caliptra Security Subsystem Specification](https://github.com/chipsalliance/Caliptra/blob/main/doc/Caliptra.md#caliptra-security-subsystem) for more details.
 
+Streaming boot requires selecting the intended recovery interface through MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` before Caliptra is released from reset. AXI streaming boot uses the I3C selection and [external SOC recovery signal muxing](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps). See the [subsystem boot sequence](#subsystem-boot-finite-state-machine-css-bootfsm) for the selection and locking requirements, including the MCU-No-ROM-Config case.
+
 ## USB Streaming Boot (Caliptra SS 2.2)
 =================== Coming Soon ===========================
 
@@ -357,7 +359,9 @@ Hardware registers size is fixed to multiple of 4 bytes, so that firmware can re
 
 **Note:** Accessing the same address for INDIRECT_FIFO_DATA register will write or read the FIFO. It will not be available to access randomly as specified by the specification.
 
-See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf). The register map uses example subsystem addresses.
+The recovery registers occupy `I3CCSR.I3C_EC.SecFwRecoveryIf` within the I3C CSR address space. The [I3C top-level RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/registers.rdl) places `I3C_EC` at `EC_offset`; the [extended-capability RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/ec_registers.rdl) allocates `SecFwRecoveryIf` within that region. The [recovery register RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/secure_firmware_recovery_interface.rdl) defines the block layout, beginning with `EXTCAP_HEADER` followed by `PROT_CAP_0`.
+
+See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf) for register offsets and example subsystem addresses. SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 ### Streaming Boot (Recovery) Interface Wires
 
@@ -392,6 +396,8 @@ Received transfer data can be obtained by the driver via a read from XFER_DATA_P
 ## AXI Streaming Boot (Recovery) Interface
 
 This feature allows streaming data or firmware by MCU over the AXI bus of the I3C module which is repurposed as a streaming boot interface while disabling I3C usage.
+
+For AXI streaming boot, set MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` to I3C and provide recovery signal muxing outside Caliptra Subsystem. Follow the [external AXI block instantiation and connection requirements](CaliptraSSIntegrationSpecification.md#soc-integration-requirements) (`CSS_I3C_1`, `CSS_I3C_2`, and `CSS_I3C_5`) and [recovery address strap guidance](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 ### AXI Streaming Boot Flow implementation
 
@@ -1143,12 +1149,14 @@ The following boot flow explains the Caliptra subsystem bootFSM sequence.
 
    b. USB AXI filtering configuration must follow the [configuration and locking requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering).
 
+   c. MCU ROM must configure MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` for the intended streaming boot interface before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`. Select I3C for I3C or AXI streaming boot and USB for USB streaming boot. `CAP_LOCK` makes `HW_CAPABILITIES` read-only until the next warm reset. Caliptra captures the selected recovery base address when it latches its subsystem straps; see [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps) for address assignment, strap connections, and the external block and signal-muxing requirements for AXI streaming boot.
+
 6. If MCU-No-ROM-Config is not set, MCU ROM will bring Caliptra out of reset by writing a MCI register (CPTRA_BOOT_GO)
 7. If MCU-No-ROM-Config is set, CSS-BootFSM waits for a Caliptra GO write from SOC to bring Caliptra out of reset.
 
    a. **Note:** MCU Reset Vector will be strapped to the MCU SRAM executable location at integration time.
 
-   b. **Note:** MCI will allow "MCI SOC CONFIG" AXI User to configure MCI registers MCU typically configures.
+   b. **Note:** MCI will allow "MCI SOC CONFIG" AXI User to configure MCI registers MCU typically configures. The trusted SOC configuration agent must perform the streaming boot interface selection described in step 5 before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`.
 
    b. **Note:** MCI will allow any AXI User to write into SRAM if the LCC & debug state allows. SOC will have flexibility to implement desired logic to write to MCU SRAM to skip MCU ROM and a register bit to bring MCU out of reset. MCU will start executing from the reset vector that was strapped which enables the first fetch vector to access MCI SRAM
 8. Caliptra reset (cptra_rst_b) is deasserted.
@@ -1940,7 +1948,9 @@ MCI controls various resets for other IPs like MCU and Caliptra Core. When the `
 
 ## Combo AXI memory map
 
-The Combo (COMB) AXI interface routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The following map uses the default `USB_C_HUB_FIFO_SIZE = 176` words. Offsets are byte offsets from the SoC-assigned Combo base address.
+The Combo AXI interface (`cptra_ss_usb_combo_s_axi_if`) routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) defines their peripheral-relative offsets; the [generated Combo register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo) shows the layout at example subsystem addresses.
+
+The following map uses the default `USB_C_HUB_FIFO_SIZE = 196` words. Offsets are byte offsets from the SoC-assigned Combo base address.
 
 | Internal block | Start offset | End offset |
 |:---------------|:-------------|:-----------|
@@ -1950,16 +1960,20 @@ The Combo (COMB) AXI interface routes accesses to DEV0 control/status registers,
 | Hub control and descriptor store (parameter-dependent end) | `0x1000` | `0x13FF` |
 | Unmapped after Hub (parameter-dependent) | `0x1400` | `0x1FFF` |
 
-**`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** Calculate the boundaries as follows (`ceil` rounds up):
+The `recovery` instance identifies the recovery block base within the Combo window. Individual recovery register offsets, including `PROT_CAP_0`, are defined by the [USB recovery register RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_ocp_recovery_reg.rdl) and [generated recovery register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo.recovery). SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
+
+**`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** The calculation below is derived from the target placement in the [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) and the DWORD storage layout and rounded aperture described in the [Hub RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_hub.rdl). Round the Hub storage size up to its power-of-two aperture, add the Hub base offset, and round the resulting extent up to obtain the Combo window size. Calculate the boundaries as follows (`ceil` rounds up):
 
 ```text
-N = USB_C_HUB_FIFO_SIZE      (176 to 4096 DWORDs inclusive; default 176)
+N = USB_C_HUB_FIFO_SIZE      (196 to 4096 DWORDs inclusive; default 196)
 H = 4 * 2^ceil(log2(N))      (Hub aperture in bytes)
 U = 0x1000 + H               (first byte offset after Hub)
 C = 2^ceil(log2(U))          (Combo window size in bytes)
 ```
 
-The Hub ends at `U - 1`. The trailing unmapped range is `U` through `C - 1`; if `U == C`, no trailing unmapped region exists. 
+The Hub ends at `U - 1`. The trailing unmapped range is `U` through `C - 1`; if `U == C`, no trailing unmapped region exists.
+
+Use the matching `HUB_FIFO_WORDS` configuration in the RDL when determining the implemented layout. Size the Combo window and align its SoC base to `C`.
 
 ## Ownership and access
 
