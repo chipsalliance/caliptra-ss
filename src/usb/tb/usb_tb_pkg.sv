@@ -47,6 +47,8 @@ package usb_tb_pkg;
   localparam int unsigned USB_DEV0_RAM_DEPTH = 8192;
   localparam int unsigned USB_DEV1_RAM_DEPTH = 8192;
   localparam int unsigned USB_HUB_FIFO_SIZE = 196;
+  // Common INIT fixture EP0 IN buffer; one entry may span several 64-byte packets.
+  localparam int unsigned USB_INIT_EP0_IN_BUFFER_BYTES = 256;
   localparam int unsigned USB_DEV0_NBPHYSEP = 28;
   localparam int unsigned USB_DEV1_NBPHYSEP = 28;
   localparam logic [31:0] USB_DEV0_ROUTE_MASK = (32'hffff_ffff >> (30 - USB_DEV0_NBPHYSEP)) | 32'hc000_0000;
@@ -301,6 +303,9 @@ package usb_tb_pkg;
   `include "sequences/usb_old_address_packet_seq.svh"
   `include "sequences/usb_old_address_probe.svh"
   `include "sequences/usb_packet_buffer_seq.svh"
+  `include "sequences/usb_ep_sweep_host_seq.svh"
+  `include "sequences/usb_ep_sweep_dev_seq.svh"
+  `include "sequences/usb_ep_index_sweep_seq.svh"
   `include "sequences/usb_bulk_transfer_base_seq.svh"
   `include "sequences/usb_transfer_length_seq.svh"
   `include "sequences/usb_double_buffer_bulk_seq.svh"
@@ -345,6 +350,7 @@ package usb_tb_pkg;
   `include "tests/usb_hs_suspend_glitch_test.svh"
   `include "tests/usb_hs_early_resume_test.svh"
   `include "tests/usb_hub_init_test.svh"
+  `include "tests/usb_ep_index_sweep_test.svh"
   `include "tests/usb_test_packet_test.svh"
   `include "tests/usb_test_modes_test.svh"
   `include "tests/usb_unsupported_request_test.svh"

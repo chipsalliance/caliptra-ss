@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# FS hub with every physical endpoint index (EP1-EP14 IN/OUT bulk) on DEV0 and DEV1,
+# swept concurrently with the hub status-change endpoint halt and recovery.
+---
+seed: 1
+testname: usb_fs_ep_index_sweep
+plusargs:
+  - '+UVM_TESTNAME=usb_ep_index_sweep_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+UVM_TIMEOUT=1000000000,YES'
