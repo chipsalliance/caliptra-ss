@@ -59,12 +59,17 @@ class usb_ocp_ep0_retry_callback extends svt_usb_protocol_callback;
       uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_ARM).trigger();
     end
     if (drop || control.original == null ||
-        control.kind != usb_ocp_ep0_retry_control::WRITE_RETRY ||
+        !(control.kind inside {usb_ocp_ep0_retry_control::WRITE_RETRY,
+                               usb_ocp_ep0_retry_control::READ_STATUS_RETRY}) ||
         control.loss_applied || transfer != control.original || transaction == null)
       return;
-    if (transaction.get_xact_type_val() == svt_usb_types::OUT_TRANSACTION &&
+    if (transaction.get_xact_type_val() ==
+          (control.kind == usb_ocp_ep0_retry_control::READ_STATUS_RETRY ?
+           svt_usb_types::STATUS_TRANSACTION : svt_usb_types::OUT_TRANSACTION) &&
         packet.pid_type == svt_usb_packet::DATA &&
-        packet.get_pid_name_val() == svt_usb_packet::DATA1) begin
+        packet.get_pid_name_val() == svt_usb_packet::DATA1 &&
+        (control.kind != usb_ocp_ep0_retry_control::READ_STATUS_RETRY ||
+         packet.get_payload_byte_count() == 0)) begin
       out_wait = 1;
       out_transaction = transaction;
       out_transaction_ix = transaction_ix;

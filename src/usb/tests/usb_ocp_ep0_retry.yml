@@ -16,5 +16,4 @@ seed: 1
 testname: usb_ocp_ep0_retry
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_ep0_retry_test'
-  - '+usb_ocp_ep0_retry=both'
   - '+usb_ocp_cov'
