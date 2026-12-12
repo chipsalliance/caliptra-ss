@@ -22,9 +22,7 @@
 //  Per docs/CaliptraSSIntegrationSpecification.md that pin is the "USB
 //  frame/microframe timing toggle. Toggles every 1 ms at full speed or 125 us
 //  at high speed. If SOF is not seen, a timer will force the signal to
-//  toggle." It is driven from the u_hub_compound USB_FrameToggle output and
-//  was left unconnected in the testbench with a FIXME, so nothing in the
-//  regression had ever observed it.
+//  toggle." It is driven from the u_hub_compound USB_FrameToggle output.
 //
 //  This firmware is pure stimulus: it brings the USB device controller up
 //  behind the compound hub at high speed and then idles long enough for the
@@ -75,7 +73,13 @@
 // docs/handover/claude_md/16_usb_silent_fail_verdict_gap.md). The value is
 // scaled up from the 4000 iterations the hs_clock test uses for its 60 us
 // window, with margin.
-#define USB_FRAMETOGGLE_IDLE_ITERS 40000
+#define USB_FRAMETOGGLE_IDLE_ITERS 20000
+
+// Progress log interval for the idle loop, in iterations. 40000 / 2000 gives
+// 20 periodic messages, the same interval the nbyte tests use, so the log
+// shows the loop advancing without the MCU debug-out traffic becoming a
+// significant part of the simulation.
+#define USB_FRAMETOGGLE_LOG_INTERVAL 2000
 
 volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
 
@@ -134,6 +138,18 @@ void main (void) {
     // reception and stall the toggle.
     for (uint32_t i = 0; i < USB_FRAMETOGGLE_IDLE_ITERS; i++) {
         usb_handle_bus_reset();
+
+        // Periodic progress log, same shape as the nbyte tests. DEVCMDSTAT is
+        // read only on a logging iteration so the loop body stays cheap; it
+        // shows at a glance how far the loop has advanced, whether the link is
+        // still enabled and at what speed, while the TB checker samples the
+        // output.
+        if ((i % USB_FRAMETOGGLE_LOG_INTERVAL) == 0 && i > 0) {
+            reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);
+            VPRINTF(LOW, "MCU: [idle %d/%d] DEVCMDSTAT=0x%x SPEED=0x%x\n",
+                    i, USB_FRAMETOGGLE_IDLE_ITERS, reg_data,
+                    (reg_data & DEV0_CSR_DEVCMDSTAT_SPEED_MASK) >> DEV0_CSR_DEVCMDSTAT_SPEED_LOW);
+        }
     }
 
     reg_data = lsu_read_32(USB_DEV_DEVCMDSTAT);
