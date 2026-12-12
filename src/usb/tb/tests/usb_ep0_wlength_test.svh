@@ -17,19 +17,20 @@ class usb_ep0_wlength_test extends usb_base_test;
   `uvm_component_utils(usb_ep0_wlength_test)
 
   localparam int unsigned EP0_LOG2_TRANSACTIONS = 10;
+  // 62 control transfers in the hub run (hub, DEV0 and DEV1 setup plus 15
+  // sweep requests), each bounded by the per-transfer timeout.
+  localparam int unsigned CONTROL_TRANSFER_BOUND = 64;
+  // HS link, reset and address recovery for three devices (usb_init_test budget).
+  localparam time HS_INIT_OVERHEAD = 2ms;
 
   function new(string name = "usb_ep0_wlength_test", uvm_component parent = null);
     super.new(name, parent);
-    test_timeout = 4ms;
+    test_timeout = HS_INIT_OVERHEAD + CONTROL_TRANSFER_BOUND * USB_DEFAULT_CONTROL_TRANSFER_TIMEOUT;
   endfunction
 
-  // 62 control transfers in the FS hub run (hub, DEV0 and DEV1 setup plus 15
-  // sweep requests), each bounded by USB_FS_CONTROL_TRANSFER_TIMEOUT, plus
-  // link, reset and address recovery for three devices.
-  localparam int unsigned FS_CONTROL_TRANSFER_BOUND = 64;
-
+  // FS: link, reset and address recovery for three devices plus the transfer bound.
   virtual function time full_speed_timeout();
-    return 3 * USB_FS_ENUMERATION_BUDGET + FS_CONTROL_TRANSFER_BOUND * USB_FS_CONTROL_TRANSFER_TIMEOUT;
+    return 3 * USB_FS_ENUMERATION_BUDGET + CONTROL_TRANSFER_BOUND * USB_FS_CONTROL_TRANSFER_TIMEOUT;
   endfunction
 
   // SVT bounds a control transfer to 16 x maxpacket (1024 bytes) unless

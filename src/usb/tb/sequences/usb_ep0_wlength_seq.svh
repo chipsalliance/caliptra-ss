@@ -20,8 +20,9 @@ class usb_ep0_wlength_host_seq extends usb_init_host_seq;
   `uvm_object_utils(usb_ep0_wlength_host_seq)
 
   bit [15:0] wlengths[$];
-  // The 18-byte descriptor read first. If prior_reference is set (firmware
-  // descriptor, or the descriptor read before a STALL), it must match.
+  // The 18-byte descriptor read first. If prior_reference is set (DEV0
+  // firmware descriptor, hub image descriptor, or the descriptor read before
+  // a STALL), it must match.
   byte unsigned reference[$];
   byte unsigned prior_reference[$];
 
@@ -131,6 +132,23 @@ class usb_ep0_wlength_seq extends usb_base_seq;
     end
   endtask
 
+  // Expected hub device descriptor: slot 0 of an independently built hub image
+  // (same factory type that initialization loads into the hub).
+  protected function void expected_hub_descriptor(output byte unsigned descriptor[$]);
+    usb_hub_image image;
+    int unsigned no_csr_offsets[$];
+
+    image = usb_hub_image::type_id::create("expected_hub_image");
+    if (!image.build(p_sequencer.cfg.speed, USB_HUB_FIFO_SIZE, no_csr_offsets) || !image.valid ||
+        image.descriptor_lengths[0] != usb_init_host_seq::DEVICE_DESCRIPTOR_LENGTH) begin
+      `uvm_fatal("USB_EP0_WLENGTH", "Cannot build the expected hub device descriptor")
+    end
+    descriptor.delete();
+    for (int unsigned i = 0; i < usb_init_host_seq::DEVICE_DESCRIPTOR_LENGTH; i++) begin
+      descriptor.push_back(image.words[i / 4][8 * (i % 4) +: 8]);
+    end
+  endfunction
+
   // The hub hardware answers its own EP0.
   protected task run_hub();
     usb_initialize_seq initialization;
@@ -145,6 +163,7 @@ class usb_ep0_wlength_seq extends usb_base_seq;
     end
     host = new_host_seq("hub_wlength", p_sequencer.cfg.ep0_out_cfg);
     host.wlengths = SWEEP;
+    expected_hub_descriptor(host.prior_reference);
     host.start(p_sequencer.host_sequencer);
     if (!(host.completed === 1'b1)) begin
       `uvm_fatal("USB_EP0_WLENGTH", "Hub wLength sweep incomplete")
