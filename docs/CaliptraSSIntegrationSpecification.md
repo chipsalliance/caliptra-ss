@@ -3225,7 +3225,7 @@ MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together,
 
 ### USB Recovery Bring-up and Error Handling
 
-The [hardware flow](CaliptraSSHardwareSpecification.md#usb-streaming-boot-caliptra-ss-22)
+The [hardware flow](CaliptraSSHardwareSpecification.md#usb-streaming-boot)
 defines the actor responsibilities. The
 [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#ocp-recovery-programming)
 owns the controller and Recovery programming procedures; the
