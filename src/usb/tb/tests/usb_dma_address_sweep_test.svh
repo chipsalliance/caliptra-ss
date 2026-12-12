@@ -22,6 +22,12 @@ class usb_dma_address_sweep_test extends usb_hub_init_test;
     test_timeout = 60ms;
   endfunction
 
+  // The sweep moves the bases of both device controllers.
+  virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
+    super.configure_scenario_requirements(requirements);
+    requirements.require_active_devices(2'b11, 2'b11);
+  endfunction
+
   task run_phase(uvm_phase phase);
     usb_dma_address_sweep_seq scenario_sequence;
 
