@@ -116,6 +116,7 @@ def main():
         template=TEMPLATES_PATH / MMAP_TEMPLATE,
         target_path=DATA_OUTPUT_PATH / MMAP_TEMPLATE.replace(".tpl", ""),
         params={
+            "seed": args.seed,
             "num_vendor_pk_fuses": num_vendor_pk_fuses,
             "num_manuf_vendor_pk_fuses": num_manuf_vendor_pk_fuses,
             "num_vendor_secret_fuses": vendor["num_vendor_secret_fuses"],
@@ -125,7 +126,7 @@ def main():
     )
 
     # Parse rendered mmap file
-    otp_mmap = OtpMemMap.from_mmap_path(DATA_OUTPUT_PATH / MMAP_TEMPLATE.replace(".tpl", ""), args.seed)
+    otp_mmap = OtpMemMap.from_mmap_path(DATA_OUTPUT_PATH / MMAP_TEMPLATE.replace(".tpl", ""))
 
     # Render block HJSON
     render_template(

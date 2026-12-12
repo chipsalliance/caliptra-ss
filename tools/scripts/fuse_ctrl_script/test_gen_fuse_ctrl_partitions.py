@@ -74,11 +74,15 @@ class SeedOverrideTest(unittest.TestCase):
         package = "src/fuse_ctrl/rtl/otp_ctrl_part_pkg.sv"
         default = self.generate()
         zero = self.generate(0)
+        mmap_path = "src/fuse_ctrl/data/otp_ctrl_mmap.hjson"
+        self.assertEqual(int(hjson.loads(zero[mmap_path])["seed"]), 0)
         self.assertEqual(self.generate(0), zero)
         seed = (1 << 255) + 12345
         result = self.run_generator(seed)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn(str(seed), result.stdout + result.stderr)
+        mmap = hjson.loads((self.root / mmap_path).read_text())
+        self.assertEqual(int(mmap["seed"]), seed)
         explicit = (self.root / package).read_bytes()
         for name in ("RndCnstKey", "RndCnstDigestConst", "RndCnstDigestIV"):
             with self.subTest(constant=name):
@@ -88,6 +92,31 @@ class SeedOverrideTest(unittest.TestCase):
                     for content in (default[package], zero[package], explicit)
                 ]
                 self.assertEqual(len(set(values)), 3)
+
+    def test_vmem_inherits_generated_seed(self):
+        seed = (1 << 255) + 12345
+        self.generate(seed)
+        command = [
+            sys.executable,
+            str(SCRIPT_DIR / "gen_fuse_ctrl_vmem.py"),
+            "--mmap-def", str(self.root / "src/fuse_ctrl/data/otp_ctrl_mmap.hjson"),
+            "--lc-state-def", str(SCRIPT_DIR / "lc_ctrl_state.hjson"),
+            "--lc-state", "1",
+            "--lc-cnt", "1",
+            "--seed", "1",
+        ]
+        images = []
+        for name, arguments in (
+                ("inherited", []), ("explicit", ["--otp-seed", str(seed)])):
+            output = self.root / f"{name}.vmem"
+            result = subprocess.run(
+                command + arguments + ["-o", str(output)],
+                cwd=self.root, capture_output=True, text=True,
+                env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"), timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            images.append(output.read_bytes())
+        self.assertTrue(images[0] == images[1],
+                        "Inherited and explicit OTP seeds must produce the same VMEM")
 
     def test_invalid_seed_is_rejected_before_generation(self):
         for seed in ("invalid", "-1"):

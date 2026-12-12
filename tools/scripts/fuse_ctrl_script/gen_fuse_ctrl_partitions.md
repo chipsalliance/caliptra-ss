@@ -140,7 +140,9 @@ For example, set `OTP_SEED` to your seed and run:
 ```
 
 The option does not change the template. Use the same seed to reproduce the generated
-constants. Keep the seed and generated scrambling constants secret.
+constants. The generated `src/fuse_ctrl/data/otp_ctrl_mmap.hjson` contains the effective
+seed. Pass this file to the VMEM generator with `--mmap-def`; no `--otp-seed` override
+is needed. Keep the seed, generated memory map, and generated scrambling constants secret.
 
 **Warning:** `OtpMemMap` logs the effective seed in hexadecimal at `INFO` level.
 If `INFO` logging is enabled, protect the logs as secret data.
