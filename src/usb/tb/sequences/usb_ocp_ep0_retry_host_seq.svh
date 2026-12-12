@@ -16,6 +16,7 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
   `uvm_object_utils(usb_ocp_ep0_retry_host_seq)
   localparam int unsigned IMAGE_WORDS = 32;
   localparam int unsigned DWORD_BYTES = 4;
+  localparam int unsigned RETRY_PAYLOAD_BYTES = 64;
   localparam time STATUS_OBSERVATION_TIMEOUT = 100us;
   localparam time RETRY_RECOVERY_TIMEOUT = 250us;
   localparam int unsigned SCENARIO_COUNT = 12;
@@ -69,6 +70,7 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
 
   virtual function void ocp_configure_chunk_words(int offset, int words,
       int chunk_limit, ref int chunk_words);
+    int unsigned retry_words;
     if (offset == 0) chunk_words = words < chunk_limit ? words : chunk_limit;
     write_offset = offset;
     if (nak_mode == "out") begin
@@ -76,8 +78,16 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
       if (offset < fifo_depth && chunk_words > fifo_depth-offset)
         chunk_words = fifo_depth-offset;
     end
-    if (single_dword_write && offset == (nak_mode == "out" ? fifo_depth : 0))
-      chunk_words = 1;
+    if ((mode inside {"both","write"}) &&
+        offset == (nak_mode == "out" ? fifo_depth : 0)) begin
+      retry_words = single_dword_write ? 1 : RETRY_PAYLOAD_BYTES/DWORD_BYTES;
+      if (retry_words > chunk_limit || retry_words > words-offset ||
+          retry_words >= fifo_depth)
+        `uvm_fatal("OCP_EP0_RETRY_LENGTH", $sformatf(
+          "Discovered profile cannot exercise the required %0d-byte retry: chunk_limit=%0d remaining=%0d depth=%0d DWORDs",
+          retry_words*DWORD_BYTES,chunk_limit,words-offset,fifo_depth))
+      chunk_words = retry_words;
+    end
   endfunction
 
   virtual function void ocp_configure_control_request(svt_usb_transfer tr, int device);
@@ -256,9 +266,20 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
   endfunction
 
   function void ocp_check_scenario_completion();
+    int unsigned expected_bytes;
     if (read_cases != (mode inside {"both","read","final_ack_status","read_status"}) ||
         write_cases != (mode inside {"both","write"}))
       `uvm_fatal("OCP_EP0_RETRY_COVERAGE", "Selected native retry experiment did not complete")
+    if (write_cases != 0) begin
+      expected_bytes = single_dword_write ? DWORD_BYTES : RETRY_PAYLOAD_BYTES;
+      if (retry.first_bytes.size() != expected_bytes)
+        `uvm_fatal("OCP_EP0_RETRY_LENGTH", $sformatf(
+          "Selected retry DATA payload has %0d observed bytes, required %0d",
+          retry.first_bytes.size(),expected_bytes))
+      `uvm_info("OCP_EP0_RETRY_PAYLOAD", $sformatf(
+        "mode=%s nak=%s one_dword=%0b required=%0d observed=%0d",
+        mode,nak_mode,single_dword_write,expected_bytes,retry.first_bytes.size()), UVM_NONE)
+    end
     `uvm_info("OCP_EP0_RETRY_COMPLETE", $sformatf(
       "mode=%s one_dword=%0b read_cases=%0d write_cases=%0d; existing image/activation/drain checks retained",
       mode,single_dword_write,read_cases,write_cases), UVM_NONE)
