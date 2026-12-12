@@ -942,7 +942,6 @@ ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/coverage/caliptra_t
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/coverage/caliptra_top_cov_bind.sv
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi/jtagdpi.sv
 ${CALIPTRA_SS_ROOT}/src/integration/asserts/caliptra_ss_top_sva.sv
-${CALIPTRA_SS_ROOT}/src/integration/asserts/caliptra_ss_usb_sva.sv
 ${CALIPTRA_SS_ROOT}/src/axi_mem/testbench/rom.sv
 ${CALIPTRA_SS_ROOT}/src/riscv_core/veer_el2/tb/icache_macros.svh
 ${UVM_HOME_2020}/src/uvm_pkg.sv
@@ -950,6 +949,7 @@ ${DESIGNWARE_HOME_USB}/vip/svt/usb_svt/latest/sverilog/include/svt_usb.uvm.pkg
 ${DESIGNWARE_HOME_USB}/vip/svt/mphy_svt/latest/sverilog/include/svt_mphy.uvm.pkg
 ${DESIGNWARE_HOME_USB}/vip/svt/usb_svt/latest/sverilog/include/svt_usb_defines.svi
 ${DESIGNWARE_HOME_USB}/vip/svt/usb_svt/latest/sverilog/include/svt_usb_if.uvm.svi
+${CALIPTRA_SS_ROOT}/src/integration/asserts/caliptra_ss_usb_sva.sv
 ${AVERY_SIM}/src/avery_pkg.sv
 ${AVERY_SIM}/src/avery_pkg_test.sv
 ${AVERY_AXI}/src.axi/aaxi_pkg.sv
@@ -1015,6 +1015,7 @@ ${CALIPTRA_SS_ROOT}/src/integration/testbench/caliptra_ss_usb_vbus_driver.sv
 ${CALIPTRA_SS_ROOT}/src/integration/testbench/caliptra_ss_usb_suspend_resume_checker.sv
 ${CALIPTRA_SS_ROOT}/src/integration/testbench/caliptra_ss_usb_device_wakeup_checker.sv
 ${CALIPTRA_SS_ROOT}/src/integration/testbench/caliptra_ss_usb_err_type_checker.sv
+${CALIPTRA_SS_ROOT}/src/integration/testbench/caliptra_ss_usb_frametoggle_checker.sv
 ${CALIPTRA_SS_ROOT}/src/integration/testbench/usb_dev_addr_probe.sv
 ${CALIPTRA_SS_ROOT}/src/integration/testbench/usb_cov_probe_caliptra_ss.sv
 ${CALIPTRA_SS_ROOT}/src/integration/testbench/caliptra_ss_top_tb.sv

@@ -5,6 +5,7 @@ requires:
   - fuse_ctrl_pkg
   - caliptra_top_tb_pkg
   - caliptra_ss_top_defines
+  - uvm_pkg
 targets:
   tb:
     directories: [$COMPILE_ROOT]
