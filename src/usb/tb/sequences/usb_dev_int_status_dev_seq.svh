@@ -22,8 +22,9 @@
 //   sets it, and after write-1-to-clear with the enable clear again it stays
 //   clear. Then the buffer is armed and the transfer completes.
 // Register phase, after the EP0 services stop: INTSETSTAT reads back INTSTAT,
-// write-1-to-set sets EP, FRAME_INT and DEV_INT bits without clearing others,
-// and INTSTAT write-1-to-clear clears them.
+// write-1-to-set sets EP and DEV_INT bits without clearing others, and INTSTAT
+// write-1-to-clear clears them. FRAME_INT is checked the same way inside the
+// quiet half period that follows a hardware frame event.
 class usb_dev_int_status_dev_seq extends usb_packet_buffer_seq;
   `uvm_object_utils(usb_dev_int_status_dev_seq)
 
@@ -260,6 +261,52 @@ class usb_dev_int_status_dev_seq extends usb_packet_buffer_seq;
     `uvm_info(report_id(), $sformatf("%s phase complete", label), UVM_LOW)
   endtask
 
+  // Check FRAME_INT clear, write-1-to-set and write-1-to-clear through INTSTAT
+  // and INTSETSTAT. Hardware also sets FRAME_INT on each (micro)frame event
+  // (usb_reg_if.m.vhdl:813-815). usb_pie.m.vhdl:4243-4265 raises that event at
+  // an SOF or at the frame timer expiry and reloads the timer to one period;
+  // an SOF raises the next event only once the timer is below half a period.
+  // So after a hardware set no other set can occur for half a period: align to
+  // one, then finish all checks within a quarter period.
+  task check_frame_int(logic [31:0] frame_mask);
+    time frame_period;
+    realtime aligned;
+    logic [31:0] status;
+    logic [31:0] set_status;
+
+    frame_period = p_sequencer.cfg.speed == USB_SPEED_FULL ? USB_FS_FRAME_PERIOD : 125us;
+    ral_write32("INTSTAT.FRAME_INT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, frame_mask);
+    poll_csr_bits("Hardware FRAME_INT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, frame_mask, 1'b1, 4 * frame_period, status);
+    aligned = $realtime;
+    for (int unsigned step = 0; step < 3; step++) begin
+      bit expected;
+
+      case (step)
+        0: begin
+          ral_write32("INTSTAT.FRAME_INT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, frame_mask);
+          expected = 1'b0;
+        end
+        1: begin
+          ral_write32("INTSETSTAT.FRAME_INT", p_sequencer.reg_model.combo.dev0_csr.INTSETSTAT, frame_mask);
+          expected = 1'b1;
+        end
+        default: begin
+          ral_write32("INTSTAT.FRAME_INT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, frame_mask);
+          expected = 1'b0;
+        end
+      endcase
+      ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, status);
+      ral_read32("INTSETSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSETSTAT, set_status);
+      if ((status & frame_mask) !== (expected ? frame_mask : 32'h0) || (set_status & frame_mask) !== (expected ? frame_mask : 32'h0)) begin
+        `uvm_fatal(report_id(), $sformatf("FRAME_INT step %0d expected %0b: INTSTAT=0x%08h INTSETSTAT=0x%08h", step, expected, status, set_status))
+      end
+    end
+    if ($realtime - aligned >= frame_period / 4) begin
+      `uvm_fatal(report_id(), $sformatf("FRAME_INT checks took %0t, too long to exclude a hardware frame event (limit %0t)",
+        $realtime - aligned, frame_period / 4))
+    end
+  endtask
+
   // INTSETSTAT read and write-1-to-set (usbhsd.rdl INTSETSTAT), then INTSTAT
   // write-1-to-clear. Runs with no EP0 service and no host traffic.
   task run_register_phase();
@@ -275,8 +322,8 @@ class usb_dev_int_status_dev_seq extends usb_packet_buffer_seq;
     frame_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTSETSTAT.FRAME_INT);
     dev_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.INTSETSTAT.DEV_INT);
     ep_mask = (32'h1 << (USB_DEV0_NBPHYSEP + 2)) - 1;
-    // usb_reg_if.m.vhdl sets FRAME_INT at every SOF, so its value can change
-    // between reads; it is checked only right after its own write-1-to-set.
+    // Hardware sets FRAME_INT on each (micro)frame event, so it is checked
+    // separately by check_frame_int().
     stable_mask = ep_mask | dev_mask;
     patterns[0] = ep_mask & 32'h1555_5555;
     patterns[1] = ep_mask & 32'h2aaa_aaaa;
@@ -288,14 +335,13 @@ class usb_dev_int_status_dev_seq extends usb_packet_buffer_seq;
     end
 
     expected = 32'h0;
-    for (int unsigned step = 0; step < 4; step++) begin
+    for (int unsigned step = 0; step < 3; step++) begin
       logic [31:0] write_value;
 
       case (step)
         0: write_value = patterns[0] | dev_mask;
         1: write_value = 32'h0;
-        2: write_value = patterns[1];
-        default: write_value = frame_mask;
+        default: write_value = patterns[1];
       endcase
       ral_write32("INTSETSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSETSTAT, write_value);
       expected |= write_value & stable_mask;
@@ -305,21 +351,18 @@ class usb_dev_int_status_dev_seq extends usb_packet_buffer_seq;
         `uvm_fatal(report_id(), $sformatf("INTSETSTAT write 0x%08h: expected 0x%08h, INTSTAT=0x%08h INTSETSTAT=0x%08h",
           write_value, expected, status, set_status))
       end
-      if ((write_value & frame_mask) && (!(status & frame_mask) || !(set_status & frame_mask))) begin
-        `uvm_fatal(report_id(), $sformatf("INTSETSTAT FRAME_INT write-1-to-set did not read back: INTSTAT=0x%08h INTSETSTAT=0x%08h",
-          status, set_status))
-      end
     end
     if (expected !== stable_mask) begin
       `uvm_fatal(report_id(), $sformatf("Register phase set 0x%08h, expected every EP and DEV_INT bit 0x%08h", expected, stable_mask))
     end
 
-    ral_write32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, stable_mask | frame_mask);
+    ral_write32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, stable_mask);
     ral_read32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT, status);
     ral_read32("INTSETSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSETSTAT, set_status);
     if ((status & stable_mask) !== 32'h0 || (set_status & stable_mask) !== 32'h0) begin
       `uvm_fatal(report_id(), $sformatf("INTSTAT write-1-to-clear left bits: INTSTAT=0x%08h INTSETSTAT=0x%08h", status, set_status))
     end
+    check_frame_int(frame_mask);
     `uvm_info(report_id(), $sformatf("DEV%0d INTSETSTAT read, write-1-to-set and INTSTAT write-1-to-clear checks passed", device_index), UVM_LOW)
   endtask
 
