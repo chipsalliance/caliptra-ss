@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 11.24.2.1/11.24.2.6/11.24.2.12 hub-recipient requests: GetHubStatus,
+# ClearHubFeature, SetHubFeature and their Request Errors on a configured hub.
+# Image adds the Programmer's Guide SetHubFeature entry (no-op instead of STALL).
+---
+seed: 1
+testname: usb_fs_hub_status_feature_set
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_status_feature_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
+  - '+usb_hub_set_hub_feature=1'
+  - '+UVM_TIMEOUT=200000000,YES'

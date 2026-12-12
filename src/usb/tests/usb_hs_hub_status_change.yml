@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 11.12.1 / 11.12.3 / 11.12.4: hub Status Change endpoint (EP1 IN) bitmap and NAK rules.
+---
+seed: 1
+testname: usb_hs_hub_status_change
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_status_feature_test'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
+  - '+usb_hub_request_scenario=status_change'
+  - '+UVM_TIMEOUT=200000000,YES'

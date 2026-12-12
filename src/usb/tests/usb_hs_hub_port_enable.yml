@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 11.5.1 / 11.24.2.7.1.2 / 11.24.2.13: hub port enable, disable and reset rules (DEV0 only).
+---
+seed: 1
+testname: usb_hs_hub_port_enable
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_status_feature_test'
+  - '+usb_hub=1'
+  - '+usb_active_devices=1'
+  - '+usb_phy_if=RAND'
+  - '+usb_hub_request_scenario=port_enable'
+  - '+UVM_TIMEOUT=200000000,YES'

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 9.4.9 / 7.1.20: hub SetFeature(TEST_MODE) selector checks and Test_SE0_NAK entry (HS only).
+---
+seed: 1
+testname: usb_hs_hub_test_mode
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_status_feature_test'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
+  - '+usb_hub_request_scenario=test_mode'
+  - '+UVM_TIMEOUT=200000000,YES'

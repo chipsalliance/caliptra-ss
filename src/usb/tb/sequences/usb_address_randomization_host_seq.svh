@@ -299,8 +299,11 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
   // USB 2.0 9.2.6.3: a vacated address must not be answered once the new address is committed.
   task probe_old_address(bit [6:0] address);
     usb_old_address_probe probe;
+    svt_usb_status link_status;
     probe = usb_old_address_probe::type_id::create("old_address_probe");
-    probe.run(p_sequencer, mac_if, address, topology.speed == USB_SPEED_FULL ? svt_usb_types::FS : svt_usb_types::HS, this);
+    link_status = p_sequencer.get_shared_status(this);
+    probe.run(p_sequencer, mac_if, address, topology.speed == USB_SPEED_FULL ? svt_usb_types::FS : svt_usb_types::HS, this,
+      link_status);
   endtask
 
   // By design, Dev0/Dev1 accept both old and new addresses after SET_ADDRESS until the

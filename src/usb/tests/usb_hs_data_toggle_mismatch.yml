@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 8.6.4: DEV0 EP1 bulk OUT receives a DATA0 retry while expecting DATA1
+# (VIP reset_ep_seqnum); it must ACK, discard the data and keep its toggle.
+---
+seed: 1
+testname: usb_hs_data_toggle_mismatch
+plusargs:
+  - '+UVM_TESTNAME=usb_data_toggle_mismatch_test'
+  - '+usb_phy_if=RAND'
+  - '+UVM_TIMEOUT=200000000,YES'

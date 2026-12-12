@@ -18,6 +18,8 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
 
   usb_endpoint_cfg target_endpoint;
   int unsigned payload_byte_count;
+  // Opt in to a zero-length transfer (USB 2.0 5.8.3: a zero-length packet ends a bulk transfer).
+  bit allow_zero_length = 1'b0;
   logic [7:0] payload_base;
   int unsigned payload_packet_bytes;
   logic [7:0] payload_packet_stride = 8'h00;
@@ -92,6 +94,9 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
       return 1'b0;
     end
     if (transfer.payload === null) begin
+      if (payload_byte_count == 0) begin
+        return 1'b1;
+      end
       failure_reason = {"payload handle is null; ", transfer_context};
       return 1'b0;
     end
@@ -118,7 +123,7 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
         target_endpoint.transfer_type != USB_TRANSFER_TYPE_BULK) begin
       `uvm_fatal(report_id(), $sformatf("Target is not a bulk OUT endpoint: %s", target_endpoint.convert2string()))
     end
-    if (payload_byte_count == 0) begin
+    if (payload_byte_count == 0 && !allow_zero_length) begin
       `uvm_fatal(report_id(), "payload_byte_count must be nonzero")
     end
     if ($isunknown({payload_base, payload_packet_stride})) begin
@@ -144,7 +149,8 @@ class usb_bulk_out_host_seq extends usb_host_base_seq;
       UVM_LOW
     )
 
-    aligned_payload = (payload_byte_count % target_endpoint.max_packet_size) == 0;
+    // A zero-length transfer is a single zero-length packet, not an aligned payload.
+    aligned_payload = payload_byte_count != 0 && (payload_byte_count % target_endpoint.max_packet_size) == 0;
     bulk_transfer = svt_usb_transfer::type_id::create("bulk_out_transfer");
 
     begin_transfer_watch(transfer_label, bulk_transfer_timeout);

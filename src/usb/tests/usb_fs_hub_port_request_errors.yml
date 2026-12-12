@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 11.24.2.2/11.24.2.7/11.24.2.13: port-recipient hub requests to ports that
+# do not exist (0, 3, 4, 255) or with selectors outside Table 11-17 must STALL.
+---
+seed: 1
+testname: usb_fs_hub_port_request_errors
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_status_feature_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
+  - '+usb_hub_request_scenario=port_errors'
+  - '+UVM_TIMEOUT=200000000,YES'

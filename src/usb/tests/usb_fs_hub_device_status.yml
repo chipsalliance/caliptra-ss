@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 9.4.1/9.4.5/9.4.9 on the hub: GetStatus(device/interface/endpoint),
+# DEVICE_REMOTE_WAKEUP set/clear, Request Errors, and Remote Wakeup reset to 0 by bus reset.
+---
+seed: 1
+testname: usb_fs_hub_device_status
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_status_feature_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
+  - '+usb_hub_request_scenario=device_status'
+  - '+UVM_TIMEOUT=200000000,YES'
