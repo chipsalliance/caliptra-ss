@@ -64,6 +64,8 @@ contents:
         - ../tests/usb_fs_hub_init.yml
         - ../tests/usb_hs_ep_index_sweep.yml
         - ../tests/usb_fs_ep_index_sweep.yml
+        - ../tests/usb_hs_dev_int_status.yml
+        - ../tests/usb_fs_dev_int_status.yml
         - ../tests/usb_fs_address_randomization.yml
         - ../tests/usb_fs_hub_dev0_init.yml
         - ../tests/usb_fs_hub_dev1_init.yml

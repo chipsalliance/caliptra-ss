@@ -584,11 +584,18 @@ class usb_init_seq extends usb_base_seq;
     length = word1[31:16];
   endtask
 
+  // Called before each EP0 data/status buffer is handed to hardware: EP0 IN
+  // data (zero_length = 0), EP0 IN zero-length status, or EP0 OUT. Default: no
+  // delay. A derived service can hold the arm so the host meets a NAK first.
+  virtual task before_ep0_arm(usb_direction_e direction, bit zero_length);
+  endtask
+
   // Populate the EP0 IN buffer and transfer ownership to hardware for a
   // bounded data-stage response.
   task send_ep0_data(byte unsigned data_bytes[$], int unsigned byte_count);
     logic [31:0] word;
 
+    before_ep0_arm(USB_DIRECTION_IN, 1'b0);
     enter_reset_recovery();
     // EP0 IN NBytes (PG 4.2.2) may exceed the 64-byte maximum packet: usb_dma keeps
     // the entry active and subtracts one maximum packet per transaction.
@@ -611,6 +618,7 @@ class usb_init_seq extends usb_base_seq;
   // Arm a zero-length EP0 IN packet for a no-data request, without waiting for
   // USB completion; the host sequence validates that completion separately.
   task send_ep0_zlp();
+    before_ep0_arm(USB_DIRECTION_IN, 1'b1);
     enter_reset_recovery();
     write_endpoint_entry(ep0_in_endpoint, endpoint_entry(1'b1, 1'b0, 0, ep0_in_buffer_offset));
     reset_recovery_callers--;
@@ -618,6 +626,7 @@ class usb_init_seq extends usb_base_seq;
 
   // Return EP0 OUT ownership to hardware for the next status or SETUP packet.
   task arm_ep0_out();
+    before_ep0_arm(USB_DIRECTION_OUT, 1'b1);
     enter_reset_recovery();
     write_endpoint_entry(ep0_out_endpoint, endpoint_entry(1'b1, 1'b0, 0, ep0_out_buffer_offset));
     reset_recovery_callers--;
