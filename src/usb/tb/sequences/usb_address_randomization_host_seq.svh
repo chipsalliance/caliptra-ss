@@ -231,6 +231,7 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
   // End with explicit reset/default EP0 proof for both children, then the upstream hub.
   task terminal_reset();
     byte unsigned empty[$];
+    bit [6:0] hub_old;
     address_cfg.final_reset = 1;
     `uvm_info("USB_ADDRESS_HOST", "Starting terminal per-domain reset/default-address isolation", UVM_LOW)
     for (int unsigned index = 0; index < 2; index++) begin
@@ -244,7 +245,12 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
     end
     address_cfg.terminal_upstream_reset = 1;
     address_cfg.terminal_upstream_done.reset();
+    hub_old = topology.device_address;
     reset_upstream();
+    // The hub's SETUP handler writes the token address into both address
+    // registers, so a SETUP to address zero would repair a stale committed
+    // address. Prove the pre-reset address is dead before that request.
+    probe_old_address(hub_old);
     standard_control(0, 0, 6, 16'h0100, 18, "TERMINAL_HUB_DEFAULT", empty, 1);
     validate_hub_identity(discovered_payload);
     `uvm_info("USB_ADDRESS_HOST", "Terminal reset/default EP0 transactions retired for all three domains", UVM_LOW)

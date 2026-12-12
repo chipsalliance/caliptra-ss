@@ -44,13 +44,15 @@ class usb_address_service_seq extends usb_init_seq;
       if (cfg.terminal_upstream_reset) begin
         // Readback after actual reset completion avoids certifying transient
         // storage while the final upstream SE0 interval is still active.
+        // DRES_C can be serviced early in SE0, so bound the wait by the
+        // scenario budget rather than a link timeout shorter than the reset.
         fork begin
           fork
             begin
               cfg.terminal_upstream_done.wait_on();
               upstream_ended = 1;
             end
-            begin #(cfg.link_timeout); end
+            begin #(cfg.scenario_timeout); end
           join_any
           disable fork;
         end join

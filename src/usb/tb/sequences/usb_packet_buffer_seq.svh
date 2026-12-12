@@ -61,7 +61,7 @@ class usb_packet_buffer_seq extends usb_base_seq;
         for (int unsigned lane = 0; lane < 4; lane++) begin
           word_value[8*lane +: 8] = packet_pattern_byte(base, stream_offset + offset + lane, packet_bytes, stride);
         end
-        write_sram_bytes(USB_DEV0_SRAM, address + offset, word_value, bytes - offset);
+        write_sram_bytes(device_sram_target(), address + offset, word_value, bytes - offset);
       end
     end
   endtask
@@ -111,7 +111,7 @@ class usb_packet_buffer_seq extends usb_base_seq;
         compare_mask = byte_lane_mask(bytes > offset ? bytes - offset : 0);
       end
       if (compare_mask === 32'b0) continue;
-      read32(USB_DEV0_SRAM, address + offset, observed);
+      read32(device_sram_target(), address + offset, observed);
       if (!((observed & compare_mask) === (expected & compare_mask))) begin
         `uvm_fatal("USB_PACKET_BUFFER", $sformatf("%s byte/guard mismatch at 0x%08h: actual=%08h expected=%08h mask=%08h",
           label, address + offset, observed, expected, compare_mask))
