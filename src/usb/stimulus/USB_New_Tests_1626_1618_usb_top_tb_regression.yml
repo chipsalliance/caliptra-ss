@@ -1,0 +1,17 @@
+document:
+  schema: 1.0
+
+contents:
+  - tests:
+      tags: ["usb_top_tb", "NewTests", "PR1626", "PR1618"]
+      paths:
+        - ../tests/usb_fs_ep_index_sweep.yml
+        - ../tests/usb_hs_ep_index_sweep.yml
+        - ../tests/usb_hs_chirp_fail_kj1.yml
+        - ../tests/usb_hs_chirp_fail_kj2.yml
+        - ../tests/usb_hs_chirp_fail_k_only.yml
+        - ../tests/usb_hs_chirp_fail_l1_reset.yml
+        - ../tests/usb_hs_chirp_fail_l2_reset.yml
+        - ../tests/usb_hs_suspend_glitch.yml
+        - ../tests/usb_hs_early_resume_k.yml
+        - ../tests/usb_hs_early_resume_debounce.yml
