@@ -511,16 +511,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
-  text: "        CPTRA_GENERATION_cp : coverpoint CPTRA_GENERATION; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
-  text: "        SOC_STEPPING_ID_cp : coverpoint SOC_STEPPING_ID; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_top.sv"
   text: "always_comb soc_ifc_reg_hwif_in.intr_block_rf.error_internal_intr_r.error_internal_sts.hwset           = 1'b0; // TODO"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -1320,6 +1310,11 @@
   text: "    // TODO add cross for read transaction, write transaction"
   comment: "Extends coverage metrics, not pass criteria. Add targeted bins where this bench owns a coverage gap; do not claim the omitted bins are covered."
   ok_for_release: 2.2
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/tools/scripts/reg_gen.py"
+  text: "    # TODO just make a new exporter template instead of scrubbing?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/tools/scripts/reg_gen.py"
   text: "    # TODO just make a new exporter template instead of scrubbing?"
@@ -2508,128 +2503,128 @@
 # Owner: Harry Callahan
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/caliptra_top_bench.yaml"
   text: "      #TODO ADD JTAG, I3C agents"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale 2023 UVMF bench TODO (I3C is not in caliptra core; JTAG is covered by jtagdpi directed tests). Comment is being deleted in caliptra-rtl - remove this waiver in the future with the submodule bump."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/caliptra_top_environment.yaml"
   text: "      #TODO ADD JTAG, I3C agents"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Stale 2023 UVMF bench TODO (I3C is not in caliptra core; JTAG is covered by jtagdpi directed tests). Comment is being deleted in caliptra-rtl - remove this waiver in the future with the submodule bump."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "    // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "            // TODO: need to remove the frontdoor to switch back to the default,"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_mubi_cov.sv"
   text: "// TODO(#24142): This is a bit silly: it's just mubi_cov above, specialised to Width=32. But that"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_reg.sv"
   text: "  // TODO: This is really here as a workaround for a minor RTL bug, tracked in issue #24053. Once"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_reg_block.sv"
   text: "  // TODO: These are ideally passed via `build` method."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_base_reg/dv_base_reg_block.sv"
   text: "  // TODO: Remove this in future - this is really a property of the physical interface that is used"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_utils/dv_utils_pkg.sv"
   text: "  // TODO: The above typedefs violate the name rule, which is fixed below. Cleanup the codebase to"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/dv_utils/dv_utils_pkg.sv"
   text: "      // TODO #3838: shell pipes are bad 'mkay?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/prim/rtl/prim_flop_macros.sv"
   text: "// TODO: define other variations of register macros so that they can be used throughout all designs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/str_utils/str_utils_pkg.sv"
   text: "  // TODO: Add support for global replacement."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/str_utils/str_utils_pkg.sv"
   text: "  // TODO: allow arbitrary length delimiter."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/common_project_cfg.hjson"
   text: "  // TODO: Add back FuseSoC fail pattern after"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/questa.hjson"
   text: "    // TODO Questa coverage only currently supported in the GUI with no merging"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/questa.hjson"
   text: "    // TODO support profiling for questa"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/questa.hjson"
   text: "      // TODO: Add build and run options to enable zero delay loop detection."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/tools/xcelium/common.ccf"
   text: "// TODO: re-enable this setting, temp disable due to #12544"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/vcs.hjson"
   text: "  // TODO Trim this flag since +f hurts performance."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/vcs.hjson"
   text: "      // TODO as done for Xcelium see PR #24156"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/xcelium.hjson"
   text: "               // TODO: duplicate primitives between OT and Ibex #1231"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/xcelium.hjson"
   text: "    // TODO support profile for xcelium"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dvsim/xcelium.hjson"
   text: "      // TODO: Add build and run options to enable zero delay loop detection."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
+  ok_for_release: 2.2
   owner: "Harry Callahan"
 
 # Owner: Kinza Qamar Zaman
@@ -2667,58 +2662,113 @@
 # Owner: Kiran Upadhyayula
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/project_benches/kv/tb/sequences/src/kv_rand_lock_test_sequence.svh"
   text: "        kv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
-  comment: "Stalling reads or lock_wr updates in the reg model needs new sequence support."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
   text: "            //TODO: how can writes be delayed by a clock to mimic design?"
-  comment: "Delaying predicted writes by a clock to match design timing needs reg-predictor rework."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
   text: "            //TODO: Revisit lock and clear condition"
-  comment: "Lock and clear prediction conditions need a dedicated KV predictor review."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
   text: "    trans_h.error = rw.status; //TODO - confirm?"
-  comment: "Mapping of rw.status to KV read error needs confirmation against the read interface."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
   text: "    trans_h.last = 0; //TODO - add function in adapter_functions to calculate last dword"
-  comment: "Helper to compute last dword for KV read adapter not yet implemented."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
+  text: "#      - name: soc_ifc_sb_ahb_ap TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
+  text: "#      - name: soc_ifc_sb_apb_ap TODO"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/project_benches/pv/tb/sequences/src/pv_rand_lock_test_sequence.svh"
   text: "        pv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
-  comment: "Stalling reads or lock_wr updates in the reg model needs new sequence support."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
   text: "   //TODO: Add coverage classes for each of the maps"
-  comment: "Per-map coverage classes for the PV reg model are a coverage enhancement."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
+  text: "      uvm_reg_map ahb_map; //TODO: needed?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
   text: "      //TODO add coverage for the other maps"
-  comment: "Coverage for additional PV reg maps is a coverage enhancement."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_environment.svh"
+  text: "      qvip_ahb_lite_slave_subenv.ahb_lite_slave_0.ap[\"burst_transfer\"].connect(ahb_reg_predictor.bus_in); //TODO burst transfer?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
+  text: "  //TODO: Add to predictor class level param inputs?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
   text: "    t_expected.last = t_received.last; //TODO fix last flag logic"
-  comment: "PV predictor last-flag logic to be reworked; currently mirrors the received value."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
+  text: "            //Read val_reg - TODO: needed?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
   text: "            //TODO: how can writes be delayed by a clock to mimic design?"
-  comment: "Delaying predicted writes by a clock to match design timing needs reg-predictor rework."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "  bit wait_for_scoreboard_empty; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "  event entry_received; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "// TASK: wait_for_scoreboard_drain FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "       @entry_received; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
+  text: "// FUNCTION: phase_ready_to_end FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/interface_packages/pv_read_pkg/src/pv_read2reg_adapter.svh"
   text: "    trans_h.last = 0; //TODO - is this ok?"
-  comment: "PV read adapter last flag to be reviewed together with the PV predictor last-flag rework."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_error_handling/caliptra_isr.h"
   text: "//     TODO:"
@@ -2737,477 +2787,607 @@
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
   text: "        //TODO: randomly select which error bit to force for more complete testing"
-  comment: "Randomizing the forced error bit is a test enhancement; the fixed bit covers the flow."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
+  text: "//TODO: flow_done also?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
+  text: "  // localparam KV_SUCCESS = 0; //TODO: resolve pkg warning during build"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
+  text: "     //TODO: pwrgood"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_ecc_flow1_kv_ocp_progress/smoke_test_ecc_flow1_kv_ocp_progress.c"
+  text: "        uint8_t seed_inject_cmd = 0xac; //0x80 + (seed_kv_id & 0x7); //TODO: change"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_mldsa_kat/smoke_test_mldsa_kat.c"
+  text: "    //     sign_rnd[7-i] = mldsa_sign_rnd[i]; //TODO: add byte swap - not doing now to save sim time"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_wdt_independent_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "uvm_warning suppression for CLP_REGRESSION kept; fixing the underlying warnings should be reviewed in a future release."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_wdt_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "uvm_warning suppression for CLP_REGRESSION kept; fixing the underlying warnings should be reviewed in a future release."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_env_configuration.svh"
   text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO: A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this warning after the covergroup has been reviewed.\", UVM_MEDIUM)"
-  comment: "UVMF coverage-review reminder kept until the KV env covergroup is reviewed."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
   text: "      //TODO: resetting debug_scan_mode needed?"
-  comment: "Expected debug_scan_mode behavior on reset in KV predictor needs confirmation."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
+  text: "  //         //TODO: add reset check"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
+  text: "  //         //end TODO: add reset check"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
+  text: "            //TODO: Can write to regs during debug mode. Remove check after updating sequences"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
+  text: "        CPTRA_GENERATION_cp : coverpoint CPTRA_GENERATION; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
+  text: "        SOC_STEPPING_ID_cp : coverpoint SOC_STEPPING_ID; // FIXME"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_axi_sha_acc_dis_tb.sv"
   text: "  //TODO add dlen variable"
-  comment: "Variable dlen for the SHA accelerator access-disable test is a test enhancement."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
+  text: "                            p_soc_ifc_rm.soc_ifc_reg_rm.CPTRA_HW_ERROR_FATAL.nmi_pin.predict(1'b1, -1, UVM_PREDICT_READ, UVM_PREDICT, p_soc_ifc_AHB_map); //TODO: use default map?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/decompose/rtl/decompose_ctrl.sv"
+  text: "    logic last_poly_last_addr_rd; //TODO: confirm that decompose take 8 polys. If there's a case with 7 polys, need to change code"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/decompose/tb/decompose_tb.sv"
+  text: "    parameter NUM_WR = 4, //TODO: sample_buffer needs more writes than reads?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/decompose/tb/decompose_tb.sv"
   text: "            //TODO: enable below check. genblk needs naming for this to work"
-  comment: "Check needs a named generate block before it can be enabled."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/makehint/rtl/hintgen.sv"
+  text: "    //TODO: need flop here? commenting out for now"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/makehint/rtl/makehint.sv"
+  text: "// a zeroize or restart is given (TODO: check how restart is given - in the form of a zeroize? Or do we keep track here)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/makehint/rtl/makehint.sv"
+  text: "// TODO: we need a separate restart bit that is HW driven while zeroize is SW driven"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/makehint/rtl/makehint.sv"
+  text: "        flush_buffer = (read_fsm_state_ps == MH_FLUSH_SBUF); //poly_last & poly_done; //TODO: check to make sure all indexes have been processed before this flag goes high"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/norm_check/rtl/norm_check_top.sv"
+  text: "// TODO: see if this needs any changes"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/norm_check/rtl/norm_check_top.sv"
+  text: "// TODO: embed z and r0 checks in decompose?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/norm_check/rtl/norm_check_top.sv"
+  text: "// TODO: need a restart input (other than zeroize)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
+  text: "    buf_rdptr_int  = (shuffle_en & ct_mode) ? index_rand_offset + buf_count : buf_count; //TODO: flop?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "    //TODO: review this assumption. For now, assuming we wait until entire round on both read and write side is done"
-  comment: "NTT round handshake assumption to be reviewed for high-performance mode."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "    //TODO: can WR_WAIT state be removed? fsm can finish all 64 addr in WR_MEM state?"
-  comment: "WR_WAIT state removal is a performance optimization."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "    incr_rounds      = arc_WR_MEM_WR_STAGE | arc_WR_WAIT_WR_STAGE; //TODO: revisit for high-perf mode (if we go with above opt)"
-  comment: "incr_rounds to be revisited if the high-performance optimization is adopted."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "//TODO: add assertions for:"
-  comment: "NTT controller assertions to be added in a future release."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_defines_pkg.sv"
   text: "//TODO: tb has issue with enums in top level ports. For now, using this workaround"
-  comment: "Workaround for TB enum-port tool issue; revisit"
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_defines_pkg.sv"
+  text: "    //input w for INTT operation that follows pwm. TODO: for only PWM/PWMA ops, this needs to be 0"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_hybrid_butterfly_2x2.sv"
+  text: "//Input assignments - TODO: add input flops for u, v, w, and rnd?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_top.sv"
   text: "    assign mem_wr_req.rd_wr_en = !pwo_mode ? (mem_wren_mux ? RW_WRITE : RW_IDLE) //TODO convert mem_wren_mux to rw enum"
-  comment: "Converting mem_wren_mux to rw enum is an RTL code-quality cleanup."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/tb/ntt_ram_tdp_file.sv"
+  text: "    //TODO: temporary inputs. Remove after high-level memory is ready"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/tb/ntt_ram_tdp_file.sv"
+  text: "    //for tb purpose - TODO: temp, remove after high-level memory is ready"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/tb/ntt_wrapper.sv"
+  text: "// TODO: remove after top level NTT integration is done"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sigdecode_h/rtl/sigdecode_h.sv"
   text: "    //TODO: look into remaining_zero - to save some latency, we can save y[w-1:0] as we read them and"
-  comment: "sigdecode_h latency optimization."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sigdecode_h/rtl/sigdecode_h_ctrl.sv"
+  text: "        hintsum_mux_sel = latch_hintsum ? hintsum_i : rem_hintsum; //in the first cycle, take hintsum //TODO: move to reg?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sk_decode/rtl/skdecode_ctrl.sv"
+  text: "            mem_wr_addr <= mem_a_wr_req.addr; //Latch the last addr written, so we can continue from there for T0 poly //TODO revisit"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sk_decode/rtl/skdecode_ctrl.sv"
   text: "        //TODO add error conditions"
-  comment: "skdecode error conditions to be defined."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sk_decode/rtl/skdecode_top.sv"
   text: "// is stopped. An error interrupt must be set (TODO: by HLC?) to notify RV core"
-  comment: "Error interrupt ownership (HLC vs block) to be defined."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sk_decode/rtl/skdecode_top.sv"
+  text: "// TODO: sk reg to skdecode interface. For now, assuming a mux. Can be shift reg?"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "    //TODO knupadhy: make op only reset or normal op (single and multi will be processed in same task)"
-  comment: "HMAC in-driver BFM op restructuring is a TB refactor."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
+  text: "    // TODO other init tasks? (interrupts later)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
+  text: "    //Check the reset reason FIXME (as soc_ifc fn)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "      repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
-  ok_for_release: 2.2
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "      repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
+  text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
+  owner: "Kiran Upadhyayula"
+- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
+  text: "    else if ((ct_mode & (buf_count == (COEFF_PER_CLK-1))) | ((gs_mode | (pwo_mode & incr_pw_rd_addr)) & (index_count == (COEFF_PER_CLK-1)))) begin //update chunk after every 4 cycles - TODO: stop chunk counting when there's no incr_rd_addr in ntt/intt modes"
+  comment: "Existing finding at baseline; temporarily waived for owner review."
+  ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 
 # Owner: Michael Norris
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_insn_ip     (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_address_ip  (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_valid_ip    (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_exception_ip(), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_ecause_ip   (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_interrupt_ip(), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/testbench/hdl_top.sv"
   text: "        .trace_rv_i_tval_ip     (), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "docs/CaliptraSSHardwareSpecification.md"
-  text: "Aggregate error register assignments are documented in the register specification: **TODO:** Add a link to rdl -> html file"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "src/integration/test_suites/smoke_test_jtag_prod_dbg_unlock/smoke_test_jtag_prod_dbg_unlock.tcl"
-  text: "#NOTE, FIXME: Actual ROM is not available. When ROM is available uncomment the below code"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: trace functionality is tested at the caliptra-ss integration level; these UVMF Caliptra bench trace ports may remain unconnected."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "src/mcu/asserts/caliptra_mcu_top_sva.sv"
   text: "  //TODO: pass these parameters from their architecture into here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "src/mcu/asserts/caliptra_mcu_top_sva.sv"
-  text: "  //TODO: add disable condition based on doe cmd reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Legacy MCU assertion copy is not selected by the current SS integration manifest, which uses the Core assertion file. Architecture-parameter plumbing is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "src/mcu/test_suites/libs/jtagdpi/jtagdpi.c"
   text: "  // TODO: Evaluate moving this functionality into a separate thread"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Michael Norris"
-- filename: "src/mcu/test_suites/libs/tcp_server/tcp_server.c"
-  text: "#define BUFSIZE_BYTE 1024 // FIXME: This must be larger than the remote_bitbang"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Optional DPI scheduling refactor. Socket accept and I/O already run in a worker thread; JTAG signal updates remain aligned to simulator ticks."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_reg.rdl"
   text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Defer new AES wrapper interrupt event sources. Events 0-3 are tied inactive and disabled by default; existing AES/KV status polling remains available."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation: a software-injected increment pending at warm reset may be lost while statistics are retained. Hardware event sources are inactive; reset-accounting cleanup is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_rt/caliptra_rt.c"
   text: "    lsu_write_32(CLP_SHA512_ACC_CSR_INTR_BLOCK_RF_NOTIF_INTR_EN_R, 0); // FIXME tmp workaround to UVM issue with predicting SHA accelerator interrupts"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Validation-FW workaround for UVM notification prediction; SHA handlers poll STATUS.VALID before digest reads. Interrupt-driven completion coverage is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/testbench/hdl_top.sv"
   text: "        .stable_owner_key_en(       /*TODO*/),"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Standalone unit-bench output observation is deferred. Production connectivity to KV is intact; this does not claim that the separately disabled boot-flow enforcement path is active or validated."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/registers/soc_ifc_reg_cbs_mbox_csr_mbox_unlock_unlock.svh"
   text: "                // TODO: Replace this #1ps workaround with deterministic synchronization."
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted verification-model deferral for 2.2: retain the 1 ps unlock-prediction workaround to avoid the valid_requester race without delaying mailbox_data_avail by a clock cycle. Deterministic synchronization is deferred; DUT timing is unchanged."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "  security_state_t security_state = '{debug_locked: MuBi4True, device_lifecycle: DEVICE_UNPROVISIONED}; // FIXME unused"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Obsolete unused predictor-local default; live reset prediction uses t.security_state. No DUT input is undriven; upstream cleanup is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
   text: "                configuration.soc_ifc_ctrl_agent_config.wait_for_num_clocks(2); // FIXME, correct delay value?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted verification-model deferral: align BOOT_FUSE/reset/readiness prediction with observed RTL timing. This fixed-delay model is not independent proof of reset ordering."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/docs/AdamsBridgeReleaseChecklist.md"
   text: "- Audit RTL and testbenches for FIXME/TODO items"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Release-process instruction mentions audit marker names; it is not itself an unresolved implementation item or evidence that the full release audit is complete."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_prim/rtl/abr_prim_buf.sv"
   text: "// use. TODO: we may want to move these inline waivers"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Generated primitive wrapper lint-waiver organization only; existing scoped pragmas and functional connections remain in place. Moving waivers to generated files is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_prim/rtl/abr_prim_flop_macros.sv"
   text: "// TODO: define other variations of register macros so that they can be used throughout all designs"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Additional register-macro variants are optional code-reuse work; current register and sparse-FSM macros implement the required behavior."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/rtl/abr_ctrl_pkg.sv"
   text: "    localparam abr_opcode_t ABR_UOP_MASKED_PWM        = '{keccak_en: 1'b0, sampler_en:1'b0, ntt_en:1'b1, aux_en: 1'b0, mode:MLDSA_PWM,            masking_en:1'b1, recombine_en:1'b0, shuffling_en:1'b1, mask_keccak_en:1'b0}; //TODO: if shuffling_en can be kept 1 always, we don't need sampler_mode input to ntt. Else, we need to distinguish between sampelr and non-sampler PWM with masking and no shuffling (since input delay balancing is diff for both these cases)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Current masked memory PWM keeps shuffling enabled; sampler PWM uses separate unshuffled opcodes with SRAM-latency-balanced data. Additional mode combinations require a new timing review."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_butterfly.sv"
   text: "                u_o = 'h0; //accumulate ? add_res : mlkem ? REG_SIZE'(mlkem_mul_res_reduced_reg) : mldsa_mul_res_reduced[REG_SIZE-1:0]; //TODO: see if pwm_res_o is good enough or reuse u_o to save routing/area"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Routing/area optimization only: PWM results are consumed through pwm_res_o. Reusing u_o is not required for the implemented result path."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/power2round/rtl/power2round_ctrl.sv"
   text: "        output logic [7 : 0] pk_t1_wr_addr,   // K*N*10 / 8coeff_per_write  TODO: parameter="
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Eight-bit addresses cover all 256 writes for supported ML-DSA-87 (K=8, N=256, eight coefficients per write). Broader parameterization is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/doe/rtl/doe_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation: a pending DOE error increment, including FSM/KV faults, may be lost at warm reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; reset-staging cleanup is deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
   text: "  //TODO: pass these parameters from their architecture into here"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted verification-coverage deferral for 2.2: hardcoded 12-word HMAC key/tag bounds omit four words from HMAC-512 KV comparisons and full-storage zeroization checks. Architecture-derived widths and mode-qualified transfer checks are deferred; complete assertion coverage is not claimed."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
   text: "//FIXME TIE OFFS"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Retain the fixed reset-vector connection and inactive software/KV IRQ inputs for the current interface. KV errors use client responses; timer/NMI stay connected. This does not waive other tie-offs or boot-flow policy."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
   text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The fixed 64-bit ICCM preloader row/byte extraction matches the delivered 256 KiB memory configuration. Generalizing the address-layout indices is deferred; arbitrary configurations are not certified."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_services.sv"
   text: "        // FIXME hardcoded address indices?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The fixed 64-bit DCCM preloader matches the current 256 KiB region at 0x50000000; its extra high row-index bit is zero there. Address relocation/parameterization requires renewed review."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "// TODO: Accept per-component/source enable masks so tests can select interrupts"
-  comment: "Interrupt validation enhancement - not release gating"
+  comment: "Accepted validation API deferral for 2.2: retain common initialization defaults. Caller-supplied per-component/source masks before global interrupt delivery are deferred; tests needing different startup IRQ sequencing must provide custom initialization."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "    // TODO: Decide whether AES_CIF, KV_RD, and KV_RD_LARGE errors belong in"
-  comment: "Interrupt validation can benefit from cleanup/enhancement in the future, not release gating."
+  comment: "Accepted validation-coverage deferral for 2.2: AES_CIF, KV_RD, and KV_RD_LARGE remain masked in common DMA initialization. Tests requiring these IRQs must explicitly enable them and provide expected-fault handling; default enablement and default fault-IRQ coverage are deferred."
   ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/libs/caliptra_isr/caliptra_isr.c"
   text: "            // TODO: Implement interrupt chaining if legacy direct mode remains supported;"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation deferral for 2.2: legacy direct-mode interrupt chaining is deferred. Preserve one-claim-per-entry dispatch; the current fast-redirect flow is unchanged. This waiver does not certify alternate legacy interrupt configurations."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
   text: "        // TODO Test SRAM single-bit errors alongside SHA accel operation to ensure write-back works correctly"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation-coverage deferral for 2.2: SHA-overlapped ECC checking and existing smoke-test repairs are deferred. Loop indices are uninitialized, read data is not compared, and injection cleanup uses no-op 0x0 instead of 0xe4; reliable corrected-data coverage is not claimed. Automatic write-back is separately deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_sram_ecc/smoke_test_sram_ecc.c"
   text: "        // TODO Test SRAM single-bit errors corrected during a mailbox protocol operation"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation-coverage deferral for 2.2: adding a real mailbox protocol transaction with corrected-payload and in-transaction ECC-status checks is deferred. Current stimulus uses direct SRAM access; it does not establish protocol-path correction coverage. Existing smoke-test repairs and automatic write-back are separately deferred."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/mbox.sv"
   text: "    .single_ecc_error(sram_single_ecc_error), // TODO use to flag write-back"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted for 2.2: mailbox reads correct single-bit ECC errors without automatic SRAM write-back. Scrubbing is deferred; retained correctable errors and the risk of a later uncorrectable error in the same codeword are accepted. No firmware scrub guarantee is assumed."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/sha512_acc_csr.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation: a pending SHA accelerator FSM/mailbox error increment may be lost at warm reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; fault detection and handling are separate."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_internal_reg.rdl"
   text: "    // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation: a pending SoC-IFC error-event increment may be lost at noncore reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; watchdog timeout counters are statistics, not timers."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
   text: "  //TODO: Delete APB parameters"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Legacy APB declaration cleanup only; these widths still size unused interface declarations. Remove dependent declarations together when deprecating the legacy interface, not the widths alone."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb.sv"
   text: "             .BootFSM_BrkPoint(1'b0), // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "The standalone bench deliberately holds a defined breakpoint input low and does not cover breakpoint assertion. This is a unit-bench coverage limitation, not a floating input or production bypass."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "            \"INTR_BRF_ERROR_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Settled readback prediction matches the Caliptra-only singlepulse trigger interface; sticky interrupt status is checked separately. This is not cycle-accurate pulse-timing coverage."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "            \"INTR_BRF_NOTIF_INTR_TRIG_R\": exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Settled readback prediction matches the Caliptra-only singlepulse notification trigger. It does not imply pending interrupt status self-clears or certify pulse-cycle timing."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "            axi_user_locked = curr_data & get_mask(addr_name); // TODO. TRNG registers may need exclusion "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted verification-model deferral for 2.2: retain the generic register test's explicit TRNG DATA/STATUS exclusions while requester-aware prediction is deferred. RTL valid-user write gating and TRNG-data read masking exist; this generic test does not establish requester-filtering coverage."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "          \"CPTRA_WDT_TIMER1_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "WDT1 restart is a Caliptra-only singlepulse field with cleared settled readback, matching this model. Status/service ordering and cycle-accurate pulse timing are separate checks."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "          \"CPTRA_WDT_TIMER2_CTRL\"                    : exp_data = ((ahb_indata & get_mask(addr_name)) != 0) ? '0: axi_rodata; // TODO. Pulsed reg "
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "WDT2 restart is a Caliptra-only singlepulse field with cleared settled readback, matching this model. This does not certify watchdog service/reset ordering."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_dma_aes_gcm_short_dword/smoke_test_dma_aes_gcm_short_dword.c"
   text: "        // TODO - FIX THIS>"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted validation-coverage deferral for 2.2: randomized big-endian AES-GCM short-payload encrypt/decrypt cases remain disabled; existing little-endian cases are retained. Big-endian short-payload correctness is not certified. The shared endian helper's byte/DWORD count defect is tracked separately."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/sha3/rtl/sha3_reg.rdl"
   text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "SHA3 event 0 already reports the aggregated KMAC error interrupt and is enabled by common validation initialization. Hardware event inputs 1-3 are unassigned and inactive; additional event allocation is deferred through 2.2 without waiving the implemented error path."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 - filename: "third_party/caliptra-rtl/src/sha3/rtl/sha3_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Accepted diagnostic limitation for 2.2: a pending SHA3 error increment may be lost at noncore reset while accumulated totals and captured error status persist. Exact reset-boundary accounting is not required; reset-staging cleanup is deferred without waiving fault detection."
+  ok_for_release: 2.2
   owner: "Michael Norris"
 
 # Owner: Mojtaba Bisheh Niasar
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "      repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
-  text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/registers/kv_reg_model_top_pkg.sv"
   text: "   //TODO: Add coverage classes for each of the maps"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "KV block-level UVMF testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/registers/kv_reg_model_top_pkg.sv"
   text: "      uvm_reg_map ahb_map; //TODO: needed?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "KV block-level UVMF testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/registers/kv_reg_model_top_pkg.sv"
   text: "      //TODO add coverage for the other maps"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "KV block-level UVMF testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_environment.svh"
   text: "      qvip_ahb_lite_slave_subenv.ahb_lite_slave_0.ap[\"burst_transfer\"].connect(ahb_reg_predictor.bus_in); //TODO burst transfer?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "KV block-level UVMF testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
   text: "  //TODO: Add to predictor class level param inputs?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "KV block-level UVMF testbench improvements are not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/KAT_test_ml_kem.py"
   text: "# TODO: we can only allow a user to select one of the following three"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "ML-KEM Python reference model usage note; cleanup is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/random_test_ml_kem.py"
   text: "# TODO: we can only allow a user to select one of the following three"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "ML-KEM Python reference model usage note; cleanup is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/test_ml_kem.py"
   text: "# TODO: we can only allow a user to select one of the following three"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
-  text: "    else if ((ct_mode & (buf_count == (COEFF_PER_CLK-1))) | ((gs_mode | (pwo_mode & incr_pw_rd_addr)) & (index_count == (COEFF_PER_CLK-1)))) begin //update chunk after every 4 cycles - TODO: stop chunk counting when there's no incr_rd_addr in ntt/intt modes"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "ML-KEM Python reference model usage note; cleanup is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/power2round/rtl/power2round_top.sv"
   text: "        output logic [7:0][9:0] pk_t1_wrdata, // TODO: change to parameter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Port width parameterization is a code style cleanup that is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/power2round/rtl/power2round_top.sv"
   text: "        output logic [7:0] pk_t1_wr_addr, // TODO: change to parameter"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Port width parameterization is a code style cleanup that is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/tools/scripts/reg_gen.py"
   text: "# TODO: To update this script to the latest version (0.11.0)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Mojtaba Bisheh Niasar"
-- filename: "third_party/caliptra-rtl/submodules/adams-bridge/tools/scripts/reg_gen.py"
-  text: "    # TODO just make a new exporter template instead of scrubbing?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Register generation script cleanup is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_dsa_ctrl.sv"
   text: "    // TODO add other interrupt hwset signals (errors)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_reg.rdl"
   text: "            // TODO: Add en, sts, trig, cnt for all tracked errors"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/ecc/rtl/ecc_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Shared interrupt register template question; error status and counters stay on the hard reset. Changing the incrementor pulse reset is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac_reg.rdl"
   text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/hmac/rtl/hmac_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Shared interrupt register template question; error status and counters stay on the hard reset. Changing the incrementor pulse reset is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "  //TODO add cycle ctr later"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "A cycle counter in the HMAC UVMF input driver is a testbench enhancement that is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512_reg.rdl"
   text: "        // TODO add error events"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No additional error event source is defined for this block in release 2.2; adding one is a register map change that is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 - filename: "third_party/caliptra-rtl/src/sha512/rtl/sha512_reg.rdl"
   text: "        // TODO: Use this same reset for the error incrementor pulse too?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Shared interrupt register template question; error status and counters stay on the hard reset. Changing the incrementor pulse reset is not required for release 2.2."
+  ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
 
 # Owner: paolopiscopo

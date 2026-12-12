@@ -16,11 +16,9 @@
 //
 // cptra_smoke_test_mcu_trace_buffer_cptra_core (Caliptra core side)
 //
-// Runs on the Caliptra core for the Caliptra-core trace-buffer collection test. The
-// core continuously retires instructions so it produces a steady trace_rv_i_* stream.
-// With the MCI trace buffer's source select set to the Caliptra core (by the SV test),
-// this trace is captured into the buffer and verified. The infinite loop compiles to a
-// branch-to-self, which retires every iteration and drives the trace port.
+// GENERIC_INPUT_WIRES_0[0] requests main (0) or shadow (1) trace.
+// After programming and reading back the selector, acknowledge source + 1 in
+// GENERIC_OUTPUT_WIRES_1. Keep retiring instructions throughout buffer capture.
 //
 #include "caliptra_defines.h"
 #include "caliptra_isr.h"
@@ -43,11 +41,28 @@ volatile uint32_t  intr_count;
 volatile caliptra_intr_received_s cptra_intr_rcv = {0};
 
 void main(void) {
-    VPRINTF(LOW,"Caliptra Core - waiting for trace buffer to fill\n");
-    // Continuously retire instructions to produce a Caliptra-core trace stream for the
-    // MCI trace buffer to capture.
+    uint32_t trace_source = UINT32_MAX;
     volatile uint32_t counter = 0;
+
     while (1) {
+        uint32_t requested_source =
+            lsu_read_32(CLP_SOC_IFC_REG_CPTRA_GENERIC_INPUT_WIRES_0) &
+            SOC_IFC_REG_INTERNAL_TRACE_CTRL_TRACE_SHADOW_CORE_SEL_MASK;
+
+        if (requested_source != trace_source) {
+            lsu_write_32(CLP_SOC_IFC_REG_INTERNAL_TRACE_CTRL, requested_source);
+            if ((lsu_read_32(CLP_SOC_IFC_REG_INTERNAL_TRACE_CTRL) &
+                 SOC_IFC_REG_INTERNAL_TRACE_CTRL_TRACE_SHADOW_CORE_SEL_MASK) !=
+                requested_source) {
+                VPRINTF(ERROR, "Trace source selector readback mismatch\n");
+                SEND_STDOUT_CTRL(0x01);
+                while (1);
+            }
+            trace_source = requested_source;
+            lsu_write_32(CLP_SOC_IFC_REG_CPTRA_GENERIC_OUTPUT_WIRES_1,
+                         trace_source + 1);
+            VPRINTF(LOW, "Caliptra trace source %u selected\n", trace_source);
+        }
         counter++;
     }
 }

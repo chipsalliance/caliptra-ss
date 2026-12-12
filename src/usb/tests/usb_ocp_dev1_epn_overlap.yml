@@ -5,3 +5,4 @@ testname: usb_ocp_dev1_epn_overlap
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_dev1_epn_overlap_test'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'

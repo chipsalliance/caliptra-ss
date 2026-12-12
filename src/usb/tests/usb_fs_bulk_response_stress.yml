@@ -6,3 +6,4 @@ plusargs:
   - '+UVM_TESTNAME=usb_double_buffer_bulk_test'
   - '+usb_speed=FS'
   - '+usb_bulk_response_stress_count=9'
+  - '+usb_phy_if=RAND'

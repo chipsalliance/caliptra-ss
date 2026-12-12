@@ -37,6 +37,7 @@ class usb_ocp_bringup_seq extends usb_ocp_base_seq;
 
   task body();
     usb_ocp_base_host_seq host;
+    usb_ocp_cms_discovery_host_seq cms_host;
     usb_ocp_base_mcu_seq mcu;
     usb_ocp_base_soc_seq soc;
     usb_ocp_base_caliptra_seq caliptra;
@@ -81,6 +82,15 @@ class usb_ocp_bringup_seq extends usb_ocp_base_seq;
         !epn_configured)
       `uvm_fatal("OCP_NEGATIVE_CONTROL", "EPN injection requires the supported EPN profile before actors")
     host = ocp_prepare_host();
+    scoreboard.model.cms_discovery = $cast(cms_host,host);
+    if ($test$plusargs("usb_ocp_cms_discovery") && !scoreboard.model.cms_discovery)
+      `uvm_fatal("OCP_CMS_GUARD", "CMS discovery controls require the CMS discovery host")
+    if (scoreboard.model.cms_discovery &&
+        (scoreboard.reset_model != null || scoreboard.l2_model != null ||
+         scoreboard.model.reset_commit_at_status ||
+         scoreboard.model.stall_model != null || scoreboard.model.error_model != null ||
+         scoreboard.model.parameter_model != null))
+      `uvm_fatal("OCP_CMS_GUARD", "CMS discovery requires the ordinary single-image checker profile")
     mcu = ocp_prepare_mcu();
     caliptra = ocp_prepare_caliptra();
     soc = usb_ocp_base_soc_seq::type_id::create("soc");

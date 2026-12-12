@@ -85,6 +85,10 @@ class caliptra_ss_usb_ocp_directed_packet_sequence
         if ((byte_count != 0) && !exact_payload.append_bytes(bytes))
             `uvm_fatal("OCP_PACKET", "Could not populate exact packet bytes.")
         packet.payload = exact_payload;
+        // The VIP uses ET for unsplit response tracking too (USB 2.0 Table 8-3).
+        // EP0 is control, not a randomly selected isochronous endpoint.
+        if (endpoint == 0)
+            packet.et = 2'(svt_usb_types::CONTROL);
         if (truncate_data && (corrupt_crc ||
             (selected_type != svt_usb_packet::DATA) ||
             (truncation_byte_offset < 1) ||

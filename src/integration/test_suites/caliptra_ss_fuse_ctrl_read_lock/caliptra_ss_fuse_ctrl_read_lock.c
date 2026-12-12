@@ -56,6 +56,34 @@ void read_lock(void) {
     }
 }
 
+void read_lock_reset_release(void) {
+    // Read-lock CSRs are rw0c with reset value 1. After the locks were cleared
+    // by read_lock(), a reset must restore every CSR to 1 and the partitions
+    // must be readable again.
+    uint32_t read_data[2];
+
+    reset_fc_lcc_rtl();
+    wait_dai_op_idle(0);
+    grant_mcu_for_fc_writes();
+    initialize_otp_controller();
+
+    for (int lockable_idx = 0; ; lockable_idx++) {
+        uint32_t partition_idx = read_lock_partition_indices[lockable_idx];
+        if (partition_idx == UINT32_MAX) break;
+
+        uint32_t csr = lsu_read_32(read_lock_csr_mapping[lockable_idx]);
+        if (csr != 0x1) {
+            handle_error("ERROR: read-lock CSR 0x%08x expected 0x1 after reset, got 0x%08x\n",
+                         read_lock_csr_mapping[lockable_idx], csr);
+        }
+
+        const partition_t *partition = &partitions[partition_idx];
+        if (!dai_rd(partition->address, &read_data[0], &read_data[1], partition->granularity, 0)) {
+            handle_error("ERROR: partition %d not readable after reset\n", partition_idx);
+        }
+    }
+}
+
 void main (void) {
     VPRINTF(LOW, "=================\nMCU Caliptra Boot Go\n=================\n\n");
 
@@ -68,6 +96,7 @@ void main (void) {
     initialize_otp_controller();
 
     read_lock();
+    read_lock_reset_release();
 
     for (uint8_t ii = 0; ii < 160; ii++) {
         __asm__ volatile ("nop"); // Sleep loop as "nop"

@@ -180,6 +180,7 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         bit [7:0] setup_bytes[$];
         bit [7:0] empty_payload[$];
         bit [15:0] interface_index;
+        caliptra_ss_usb_ocp_corrupt_setup_timeout_catcher timeout_catcher;
 
         interface_index = 16'(ocp_get_iface_num());
         // OCP Section 8.5.1 read PROT_CAP SETUP; only the token CRC is bad.
@@ -192,7 +193,20 @@ class caliptra_ss_usb_ocp_persistent_stall_sequence
         raw_response_callback.enabled = 1'b1;
         ocp_stall_do_transmit_packet_and_check_completion(svt_usb_packet::SETUP, empty_payload, 1'b1);
         ocp_stall_do_transmit_packet_and_check_completion(svt_usb_packet::DATA0, setup_bytes);
+        timeout_catcher = new();
+        timeout_catcher.link_reporter = host_agent_h.link;
+        timeout_catcher.packet_callback = checker.packet_callback;
+        timeout_catcher.generation = generation;
+        timeout_catcher.device_address = 7'(dev_addr_v);
+        timeout_catcher.response_bound = PACKET_RESPONSE_BOUND;
+        timeout_catcher.armed = 1'b1;
+        uvm_report_cb::add(host_agent_h.link, timeout_catcher);
         #(PACKET_RESPONSE_BOUND);
+        timeout_catcher.armed = 1'b0;
+        uvm_report_cb::delete(host_agent_h.link, timeout_catcher);
+        `uvm_info("OCP_STALL_TIMEOUT_SCOPE",
+            $sformatf("Corrupt SETUP gen=%0d expected_silence_reports=%0d.",
+                generation, timeout_catcher.matched_reports), UVM_NONE)
         ocp_arb_check_and_close_observation_window(generation, 4'h0);
         raw_response_callback.enabled = 1'b0;
         if (!checker.packet_callback.ocp_check_no_device_response())

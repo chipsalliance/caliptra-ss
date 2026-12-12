@@ -12,10 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# Runs the standalone UVM USB INIT scenario with the SVT host connected to
-# the real compound USB DUT over UTMI.
+# Runs the high-bandwidth interrupt scenario with the SVT host connected to
+# the real compound USB DUT over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_high_bandwidth_interrupt
 plusargs:
   - '+UVM_TESTNAME=usb_high_bandwidth_interrupt_test'
+  - '+usb_phy_if=RAND'

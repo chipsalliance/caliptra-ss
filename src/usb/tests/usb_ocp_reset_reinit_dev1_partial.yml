@@ -19,3 +19,4 @@ plusargs:
   - '+usb_ocp_cov'
   - '+usb_ocp_reset_scope=DEV1'
   - '+usb_ocp_reset_stage=PARTIAL'
+  - '+usb_phy_if=RAND'

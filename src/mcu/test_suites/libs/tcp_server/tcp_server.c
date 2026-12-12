@@ -21,8 +21,8 @@
 /**
  * Simple buffer for passing data between TCP sockets and DPI modules
  */
-#define BUFSIZE_BYTE 1024 // FIXME: This must be larger than the remote_bitbang
-                          // buffer in OpenOCD. Otherwise deadlock occurs.
+// Keep larger than OpenOCD's remote_bitbang send buffer to avoid deadlock.
+#define BUFSIZE_BYTE 1024
 
 struct tcp_buf {
   unsigned int rptr;

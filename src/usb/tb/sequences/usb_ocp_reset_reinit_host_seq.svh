@@ -456,8 +456,9 @@ class usb_ocp_reset_reinit_host_seq extends usb_ocp_base_host_seq;
          tr.setup_data_w_value[7:0],tr.setup_data_w_value[15:8],
          tr.setup_data_w_index[7:0],tr.setup_data_w_index[15:8],
          tr.setup_data_w_length[7:0],tr.setup_data_w_length[15:8] });
-    // USB 2.0 8.5.3.1 permits busy STATUS NAKs. A STATUS poll only triggers
-    // PAUSE; the cut rejects any completed STATUS or ended original.
+    // USB 2.0 8.5.3.1 permits busy STATUS NAKs. Wait for the original HOST
+    // response override before PAUSE; a poll can receive only NAK.
+    // The cut rejects any completed STATUS or ended original.
     fork
       begin
         fork
@@ -468,7 +469,8 @@ class usb_ocp_reset_reinit_host_seq extends usb_ocp_base_host_seq;
               usb_ocp_reset_control::DATA:
                 wait (reset_model.stage_data_payload_seen);
               usb_ocp_reset_control::STATUS:
-                wait (reset_model.stage_status_tokens > 0);
+                wait (reset_model.stage_status_tokens > 0 &&
+                      start_callback.status_timeout_responses > 0);
               default: `uvm_fatal("OCP_RESET_STAGE", "Unexpected interrupted control boundary")
             endcase
             stage_ready = 1;

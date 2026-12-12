@@ -17,3 +17,4 @@ testname: usb_ocp_dev0_ep0_interleave
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_dev0_ep0_interleave_test'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'

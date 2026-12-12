@@ -24,7 +24,7 @@ module caliptra_ss_veer_sram_export import css_mcu0_el2_pkg::*; #(
     //  [2] - Single bit, DCCM Error Injection
     //  [3] - Double bit, DCCM Error Injection
     input tb_top_pkg::veer_sram_error_injection_mode_t sram_error_injection_mode,
-    css_mcu0_el2_mem_if cptra_ss_mcu0_el2_mem_export
+    css_mcu0_el2_mem_if.veer_sram_icache_sink cptra_ss_mcu0_el2_mem_export
 );
 
     logic [pt.DCCM_NUM_BANKS-1:0][pt.DCCM_FDATA_WIDTH-1:0] dccm_wr_fdata_bank;

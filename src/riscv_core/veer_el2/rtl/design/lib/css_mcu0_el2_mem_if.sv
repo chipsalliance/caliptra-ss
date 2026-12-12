@@ -124,6 +124,23 @@ import css_mcu0_el2_pkg::*;
       output dccm_bank_dout, dccm_bank_ecc
   );
 
+  // Complete sink modport for the SRAM wrapper side of veer_sram_icache_src
+  modport veer_sram_icache_sink(
+      input clk,
+      // ICCM
+      input iccm_clken, iccm_wren_bank, iccm_addr_bank, iccm_bank_wr_data, iccm_bank_wr_ecc,
+      output iccm_bank_dout, iccm_bank_ecc,
+      // DCCM
+      input dccm_clken, dccm_wren_bank, dccm_addr_bank, dccm_wr_data_bank, dccm_wr_ecc_bank,
+      output dccm_bank_dout, dccm_bank_ecc,
+      // ICACHE data
+      input ic_b_sb_wren, ic_b_sb_bit_en_vec, ic_sb_wr_data, ic_rw_addr_bank_q, ic_bank_way_clken_final, ic_bank_way_clken_final_up,
+      output wb_packeddout_pre, wb_dout_pre_up,
+      // ICACHE tag
+      input ic_tag_clken_final, ic_tag_wren_q, ic_tag_wren_biten_vec, ic_tag_wr_data, ic_rw_addr_q,
+      output ic_tag_data_raw_packed_pre, ic_tag_data_raw_pre
+  );
+
   modport veer_icache_data(
       // data
       output ic_b_sb_wren, ic_b_sb_bit_en_vec, ic_sb_wr_data, ic_rw_addr_bank_q, ic_bank_way_clken_final, ic_bank_way_clken_final_up,

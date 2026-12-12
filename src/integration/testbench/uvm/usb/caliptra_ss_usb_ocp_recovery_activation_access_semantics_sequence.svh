@@ -35,6 +35,8 @@
 //  6. Use a protocol-error set/clear handshake to release the final firmware
 //     clear at a deterministic protocol-visible boundary.
 //  7. Firmware writes ACTIVATE=0; require stored zero and low level.
+//  8. USB writes 0x00, 0x0F and 0x00, then reserved activation values;
+//     require deactivation, unsupported-parameter errors and no activation.
 // =============================================================================
 
 class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
@@ -53,6 +55,9 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
     // How many times to confirm ACTIVATE=0x0F remains pending.
     localparam int unsigned ACTIVATE_CONFIRM_READS = 3;
     localparam logic [15:0] RA_ACTIVATION_ACK_GENERATION = 16'd1;
+    // OCP Recovery v1.1 Sec 9.2: only 0x00 and 0x0F are defined.
+    localparam bit [7:0] RESERVED_ACTIVATION_VALUES[4] =
+        '{8'h01, 8'h0E, 8'h10, 8'hFF};
 
     // Deterministic FIFO DWORD; keep synchronized with the firmware check in
     // cptra_usb_ocp_recovery_activation_access_semantics.c.
@@ -155,6 +160,74 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
             end
             #(ACT_POLL_PERIOD);
         end
+    endtask
+
+    protected virtual task ocp_ra_do_write_and_check_activation(
+        input bit activate,
+        input string label);
+
+        logic [7:0] stored_activate;
+        bit reached;
+        bit [7:0] expected_activate;
+
+        expected_activate = activate ? OCP_RC_ACTIVATE_CODE : 8'h00;
+        sem_vif.clear_recovery_image_activated_seen();
+        ocp_do_recovery_ctrl_write(
+            8'h00, OCP_RC_IMAGE_SEL_NONE, activate, label);
+        ocp_ra_do_read_activate_and_check_length(
+            stored_activate, {label, "_READBACK"});
+        if (stored_activate !== expected_activate) begin
+            `uvm_error("RA_SEM_SEQ",
+                $sformatf("%s ACTIVATE=0x%02h, expected 0x%02h.",
+                          label, stored_activate, expected_activate))
+        end
+        ocp_ra_poll_recovery_image_activated_level(activate, reached);
+        if (!reached ||
+            (activate && !sem_vif.recovery_image_activated_seen)) begin
+            `uvm_error("OCP_ACTIVATION_LEVEL",
+                $sformatf("%s activation level or fresh assertion is incorrect.",
+                          label))
+        end
+    endtask
+
+    protected virtual task ocp_ra_do_check_deactivation_and_reserved_values();
+        bit [7:0] payload[$];
+        logic [7:0] stored_activate;
+        bit reached;
+        string label;
+
+        // Firmware has finished its writes. These transitions are USB-owned.
+        ocp_ra_do_write_and_check_activation(0, "CMD006B_RA_ZERO");
+        ocp_ra_do_write_and_check_activation(1, "CMD006B_RA_ACTIVATE");
+        ocp_ra_do_write_and_check_activation(0, "CMD006B_RA_DEACTIVATE");
+        sem_vif.clear_recovery_image_activated_seen();
+
+        foreach (RESERVED_ACTIVATION_VALUES[i]) begin
+            label = $sformatf("CMD006B_RESERVED_%02h",
+                              RESERVED_ACTIVATION_VALUES[i]);
+            ocp_prepare_recovery_ctrl_payload(
+                8'h00, OCP_RC_IMAGE_SEL_NONE, 0, payload);
+            payload[OCP_OFF_RC_ACTIVATE] = RESERVED_ACTIVATION_VALUES[i];
+            ocp_do_request_and_check_protocol_error(
+                0, OCP_CMD_RECOVERY_CTRL, payload,
+                OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER, label, 1);
+            ocp_ra_do_read_activate_and_check_length(
+                stored_activate, {label, "_READBACK"});
+            // Rejection does not require rollback of accepted scalar DATA.
+            if (stored_activate === OCP_RC_ACTIVATE_CODE) begin
+                `uvm_error("RA_SEM_SEQ",
+                    $sformatf("%s stored the activation code.", label))
+            end
+            ocp_ra_poll_recovery_image_activated_level(0, reached);
+            if (!reached || sem_vif.recovery_image_activated_seen) begin
+                `uvm_error("OCP_ACTIVATION_LEVEL",
+                    $sformatf("%s asserted activation.", label))
+            end
+        end
+        ocp_ra_do_write_and_check_activation(0, "CMD006B_LEGAL_CONTINUATION");
+        `uvm_info("RA_SEM_SEQ",
+            "OCP_CMD_006B complete: USB activation, deactivation and four reserved values checked.",
+            UVM_NONE)
     endtask
 
     virtual task body();
@@ -358,6 +431,8 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
                 "Firmware ACTIVATE=0 deasserted the activation level.",
                 UVM_NONE)
         end
+
+        ocp_ra_do_check_deactivation_and_reserved_values();
 
         if (sem_vif.i3c_recovery_image_activated_seen) begin
             `uvm_error("OCP_ACTIVATION_LEVEL",

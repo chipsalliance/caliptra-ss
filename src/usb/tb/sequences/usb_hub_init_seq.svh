@@ -199,6 +199,7 @@ class usb_hub_init_seq extends usb_init_seq;
     end
     sticky = ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.LPM_SUP) |
              ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.ENABLE);
+    ulpi_hub_prepare(sticky);
     vbus = ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.VBUS_DEBOUNCED);
     deadline = $realtime + p_sequencer.cfg.vbus_timeout;
     next_progress = $realtime;
@@ -220,6 +221,7 @@ class usb_hub_init_seq extends usb_init_seq;
       return;
     end
     connected = sticky | ral_field_mask(p_sequencer.reg_model.combo.hub.CONTROL.DCON);
+    ulpi_hub_connect(connected);
     ral_write32("HUB_CONNECT", p_sequencer.reg_model.combo.hub.CONTROL, connected);
     ral_read32("HUB_CONNECTED", p_sequencer.reg_model.combo.hub.CONTROL, control);
     if (!((control & connected) === connected)) begin

@@ -93,6 +93,8 @@ class usb_ocp_predictor extends uvm_object;
   int unsigned cms_count;
   int unsigned fifo_depth_words;
   int unsigned fifo_max_words;
+  bit cms_discovery;
+  bytes_t cms_fifo_status[logic [7:0]];
   int unsigned image_size_reads;
   int unsigned control_reads;
   bit require_dev1_ep0_overlap;
@@ -162,6 +164,7 @@ class usb_ocp_predictor extends uvm_object;
     cms_count = 0;
     fifo_depth_words = 0;
     fifo_max_words = 0;
+    cms_discovery = 0;
     image_size_reads = 0;
     control_reads = 0;
     require_dev1_ep0_overlap = 0;
@@ -195,6 +198,27 @@ class usb_ocp_predictor extends uvm_object;
     if (offset + 4 > bytes.size())
       `uvm_fatal("OCP_LENGTH", "DWORD beyond payload boundary")
     return {bytes[offset+3],bytes[offset+2],bytes[offset+1],bytes[offset]};
+  endfunction
+
+  function void ocp_check_cms_image();
+    bytes_t data;
+    // OCP 1.1 8.2.5/9.2: bind the single-image ledger to the selected
+    // USB-discovered code FIFO, not the first code FIFO seen during a scan.
+    if ($isunknown({selected_cms,image_words}) || image_words === 0 ||
+        selected_cms >= cms_count || !cms_fifo_status.exists(selected_cms))
+      `uvm_fatal("OCP_CMS_IMAGE", "Image requires a valid USB-discovered CMS and known nonzero size")
+    data = cms_fifo_status[selected_cms];
+    if (data[OCP_OFF_IFS_REGION_TYPE] !== OCP_REGION_RECOVERY_CODE_WO ||
+        data[OCP_OFF_IFS_STATUS] !== OCP_IFS_EMPTY_MASK ||
+        ocp_get_le32(data,OCP_OFF_IFS_WRITE_INDEX_B0) !== 0 ||
+        ocp_get_le32(data,OCP_OFF_IFS_READ_INDEX_B0) !== 0)
+      `uvm_fatal("OCP_CMS_IMAGE", "Selected image CMS is not an empty zero-index code FIFO")
+    fifo_depth_words = ocp_get_le32(data,OCP_OFF_IFS_FIFO_SIZE_B0);
+    fifo_max_words = ocp_get_le32(data,OCP_OFF_IFS_MAX_TRANSFER_B0);
+    fifo_discovered = 1;
+    `uvm_info("OCP_CMS_IMAGE", $sformatf(
+      "Bound exact image CMS=%0d words=%0d USB depth=%0d max_transfer=%0d",
+      selected_cms,image_words,fifo_depth_words,fifo_max_words), UVM_NONE)
   endfunction
 
   // OCP 1.1 9.2: DEVICE_STATUS and RECOVERY_STATUS describe current status,
@@ -470,8 +494,11 @@ class usb_ocp_predictor extends uvm_object;
             if (c.data.size() != OCP_SPEC_LEN_INDIRECT_FIFO_CTRL ||
                 c.data[1] !== 0 || accepted_bytes != 0)
               `uvm_fatal("OCP_FIFO", "Unsupported bringup FIFO control/reset")
+            if (cms_discovery && fifo_discovered)
+              `uvm_fatal("OCP_CMS_IMAGE", "CMS discovery permits only one exact-image binding")
             selected_cms = c.data[0];
             image_words = ocp_get_le32(c.data, 2);
+            if (cms_discovery && image_words !== 0) ocp_check_cms_image();
           end
           OCP_CMD_RECOVERY_CTRL: begin
             if (c.data.size() != OCP_SPEC_LEN_RECOVERY_CTRL ||

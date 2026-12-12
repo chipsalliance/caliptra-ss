@@ -21,6 +21,8 @@ module usb_ocp_general_unit(output bit done);
   // CALIPTRA_CTRL/STATUS are integration-defined, not OCP protocol fields.
   localparam logic [31:0] GENERAL_REQUEST = 32'h4;
   localparam int BATCH_ABORTED_BIT = 3;
+  typedef enum {NO_USB_ERROR, USB_ERROR_WITH_COMPLETION,
+                USB_ERROR_AFTER_COMPLETION} completion_error_t;
   bit clk = 0;
   always #1250 clk = !clk;
   bit rst_n, reservation, setup_vld, xfer_done, xfer_abort, length_error;
@@ -143,7 +145,8 @@ module usb_ocp_general_unit(output bit done);
       "EXT PROT_ERROR expected %02h, observed %02h",expected_error,value[15:8]));
   endtask
 
-  task automatic usb_status(logic [7:0] expected_error, bit concurrent_general = 0);
+  task automatic usb_status(logic [7:0] expected_error, bit concurrent_general = 0,
+      completion_error_t completion_error = NO_USB_ERROR);
     logic [31:0] unused;
     int unsigned words, received_bytes;
     // OCP v1.1 8.5.1: IN wLength is the USB transfer envelope, not response size.
@@ -171,8 +174,15 @@ module usb_ocp_general_unit(output bit done);
             ahb_access(1,OCP_ADDR_CALIPTRA_CTRL,GENERAL_REQUEST,unused,4);
           else begin
             xfer_done = 1;
+            length_error = completion_error == USB_ERROR_WITH_COMPLETION;
             tick();
             xfer_done = 0;
+            length_error = 0;
+            if (completion_error == USB_ERROR_AFTER_COMPLETION) begin
+              length_error = 1;
+              tick();
+              length_error = 0;
+            end
           end
           return;
         end
@@ -225,6 +235,30 @@ module usb_ocp_general_unit(output bit done);
       usb_status(collision == 2 ? OCP_PROTOCOL_ERROR_GENERAL : OCP_PROTOCOL_ERROR_LENGTH);
       check_error(OCP_PROTOCOL_ERROR_NONE);
     end
+
+    // SEM_004 is a public command-block priority contract. These controls
+    // distinguish a USB producer from the firmware GENERAL producer.
+    reset_case();
+    length_error = 1;
+    tick();
+    length_error = 0;
+    check_error(OCP_PROTOCOL_ERROR_LENGTH);
+    check_error(OCP_PROTOCOL_ERROR_LENGTH);
+    usb_status(OCP_PROTOCOL_ERROR_LENGTH);
+    check_error(OCP_PROTOCOL_ERROR_NONE);
+
+    reset_case();
+    usb_status(OCP_PROTOCOL_ERROR_NONE,0,USB_ERROR_WITH_COMPLETION);
+    check_error(OCP_PROTOCOL_ERROR_NONE);
+
+    reset_case();
+    usb_status(OCP_PROTOCOL_ERROR_NONE,0,USB_ERROR_AFTER_COMPLETION);
+    check_error(OCP_PROTOCOL_ERROR_LENGTH);
+    usb_status(OCP_PROTOCOL_ERROR_LENGTH);
+    check_error(OCP_PROTOCOL_ERROR_NONE);
+    `uvm_info("OCP_GENERAL_UNIT",
+      "OCP_SEM_004_PASS: USB length-error retention, coincident RA clear and later error retention checked through public ports.",
+      UVM_NONE)
     `uvm_info("OCP_GENERAL_UNIT", $sformatf(
       "USB_OCP_GENERAL_PASS: checks=%0d no-history/reservation/no-replay/retention/read-clear/publication-priority complete",
       checks),UVM_NONE)

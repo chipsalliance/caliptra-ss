@@ -18,3 +18,4 @@ plusargs:
   - '+UVM_TESTNAME=usb_ocp_ep0_retry_test'
   - '+usb_ocp_ep0_retry=control'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'

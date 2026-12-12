@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_ulpi_fs_l2_host_resume
+plusargs:
+  - '+UVM_TESTNAME=usb_l2_host_resume_test'
+  - '+usb_speed=FS'
+  - '+usb_phy_if=ULPI'

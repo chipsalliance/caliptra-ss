@@ -183,6 +183,7 @@ ${CALIPTRA_SS_ROOT}/src/usb/tb/agents/usb_axi_user_filter/usb_axi_user_filter_if
 ${CALIPTRA_SS_ROOT}/src/usb/tb/agents/usb_axi_user_filter/usb_axi_user_filter_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_ocp_recovery_if.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_hub_image_control_if.sv
+${CALIPTRA_SS_ROOT}/src/usb/tb/usb_phy_sel_if.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_bus_reset_if.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_tb_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/usb/tb/usb_axi_manager_connection.sv

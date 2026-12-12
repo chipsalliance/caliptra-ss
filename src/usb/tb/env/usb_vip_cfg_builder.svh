@@ -23,7 +23,7 @@ class usb_vip_cfg_builder extends uvm_object;
   `uvm_object_utils(usb_vip_cfg_builder)
 
   // Finite simulation retry allowance; transfer and test deadlines remain independent.
-  localparam int unsigned CONTROL_NAK_RETRY_LIMIT = 128;
+  localparam int unsigned NAK_RETRY_LIMIT = 128;
 
   // Results of build(); usb_env installs host_cfg and derives the remote PHY
   // configuration from device_phy_cfg.
@@ -59,6 +59,10 @@ class usb_vip_cfg_builder extends uvm_object;
     configure_lpm_timers(cfg);
     configure_tracing();
     configure_coverage();
+    // ULPI runs enable the native SVT ULPI protocol checks (svt_usb_physical_ulpi_check).
+    // The attribute only enables checking; it does not change VIP behavior.
+    host_cfg.usb_20_signal_interface_ulpi = (cfg.phy_if == USB_PHY_ULPI);
+    device_phy_cfg.usb_20_signal_interface_ulpi = (cfg.phy_if == USB_PHY_ULPI);
     // Corrupt-PID rejection needs known-exception timeout handling AND the mandatory scoped UTMI silence check.
     // Apply at build time by bench choice; the native attribute is documented dynamic.
     host_cfg.disable_tend_to_end_delay_check_for_expected_timeout = cfg.vip_disable_expected_timeout_check;
@@ -189,12 +193,13 @@ class usb_vip_cfg_builder extends uvm_object;
     vip_endpoint.interval = endpoint.interval;
     vip_endpoint.max_packet_size = endpoint.max_packet_size;
     vip_endpoint.speed = host_cfg.speed;
-    if (endpoint.transfer_type == USB_TRANSFER_TYPE_CONTROL) begin
-      // USB2 8.5.3.1 permits busy status NAKs; retain native count-based abort.
+    if (endpoint.transfer_type inside {USB_TRANSFER_TYPE_CONTROL, USB_TRANSFER_TYPE_BULK}) begin
+      // USB2 8.4.5 defines NAK as flow control (8.5.3.1 for control status), so
+      // retain native count-based abort, raised from the SVT default of 10.
       // SVT endpoint configuration reference: max_retry_due_to_nak.
-      vip_endpoint.max_retry_due_to_nak = CONTROL_NAK_RETRY_LIMIT;
-      `uvm_info("USB_EP0_NAK_CFG", $sformatf("CONTROL NAK retry limit=%0d; native device/transfer/test deadlines unchanged",
-        vip_endpoint.max_retry_due_to_nak), UVM_LOW)
+      vip_endpoint.max_retry_due_to_nak = NAK_RETRY_LIMIT;
+      `uvm_info("USB_NAK_CFG", $sformatf("%s NAK retry limit=%0d; native device/transfer/test deadlines unchanged",
+        endpoint.convert2string(), vip_endpoint.max_retry_due_to_nak), UVM_LOW)
     end
     if (bus_speed == USB_SPEED_FULL &&
         endpoint.transfer_type inside {USB_TRANSFER_TYPE_INTERRUPT, USB_TRANSFER_TYPE_ISOCHRONOUS}) begin

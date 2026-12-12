@@ -24,10 +24,9 @@ array set rw_regs {
     2 MCI_DMI_CPTRA_BOOT_GO
     3 MCI_DMI_FW_SRAM_EXEC_REGION_SIZE
     4 MCI_DMI_MCU_RESET_VECTOR
-    5 MCI_DMI_SS_DEBUG_INTENT
-    6 MCI_DMI_SS_CONFIG_DONE
-    7 MCI_DMI_SS_CONFIG_DONE_STICKY
-    8 MCI_DMI_MCU_NMI_VECTOR
+    5 MCI_DMI_SS_CONFIG_DONE
+    6 MCI_DMI_SS_CONFIG_DONE_STICKY
+    7 MCI_DMI_MCU_NMI_VECTOR
 }
 array set rw_reg_mask {
     0 0x1
@@ -37,8 +36,7 @@ array set rw_reg_mask {
     4 0xffffffff
     5 0x1
     6 0x1
-    7 0x1
-    8 0xffffffff
+    7 0xffffffff
 }
 
 array set ro_regs {
@@ -62,6 +60,7 @@ array set ro_regs {
     17 MCI_DMI_FW_EXTENDED_ERROR_INFO_5
     18 MCI_DMI_FW_EXTENDED_ERROR_INFO_6
     19 MCI_DMI_FW_EXTENDED_ERROR_INFO_7
+    20 MCI_DMI_SS_DEBUG_INTENT
 }
 
 array set ro_reg_mask {
@@ -85,6 +84,7 @@ array set ro_reg_mask {
     17 0xffffffff
     18 0xffffffff
     19 0xffffffff
+    20 0x1
 }
 
 array set ro_regs_mem {

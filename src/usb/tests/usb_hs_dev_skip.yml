@@ -17,3 +17,4 @@ testname: usb_hs_dev_skip
 plusargs:
   - '+UVM_TESTNAME=usb_dev_skip_test'
   - '+usb_speed=HS'
+  - '+usb_phy_if=RAND'
