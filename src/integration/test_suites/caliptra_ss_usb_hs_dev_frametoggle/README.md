@@ -15,8 +15,7 @@ the:
 The pin is driven from `caliptra_ss_top .usb_frametoggle`, which is the
 `u_hub_compound` `USB_FrameToggle` output. Before this test it was left
 unconnected in the testbench (`.cptra_ss_usb_frametoggle_o ()`, port map
-deliberately empty),
-so no check in the regression had ever observed it.
+deliberately empty), so no check in the regression had ever observed it.
 
 This is a passive output-observer test: the host links up at high speed, starts
 SOF generation and holds an observation window. No enumeration control
