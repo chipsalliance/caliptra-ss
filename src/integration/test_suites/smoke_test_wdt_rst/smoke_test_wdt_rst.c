@@ -39,7 +39,7 @@ volatile uint32_t * wdt_timer1_en       = (uint32_t *) SOC_MCI_TOP_MCI_REG_WDT_T
 volatile uint32_t * wdt_timer1_ctrl     = (uint32_t *) SOC_MCI_TOP_MCI_REG_WDT_TIMER1_CTRL;
 volatile uint32_t * wdt_timer1_period_0 = (uint32_t *) SOC_MCI_TOP_MCI_REG_WDT_TIMER1_TIMEOUT_PERIOD_0;
 volatile uint32_t * wdt_timer1_period_1 = (uint32_t *) SOC_MCI_TOP_MCI_REG_WDT_TIMER1_TIMEOUT_PERIOD_1;
-volatile uint32_t * soc_intr_en         = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R; //TODO: confirm
+volatile uint32_t * soc_intr_en         = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R;
 volatile uint32_t * mci_global_intr_en  = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_GLOBAL_INTR_EN_R;
 
 volatile uint32_t * wdt_timer2_en       = (uint32_t *) SOC_MCI_TOP_MCI_REG_WDT_TIMER2_EN;
@@ -73,8 +73,6 @@ void main(void) {
     *soc_intr_en = MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R_ERROR_WDT_TIMER1_TIMEOUT_EN_MASK | MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R_ERROR_WDT_TIMER2_TIMEOUT_EN_MASK;
     *mci_global_intr_en = MCI_REG_INTR_BLOCK_RF_GLOBAL_INTR_EN_R_ERROR_EN_MASK | MCI_REG_INTR_BLOCK_RF_GLOBAL_INTR_EN_R_NOTIF_EN_MASK;
     lsu_write_32(SOC_MCI_TOP_MCI_REG_MCU_NMI_VECTOR, (uint32_t) (nmi_handler));
-    //Call interrupt init
-    // init_interrupts(); //TODO
     
 
     rst_count++;
