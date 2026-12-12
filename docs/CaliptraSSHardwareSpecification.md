@@ -1965,7 +1965,7 @@ The `recovery` instance identifies the recovery block base within the Combo wind
 **`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** The calculation below is derived from the target placement in the [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) and the DWORD storage layout and rounded aperture described in the [Hub RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_hub.rdl). Round the Hub storage size up to its power-of-two aperture, add the Hub base offset, and round the resulting extent up to obtain the Combo window size. Calculate the boundaries as follows (`ceil` rounds up):
 
 ```text
-N = USB_C_HUB_FIFO_SIZE      (176 to 4096 DWORDs inclusive; default 176)
+N = USB_C_HUB_FIFO_SIZE      (196 to 4096 DWORDs inclusive; default 196)
 H = 4 * 2^ceil(log2(N))      (Hub aperture in bytes)
 U = 0x1000 + H               (first byte offset after Hub)
 C = 2^ceil(log2(U))          (Combo window size in bytes)
