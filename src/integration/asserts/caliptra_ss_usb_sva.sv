@@ -17,7 +17,16 @@
 module caliptra_ss_usb_sva ();
 
   wire usb_self_powered_pin      = `CPTRA_SS_TOP_PATH.usb_core_i.USB_self_powered;
+
+  // Primary output under check. cptra_ss_usb_frametoggle_o is the USB
+  // frame/microframe timing toggle leaving caliptra_ss_top. It is driven from
+  // usb_core_i .usb_frametoggle, which is in turn the u_hub_compound
+  // USB_FrameToggle output (see the .USB_FrameToggle port map in
+  // third_party/usb2/src/integration/rtl/ip_xxx_3511_hs_mem_compound_wrapper.sv).
+  wire usb_frametoggle_pin       = `CPTRA_SS_TOP_PATH.cptra_ss_usb_frametoggle_o;
+
   logic waive_chk_at_sim_begin   = 1;
+
 
   `define TOP_TO_COMPOUND_CONN(top_sig, compound_sig, sig_name) \
       wire compound_conn_chk``compound_sig = `CPTRA_SS_TOP_PATH.usb_core_i.u_hub_compound.compound_sig;\
@@ -64,7 +73,16 @@ module caliptra_ss_usb_sva ();
   `COMPOUND_TIE_INPUT(sys_dev_wakeup_n, 1, DEV_WAKEUP_N)
   `COMPOUND_TIE_INPUT(USB_EnableHub, 0, ENABLE_HUB)
 
+  // Primary-output connectivity. The cptra_ss_usb_frametoggle_o pin must carry
+  // the u_hub_compound USB_FrameToggle value with no inversion, gating or
+  // tie-off anywhere along caliptra_ss_top -> usb_core_i -> u_hub_compound.
+  // CHK_USB_FRAMETOGGLE_UNKNOWN also catches the case where the pin is left
+  // dangling and therefore reads X.
+  `TOP_TO_COMPOUND_CONN(usb_frametoggle_pin, USB_FrameToggle, USB_FRAMETOGGLE)
+
   `undef COMPOUND_TIE_INPUT
+
   `undef TOP_TO_COMPOUND_CONN
 endmodule
 
+// File contains AI-generated response based on internal company sources
