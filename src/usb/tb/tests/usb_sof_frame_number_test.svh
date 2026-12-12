@@ -15,8 +15,8 @@
 // USB 2.0 8.3.3: the SOF frame number is an 11-bit field the host increments
 // every frame and rolls over after 7FFh. After INIT, this test loads the SVT host
 // frame counter with the native USB_20_SOF_SET_FRAME_NUMBER service so every
-// frame-number bit toggles both ways (555h, 2AAh, then 7FDh and the rollover to
-// 0), and after each step checks DEV0 and DEV1 INFO.FRAME_NR against the host
+// frame-number bit toggles both ways (555h, 2AAh, then 7FDh through 7FFh and the
+// rollover to 000h), and checks DEV0 and DEV1 INFO.FRAME_NR against the host
 // frame number (USB_20_SOF_GET_FRAME_NUMBER).
 
 // Run one native SOF protocol service and return the driver's response, which
@@ -109,13 +109,15 @@ class usb_sof_frame_number_seq extends usb_base_seq;
   localparam time FRAME_PERIOD = 1ms;
   // Waiting this long and then for the next SOF advances exactly one frame at FS and HS.
   localparam time NEXT_FRAME_DELAY = FRAME_PERIOD - 125us;
-  // 555h and 2AAh toggle each bit both ways; 7FDh then rolls over to 000h.
-  localparam bit [10:0] FRAME_TARGETS[3] = '{11'h555, 11'h2AA, 11'h7FD};
-  // Long enough for the 7FDh step to pass the rollover.
+  // 555h and 2AAh toggle each bit both ways.
+  localparam bit [10:0] FRAME_TARGETS[2] = '{11'h555, 11'h2AA};
   localparam int unsigned STEP_FRAMES = 4;
+  // Loaded just below the rollover; every frame through 7FFh and 000h is then checked.
+  localparam bit [10:0] ROLLOVER_TARGET = 11'h7FD;
+  localparam int unsigned MAX_ROLLOVER_FRAMES = 8;
   // A frame boundary can split one bracketed read; retry at the next SOF.
   localparam int unsigned MAX_ATTEMPTS = 3;
-  // 16 consecutive frames check bits [3:0] at both levels; the targets cover [10:3].
+  // 16 consecutive frames check bits [3:0] at both levels.
   localparam int unsigned MAX_EXTRA_FRAMES = 16;
 
   bit completed;
@@ -182,7 +184,7 @@ class usb_sof_frame_number_seq extends usb_base_seq;
     bit [10:0] frame_nr;
 
     sample_frame_nr(frame_nr);
-    // Frames since the load (each SOF wait adds up to one); for 7FDh this proves the 7FFh -> 000h rollover.
+    // Frames since the load (each SOF wait adds up to one).
     if (!((11'(frame_nr - target)) inside {[STEP_FRAMES - 1:STEP_FRAMES + MAX_ATTEMPTS - 1]})) begin
       `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR=%03h is not %0d-%0d frames after the loaded %03h",
         frame_nr, STEP_FRAMES - 1, STEP_FRAMES + MAX_ATTEMPTS - 1, target))
@@ -192,6 +194,8 @@ class usb_sof_frame_number_seq extends usb_base_seq;
   virtual task body();
     bit [10:0] target;
     bit [10:0] frame_nr;
+    bit saw_7ff;
+    bit saw_000;
 
     completed = 1'b0;
     seen_high = '0;
@@ -201,6 +205,22 @@ class usb_sof_frame_number_seq extends usb_base_seq;
       host_frame(1'b1, target);
       #(STEP_FRAMES * FRAME_PERIOD);
       check_frame_nr(FRAME_TARGETS[i]);
+    end
+    // USB 2.0 8.3.3: the frame number rolls over after 7FFh. Check 7FFh and 000h themselves.
+    target = ROLLOVER_TARGET;
+    host_frame(1'b1, target);
+    saw_7ff = 1'b0;
+    saw_000 = 1'b0;
+    for (int i = 0; i < MAX_ROLLOVER_FRAMES && !saw_000; i++) begin
+      if (i > 0) begin
+        #(NEXT_FRAME_DELAY);
+      end
+      sample_frame_nr(frame_nr);
+      saw_7ff |= (frame_nr == 11'h7FF);
+      saw_000 |= (frame_nr == 11'h000);
+    end
+    if (!saw_7ff || !saw_000) begin
+      `uvm_fatal("USB_SOF_FRAME", $sformatf("Rollover not checked after loading %03h: 7FFh seen=%0b, 000h seen=%0b", ROLLOVER_TARGET, saw_7ff, saw_000))
     end
     // The offset after each load varies, so check later frames until every bit was seen at both levels.
     for (int i = 0; i < MAX_EXTRA_FRAMES && (seen_high & seen_low) != 11'h7FF; i++) begin
