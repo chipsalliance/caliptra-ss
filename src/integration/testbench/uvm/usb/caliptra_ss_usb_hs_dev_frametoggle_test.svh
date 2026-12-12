@@ -19,8 +19,8 @@
 // caliptra_ss_top. That pin is the USB frame timing toggle: per
 // docs/CaliptraSSIntegrationSpecification.md it "toggles every 1 ms at full
 // speed or 125 us at high speed", and it is driven from the u_hub_compound
-// USB_FrameToggle output. It was left unconnected in the testbench with a
-// FIXME, so nothing in the regression had ever observed it.
+// USB_FrameToggle output. It is left unconnected at the DUT instantiation in
+// the testbench, so nothing in the regression had ever observed it.
 //
 // The verdict is owned by two TB-side mechanisms, not by firmware:
 //   - caliptra_ss_usb_frametoggle_checker.sv proves the pin toggles, that the

@@ -2016,7 +2016,7 @@ module caliptra_ss_top_tb
     // --- USB frame/microframe toggle checker ---
     // Owns the verdict for caliptra_ss_usb_hs_dev_frametoggle. The
     // cptra_ss_usb_frametoggle_o primary output is left unconnected at the DUT
-    // instantiation below (see the FIXME on that port), so it is read here
+    // instantiation below (that port is deliberately left empty), so it is read here
     // through a hierarchical reference instead: the pin is an output of
     // caliptra_ss_top and is observable without changing the port map.
     // Structural connectivity down to the u_hub_compound USB_FrameToggle

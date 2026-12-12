@@ -29,9 +29,10 @@
 //   .USB_FrameToggle port map in
 //   third_party/usb2/src/integration/rtl/ip_xxx_3511_hs_mem_compound_wrapper.sv).
 //
-//   The pin was left unconnected in the testbench with a FIXME, so nothing in
-//   the regression ever observed it. Structural connectivity top-to-compound is
-//   checked separately by caliptra_ss_usb_sva (CHK_USB_FRAMETOGGLE_COMPOUND and
+//   The pin is left unconnected at the DUT instantiation in the testbench, so
+//   nothing in the regression ever observed it. Structural connectivity
+//   top-to-compound is checked separately by caliptra_ss_usb_sva
+//   (CHK_USB_FRAMETOGGLE_COMPOUND and
 //   CHK_USB_FRAMETOGGLE_UNKNOWN); this module checks the functional behaviour
 //   of the pin over time.
 //
