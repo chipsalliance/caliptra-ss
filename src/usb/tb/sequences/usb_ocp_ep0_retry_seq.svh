@@ -110,6 +110,7 @@ class usb_ocp_ep0_retry_seq extends usb_ocp_bringup_seq;
       p_sequencer.reg_model.combo.recovery.INDIRECT_FIFO_STATUS_2,read_index);
     if (write_index !== initial_write_index || read_index !== initial_read_index)
       `uvm_fatal("OCP_EP0_RETRY_STATUS", "Retried PROT_CAP OUT STATUS changed public FIFO indices")
+    ocp_poll_check_final_ack_retirement();
     host.retry.read_status_noncommit_checked = 1;
     `uvm_info("OCP_EP0_RETRY_STATUS_NONCOMMIT", $sformatf(
       "Repeated OUT STATUS preserves WRITE_INDEX=%0d READ_INDEX=%0d",
