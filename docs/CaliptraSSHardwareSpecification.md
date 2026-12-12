@@ -357,7 +357,9 @@ Hardware registers size is fixed to multiple of 4 bytes, so that firmware can re
 
 **Note:** Accessing the same address for INDIRECT_FIFO_DATA register will write or read the FIFO. It will not be available to access randomly as specified by the specification.
 
-See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf). The register map uses example subsystem addresses.
+The recovery registers occupy `I3CCSR.I3C_EC.SecFwRecoveryIf` within the I3C CSR address space. The [I3C top-level RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/registers.rdl) places `I3C_EC` at `EC_offset`; the [extended-capability RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/ec_registers.rdl) allocates `SecFwRecoveryIf` within that region. The [recovery register RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/secure_firmware_recovery_interface.rdl) defines the block layout, beginning with `EXTCAP_HEADER` followed by `PROT_CAP_0`.
+
+See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf) for register offsets and example subsystem addresses. SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 ### Streaming Boot (Recovery) Interface Wires
 
@@ -1940,7 +1942,9 @@ MCI controls various resets for other IPs like MCU and Caliptra Core. When the `
 
 ## Combo AXI memory map
 
-The Combo (COMB) AXI interface routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The following map uses the default `USB_C_HUB_FIFO_SIZE = 176` words. Offsets are byte offsets from the SoC-assigned Combo base address.
+The Combo AXI interface (`cptra_ss_usb_combo_s_axi_if`) routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) defines their peripheral-relative offsets; the [generated Combo register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo) shows the layout at example subsystem addresses.
+
+The following map uses the default `USB_C_HUB_FIFO_SIZE = 176` words. Offsets are byte offsets from the SoC-assigned Combo base address.
 
 | Internal block | Start offset | End offset |
 |:---------------|:-------------|:-----------|
@@ -1950,7 +1954,9 @@ The Combo (COMB) AXI interface routes accesses to DEV0 control/status registers,
 | Hub control and descriptor store (parameter-dependent end) | `0x1000` | `0x13FF` |
 | Unmapped after Hub (parameter-dependent) | `0x1400` | `0x1FFF` |
 
-**`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** Calculate the boundaries as follows (`ceil` rounds up):
+The `recovery` instance identifies the recovery block base within the Combo window. Individual recovery register offsets, including `PROT_CAP_0`, are defined by the [USB recovery register RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_ocp_recovery_reg.rdl) and [generated recovery register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo.recovery). SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
+
+**`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** The calculation below is derived from the target placement in the [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) and the DWORD storage layout and rounded aperture described in the [Hub RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_hub.rdl). Round the Hub storage size up to its power-of-two aperture, add the Hub base offset, and round the resulting extent up to obtain the Combo window size. Calculate the boundaries as follows (`ceil` rounds up):
 
 ```text
 N = USB_C_HUB_FIFO_SIZE      (176 to 4096 DWORDs inclusive; default 176)
@@ -1959,7 +1965,9 @@ U = 0x1000 + H               (first byte offset after Hub)
 C = 2^ceil(log2(U))          (Combo window size in bytes)
 ```
 
-The Hub ends at `U - 1`. The trailing unmapped range is `U` through `C - 1`; if `U == C`, no trailing unmapped region exists. 
+The Hub ends at `U - 1`. The trailing unmapped range is `U` through `C - 1`; if `U == C`, no trailing unmapped region exists.
+
+Use the matching `HUB_FIFO_WORDS` configuration in the RDL when determining the implemented layout. Size the Combo window and align its SoC base to `C`.
 
 ## Ownership and access
 

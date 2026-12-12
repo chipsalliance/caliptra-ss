@@ -26,6 +26,7 @@
     - [Reset](#reset)
     - [Power Good Signal](#power-good-signal)
     - [Connecting AXI Interconnect](#connecting-axi-interconnect)
+      - [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps)
       - [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control)
     - [Caliptra Subsystem Reference Register Map](#caliptra-subsystem-reference-register-map)
     - [FW Execution Control Connections](#fw-execution-control-connections)
@@ -244,9 +245,9 @@ By performing these design and verification tasks, the integrator ensures that t
 | [css_mcu0_dmi_jtag_to_core_sync.v](../src/riscv_core/veer_el2/rtl/design/dmi/css_mcu0_dmi_jtag_to_core_sync.v)      |Replace with a technology-specific sync cell. This synchronizer implements edge detection logic using a delayed flip flop on the output domain to produce a pulse output. Integrators must take care to ensure logical equivalence when replacing this logic with custom cells.|
 |[css_mcu0_beh_lib.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_beh_lib.sv)|Replace css_mcu0_rvclkhdr/css_mcu0_rvoclkhdr with a technology-specific clock gater. Modifying this file may not be necessary if integrators override the clock gate module that is used by setting TECH_SPECIFIC_EC_RV_ICG.|
 |[css_mcu0_beh_lib.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_beh_lib.sv)|Replace css_mcu0_rvsyncss (and css_mcu0_rvsyncss_fpga if the design will be implemented on an FPGA) with a technology-specific sync cell.|
-|[caliptra_prim_generic_rst_mux2.sv](../third_party/caliptra-rtl/src/caliptra_prim_generic/rtl/caliptra_prim_generic_rst_mux2.sv)|The generic implementation behind `caliptra_prim_rst_mux2` must be replaced with an explicitly instantiated technology-specific glitchless reset mux cell. See CSS_Tech_7.|
+|[caliptra_prim_generic_rst_mux2.sv](https://github.com/chipsalliance/caliptra-rtl/blob/main/src/caliptra_prim_generic/rtl/caliptra_prim_generic_rst_mux2.sv)|The generic implementation behind `caliptra_prim_rst_mux2` must be replaced with an explicitly instantiated technology-specific glitchless reset mux cell. See CSS_Tech_7.|
 |[css_mcu0_el2_prim_rst_mux2.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_el2_prim_rst_mux2.sv)|MCU VeeR reset-mux wrapper. Subsystem builds map its implementation to `caliptra_prim_rst_mux2`, sharing the same technology replacement as other Caliptra reset muxes. See CSS_Tech_7.|
-|[usb_and_icg.sv](../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, `te`, and `clk_cg`. `te` is an active-high test enable that forces the clock on; it is tied low in RTL and is connected by DFT scan insertion. See CSS_Tech_8.|
+|[usb_and_icg.sv](https://github.com/chipsalliance/usb2/blob/main/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, `te`, and `clk_cg`. `te` is an active-high test enable that forces the clock on; it is tied low in RTL and is connected by DFT scan insertion. See CSS_Tech_8.|
 |[src/integration/rtl/caliptra_ss_includes.svh](../src/integration/rtl/caliptra_ss_includes.svh)|Modify the parameter `CPTRA_SS_ROM_SIZE_KB` to define the correct size of the MCU ROM in integrated design. No other parameters in this file are permitted to be modified. |
 
 Subsystem builds define `css_mcu0_RV_PRIM_RST_MUX2_IMPL` as
@@ -350,8 +351,8 @@ The following USB parameters are set on [caliptra_ss_top](../src/integration/rtl
 | External | input     | 32     | `cptra_ss_strap_mcu_reset_vector_i`       | MCU reset vector strap input             |
 | External | input     | 64     | `cptra_ss_strap_caliptra_base_addr_i`     | Caliptra base address strap input        |
 | External | input     | 64     | `cptra_ss_strap_mci_base_addr_i`          | MCI base address strap input             |
-| External | input     | 64     | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | Drive with the SoC-assigned USB base address + `0x800` (recovery block base, not `PROT_CAP_0`). Example: `0x20000800`. |
-| External | input     | 64     | `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | Drive with the SoC-assigned I3C base address + `0x100` (recovery block base, not `PROT_CAP_0`). Example: `0x20004100`. |
+| External | input     | 64     | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB recovery-interface base address; see [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps). |
+| External | input     | 64     | `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | I3C recovery-interface base address; see [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps). |
 | External | input     | 64     | `cptra_ss_strap_external_staging_area_base_addr_i` | External staging area base address input |
 | External | input     | 64     | `cptra_ss_strap_otp_fc_base_addr_i`       | OTP FC base address strap input          |
 | External | input     | 64     | `cptra_ss_strap_uds_seed_base_addr_i`     | UDS seed base address strap input        |
@@ -730,8 +731,8 @@ Integrator must connect following list of manager and subordinates to axi interc
 - For each AXI subordinate interface in the Subsystem the following table shows ID WIDTH default value, file to review for the configured definition, and any support for configurability.
   | Interface | Default ID WIDTH | Reference File                   | Description |
   |-----------|------------------|----------------------------------|----------------------------------------------------------------|
-  | cptra_ss_cptra_core_s_axi_if | 8 | [config_defines.svh](../third_party/caliptra-rtl/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
-  | cptra_ss_mcu_rom_s_axi_if | 8 | [config_defines.svh](../third_party/caliptra-rtl/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
+  | cptra_ss_cptra_core_s_axi_if | 8 | [config_defines.svh](https://github.com/chipsalliance/caliptra-rtl/blob/main/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
+  | cptra_ss_mcu_rom_s_axi_if | 8 | [config_defines.svh](https://github.com/chipsalliance/caliptra-rtl/blob/main/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
   | cptra_ss_mci_s_axi_if | 8 | [caliptra_ss_top.sv](../src/integration/rtl/caliptra_ss_top.sv) | ID_WIDTH value is derived from the width of AxID signals in the connected AXI interface. |
   | cptra_ss_i3c_s_axi_if | 8 | [caliptra_ss_top.sv](../src/integration/rtl/caliptra_ss_top.sv) | ID_WIDTH value is derived from the width of AxID signals in the connected AXI interface. |
   | cptra_ss_lc_axi_wr, cptra_ss_lc_axi_rd | 8 | src/tlul/rtl/tlul_pkg.sv | Default value is derived from the macro `CALIPTRA_AXI_ID_WIDTH`, overrideable using the macro `CALIPTRA_SS_TLUL_AXI_ID_WIDTH`. |
@@ -775,6 +776,21 @@ Integrator must connect following list of manager and subordinates to axi interc
   - [soc_address_map_defines.svh](../src/integration/rtl/soc_address_map/soc_address_map_defines.svh)
 
 For USB-specific base alignment, transfer restrictions, and filtering, see [USB Integration Requirements](#usb-integration-requirements).
+
+#### Recovery Interface Base Address Straps
+
+Integrators must allocate non-overlapping SoC AXI address windows for the I3C CSR and USB Combo interfaces and configure the interconnect to decode those windows. The [reference SoC address map](../src/integration/rtl/soc_address_map.rdl) provides example peripheral placements, not fixed SoC addresses.
+
+For each interface, add the recovery block's peripheral-relative offset to the SoC-assigned peripheral base address and drive the resulting absolute address on the corresponding subsystem strap:
+
+| Subsystem strap input | Address to drive | Address-map reference |
+|-----------------------|------------------|-----------------------|
+| `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB Combo base + offset of the `recovery` instance in `usb_combo` | [Combo AXI memory map](CaliptraSSHardwareSpecification.md#combo-axi-memory-map), including links to the authoritative RDL and generated register map |
+| `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | I3C base + offset of `I3C_EC` in `I3CCSR` + offset of `SecFwRecoveryIf` within `I3C_EC` | [I3C recovery hardware registers](CaliptraSSHardwareSpecification.md#hardware-registers), including links to the RDL that allocates both levels of the recovery register map |
+
+**Drive the recovery register block base, not the address of `PROT_CAP_0`.** The block base includes any leading header or reserved location; firmware adds the individual register offsets. In particular, the I3C recovery block begins with `EXTCAP_HEADER`, before `PROT_CAP_0`. Use the offsets in the linked RDL or generated register documentation rather than copying example absolute addresses.
+
+These straps report the assigned recovery addresses to Caliptra firmware; they do not configure the interconnect decode or relocate either peripheral. Apply the [Strap Timing Requirements](#strap-timing-requirements) to both inputs.
 
 #### USB and I3C AXI Access Control
 
