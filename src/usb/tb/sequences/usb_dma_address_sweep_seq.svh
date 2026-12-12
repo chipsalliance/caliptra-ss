@@ -95,17 +95,19 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
     hub_initialization.run_hub_operation(usb_hub_init_host_seq::AUDIT_PORTS, connected, connected);
     fw.ep_list_start = list_plan[epoch];
     fw.data_buffer_start = data_plan[epoch];
+    // Plant the canary while disconnected, before the new list is written, so
+    // it also guards the first DMA accesses of the re-enumeration.
+    if (old_list != fw.endpoint_list_base()) begin
+      for (int unsigned offset = 0; offset < p_sequencer.cfg.endpoint_list_bytes(); offset += 4) begin
+        fw.write32(fw.device_sram_target(), old_list + offset, CANARY ^ offset);
+      end
+    end
     fw.start(p_sequencer, this);
     if (!fw.completed) begin
       `uvm_fatal("USB_DMA_SWEEP", $sformatf("Epoch %0d: DEV%0d re-enumeration returned incomplete", epoch, index))
     end
     hub_initialization.run_hub_operation(usb_hub_init_host_seq::AUDIT_PORTS, 2'b11, 2'b11);
     check_bases(index, epoch);
-    if (old_list != fw.endpoint_list_base()) begin
-      for (int unsigned offset = 0; offset < p_sequencer.cfg.endpoint_list_bytes(); offset += 4) begin
-        fw.write32(fw.device_sram_target(), old_list + offset, CANARY ^ offset);
-      end
-    end
   endtask
 
   task check_bases(int unsigned index, int unsigned epoch);
@@ -146,25 +148,30 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
     return transfer;
   endfunction
 
-  // A short final packet retires the word: Active = 0 and NBytes = 0
-  // (Programmer's Guide 4.2.3), written back at the current list. The host
-  // transfer ends on its own handshake, before the DUT writeback, so wait for
-  // the endpoint interrupt first.
-  task check_retired(int unsigned index, usb_endpoint_cfg endpoint, string label);
-    usb_ep_entry_t entry;
+  // The writeback at the current list must match the armed word with
+  // Active = 0, NBytes = 0 and the offset advanced by the bytes moved in
+  // 64-byte units (Programmer's Guide 4.2.3), so a corrupted offset bit
+  // (including DMA address bit 16, which packet RAM masks) is detected. The
+  // host transfer ends on its own handshake, before the DUT writeback, so
+  // wait for the endpoint interrupt first.
+  task check_retired(int unsigned index, usb_endpoint_cfg endpoint, usb_ep_entry_t armed, string label);
+    usb_ep_entry_t expected;
 
+    expected = armed;
+    expected.active = 1'b0;
+    expected.nbytes = 0;
+    expected.buffer_offset += (transfer_bytes + 63) / 64;
     controllers[index].wait_for_endpoint_interrupt(endpoint, device_timeout);
-    controllers[index].read_endpoint_entry(endpoint, entry);
-    if (entry.active !== 1'b0 || entry.nbytes !== 0) begin
-      `uvm_fatal("USB_DMA_SWEEP", $sformatf("%s: DEV%0d %s not retired at list 0x%04h: %s", label, index, endpoint.short_name(),
-        controllers[index].endpoint_list_base(), controllers[index].describe_entry(entry)))
-    end
+    controllers[index].check_endpoint_entry_writeback(endpoint, expected,
+      $sformatf("%s writeback at list 0x%04h", label, controllers[index].endpoint_list_base()));
   endtask
 
   task traffic(int unsigned index, int unsigned epoch);
     usb_init_seq fw;
     usb_dual_dev_ep_host_seq transfer;
-    usb_ep_entry_t entry;
+    usb_ep_entry_t out_entry;
+    usb_ep_entry_t in_entry;
+    usb_ep_entry_t skip_entry;
     logic [7:0] base;
     logic [31:0] word;
     string label;
@@ -176,10 +183,10 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
     fw.check_buffer_clear_of_endpoint_list("Skip", skip_plan[epoch], 64);
 
     fw.fill_endpoint_buffer(out_plan[epoch], transfer_bytes, 32'hdede_dede);
-    fw.arm_endpoint(ep1_out, transfer_bytes, out_plan[epoch], entry);
+    fw.arm_endpoint(ep1_out, transfer_bytes, out_plan[epoch], out_entry);
     transfer = host_transfer(index, ep1_out, epoch, {label, " bulk OUT"});
     transfer.start(p_sequencer.host_sequencer);
-    check_retired(index, ep1_out, {label, " bulk OUT"});
+    check_retired(index, ep1_out, out_entry, {label, " bulk OUT"});
     base = payload_base(index, epoch, USB_DIRECTION_OUT);
     for (int unsigned offset = 0; offset < transfer_bytes; offset += 4) begin
       fw.read32(fw.device_sram_target(), fw.buffer_address(out_plan[epoch] + offset), word);
@@ -199,20 +206,19 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
       end
       fw.write32(fw.device_sram_target(), fw.buffer_address(in_plan[epoch] + offset), word);
     end
-    fw.arm_endpoint(ep1_in, transfer_bytes, in_plan[epoch], entry);
+    fw.arm_endpoint(ep1_in, transfer_bytes, in_plan[epoch], in_entry);
     transfer = host_transfer(index, ep1_in, epoch, {label, " bulk IN"});
     transfer.start(p_sequencer.host_sequencer);
-    check_retired(index, ep1_in, {label, " bulk IN"});
+    check_retired(index, ep1_in, in_entry, {label, " bulk IN"});
 
-    // EPSKIP reads the list through its own base mux (dma_ep_skip_list_start).
-    fw.arm_endpoint(ep1_out, 64, skip_plan[epoch], entry);
+    // EPSKIP reads the list through its own base mux (dma_ep_skip_list_start)
+    // and clears only Active (usb_dma.m.vhdl skip writeback).
+    fw.arm_endpoint(ep1_out, 64, skip_plan[epoch], skip_entry);
     fw.request_endpoint_skip(ep1_out);
     fw.wait_for_endpoint_skip_clear(ep1_out, device_timeout);
-    fw.read_endpoint_entry(ep1_out, entry);
-    if (entry.active !== 1'b0 || entry.nbytes !== 64) begin
-      `uvm_fatal("USB_DMA_SWEEP", $sformatf("%s: skipped EP1 OUT word is %s, expected Active = 0 and NBytes = 64", label, fw.describe_entry(entry)))
-    end
     fw.wait_for_endpoint_interrupt(ep1_out, device_timeout);
+    skip_entry.active = 1'b0;
+    fw.check_endpoint_entry_writeback(ep1_out, skip_entry, $sformatf("%s EPSKIP writeback at list 0x%04h", label, fw.endpoint_list_base()));
     `uvm_info("USB_DMA_SWEEP", $sformatf("%s traffic checked at list 0x%08h, data 0x%08h", label, fw.programmed_ep_list_start(), fw.data_buffer_start), UVM_LOW)
   endtask
 

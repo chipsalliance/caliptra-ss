@@ -115,11 +115,12 @@ class usb_base_seq extends uvm_sequence;
   // The compound structure masks DMA addresses to the packet-RAM range
   // (ip_xxx_3511_hs_mem_compound_structure.a.vhdl AHB_ADDR_INDEX), so a list
   // or buffer is at its DMA address modulo the controller's RAM size.
-  function logic [31:0] packet_ram_offset(logic [31:0] dma_address);
-    int unsigned ram_bytes;
+  function int unsigned packet_ram_bytes();
+    return (device_index == 0 ? USB_DEV0_RAM_DEPTH : USB_DEV1_RAM_DEPTH) * (USB_PACKET_RAM_DATA_WIDTH / 8);
+  endfunction
 
-    ram_bytes = (device_index == 0 ? USB_DEV0_RAM_DEPTH : USB_DEV1_RAM_DEPTH) * (USB_PACKET_RAM_DATA_WIDTH / 8);
-    return dma_address & (ram_bytes - 1);
+  function logic [31:0] packet_ram_offset(logic [31:0] dma_address);
+    return dma_address & (packet_ram_bytes() - 1);
   endfunction
 
   // Per-controller endpoint list base in its packet memory.

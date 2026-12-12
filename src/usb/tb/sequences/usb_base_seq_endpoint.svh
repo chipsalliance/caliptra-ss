@@ -52,7 +52,8 @@
   endfunction
 
   // Fail if a packet-memory buffer would overlap this controller's endpoint
-  // list. Buffer offsets are relative to DATABUFSTART.
+  // list or wrap past the end of packet RAM. Buffer offsets are relative to
+  // DATABUFSTART.
   function void check_buffer_clear_of_endpoint_list(string label, logic [31:0] buffer_offset, int unsigned byte_count);
     longint unsigned list_start;
     longint unsigned list_end;
@@ -61,6 +62,9 @@
     list_start = endpoint_list_base();
     list_end = list_start + p_sequencer.cfg.endpoint_list_bytes();
     buffer_start = buffer_address(buffer_offset);
+    if (64'(buffer_start) + byte_count > packet_ram_bytes()) begin
+      `uvm_fatal("USB_EP", $sformatf("%s buffer [0x%08h, +%0d) wraps past the end of %0d-byte packet RAM", label, buffer_start, byte_count, packet_ram_bytes()))
+    end
     if (buffer_start < list_end && 64'(buffer_start) + byte_count > list_start) begin
       `uvm_fatal("USB_EP", $sformatf("%s buffer [0x%08h, +%0d) overlaps the endpoint list [0x%08h, 0x%08h)", label, buffer_start, byte_count, list_start, list_end))
     end
