@@ -330,7 +330,7 @@ Stretch Goal (Met in 2.0/2.1): DMA data payload back to destination (Caliptra)
 
 Please refer to [Caliptra Security Subsystem Specification](https://github.com/chipsalliance/Caliptra/blob/main/doc/Caliptra.md#caliptra-security-subsystem) for more details.
 
-Streaming boot requires selecting the intended recovery interface through MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` before Caliptra is released from reset. See the [subsystem boot sequence](#subsystem-boot-finite-state-machine-css-bootfsm) for the selection and locking requirements, including the MCU-No-ROM-Config case.
+Streaming boot requires selecting the intended recovery interface through MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` before Caliptra is released from reset. AXI streaming boot uses the I3C selection and [external SOC recovery signal muxing](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps). See the [subsystem boot sequence](#subsystem-boot-finite-state-machine-css-bootfsm) for the selection and locking requirements, including the MCU-No-ROM-Config case.
 
 ## USB Streaming Boot (Caliptra SS 2.2)
 =================== Coming Soon ===========================
@@ -396,6 +396,8 @@ Received transfer data can be obtained by the driver via a read from XFER_DATA_P
 ## AXI Streaming Boot (Recovery) Interface
 
 This feature allows streaming data or firmware by MCU over the AXI bus of the I3C module which is repurposed as a streaming boot interface while disabling I3C usage.
+
+For AXI streaming boot, set MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` to I3C and provide recovery signal muxing outside Caliptra Subsystem. Follow the [external AXI block instantiation and connection requirements](CaliptraSSIntegrationSpecification.md#soc-integration-requirements) (`CSS_I3C_1`, `CSS_I3C_2`, and `CSS_I3C_5`) and [recovery address strap guidance](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 ### AXI Streaming Boot Flow implementation
 
@@ -1147,7 +1149,7 @@ The following boot flow explains the Caliptra subsystem bootFSM sequence.
 
    b. USB AXI filtering configuration must follow the [configuration and locking requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering).
 
-   c. MCU ROM must configure MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` for the intended streaming boot interface before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`. Select I3C for I3C streaming boot and USB for USB streaming boot. `CAP_LOCK` makes `HW_CAPABILITIES` read-only until the next warm reset. Caliptra captures the selected recovery base address when it latches its subsystem straps; see [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps) for address assignment and strap connections.
+   c. MCU ROM must configure MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` for the intended streaming boot interface before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`. Select I3C for I3C or AXI streaming boot and USB for USB streaming boot. `CAP_LOCK` makes `HW_CAPABILITIES` read-only until the next warm reset. Caliptra captures the selected recovery base address when it latches its subsystem straps; see [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps) for address assignment, strap connections, and the external block and signal-muxing requirements for AXI streaming boot.
 
 6. If MCU-No-ROM-Config is not set, MCU ROM will bring Caliptra out of reset by writing a MCI register (CPTRA_BOOT_GO)
 7. If MCU-No-ROM-Config is set, CSS-BootFSM waits for a Caliptra GO write from SOC to bring Caliptra out of reset.

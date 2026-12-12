@@ -786,13 +786,15 @@ For each interface, add the recovery block's peripheral-relative offset to the S
 | Subsystem strap input | Address to drive | Address-map reference |
 |-----------------------|------------------|-----------------------|
 | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB Combo base + offset of the `recovery` instance in `usb_combo` | [Combo AXI memory map](CaliptraSSHardwareSpecification.md#combo-axi-memory-map), including links to the authoritative RDL and generated register map |
-| `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | I3C base + offset of `I3C_EC` in `I3CCSR` + offset of `SecFwRecoveryIf` within `I3C_EC` | [I3C recovery hardware registers](CaliptraSSHardwareSpecification.md#hardware-registers), including links to the RDL that allocates both levels of the recovery register map |
+| `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | For the internal I3C block: I3C base + offset of `I3C_EC` in `I3CCSR` + offset of `SecFwRecoveryIf` within `I3C_EC` | [I3C recovery hardware registers](CaliptraSSHardwareSpecification.md#hardware-registers), including links to the RDL that allocates both levels of the recovery register map |
 
 **Drive the recovery register block base, not the address of `PROT_CAP_0`.** The block base includes any leading header or reserved location; firmware adds the individual register offsets. In particular, the I3C recovery block begins with `EXTCAP_HEADER`, before `PROT_CAP_0`. Use the offsets in the linked RDL or generated register documentation rather than copying example absolute addresses.
 
 These strap recovery addresses feed into the streaming boot select multiplexer. MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` selects the recovery address and handshake signals forwarded to Caliptra. USB is selected by default after MCI reset.
 
 When using I3C streaming boot, MCU firmware (or the trusted SOC configuration agent in [MCU No ROM Config](#mcu-no-rom-config)) must select I3C before Caliptra is released from reset so that Caliptra captures the I3C address when it latches its subsystem straps. For USB streaming boot, retain or select USB. Apply the [Strap Timing Requirements](#strap-timing-requirements) to both inputs.
+
+For AXI streaming boot, also select I3C, not the unimplemented AXI selector option. Integrators must provide their own muxing/routing outside Caliptra Subsystem to connect the external AXI recovery block's handshake signals to the I3C recovery inputs and present that block's recovery register base on `cptra_ss_strap_i3c_recovery_ifc_base_addr_i`. Follow the [I3C core configuration guidance](#i3c-core) and existing [external-block instantiation and connection requirements](#soc-integration-requirements) (`CSS_I3C_1`, `CSS_I3C_2`, and `CSS_I3C_5`).
 
 #### USB and I3C AXI Access Control
 
