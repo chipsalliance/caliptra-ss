@@ -20,7 +20,8 @@ class usb_ep0_wlength_host_seq extends usb_init_host_seq;
   `uvm_object_utils(usb_ep0_wlength_host_seq)
 
   bit [15:0] wlengths[$];
-  // The 18-byte descriptor read first. If prior_reference is set, it must match.
+  // The 18-byte descriptor read first. If prior_reference is set (firmware
+  // descriptor, or the descriptor read before a STALL), it must match.
   byte unsigned reference[$];
   byte unsigned prior_reference[$];
 
@@ -119,6 +120,7 @@ class usb_ep0_wlength_seq extends usb_base_seq;
     end
     host = new_host_seq("dev0_wlength", get_endpoint(0, USB_DIRECTION_OUT));
     host.wlengths = SWEEP;
+    host.prior_reference = init_sequence.device_descriptor;
     request_count = init_sequence.serviced_request_count + 1 + $size(SWEEP);
     fork
       host.start(p_sequencer.host_sequencer);
