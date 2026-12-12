@@ -1950,7 +1950,7 @@ MCI controls various resets for other IPs like MCU and Caliptra Core. When the `
 
 The Combo AXI interface (`cptra_ss_usb_combo_s_axi_if`) routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) defines their peripheral-relative offsets; the [generated Combo register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo) shows the layout at example subsystem addresses.
 
-The following map uses the default `USB_C_HUB_FIFO_SIZE = 176` words. Offsets are byte offsets from the SoC-assigned Combo base address.
+The following map uses the default `USB_C_HUB_FIFO_SIZE = 196` words. Offsets are byte offsets from the SoC-assigned Combo base address.
 
 | Internal block | Start offset | End offset |
 |:---------------|:-------------|:-----------|
