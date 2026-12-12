@@ -301,8 +301,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
   text: "// TODO: Revisit ports and verify connectivity"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "CSRNG verified and passing tests - clean this up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_axi_complex.sv"
   text: "    // --------------------- REG Endpoint TODO ---------------------"
@@ -461,8 +461,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/pcrvault/rtl/pv_gen_hash.sv"
   text: "        //TODO Error condition"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No known error conditions to implement; clean up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/riscv_core/veer_el2/rtl/el2_pmp.sv"
   text: "    parameter PMP_GRANULARITY = 0,  // TODO: Move to veer.config"
@@ -486,23 +486,23 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_pkg.sv"
   text: "    parameter CPTRA_AXI_DMA_ID_WIDTH   = 5; // FIXME related to CALIPTRA_AXI_ID_WIDTH?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Cleanup item - post 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
   text: "        REV_ID_cp : coverpoint REV_ID; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "This register has a hardware implemented constant value and is exercised in firmware tests. Clean up the cp after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_top.sv"
   text: "always_comb soc_ifc_reg_hwif_in.intr_block_rf.error_internal_intr_r.error_internal_sts.hwset           = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No known error trigger to implement; will clean up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_top.sv"
   text: "always_comb soc_ifc_reg_hwif_in.intr_block_rf.error_internal_intr_r.error_bad_fuse_sts.hwset           = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No known error trigger to implement; will clean up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "  // TODO. Somewhat superfluous declaration to help avoid object references "
@@ -511,8 +511,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "  // FIXME why are most of the SS straps not included?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Verification coverage gap in one testbench; straps are exercised in SS bench"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_cmdline_test_sequence.svh"
   text: "    // TODO - if we make this random, we can test both interrupt-driven and"
