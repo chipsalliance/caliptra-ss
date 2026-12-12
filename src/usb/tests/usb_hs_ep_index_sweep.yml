@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# HS hub with every physical endpoint index (EP1-EP14 IN/OUT bulk) on DEV0 and DEV1,
+# swept concurrently with the hub status-change endpoint halt and recovery.
+---
+seed: 1
+testname: usb_hs_ep_index_sweep
+plusargs:
+  - '+UVM_TESTNAME=usb_ep_index_sweep_test'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+UVM_TIMEOUT=1000000000,YES'
