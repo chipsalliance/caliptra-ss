@@ -431,6 +431,7 @@ class usb_init_seq extends usb_base_seq;
   // Prepare packet memory and interrupt service while the controller is disconnected.
   task initialize_controller();
     logic [31:0] interrupt_enable_value;
+    logic [31:0] list_start;
     usb_ep_entry_t disabled_entry;
 
     enter_reset_recovery();
@@ -453,8 +454,15 @@ class usb_init_seq extends usb_base_seq;
       write32(device_sram_target(), endpoint_list_base() + offset, disabled_entry);
     end
 
-    ral_write32("EPLISTSTART", p_sequencer.reg_model.combo.dev0_csr.EPLISTSTART, endpoint_list_base());
-    ral_write32("DATABUFSTART", p_sequencer.reg_model.combo.dev0_csr.DATABUFSTART, 0);
+    // Hardware keeps only EPLISTSTART[31:8] and DATABUFSTART[31:17]
+    // (usbhsd.rdl EP_LIST_PRG, DA_BUF with DALB = 17).
+    list_start = programmed_ep_list_start();
+    if (list_start[7:0] !== 8'h0 || data_buffer_start[16:0] !== 17'h0) begin
+      `uvm_fatal("USB_INIT_SEQ", $sformatf("DEV%0d EPLISTSTART 0x%08h must be 256-byte and DATABUFSTART 0x%08h 128-KiB aligned",
+        device_index, list_start, data_buffer_start))
+    end
+    ral_write32("EPLISTSTART", p_sequencer.reg_model.combo.dev0_csr.EPLISTSTART, list_start);
+    ral_write32("DATABUFSTART", p_sequencer.reg_model.combo.dev0_csr.DATABUFSTART, data_buffer_start);
     ral_write32("INTEN", p_sequencer.reg_model.combo.dev0_csr.INTEN, interrupt_enable_value);
     ral_write32("INTSTAT", p_sequencer.reg_model.combo.dev0_csr.INTSTAT,
       device_index == 0 ? USB_DEV0_ROUTE_MASK : USB_DEV1_ROUTE_MASK);
@@ -575,8 +583,8 @@ class usb_init_seq extends usb_base_seq;
     logic [31:0] word0;
     logic [31:0] word1;
 
-    read32(device_sram_target(), setup_buffer_offset, word0);
-    read32(device_sram_target(), setup_buffer_offset + 4, word1);
+    read32(device_sram_target(), buffer_address(setup_buffer_offset), word0);
+    read32(device_sram_target(), buffer_address(setup_buffer_offset + 4), word1);
     request_type = word0[7:0];
     request = word0[15:8];
     value = word0[31:16];
@@ -602,7 +610,7 @@ class usb_init_seq extends usb_base_seq;
       for (int unsigned lane = 0; lane < 4 && byte_index + lane < byte_count; lane++) begin
         word[lane * 8 +: 8] = data_bytes[byte_index + lane];
       end
-      write32(device_sram_target(), ep0_in_buffer_offset + byte_index, word);
+      write32(device_sram_target(), buffer_address(ep0_in_buffer_offset + byte_index), word);
     end
     write_endpoint_entry(ep0_in_endpoint, endpoint_entry(1'b1, 1'b0, byte_count, ep0_in_buffer_offset));
     reset_recovery_callers--;
