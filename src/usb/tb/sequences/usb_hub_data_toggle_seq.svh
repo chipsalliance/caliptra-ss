@@ -22,7 +22,7 @@
 // (NOTIFY_20_HOST_RX_PACKET). A pending C_PORT_RESET keeps EP81h returning data.
 // The SVT clear_feature/set_configuration sequences do not restart the host
 // toggle for a non-halted endpoint, so the TB does it with reset_ep_seqnum.
-class usb_hub_data_toggle_host_seq extends usb_hub_status_change_host_seq;
+class usb_hub_data_toggle_host_seq extends usb_hub_status_change_poll_host_seq;
   `uvm_object_utils(usb_hub_data_toggle_host_seq)
 
   localparam bit [15:0] ENDPOINT_HALT = 16'd0;

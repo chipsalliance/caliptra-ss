@@ -317,6 +317,7 @@ package usb_tb_pkg;
   `include "sequences/usb_hub_port_status_seq.svh"
   `include "sequences/usb_hub_port_indicator_seq.svh"
   `include "sequences/usb_hub_other_speed_seq.svh"
+  `include "sequences/usb_hub_status_change_poll_host_seq.svh"
   `include "sequences/usb_hub_data_toggle_seq.svh"
   `include "sequences/usb_resume_recovery_seq.svh"
   `include "sequences/usb_test_packet_seq.svh"
