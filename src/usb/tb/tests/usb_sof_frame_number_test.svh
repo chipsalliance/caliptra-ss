@@ -43,11 +43,17 @@ class usb_sof_frame_number_service_seq extends uvm_sequence #(svt_usb_protocol_s
   endtask
 endclass
 
-// Set (set=1) or read (set=0) the SVT host SOF frame counter.
+// Set (set=1) or read (set=0) the SVT host SOF frame counter. With after_sof=1,
+// first wait for the next SOF to leave the host and for the DUT to capture it,
+// so the caller's register reads land mid-frame.
 class usb_sof_frame_number_host_seq extends usb_host_base_seq;
   `uvm_object_utils(usb_sof_frame_number_host_seq)
 
+  // Covers the PIE SOF capture and the frame-number CDC; far below the 125 us HS microframe.
+  localparam time SOF_SETTLE = 5us;
+
   bit set;
+  bit after_sof;
   bit [10:0] frame_number;
 
   function new(string name = "usb_sof_frame_number_host_seq");
@@ -71,6 +77,11 @@ class usb_sof_frame_number_host_seq extends usb_host_base_seq;
                                              svt_usb_protocol_service::USB_20_SOF_GET_FRAME_NUMBER;
     if (set) begin
       service.frame_number = frame_number;
+    end
+    if (after_sof) begin
+      wait (shared_status.link_usb_20_state === svt_usb_types::TRANSMIT);
+      wait (shared_status.link_usb_20_state === svt_usb_types::ENABLED);
+      #(SOF_SETTLE);
     end
     // SET_FRAME_NUMBER stops native SOF generation until SOF_ON. Services issued
     // while the host is transmitting an SOF leave SOF generation stopped, so
@@ -100,6 +111,8 @@ class usb_sof_frame_number_seq extends usb_base_seq;
   localparam bit [10:0] FRAME_TARGETS[3] = '{11'h555, 11'h2AA, 11'h7FD};
   // Long enough for the 7FDh step to pass the rollover.
   localparam int unsigned STEP_FRAMES = 4;
+  // A frame boundary can split one bracketed read; retry at the next SOF.
+  localparam int unsigned MAX_ATTEMPTS = 3;
 
   bit completed;
 
@@ -107,11 +120,12 @@ class usb_sof_frame_number_seq extends usb_base_seq;
     super.new(name);
   endfunction
 
-  task host_frame(bit set, inout bit [10:0] frame_number);
+  task host_frame(bit set, inout bit [10:0] frame_number, input bit after_sof = 1'b0);
     usb_sof_frame_number_host_seq host_sequence;
 
     host_sequence = usb_sof_frame_number_host_seq::type_id::create("host_sequence");
     host_sequence.set = set;
+    host_sequence.after_sof = after_sof;
     host_sequence.frame_number = frame_number;
     host_sequence.start(p_sequencer.host_sequencer);
     if (!host_sequence.completed) begin
@@ -120,24 +134,43 @@ class usb_sof_frame_number_seq extends usb_base_seq;
     frame_number = host_sequence.frame_number;
   endtask
 
-  // FRAME_NR holds the last valid SOF; it may trail the host counter by the SOF in flight.
-  task check_frame_nr(string label, uvm_reg info, uvm_reg_field field, bit [10:0] target);
+  task read_frame_nr(string label, uvm_reg info, uvm_reg_field field, output bit [10:0] frame_nr);
     logic [31:0] value;
-    bit [10:0] host_frame_number;
-    bit [10:0] frame_nr;
 
-    host_frame(1'b0, host_frame_number);
     ral_read32(label, info, value);
     frame_nr = 11'((value & ral_field_mask(field)) >> field.get_lsb_pos());
-    if (!((11'(host_frame_number - frame_nr)) inside {[0:1]})) begin
-      `uvm_fatal("USB_SOF_FRAME", $sformatf("%s FRAME_NR=%03h, host frame number=%03h", label, frame_nr, host_frame_number))
+  endtask
+
+  // Read both FRAME_NR copies mid-frame, bracketed by host frame-number reads, and
+  // require an exact match so a stuck bit cannot hide behind a one-frame lag.
+  task check_frame_nr(bit [10:0] target);
+    bit [10:0] host_before;
+    bit [10:0] host_after;
+    bit [10:0] dev0_frame_nr;
+    bit [10:0] dev1_frame_nr;
+
+    for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) begin
+      host_frame(1'b0, host_before, 1'b1);
+      read_frame_nr("DEV0 INFO", p_sequencer.reg_model.combo.dev0_csr.INFO, p_sequencer.reg_model.combo.dev0_csr.INFO.FRAME_NR, dev0_frame_nr);
+      read_frame_nr("DEV1 INFO", p_sequencer.reg_model.dev1_csr.INFO, p_sequencer.reg_model.dev1_csr.INFO.FRAME_NR, dev1_frame_nr);
+      host_frame(1'b0, host_after);
+      if (host_before == host_after) begin
+        break;
+      end
+      `uvm_info("USB_SOF_FRAME", $sformatf("Host frame number moved %03h -> %03h during the register reads; retrying", host_before, host_after), UVM_LOW)
     end
-    // STEP_FRAMES after the load; for 7FDh this proves the 7FFh -> 000h rollover.
-    if (!((11'(frame_nr - target)) inside {[STEP_FRAMES - 1:STEP_FRAMES + 1]})) begin
-      `uvm_fatal("USB_SOF_FRAME", $sformatf("%s FRAME_NR=%03h is not %0d-%0d frames after the loaded %03h",
-        label, frame_nr, STEP_FRAMES - 1, STEP_FRAMES + 1, target))
+    if (host_before != host_after) begin
+      `uvm_fatal("USB_SOF_FRAME", $sformatf("Host frame number kept moving during the register reads (%03h -> %03h)", host_before, host_after))
     end
-    `uvm_info("USB_SOF_FRAME", $sformatf("%s FRAME_NR=%03h host=%03h after loading %03h", label, frame_nr, host_frame_number, target), UVM_LOW)
+    if (dev0_frame_nr != host_before || dev1_frame_nr != host_before) begin
+      `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR DEV0=%03h DEV1=%03h, host frame number=%03h", dev0_frame_nr, dev1_frame_nr, host_before))
+    end
+    // Frames since the load (each SOF wait adds up to one); for 7FDh this proves the 7FFh -> 000h rollover.
+    if (!((11'(host_before - target)) inside {[STEP_FRAMES - 1:STEP_FRAMES + MAX_ATTEMPTS - 1]})) begin
+      `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR=%03h is not %0d-%0d frames after the loaded %03h",
+        host_before, STEP_FRAMES - 1, STEP_FRAMES + MAX_ATTEMPTS - 1, target))
+    end
+    `uvm_info("USB_SOF_FRAME", $sformatf("DEV0 and DEV1 FRAME_NR=%03h match the host after loading %03h", host_before, target), UVM_LOW)
   endtask
 
   virtual task body();
@@ -148,10 +181,7 @@ class usb_sof_frame_number_seq extends usb_base_seq;
       target = FRAME_TARGETS[i];
       host_frame(1'b1, target);
       #(STEP_FRAMES * FRAME_PERIOD);
-      check_frame_nr("DEV0 INFO", p_sequencer.reg_model.combo.dev0_csr.INFO,
-        p_sequencer.reg_model.combo.dev0_csr.INFO.FRAME_NR, FRAME_TARGETS[i]);
-      check_frame_nr("DEV1 INFO", p_sequencer.reg_model.dev1_csr.INFO,
-        p_sequencer.reg_model.dev1_csr.INFO.FRAME_NR, FRAME_TARGETS[i]);
+      check_frame_nr(FRAME_TARGETS[i]);
     end
     completed = 1'b1;
   endtask
