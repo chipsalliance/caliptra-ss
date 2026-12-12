@@ -23,9 +23,13 @@ class usb_ep0_wlength_test extends usb_base_test;
     test_timeout = 4ms;
   endfunction
 
-  // Hub, DEV0 and DEV1 enumeration plus 15 extra control transfers.
+  // 62 control transfers in the FS hub run (hub, DEV0 and DEV1 setup plus 15
+  // sweep requests), each bounded by USB_FS_CONTROL_TRANSFER_TIMEOUT, plus
+  // link, reset and address recovery for three devices.
+  localparam int unsigned FS_CONTROL_TRANSFER_BOUND = 64;
+
   virtual function time full_speed_timeout();
-    return 3 * USB_FS_ENUMERATION_BUDGET + 16 * USB_FS_CONTROL_TRANSFER_TIMEOUT;
+    return 3 * USB_FS_ENUMERATION_BUDGET + FS_CONTROL_TRANSFER_BOUND * USB_FS_CONTROL_TRANSFER_TIMEOUT;
   endfunction
 
   // SVT bounds a control transfer to 16 x maxpacket (1024 bytes) unless

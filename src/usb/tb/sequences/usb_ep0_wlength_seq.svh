@@ -20,13 +20,15 @@ class usb_ep0_wlength_host_seq extends usb_init_host_seq;
   `uvm_object_utils(usb_ep0_wlength_host_seq)
 
   bit [15:0] wlengths[$];
+  // The 18-byte descriptor read first. If prior_reference is set, it must match.
+  byte unsigned reference[$];
+  byte unsigned prior_reference[$];
 
   function new(string name = "usb_ep0_wlength_host_seq");
     super.new(name);
   endfunction
 
   virtual task body();
-    byte unsigned reference[$];
     byte unsigned expected[$];
     byte unsigned no_payload[$];
     int unsigned reply_bytes;
@@ -43,6 +45,9 @@ class usb_ep0_wlength_host_seq extends usb_init_host_seq;
       device_address, 1, "GET_DESCRIPTOR_reference", no_payload, 1'b1
     );
     reference = discovered_payload;
+    if (prior_reference.size() != 0 && reference != prior_reference) begin
+      `uvm_fatal("USB_EP0_WLENGTH", "Device descriptor differs from the descriptor read before")
+    end
     foreach (wlengths[i]) begin
       reply_bytes = (wlengths[i] < DEVICE_DESCRIPTOR_LENGTH) ? wlengths[i] : DEVICE_DESCRIPTOR_LENGTH;
       expected = reference[0:reply_bytes-1];
@@ -128,6 +133,7 @@ class usb_ep0_wlength_seq extends usb_base_seq;
   protected task run_hub();
     usb_initialize_seq initialization;
     usb_ep0_wlength_host_seq host;
+    usb_ep0_wlength_host_seq recovery;
     usb_unsupported_request_host_seq vendor;
 
     initialization = usb_initialize_seq::type_id::create("initialization");
@@ -154,10 +160,11 @@ class usb_ep0_wlength_seq extends usb_base_seq;
     if (!vendor.completed) begin
       `uvm_fatal("USB_EP0_WLENGTH", "Hub vendor request did not complete with STALL")
     end
-    host = new_host_seq("hub_after_stall", p_sequencer.cfg.ep0_out_cfg);
-    host.wlengths = '{16'h0012};
-    host.start(p_sequencer.host_sequencer);
-    if (!(host.completed === 1'b1)) begin
+    recovery = new_host_seq("hub_after_stall", p_sequencer.cfg.ep0_out_cfg);
+    recovery.wlengths = '{16'h0012};
+    recovery.prior_reference = host.reference;
+    recovery.start(p_sequencer.host_sequencer);
+    if (!(recovery.completed === 1'b1)) begin
       `uvm_fatal("USB_EP0_WLENGTH", "Hub EP0 did not recover after STALL")
     end
   endtask
