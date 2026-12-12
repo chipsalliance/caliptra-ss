@@ -111,6 +111,8 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_early_resume_debounce                    
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_init                                     , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep_index_sweep                               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_ep_index_sweep                               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_dev_int_status                               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_dev_int_status                               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_address_randomization                        , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dev0_init                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dev1_init                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
