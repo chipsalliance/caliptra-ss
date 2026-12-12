@@ -27,6 +27,8 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
   bit expect_zero_length_termination;
   // Opt in only with endpoint permission and an aligned, exact expected count.
   bit exact_count_no_zlp = 1'b0;
+  // Opt in to a zero-length transfer (USB 2.0 5.8.3: a zero-length packet ends a bulk transfer).
+  bit allow_zero_length = 1'b0;
   int unsigned transfer_count = 1;
   int unsigned completed_transfer_count;
   int unsigned routed_response_count;
@@ -63,7 +65,7 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
         target_endpoint.direction != USB_DIRECTION_IN ||
         target_endpoint.transfer_type != USB_TRANSFER_TYPE_BULK ||
         !target_endpoint.anchor_index_valid ||
-        payload_byte_count == 0) begin
+        (payload_byte_count == 0 && !allow_zero_length)) begin
       `uvm_fatal(report_id(), "A valid bulk IN endpoint and nonzero payload size are required")
     end
     if ($isunknown({payload_base, payload_packet_stride})) begin
@@ -127,8 +129,8 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
         completed_transfer.xfer_type !== svt_usb_transfer::BULK_IN_TRANSFER ||
         completed_transfer.device_address !== device_address ||
         completed_transfer.endpoint_number !== target_ep_number ||
-        completed_transfer.payload == null ||
-        completed_transfer.payload.byte_count !== payload_byte_count) begin
+        (completed_transfer.payload == null ? payload_byte_count != 0 :
+                                              completed_transfer.payload.byte_count !== payload_byte_count)) begin
       `uvm_fatal(
         report_id(),
         $sformatf(

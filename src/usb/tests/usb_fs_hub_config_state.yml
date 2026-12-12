@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 9.4.2/9.4.4/9.4.5/9.4.7/9.4.10: hub Configured and Address state requests.
+---
+seed: 1
+testname: usb_fs_hub_config_state
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_status_feature_test'
+  - '+usb_hub=1'
+  - '+usb_speed=FS'
+  - '+usb_active_devices=3'
+  - '+usb_phy_if=RAND'
+  - '+usb_hub_request_scenario=config_state'
+  - '+UVM_TIMEOUT=200000000,YES'
