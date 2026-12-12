@@ -18,10 +18,11 @@
 // complement, and 0 again, so every implemented base bit toggles both ways.
 // DATABUFSTART implements only bits [31:17] (usbhsd.rdl DA_BUF, DALB = 17).
 //
-// Each move follows Programmer's Guide 4.1: firmware clears DCON, rebuilds the
-// endpoint list at the new base and reprograms both registers while the device
-// is disconnected, then reconnects; the host resets the hub port and
-// re-enumerates the device (usb_init_seq). The other device keeps its bases.
+// Each move follows Programmer's Guide 4.1: firmware clears DCON and DEV_EN,
+// rebuilds the endpoint list at the new base and reprograms both registers
+// while the device is disconnected, then sets them again; the host resets the
+// hub port and re-enumerates the device (usb_init_seq). The other device keeps
+// its bases.
 //
 // After every move both devices run checked traffic: a multi-packet bulk OUT
 // and bulk IN on EP1 (payload and descriptor writeback checked at the new
@@ -88,7 +89,8 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
     old_list = fw.endpoint_list_base();
     `uvm_info("USB_DMA_SWEEP", $sformatf("Epoch %0d: DEV%0d disconnect; EPLISTSTART 0x%08h -> 0x%08h, DATABUFSTART 0x%08h -> 0x%08h",
       epoch, index, fw.programmed_ep_list_start(), list_plan[epoch], fw.data_buffer_start, data_plan[epoch]), UVM_LOW)
-    fw.write_devcmdstat(ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_EN));
+    // Programmer's Guide 4.1: clear DCON and DEV_EN together in one write.
+    fw.write_devcmdstat(0);
     connected = 2'b11;
     connected[index] = 1'b0;
     #1us;
