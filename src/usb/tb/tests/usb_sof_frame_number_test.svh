@@ -107,14 +107,21 @@ class usb_sof_frame_number_seq extends usb_base_seq;
 
   // One FS frame or eight HS microframes.
   localparam time FRAME_PERIOD = 1ms;
+  // Waiting this long and then for the next SOF advances exactly one frame at FS and HS.
+  localparam time NEXT_FRAME_DELAY = FRAME_PERIOD - 125us;
   // 555h and 2AAh toggle each bit both ways; 7FDh then rolls over to 000h.
   localparam bit [10:0] FRAME_TARGETS[3] = '{11'h555, 11'h2AA, 11'h7FD};
   // Long enough for the 7FDh step to pass the rollover.
   localparam int unsigned STEP_FRAMES = 4;
   // A frame boundary can split one bracketed read; retry at the next SOF.
   localparam int unsigned MAX_ATTEMPTS = 3;
+  // 16 consecutive frames check bits [3:0] at both levels; the targets cover [10:3].
+  localparam int unsigned MAX_EXTRA_FRAMES = 16;
 
   bit completed;
+  // FRAME_NR bits checked at 1 and at 0.
+  bit [10:0] seen_high;
+  bit [10:0] seen_low;
 
   function new(string name = "usb_sof_frame_number_seq");
     super.new(name);
@@ -143,7 +150,7 @@ class usb_sof_frame_number_seq extends usb_base_seq;
 
   // Read both FRAME_NR copies mid-frame, bracketed by host frame-number reads, and
   // require an exact match so a stuck bit cannot hide behind a one-frame lag.
-  task check_frame_nr(bit [10:0] target);
+  task sample_frame_nr(output bit [10:0] frame_nr);
     bit [10:0] host_before;
     bit [10:0] host_after;
     bit [10:0] dev0_frame_nr;
@@ -165,23 +172,43 @@ class usb_sof_frame_number_seq extends usb_base_seq;
     if (dev0_frame_nr != host_before || dev1_frame_nr != host_before) begin
       `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR DEV0=%03h DEV1=%03h, host frame number=%03h", dev0_frame_nr, dev1_frame_nr, host_before))
     end
+    seen_high |= host_before;
+    seen_low |= ~host_before;
+    frame_nr = host_before;
+    `uvm_info("USB_SOF_FRAME", $sformatf("DEV0 and DEV1 FRAME_NR=%03h match the host", frame_nr), UVM_LOW)
+  endtask
+
+  task check_frame_nr(bit [10:0] target);
+    bit [10:0] frame_nr;
+
+    sample_frame_nr(frame_nr);
     // Frames since the load (each SOF wait adds up to one); for 7FDh this proves the 7FFh -> 000h rollover.
-    if (!((11'(host_before - target)) inside {[STEP_FRAMES - 1:STEP_FRAMES + MAX_ATTEMPTS - 1]})) begin
+    if (!((11'(frame_nr - target)) inside {[STEP_FRAMES - 1:STEP_FRAMES + MAX_ATTEMPTS - 1]})) begin
       `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR=%03h is not %0d-%0d frames after the loaded %03h",
-        host_before, STEP_FRAMES - 1, STEP_FRAMES + MAX_ATTEMPTS - 1, target))
+        frame_nr, STEP_FRAMES - 1, STEP_FRAMES + MAX_ATTEMPTS - 1, target))
     end
-    `uvm_info("USB_SOF_FRAME", $sformatf("DEV0 and DEV1 FRAME_NR=%03h match the host after loading %03h", host_before, target), UVM_LOW)
   endtask
 
   virtual task body();
     bit [10:0] target;
+    bit [10:0] frame_nr;
 
     completed = 1'b0;
+    seen_high = '0;
+    seen_low = '0;
     foreach (FRAME_TARGETS[i]) begin
       target = FRAME_TARGETS[i];
       host_frame(1'b1, target);
       #(STEP_FRAMES * FRAME_PERIOD);
       check_frame_nr(FRAME_TARGETS[i]);
+    end
+    // The offset after each load varies, so check later frames until every bit was seen at both levels.
+    for (int i = 0; i < MAX_EXTRA_FRAMES && (seen_high & seen_low) != 11'h7FF; i++) begin
+      #(NEXT_FRAME_DELAY);
+      sample_frame_nr(frame_nr);
+    end
+    if ((seen_high & seen_low) != 11'h7FF) begin
+      `uvm_fatal("USB_SOF_FRAME", $sformatf("FRAME_NR bits not checked at both levels: seen high %03h, seen low %03h", seen_high, seen_low))
     end
     completed = 1'b1;
   endtask
@@ -192,7 +219,7 @@ class usb_sof_frame_number_test extends usb_init_test;
 
   function new(string name = "usb_sof_frame_number_test", uvm_component parent = null);
     super.new(name, parent);
-    test_timeout = 25ms;
+    test_timeout = 45ms;
   endfunction
 
   // DEV0 must be active; DEV1 may be. Both INFO.FRAME_NR copies come from the
