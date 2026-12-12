@@ -107,6 +107,11 @@ class usb_init_host_seq extends usb_host_base_seq;
         (expected_payload.size() === 0)) begin
       derive_expected_results_status[5] = 1'b1;
     end
+    // A control read with wLength 0 has no Data stage; the Status stage IN
+    // returns a zero-length packet, which SVT reports in results bit 5.
+    if ((expected_direction === svt_usb_types::DEVICE_TO_HOST) && (expected_length === 16'd0) && (expected_payload.size() === 0)) begin
+      derive_expected_results_status[5] = 1'b1;
+    end
   endfunction
 
   // Validates one ended-event object against immutable request intent.

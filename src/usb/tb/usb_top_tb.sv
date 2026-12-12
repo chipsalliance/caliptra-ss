@@ -63,6 +63,8 @@ module usb_top_tb;
 
   // ULPI connections between the DUT and the SVT ULPI transceiver.
   bit ulpi_ddr = $test$plusargs("USB_ULPI_DDR");
+  // USB_self_powered pin (GetStatus(DEVICE) D0, USB 2.0 9.4.5); +usb_bus_powered drives it low.
+  bit usb_self_powered = !$test$plusargs("usb_bus_powered");
   wire [7:0] ulpi_link_rxdata;
   wire [7:0] ulpi_link_data;
   wire ulpi_link_oe;
@@ -404,7 +406,7 @@ module usb_top_tb;
     .sys_dev_wakeup_n(1'b1),
     .sys_utmi_clkin_lock(phy_clock_locked),
     .USB_EnableHub(1'b0),
-    .USB_self_powered(1'b1),
+    .USB_self_powered(usb_self_powered),
     .scan_mode(1'b0),
     .scan_pie_clk_sel(1'b0)
   );
