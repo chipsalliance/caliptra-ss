@@ -45,6 +45,8 @@ static void reset_control_predictions(reset_type_t reset_type) {
     error_count += read_register_group_and_verify(REG_GROUP_SS, &g_expected_data_dict, false, reset_type);
     error_count += read_register_group_and_verify(REG_GROUP_MCI_MBOX0_RW1S, &g_expected_data_dict, false, reset_type);
     error_count += read_register_group_and_verify(REG_GROUP_MCI_MBOX1_RW1S, &g_expected_data_dict, false, reset_type);
+    error_count += read_register_group_and_verify(REG_GROUP_MCI_MBOX0, &g_expected_data_dict, false, reset_type);
+    error_count += read_register_group_and_verify(REG_GROUP_MCI_MBOX1, &g_expected_data_dict, false, reset_type);
     VPRINTF(LOW, "MCI lock reset predictions checked: reset=%d\n", reset_type);
 }
 
@@ -55,14 +57,17 @@ static void write_and_predict(uint32_t address, uint32_t value) {
     mci_reg_write(address, value);
 }
 
-static void exercise_mailbox_locks(void) {
+static void exercise_mailbox_locks(bool lock_all) {
     const mci_register_group_t user_groups[] = { REG_GROUP_MCI_MBOX0, REG_GROUP_MCI_MBOX1 };
     const mci_register_group_t lock_groups[] = { REG_GROUP_MCI_MBOX0_RW1S, REG_GROUP_MCI_MBOX1_RW1S };
 
     for (int mbox = 0; mbox < 2; mbox++) {
         int count = get_register_count(lock_groups[mbox]);
-        // Keep both permissions reachable on every run; vary slots and combinations across seeds.
-        uint32_t lock_mask = 1 + xorshift32() % ((1u << count) - 2);
+        uint32_t lock_mask = (1u << count) - 1;
+        if (!lock_all) {
+            // Keep both permissions reachable; vary slots and combinations across seeds.
+            lock_mask = 1 + xorshift32() % (lock_mask - 1);
+        }
         for (int slot = 0; slot < count; slot++) {
             const mci_register_info_t *lock = get_register_info(lock_groups[mbox], slot);
             uint32_t locked = (lock_mask >> slot) & 1u;
@@ -82,8 +87,8 @@ static void exercise_mailbox_locks(void) {
             write_and_predict(user->address, ~expected);
         }
         error_count += read_register_group_and_verify(user_groups[mbox], &g_expected_data_dict, false, COLD_RESET);
-        VPRINTF(LOW, "MCI mailbox lock checks: reset_count=%d mbox=%d locked_slots=0x%x\n",
-                rst_count, mbox, lock_mask);
+        VPRINTF(LOW, "MCI mailbox lock checks: reset_count=%d mbox=%d locked_slots=0x%x lock_all=%d\n",
+                rst_count, mbox, lock_mask, lock_all);
     }
 }
 
@@ -130,7 +135,7 @@ void main(void) {
             error_count += read_register_group_and_verify(group, &g_expected_data_dict, false, COLD_RESET);
         }
 
-        exercise_mailbox_locks();
+        exercise_mailbox_locks(false);
 
         // Lock registers with SS_CONFIG_DONE_STICKY and SS_CONFIG_DONE registers by writing 0x1 to them
         write_to_register_group_and_track(REG_GROUP_SS, 0x1, &g_expected_data_dict); 
@@ -149,6 +154,9 @@ void main(void) {
             // Read registers and verify data matches
             error_count += read_register_group_and_verify(group, &g_expected_data_dict, false, COLD_RESET);   
         }
+
+        // Previously unlocked slots must remain lockable after SS_CONFIG_DONE.
+        exercise_mailbox_locks(true);
 
         // Issue warm reset
         SEND_STDOUT_CTRL(TB_CMD_WARM_RESET);
@@ -174,7 +182,7 @@ void main(void) {
             error_count += read_register_group_and_verify(group, &g_expected_data_dict, false, WARM_RESET);     
         }
 
-        exercise_mailbox_locks();
+        exercise_mailbox_locks(false);
 
         // Issue cold reset
         SEND_STDOUT_CTRL(TB_CMD_COLD_RESET);
@@ -194,7 +202,7 @@ void main(void) {
             error_count += read_register_group_and_verify(group, &g_expected_data_dict, true, COLD_RESET);
         }
 
-        exercise_mailbox_locks();
+        exercise_mailbox_locks(false);
     }
 
     VPRINTF(LOW, "\nMCI Register Access Tests Completed\n");
