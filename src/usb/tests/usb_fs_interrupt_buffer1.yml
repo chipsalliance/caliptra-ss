@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Same traffic through double-buffered EP1 buffer 1 (EPBUFCFG/EPINUSE):
+# covers the usb_dma buffer-1 descriptor write-back maxpacket ladder.
+---
+seed: 1
+testname: usb_fs_interrupt_buffer1
+plusargs:
+  - '+UVM_TESTNAME=usb_periodic_test'
+  - '+usb_speed=FS'
+  - '+usb_periodic_type=INTERRUPT'
+  - '+usb_periodic_buffer=1'
+  - '+usb_phy_if=RAND'
