@@ -192,7 +192,34 @@ class usb_address_randomization_host_seq extends usb_hub_init_host_seq;
     wait_for_link_enabled(topology.link_timeout);
     sof_on = svt_usb_protocol_service_20_sof_on_sequence::type_id::create("address_sof_on");
     sof_on.start(p_sequencer.prot_service_sequencer);
+    wait_for_sof_restart();
     `uvm_info("USB_ADDRESS_HOST", "Actual upstream reset and recovery complete; only hub slot owns address zero", UVM_LOW)
+  endtask
+
+  // An SOF service issued in the same time step as SOF-on (for example the
+  // old-address probe's SOF-off) leaves VIP SOF generation stopped. Wait for
+  // the first SOF to leave the host so later SOF services see an idle link.
+  localparam time SOF_RESTART_TIMEOUT = 2ms;
+
+  task wait_for_sof_restart();
+    bit restarted;
+    restarted = 1'b0;
+    fork begin
+      fork
+        begin
+          wait (shared_status.link_usb_20_state === svt_usb_types::TRANSMIT);
+          wait (shared_status.link_usb_20_state === svt_usb_types::ENABLED);
+          restarted = 1'b1;
+        end
+        begin
+          #(SOF_RESTART_TIMEOUT);
+        end
+      join_any
+      disable fork;
+    end join
+    if (!restarted) begin
+      `uvm_fatal("USB_ADDRESS_HOST", $sformatf("No SOF within %0t after SOF-on; state=%p", SOF_RESTART_TIMEOUT, shared_status.link_usb_20_state))
+    end
   endtask
 
   // Disable forwarding before another domain becomes the default-address target.
