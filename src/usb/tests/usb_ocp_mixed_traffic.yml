@@ -5,3 +5,4 @@ testname: usb_ocp_mixed_traffic
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_mixed_traffic_test'
   - '+usb_ocp_cov'
+  - '+usb_phy_if=RAND'

@@ -56,7 +56,7 @@ class usb_periodic_host_seq extends usb_host_base_seq;
       `uvm_fatal(report_id(), "An anchored periodic endpoint and one known packet-sized payload are required")
     end
     resolve_host_context();
-    if ((speed == USB_SPEED_FULL) != (usb_cfg.speed == svt_usb_types::FS)) begin
+    if ((speed == USB_SPEED_FULL) != (usb_cfg.remote_device_cfg[0].connected_bus_speed == svt_usb_types::FS)) begin
       `uvm_fatal(report_id(), "Periodic transfer speed disagrees with the centrally configured host bus")
     end
     is_iso = target_endpoint.transfer_type == USB_TRANSFER_TYPE_ISOCHRONOUS;

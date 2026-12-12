@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_fs_init_phy_rand
+plusargs:
+  - '+UVM_TESTNAME=usb_init_test'
+  - '+usb_speed=FS'
+  - '+usb_phy_if=RAND'

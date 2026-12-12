@@ -13,9 +13,10 @@
 # limitations under the License.
 #
 # Verifies firmware-directed EP0 Request Error STALL termination and subsequent
-# GET_STATUS(DEVICE) control-pipe recovery over UTMI.
+# GET_STATUS(DEVICE) control-pipe recovery over UTMI or ULPI (+usb_phy_if=RAND).
 ---
 seed: 1
 testname: usb_unsupported_request
 plusargs:
   - '+UVM_TESTNAME=usb_unsupported_request_test'
+  - '+usb_phy_if=RAND'

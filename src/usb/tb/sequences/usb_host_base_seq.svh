@@ -403,6 +403,73 @@ class usb_host_base_seq extends uvm_sequence;
     return 1'b1;
   endfunction
 
+  // Start one item with its per-call deadline already running, so sequencer
+  // arbitration counts against the same budget as completion. remaining is
+  // the time left for submission and completion (run_owned_transfer).
+  task start_timed_item(uvm_sequence_item item, uvm_sequencer_base sequencer, string label, time timeout,
+                        output time remaining);
+    time deadline;
+    bit granted;
+
+    deadline = $time + timeout;
+    granted = 1'b0;
+    fork
+      begin
+        fork
+          begin
+            start_item(item, -1, sequencer);
+            granted = 1'b1;
+          end
+          begin
+            #(timeout);
+          end
+        join_any
+        disable fork;
+      end
+    join
+    if (!granted || $time >= deadline) begin
+      `uvm_fatal(report_id(), $sformatf("%s was not granted within %0t", label, timeout))
+    end
+    remaining = deadline - $time;
+  endtask
+
+  // Finish one started transfer and wait for this item's own routed response and
+  // end event. Unlike the transfer watch above, this is safe while other
+  // transfers are outstanding, so concurrent scenarios use it.
+  task run_owned_transfer(svt_usb_transfer transfer, string label, time timeout);
+    uvm_sequence_item response;
+    bit ended;
+
+    if (transfer == null || timeout == 0) begin
+      `uvm_fatal(report_id(), "Owned transfer requires a started item and a nonzero timeout")
+    end
+    ended = 1'b0;
+    // The deadline also covers submission: finish_item() waits for the driver.
+    fork
+      begin
+        fork
+          begin
+            finish_item(transfer);
+            get_response(response, transfer.get_transaction_id());
+            if (response == null || response.get_sequence_id() != transfer.get_sequence_id() ||
+                response.get_transaction_id() != transfer.get_transaction_id()) begin
+              `uvm_fatal(report_id(), $sformatf("%s received a foreign routed response", label))
+            end
+            transfer.end_event.wait_on();
+            ended = 1'b1;
+          end
+          begin
+            #(timeout);
+          end
+        join_any
+        disable fork;
+      end
+    join
+    if (!ended) begin
+      `uvm_fatal(report_id(), $sformatf("%s did not complete within %0t", label, timeout))
+    end
+  endtask
+
   // Record whether the reported completion is the item that was submitted.
   // Default behavior only logs, preserving first-event-wins for the
   // single-outstanding scenarios this bench runs today.

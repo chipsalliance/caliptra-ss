@@ -23,6 +23,8 @@ class usb_periodic_seq extends usb_packet_buffer_seq;
 
   int unsigned short_bytes = 13;
   time transfer_timeout = USB_FS_PERIODIC_TRANSFER_TIMEOUT;
+  // 1: double-buffer EP1 and move every packet through buffer 1 (EPINUSE selects it).
+  int unsigned buffer_select = 0;
   bit completed;
 
   // Construct the reusable periodic scenario.
@@ -39,8 +41,12 @@ class usb_periodic_seq extends usb_packet_buffer_seq;
     address = endpoint.direction == USB_DIRECTION_IN ? 32'h2000 : 32'h1000;
     prepare_packet_buffer(address, endpoint.max_packet_size, bytes, base, endpoint.direction == USB_DIRECTION_IN);
     clear_endpoint_interrupt(endpoint);
+    if (buffer_select != 0) begin
+      // Hardware toggles the selection after each packet; select buffer 1 again.
+      ral_write32("EPINUSE", p_sequencer.reg_model.combo.dev0_csr.EPINUSE, endpoint.csr_bit_mask());
+    end
     // Keep OUT capacity above a short payload so residual ownership is checked.
-    arm_endpoint(endpoint, endpoint.direction == USB_DIRECTION_OUT ? endpoint.max_packet_size : bytes, address, armed);
+    arm_endpoint(endpoint, endpoint.direction == USB_DIRECTION_OUT ? endpoint.max_packet_size : bytes, address, armed, buffer_select);
     host_sequence = usb_periodic_host_seq::type_id::create("host_sequence");
     host_sequence.target_endpoint = endpoint;
     host_sequence.speed = p_sequencer.cfg.speed;
@@ -52,7 +58,7 @@ class usb_periodic_seq extends usb_packet_buffer_seq;
     host_sequence.start(p_sequencer.host_sequencer);
     if (!host_sequence.completed) `uvm_fatal("USB_PERIODIC", "Native periodic transfer incomplete")
     wait_for_endpoint_interrupt(endpoint, transfer_timeout);
-    check_packet_retired(endpoint, armed, bytes, transfer_timeout, "Periodic packet");
+    check_packet_retired(endpoint, armed, bytes, transfer_timeout, "Periodic packet", buffer_select);
     check_packet_buffer(address, endpoint.max_packet_size, bytes, base, endpoint.direction == USB_DIRECTION_IN, "Periodic packet");
   endtask
 
@@ -76,6 +82,10 @@ class usb_periodic_seq extends usb_packet_buffer_seq;
     end
     enable_endpoint_interrupt(in_endpoint);
     enable_endpoint_interrupt(out_endpoint);
+    if (buffer_select != 0) begin
+      ral_write32("EPBUFCFG", p_sequencer.reg_model.combo.dev0_csr.EPBUFCFG, in_endpoint.csr_bit_mask() | out_endpoint.csr_bit_mask());
+      `uvm_info("USB_PERIODIC", "EP1 IN/OUT double-buffered; all packets use buffer 1", UVM_LOW)
+    end
     service_packet(in_endpoint, in_endpoint.max_packet_size, 8'h91);
     service_packet(out_endpoint, out_endpoint.max_packet_size, 8'h21);
     service_packet(in_endpoint, short_bytes, 8'hb1);
