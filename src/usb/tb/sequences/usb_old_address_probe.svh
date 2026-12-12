@@ -44,6 +44,8 @@ class usb_old_address_probe extends uvm_object;
   // Exceeds the HS/FS handshake response window; observation only.
   localparam time SILENCE_INTERVAL = 20us;
   localparam string NO_RESPONSE_ID = "register_fail:LINK 20 TIMING CHECKS:COMMON:tend_to_end_delay_check";
+  // Longer than one FS frame, so a host transmission (at least the next SOF) is seen.
+  localparam time IDLE_WAIT_LIMIT = 2ms;
 
   function new(string name = "usb_old_address_probe");
     super.new(name);
@@ -68,8 +70,33 @@ class usb_old_address_probe extends uvm_object;
     end
   endfunction
 
+  // An SOF service issued in the time step the host link starts transmitting an SOF
+  // leaves native SOF generation stopped even after SOF_ON, so no later transfer is
+  // scheduled. With the host link status, issue SOF_OFF right after a transmission.
+  task wait_for_host_idle(svt_usb_status status);
+    if (status == null) begin
+      return;
+    end
+    // The outer fork isolates disable fork from the caller's own background threads.
+    fork
+      begin
+        fork
+          begin
+            wait (status.link_usb_20_state === svt_usb_types::TRANSMIT);
+            wait (status.link_usb_20_state === svt_usb_types::ENABLED);
+          end
+          begin
+            #(IDLE_WAIT_LIMIT);
+            `uvm_fatal("USB_OLD_ADDR", $sformatf("Host link did not finish a transmission within %0t before the probe", IDLE_WAIT_LIMIT))
+          end
+        join_any
+        disable fork;
+      end
+    join
+  endtask
+
   task run(svt_usb_virtual_sequencer seqr, virtual svt_usb_if vif, bit [6:0] address,
-           svt_usb_types::speed_enum speed, uvm_sequence_base parent = null);
+           svt_usb_types::speed_enum speed, uvm_sequence_base parent = null, svt_usb_status status = null);
     usb_old_address_packet_seq packet_sequence;
     usb_utmi_silence_checker silence_observer;
     svt_usb_protocol_service_20_sof_off_sequence sof_off_sequence;
@@ -81,6 +108,7 @@ class usb_old_address_probe extends uvm_object;
     end
     saved_sequencer_warning_action = seqr.prot_service_sequencer.get_report_action(UVM_WARNING, "Sequencer");
     seqr.prot_service_sequencer.set_report_severity_id_action(UVM_WARNING, "Sequencer", UVM_NO_ACTION);
+    wait_for_host_idle(status);
     sof_off_sequence = svt_usb_protocol_service_20_sof_off_sequence::type_id::create("probe_sof_off");
     sof_off_sequence.start(seqr.prot_service_sequencer);
     // Let any already-started SOF finish before the probe.
