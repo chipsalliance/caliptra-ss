@@ -41,10 +41,19 @@ class usb_env_cfg extends uvm_object;
   } usb_resume_timing_policy_e;
   usb_resume_timing_policy_e resume_timing_policy = USB_RESUME_TIMING_DEFAULT;
 
+  // USB 2.0 7.1.7.5 step 8b: the host answers the device chirp with only this
+  // many Chirp K-J pairs on every reset, so the device must revert to FS after TWTFS.
+  // -1 keeps the native host chirp. 0..2 requires an FS environment.
+  int hs_chirp_kj_pairs = -1;
+
   // Flag used when disabling expected-timeout in the VIP to engage scoped UTMI
   // silence checking. Note that the VIP knob has impacts on all expectations
   // and should be used with care.
   bit vip_disable_expected_timeout_check = 1'b0;
+
+  // Hub port admission also reads the hub status-change endpoint (EP1 IN)
+  // while C_PORT_CONNECTION and C_PORT_RESET are pending (USB 2.0 11.12.4).
+  bit hub_status_change_poll = 1'b0;
 
   // VIP anchor of the control endpoint. SVT requires endpoint_cfg[0] to be
   // the default control endpoint and models it as one bidirectional entry,
@@ -279,6 +288,10 @@ class usb_env_cfg extends uvm_object;
     if (!hub_enabled && active_devices[1]) begin
       `uvm_fatal("USB_CFG", "DEV1 cannot be upstream-active in hub_bypass topology")
     end
+    // Three or more pairs complete the handshake at HS (USB 2.0 7.1.7.5 step 8a).
+    if (hs_chirp_kj_pairs != -1 && (speed != USB_SPEED_FULL || hub_enabled || !(hs_chirp_kj_pairs inside {[0:2]}))) begin
+      `uvm_fatal("USB_CFG", $sformatf("hs_chirp_kj_pairs=%0d requires 0..2 with hub_bypass FS", hs_chirp_kj_pairs))
+    end
     if (hub_enabled && device_address inside {init_parked_address(0), init_parked_address(1)}) begin
       `uvm_fatal("USB_CFG", "Hub address collides with reserved remote-device parking metadata")
     end
@@ -333,8 +346,10 @@ class usb_env_cfg extends uvm_object;
       return "Common INIT shared layout requires equal DEV0/DEV1 endpoint and SRAM geometry";
     end
     if (ep0_out_cfg == null || ep0_in_cfg == null) return "Common INIT requires both control endpoint configurations";
-    if (ep0_out_cfg.max_packet_size !== 64 || ep0_in_cfg.max_packet_size !== 64 || init_configuration_bytes() > 64) begin
-      return "Common INIT requires 64-byte EP0 and configuration data fitting in 64 bytes";
+    if (ep0_out_cfg.max_packet_size !== 64 || ep0_in_cfg.max_packet_size !== 64 ||
+        init_configuration_bytes() > USB_INIT_EP0_IN_BUFFER_BYTES) begin
+      return $sformatf("Common INIT requires 64-byte EP0 and configuration data fitting the %0d-byte EP0 IN buffer",
+        USB_INIT_EP0_IN_BUFFER_BYTES);
     end
     return "";
   endfunction
@@ -493,9 +508,11 @@ class usb_env_cfg extends uvm_object;
       endpoint_cfgs.push_back(clone_endpoint(rhs_cfg.endpoint_cfgs[index]));
     end
     vip_disable_expected_timeout_check = rhs_cfg.vip_disable_expected_timeout_check;
+    hub_status_change_poll = rhs_cfg.hub_status_change_poll;
     axi_delay_random = rhs_cfg.axi_delay_random;
     lpm_timing_policy = rhs_cfg.lpm_timing_policy;
     resume_timing_policy = rhs_cfg.resume_timing_policy;
+    hs_chirp_kj_pairs = rhs_cfg.hs_chirp_kj_pairs;
     speed = rhs_cfg.speed;
     phy_if = rhs_cfg.phy_if;
     phy_if_required = rhs_cfg.phy_if_required;
@@ -537,9 +554,11 @@ class usb_env_cfg extends uvm_object;
         !compare_endpoint(ep0_in_cfg, rhs_cfg.ep0_in_cfg, comparer) ||
         endpoint_cfgs.size() != rhs_cfg.endpoint_cfgs.size() ||
         vip_disable_expected_timeout_check !== rhs_cfg.vip_disable_expected_timeout_check ||
+        hub_status_change_poll !== rhs_cfg.hub_status_change_poll ||
         axi_delay_random != rhs_cfg.axi_delay_random ||
         lpm_timing_policy !== rhs_cfg.lpm_timing_policy ||
         resume_timing_policy !== rhs_cfg.resume_timing_policy ||
+        hs_chirp_kj_pairs != rhs_cfg.hs_chirp_kj_pairs ||
         speed != rhs_cfg.speed ||
         phy_if != rhs_cfg.phy_if ||
         phy_if_required != rhs_cfg.phy_if_required ||
@@ -575,7 +594,7 @@ class usb_env_cfg extends uvm_object;
 
   virtual function string convert2string();
     return $sformatf(
-      {{"speed=%s phy_if=%s axi_delay_random=%0b lpm_timing_policy=%s resume_timing_policy=%s ",
+      {{"speed=%s phy_if=%s axi_delay_random=%0b lpm_timing_policy=%s resume_timing_policy=%s hs_chirp_kj_pairs=%0d ",
        "device_address=%0d hub=%0b active_devices=%02b image_requested=%s/%s endpoint_list_base=0x%08h ",
        "reset_timeout=%0t transfer_timeout=%0t vbus_timeout=%0t link_timeout=%0t ",
        "control_transfer_timeout=%0t recovery_transfer_timeout=%0t endpoints: %s"}},
@@ -584,6 +603,7 @@ class usb_env_cfg extends uvm_object;
       axi_delay_random,
       lpm_timing_policy.name(),
       resume_timing_policy.name(),
+      hs_chirp_kj_pairs,
       device_address,
       hub_enabled,
       active_devices,
@@ -607,6 +627,7 @@ class usb_env_cfg extends uvm_object;
     printer.print_field_int("axi_delay_random", axi_delay_random, 1, UVM_BIN);
     printer.print_string("lpm_timing_policy", lpm_timing_policy.name());
     printer.print_string("resume_timing_policy", resume_timing_policy.name());
+    printer.print_field_int("hs_chirp_kj_pairs", hs_chirp_kj_pairs, 32, UVM_DEC);
     printer.print_field_int("device_address", device_address, $bits(device_address), UVM_DEC);
     printer.print_field_int("hub_enabled", hub_enabled, 1, UVM_BIN);
     printer.print_field_int("active_devices", active_devices, 2, UVM_BIN);
