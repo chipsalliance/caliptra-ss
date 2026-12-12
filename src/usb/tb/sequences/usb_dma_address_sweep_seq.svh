@@ -150,12 +150,23 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
     return transfer;
   endfunction
 
+  // usb_dma raises INTSTAT and self-clears EPSKIP before the descriptor
+  // writeback is granted, so wait for Active = 0 in the list first.
+  task wait_writeback(int unsigned index, usb_endpoint_cfg endpoint, string label);
+    usb_ep_entry_t active_mask;
+    logic [31:0] observed;
+
+    active_mask = '0;
+    active_mask.active = 1'b1;
+    controllers[index].poll_csr_bits(.label(label), .register_handle(null), .mask(active_mask), .want_set(1'b0),
+      .timeout(device_timeout), .final_value(observed), .endpoint(endpoint));
+  endtask
+
   // The writeback at the current list must match the armed word with
   // Active = 0, NBytes = 0 and the offset advanced by the bytes moved in
   // 64-byte units (Programmer's Guide 4.2.3), so a corrupted offset bit
   // (including DMA address bit 16, which packet RAM masks) is detected. The
-  // host transfer ends on its own handshake, before the DUT writeback, so
-  // wait for the endpoint interrupt first.
+  // host transfer ends on its own handshake, before the DUT writeback.
   task check_retired(int unsigned index, usb_endpoint_cfg endpoint, usb_ep_entry_t armed, string label);
     usb_ep_entry_t expected;
 
@@ -164,6 +175,7 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
     expected.nbytes = 0;
     expected.buffer_offset += (transfer_bytes + 63) / 64;
     controllers[index].wait_for_endpoint_interrupt(endpoint, device_timeout);
+    wait_writeback(index, endpoint, {label, " writeback"});
     controllers[index].check_endpoint_entry_writeback(endpoint, expected,
       $sformatf("%s writeback at list 0x%04h", label, controllers[index].endpoint_list_base()));
   endtask
@@ -219,6 +231,7 @@ class usb_dma_address_sweep_seq extends usb_base_seq;
     fw.request_endpoint_skip(ep1_out);
     fw.wait_for_endpoint_skip_clear(ep1_out, device_timeout);
     fw.wait_for_endpoint_interrupt(ep1_out, device_timeout);
+    wait_writeback(index, ep1_out, {label, " EPSKIP writeback"});
     skip_entry.active = 1'b0;
     fw.check_endpoint_entry_writeback(ep1_out, skip_entry, $sformatf("%s EPSKIP writeback at list 0x%04h", label, fw.endpoint_list_base()));
     `uvm_info("USB_DMA_SWEEP", $sformatf("%s traffic checked at list 0x%08h, data 0x%08h", label, fw.programmed_ep_list_start(), fw.data_buffer_start), UVM_LOW)
