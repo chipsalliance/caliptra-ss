@@ -330,6 +330,8 @@ Stretch Goal (Met in 2.0/2.1): DMA data payload back to destination (Caliptra)
 
 Please refer to [Caliptra Security Subsystem Specification](https://github.com/chipsalliance/Caliptra/blob/main/doc/Caliptra.md#caliptra-security-subsystem) for more details.
 
+Streaming boot requires selecting the intended recovery interface through MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` before Caliptra is released from reset. See the [subsystem boot sequence](#subsystem-boot-finite-state-machine-css-bootfsm) for the selection and locking requirements, including the MCU-No-ROM-Config case.
+
 ## USB Streaming Boot (Caliptra SS 2.2)
 =================== Coming Soon ===========================
 
@@ -1145,12 +1147,14 @@ The following boot flow explains the Caliptra subsystem bootFSM sequence.
 
    b. USB AXI filtering configuration must follow the [configuration and locking requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering).
 
+   c. MCU ROM must configure MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` for the intended streaming boot interface before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`. Select I3C for I3C streaming boot and USB for USB streaming boot. `CAP_LOCK` makes `HW_CAPABILITIES` read-only until the next warm reset. Caliptra captures the selected recovery base address when it latches its subsystem straps; see [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps) for address assignment and strap connections.
+
 6. If MCU-No-ROM-Config is not set, MCU ROM will bring Caliptra out of reset by writing a MCI register (CPTRA_BOOT_GO)
 7. If MCU-No-ROM-Config is set, CSS-BootFSM waits for a Caliptra GO write from SOC to bring Caliptra out of reset.
 
    a. **Note:** MCU Reset Vector will be strapped to the MCU SRAM executable location at integration time.
 
-   b. **Note:** MCI will allow "MCI SOC CONFIG" AXI User to configure MCI registers MCU typically configures.
+   b. **Note:** MCI will allow "MCI SOC CONFIG" AXI User to configure MCI registers MCU typically configures. The trusted SOC configuration agent must perform the streaming boot interface selection described in step 5 before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`.
 
    b. **Note:** MCI will allow any AXI User to write into SRAM if the LCC & debug state allows. SOC will have flexibility to implement desired logic to write to MCU SRAM to skip MCU ROM and a register bit to bring MCU out of reset. MCU will start executing from the reset vector that was strapped which enables the first fetch vector to access MCI SRAM
 8. Caliptra reset (cptra_rst_b) is deasserted.
