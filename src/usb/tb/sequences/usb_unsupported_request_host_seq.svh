@@ -46,6 +46,10 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
   bit [15:0] request_value = DEFAULT_REQUEST_VALUE;
   bit [15:0] request_index = DEFAULT_REQUEST_INDEX;
   int unsigned payload_byte_count = DEFAULT_PAYLOAD_BYTE_COUNT;
+  // bmRequestType fields; the defaults are a standard control OUT to the device.
+  svt_usb_types::setup_data_bmrequesttype_dir_enum request_direction = svt_usb_types::HOST_TO_DEVICE;
+  svt_usb_types::setup_data_bmrequesttype_type_enum request_type = svt_usb_types::STANDARD;
+  svt_usb_types::setup_data_bmrequesttype_recipient_enum request_recipient = svt_usb_types::BMREQ_DEVICE;
 
   function new(string name = "usb_unsupported_request_host_seq");
     super.new(name);
@@ -73,7 +77,8 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
     `uvm_info(
       report_id(),
       $sformatf(
-        "Submitting unsupported control OUT request 0x%02h (wValue=0x%04h wIndex=0x%04h) with %0d data bytes",
+        "Submitting unsupported control %s request 0x%02h (wValue=0x%04h wIndex=0x%04h) with %0d data bytes",
+        request_direction.name(),
         unsupported_request,
         request_value,
         request_index,
@@ -85,7 +90,7 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
     begin_transfer_watch("Unsupported control OUT", control_transfer_timeout);
     start_item(request_transfer, -1, p_sequencer.xfer_sequencer);
     request_transfer.cfg = usb_cfg;
-    if (payload_byte_count > 0) begin
+    if (payload_byte_count > 0 && request_direction == svt_usb_types::HOST_TO_DEVICE) begin
       request_transfer.payload.USER_DEFINED_ALGORITHM_wt = 1;
       request_transfer.payload.TWO_SEED_BASED_ALGORITHM_wt = 0;
     end
@@ -93,9 +98,9 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
     if (!request_transfer.randomize() with {
           xfer_type == svt_usb_transfer::CONTROL_TRANSFER;
           device_address == local::device_address;
-          setup_data_bmrequesttype_dir == svt_usb_types::HOST_TO_DEVICE;
-          setup_data_bmrequesttype_type == svt_usb_types::STANDARD;
-          setup_data_bmrequesttype_recipient == svt_usb_types::BMREQ_DEVICE;
+          setup_data_bmrequesttype_dir == local::request_direction;
+          setup_data_bmrequesttype_type == local::request_type;
+          setup_data_bmrequesttype_recipient == local::request_recipient;
           setup_data_brequest == local::unsupported_request;
           setup_data_w_value == local::request_value;
           setup_data_w_index == local::request_index;
@@ -104,8 +109,10 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
         }) begin
       `uvm_fatal(report_id(), "Unable to randomize unsupported control request")
     end
-    for (int unsigned byte_index = 0; byte_index < payload_byte_count; byte_index++) begin
-      request_transfer.payload.data[byte_index] = 8'ha0 + byte_index;
+    if (request_direction == svt_usb_types::HOST_TO_DEVICE) begin
+      for (int unsigned byte_index = 0; byte_index < payload_byte_count; byte_index++) begin
+        request_transfer.payload.data[byte_index] = 8'ha0 + byte_index;
+      end
     end
     finish_item(request_transfer);
     get_response(response, request_transfer.get_transaction_id());

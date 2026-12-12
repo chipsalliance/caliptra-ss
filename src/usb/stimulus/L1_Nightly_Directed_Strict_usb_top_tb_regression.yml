@@ -46,6 +46,10 @@ contents:
         - ../tests/usb_test_packet.yml
         - ../tests/usb_test_se0_nak.yml
         - ../tests/usb_unsupported_request.yml
+        - ../tests/usb_hs_ep0_wlength.yml
+        - ../tests/usb_fs_ep0_wlength.yml
+        - ../tests/usb_hs_hub_ep0_wlength.yml
+        - ../tests/usb_fs_hub_ep0_wlength.yml
         - ../tests/usb_hs_l1_host_resume.yml
         - ../tests/usb_hs_l2_host_resume.yml
         - ../tests/usb_hs_l1_remote_wake.yml
@@ -53,6 +57,8 @@ contents:
         - ../tests/usb_utility_timeout.yml
         - ../tests/usb_hs_interrupt.yml
         - ../tests/usb_hs_iso.yml
+        - ../tests/usb_hs_interrupt_buffer1.yml
+        - ../tests/usb_hs_iso_buffer1.yml
         - ../tests/usb_fs_init.yml
         - ../tests/usb_hs_chirp_fail_kj1.yml
         - ../tests/usb_hs_chirp_fail_kj2.yml
@@ -77,6 +83,8 @@ contents:
         - ../tests/usb_fs_bulk_response_stress_n64.yml
         - ../tests/usb_fs_interrupt.yml
         - ../tests/usb_fs_iso.yml
+        - ../tests/usb_fs_interrupt_buffer1.yml
+        - ../tests/usb_fs_iso_buffer1.yml
         - ../tests/usb_fs_l1_bus_reset.yml
         - ../tests/usb_fs_l2_bus_reset.yml
         - ../tests/usb_fs_l1_host_resume.yml
