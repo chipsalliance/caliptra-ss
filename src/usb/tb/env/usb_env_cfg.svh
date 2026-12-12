@@ -46,6 +46,10 @@ class usb_env_cfg extends uvm_object;
   // and should be used with care.
   bit vip_disable_expected_timeout_check = 1'b0;
 
+  // Hub port admission also reads the hub status-change endpoint (EP1 IN)
+  // while C_PORT_CONNECTION and C_PORT_RESET are pending (USB 2.0 11.12.4).
+  bit hub_status_change_poll = 1'b0;
+
   // VIP anchor of the control endpoint. SVT requires endpoint_cfg[0] to be
   // the default control endpoint and models it as one bidirectional entry,
   // so both EP0 direction objects carry this anchor.
@@ -333,8 +337,10 @@ class usb_env_cfg extends uvm_object;
       return "Common INIT shared layout requires equal DEV0/DEV1 endpoint and SRAM geometry";
     end
     if (ep0_out_cfg == null || ep0_in_cfg == null) return "Common INIT requires both control endpoint configurations";
-    if (ep0_out_cfg.max_packet_size !== 64 || ep0_in_cfg.max_packet_size !== 64 || init_configuration_bytes() > 64) begin
-      return "Common INIT requires 64-byte EP0 and configuration data fitting in 64 bytes";
+    if (ep0_out_cfg.max_packet_size !== 64 || ep0_in_cfg.max_packet_size !== 64 ||
+        init_configuration_bytes() > USB_INIT_EP0_IN_BUFFER_BYTES) begin
+      return $sformatf("Common INIT requires 64-byte EP0 and configuration data fitting the %0d-byte EP0 IN buffer",
+        USB_INIT_EP0_IN_BUFFER_BYTES);
     end
     return "";
   endfunction
@@ -493,6 +499,7 @@ class usb_env_cfg extends uvm_object;
       endpoint_cfgs.push_back(clone_endpoint(rhs_cfg.endpoint_cfgs[index]));
     end
     vip_disable_expected_timeout_check = rhs_cfg.vip_disable_expected_timeout_check;
+    hub_status_change_poll = rhs_cfg.hub_status_change_poll;
     axi_delay_random = rhs_cfg.axi_delay_random;
     lpm_timing_policy = rhs_cfg.lpm_timing_policy;
     resume_timing_policy = rhs_cfg.resume_timing_policy;
@@ -537,6 +544,7 @@ class usb_env_cfg extends uvm_object;
         !compare_endpoint(ep0_in_cfg, rhs_cfg.ep0_in_cfg, comparer) ||
         endpoint_cfgs.size() != rhs_cfg.endpoint_cfgs.size() ||
         vip_disable_expected_timeout_check !== rhs_cfg.vip_disable_expected_timeout_check ||
+        hub_status_change_poll !== rhs_cfg.hub_status_change_poll ||
         axi_delay_random != rhs_cfg.axi_delay_random ||
         lpm_timing_policy !== rhs_cfg.lpm_timing_policy ||
         resume_timing_policy !== rhs_cfg.resume_timing_policy ||
