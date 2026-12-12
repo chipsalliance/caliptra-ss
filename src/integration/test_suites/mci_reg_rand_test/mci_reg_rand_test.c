@@ -33,6 +33,60 @@ volatile int rst_count  = 0;
     enum printf_verbosity verbosity_g = LOW;
 #endif
 
+static void reset_control_predictions(reset_type_t reset_type) {
+    mci_register_group_t groups[] = {
+        REG_GROUP_CAPABILITIES, REG_GROUP_SS,
+        REG_GROUP_MCI_MBOX0, REG_GROUP_MCI_MBOX0_RW1S,
+        REG_GROUP_MCI_MBOX1, REG_GROUP_MCI_MBOX1_RW1S
+    };
+
+    reset_exp_reg_data(&g_expected_data_dict, reset_type, groups,
+                      sizeof(groups) / sizeof(groups[0]));
+    error_count += read_register_group_and_verify(REG_GROUP_SS, &g_expected_data_dict, false, reset_type);
+    error_count += read_register_group_and_verify(REG_GROUP_MCI_MBOX0_RW1S, &g_expected_data_dict, false, reset_type);
+    error_count += read_register_group_and_verify(REG_GROUP_MCI_MBOX1_RW1S, &g_expected_data_dict, false, reset_type);
+    VPRINTF(LOW, "MCI lock reset predictions checked: reset=%d\n", reset_type);
+}
+
+static void write_and_predict(uint32_t address, uint32_t value) {
+    if (set_reg_exp_data(&g_expected_data_dict, address, value, get_register_mask(address), true)) {
+        handle_error("Cannot predict MCI register 0x%08x\n", address);
+    }
+    mci_reg_write(address, value);
+}
+
+static void exercise_mailbox_locks(void) {
+    const mci_register_group_t user_groups[] = { REG_GROUP_MCI_MBOX0, REG_GROUP_MCI_MBOX1 };
+    const mci_register_group_t lock_groups[] = { REG_GROUP_MCI_MBOX0_RW1S, REG_GROUP_MCI_MBOX1_RW1S };
+
+    for (int mbox = 0; mbox < 2; mbox++) {
+        int count = get_register_count(lock_groups[mbox]);
+        // Keep both permissions reachable on every run; vary slots and combinations across seeds.
+        uint32_t lock_mask = 1 + xorshift32() % ((1u << count) - 2);
+        for (int slot = 0; slot < count; slot++) {
+            const mci_register_info_t *lock = get_register_info(lock_groups[mbox], slot);
+            uint32_t locked = (lock_mask >> slot) & 1u;
+            write_and_predict(lock->address, (xorshift32() & ~1u) | locked);
+        }
+        error_count += read_register_group_and_verify(lock_groups[mbox], &g_expected_data_dict, false, COLD_RESET);
+
+        write_to_register_group_and_track(lock_groups[mbox], 0, &g_expected_data_dict);
+        error_count += read_register_group_and_verify(lock_groups[mbox], &g_expected_data_dict, false, COLD_RESET);
+
+        for (int slot = 0; slot < count; slot++) {
+            const mci_register_info_t *user = get_register_info(user_groups[mbox], slot);
+            uint32_t expected;
+            if (get_reg_exp_data(&g_expected_data_dict, user->address, &expected)) {
+                handle_error("Missing expected mailbox user at 0x%08x\n", user->address);
+            }
+            write_and_predict(user->address, ~expected);
+        }
+        error_count += read_register_group_and_verify(user_groups[mbox], &g_expected_data_dict, false, COLD_RESET);
+        VPRINTF(LOW, "MCI mailbox lock checks: reset_count=%d mbox=%d locked_slots=0x%x\n",
+                rst_count, mbox, lock_mask);
+    }
+}
+
 void main(void) {
 
     rst_count++;
@@ -41,7 +95,6 @@ void main(void) {
 
     VPRINTF(LOW, "==================\nMCI Registers Test\n==================\n\n");
 
-    mci_register_group_t mci_reg_group_rst;
     mci_register_group_t mci_reg_groups[] = {
         REG_GROUP_CAPABILITIES,
         REG_GROUP_STATUS,
@@ -60,6 +113,7 @@ void main(void) {
     if (rst_count == 1) {
 
         mci_init();
+        reset_control_predictions(COLD_RESET);
 
         // Exclude registers from writing during group write
         exclude_register(SOC_MCI_TOP_MCI_REG_MCI_BOOTFSM_GO);
@@ -76,10 +130,14 @@ void main(void) {
             error_count += read_register_group_and_verify(group, &g_expected_data_dict, false, COLD_RESET);
         }
 
+        exercise_mailbox_locks();
+
         // Lock registers with SS_CONFIG_DONE_STICKY and SS_CONFIG_DONE registers by writing 0x1 to them
         write_to_register_group_and_track(REG_GROUP_SS, 0x1, &g_expected_data_dict); 
 
-        read_register_group_and_verify(REG_GROUP_SS, &g_expected_data_dict, false, COLD_RESET); 
+        error_count += read_register_group_and_verify(REG_GROUP_SS, &g_expected_data_dict, false, COLD_RESET);
+        write_to_register_group_and_track(REG_GROUP_SS, 0, &g_expected_data_dict);
+        error_count += read_register_group_and_verify(REG_GROUP_SS, &g_expected_data_dict, false, COLD_RESET);
 
         // Loop through all RW register groups -- sticky registers should not be updated
         for (int i = 0; i < num_groups; i++) {
@@ -100,17 +158,7 @@ void main(void) {
 
     } else if (rst_count == 2) {
 
-        // Reset expected data dictionary for lock and config registers that are
-        // used to control how other reg values are predicted during an access
-        // Currently, only these are used to predict write values:
-        //  * capabilities lock
-        // TODO
-        // These should also be used during access prediction, but are not currently.
-        // MBOX AXI USER LOCK registers should have test cases added.
-        //  * config done
-        //  * mbox axi user lock
-        mci_reg_group_rst = REG_GROUP_CAPABILITIES;
-        reset_exp_reg_data(&g_expected_data_dict, WARM_RESET, &mci_reg_group_rst, 1);
+        reset_control_predictions(WARM_RESET);
 
         // Read all registers, expect register values to be retained fr sticky registers
         for (int i = 0; i < num_groups; i++) {
@@ -126,6 +174,8 @@ void main(void) {
             error_count += read_register_group_and_verify(group, &g_expected_data_dict, false, WARM_RESET);     
         }
 
+        exercise_mailbox_locks();
+
         // Issue cold reset
         SEND_STDOUT_CTRL(TB_CMD_COLD_RESET);
 
@@ -134,17 +184,7 @@ void main(void) {
 
     } else if (rst_count == 3) {
 
-        // Reset expected data dictionary for lock and config registers that are
-        // used to control how other reg values are predicted during an access
-        // Currently, only these are used to predict write values:
-        //  * capabilities lock
-        // TODO
-        // These should also be used during access prediction, but are not currently.
-        // MBOX AXI USER LOCK registers should have test cases added.
-        //  * config done
-        //  * mbox axi user lock
-        mci_reg_group_rst = REG_GROUP_CAPABILITIES;
-        reset_exp_reg_data(&g_expected_data_dict, COLD_RESET, &mci_reg_group_rst, 1);
+        reset_control_predictions(COLD_RESET);
 
         // Read all registers, expect register values to be reset
         for (int i = 0; i < num_groups; i++) {
@@ -153,6 +193,8 @@ void main(void) {
             // Read registers and verify data matches
             error_count += read_register_group_and_verify(group, &g_expected_data_dict, true, COLD_RESET);
         }
+
+        exercise_mailbox_locks();
     }
 
     VPRINTF(LOW, "\nMCI Register Access Tests Completed\n");

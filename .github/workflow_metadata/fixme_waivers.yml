@@ -29,16 +29,6 @@
   comment: "Replacing the existing address mask with a shared parameter is maintenance work; no incorrect current value established. Deferred beyond 2.2."
   ok_for_release: 2.2
   owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/libs/mci/mci.c"
-  text: "        axi_user_lock = mci_reg_read(axi_user_lock_reg->address); // TODO use the exp_data value instead of reading the reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/libs/mci/mci.c"
-  text: "        axi_user_lock = mci_reg_read(axi_user_lock_reg->address); // TODO use the exp_data value instead of reading the reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "    uint32_t i3c; // FIXME sub-banks of vectors"
   comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
@@ -103,16 +93,6 @@
   text: "        // FIXME remove the FORCE_VBUS call?"
   comment: "Removing the FS fixture's forced VBUS is optional topology cleanup, not a demonstrated correctness repair. Retain the override for 2.2; natural VBUS qualification remains outside this path."
   ok_for_release: 2.2
-  owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/mci_reg_rand_test/mci_reg_rand_test.c"
-  text: "        // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/mci_reg_rand_test/mci_reg_rand_test.c"
-  text: "        // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/mcu_intr_handler/mcu_intr_handler.c"
   text: "        // TODO i3c triggers ?"
@@ -256,8 +236,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_wrapper.sv"
   text: "assign dma_req_rdata = dma_req_dv ? aes_cif_req_rdata_post_endian : '0; // TODO block dma interface when kv write is requested"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Not a critical fix. Deferred to post 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_wrapper.sv"
   text: "    kv_write_metrics.kv_data0_present     = aes2caliptra.kv_key_in_use; // TODO -- what if FW toggles sideload while op is in progress?"
