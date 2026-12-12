@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# HS hub with DEV0 and DEV1: INTSETSTAT read and write-1-to-set, and the
+# DEVCMDSTAT.INTONNAK_AO/AI/CO/CI NAK interrupt paths on both children.
+---
+seed: 1
+testname: usb_hs_dev_int_status
+plusargs:
+  - '+UVM_TESTNAME=usb_dev_int_status_test'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+UVM_TIMEOUT=1000000000,YES'

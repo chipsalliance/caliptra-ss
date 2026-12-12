@@ -32,6 +32,7 @@ contents:
         - ../tests/usb_hs_address_randomization.yml
         - ../tests/usb_hs_hub_dev0_init.yml
         - ../tests/usb_hs_hub_dev1_init.yml
+        - ../tests/usb_hs_dma_address_sweep.yml
         - ../tests/usb_hs_hub_image_frontdoor_init.yml
         - ../tests/usb_fs_hub_image_frontdoor_init.yml
         - ../tests/usb_ocp_ep0_retry.yml
@@ -45,6 +46,10 @@ contents:
         - ../tests/usb_test_packet.yml
         - ../tests/usb_test_se0_nak.yml
         - ../tests/usb_unsupported_request.yml
+        - ../tests/usb_hs_ep0_wlength.yml
+        - ../tests/usb_fs_ep0_wlength.yml
+        - ../tests/usb_hs_hub_ep0_wlength.yml
+        - ../tests/usb_fs_hub_ep0_wlength.yml
         - ../tests/usb_hs_l1_host_resume.yml
         - ../tests/usb_hs_l2_host_resume.yml
         - ../tests/usb_hs_l1_remote_wake.yml
@@ -52,6 +57,8 @@ contents:
         - ../tests/usb_utility_timeout.yml
         - ../tests/usb_hs_interrupt.yml
         - ../tests/usb_hs_iso.yml
+        - ../tests/usb_hs_interrupt_buffer1.yml
+        - ../tests/usb_hs_iso_buffer1.yml
         - ../tests/usb_fs_init.yml
         - ../tests/usb_hs_chirp_fail_kj1.yml
         - ../tests/usb_hs_chirp_fail_kj2.yml
@@ -67,6 +74,9 @@ contents:
         - ../tests/usb_fs_address_randomization.yml
         - ../tests/usb_fs_hub_dev0_init.yml
         - ../tests/usb_fs_hub_dev1_init.yml
+        - ../tests/usb_fs_dma_address_sweep.yml
+        - ../tests/usb_hs_dev_int_status.yml
+        - ../tests/usb_fs_dev_int_status.yml
         - ../tests/usb_fs_dev_skip.yml
         - ../tests/usb_fs_double_buffer_bulk.yml
         - ../tests/usb_fs_transfer_length_n1.yml
@@ -75,6 +85,8 @@ contents:
         - ../tests/usb_fs_bulk_response_stress_n64.yml
         - ../tests/usb_fs_interrupt.yml
         - ../tests/usb_fs_iso.yml
+        - ../tests/usb_fs_interrupt_buffer1.yml
+        - ../tests/usb_fs_iso_buffer1.yml
         - ../tests/usb_fs_l1_bus_reset.yml
         - ../tests/usb_fs_l2_bus_reset.yml
         - ../tests/usb_fs_l1_host_resume.yml
@@ -103,3 +115,5 @@ contents:
         - ../tests/usb_high_bandwidth_iso_phy_rand.yml
         - ../tests/usb_hs_double_buffer_bulk_phy_rand.yml
         - ../tests/usb_hs_init_phy_rand.yml
+        - ../tests/usb_hs_sof_frame_number.yml
+        - ../tests/usb_fs_sof_frame_number.yml

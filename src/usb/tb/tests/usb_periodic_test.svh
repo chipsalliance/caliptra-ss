@@ -64,6 +64,10 @@ class usb_periodic_test extends usb_base_test;
     `uvm_info("USB_PERIODIC_TEST", $sformatf("Starting ordinary %s %s scenario", env_cfg.speed.name(), periodic_type.name()), UVM_LOW)
     env.wait_for_reset();
     sequence_handle = usb_periodic_seq::type_id::create("sequence_handle");
+    void'($value$plusargs("usb_periodic_buffer=%d", sequence_handle.buffer_select));
+    if (sequence_handle.buffer_select > 1) begin
+      `uvm_fatal("USB_PERIODIC_TEST", $sformatf("+usb_periodic_buffer must be 0 or 1, not %0d", sequence_handle.buffer_select))
+    end
     sequence_handle.start(env.virtual_sequencer);
     scenario_completed = sequence_handle.completed;
     `uvm_info("USB_PERIODIC_TEST", "Periodic sequence returned; entering final checks", UVM_LOW)
