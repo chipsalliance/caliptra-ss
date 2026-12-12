@@ -833,7 +833,11 @@ function void caliptra_ss_usb_data_check_api_impl::check_bos_descriptor(uvm_obje
 
   // Device-specific expected fields.
   case (device_name)
-    "hub": begin // hub BOS descriptor (RTL ROM, no firmware override)
+    // Hub BOS descriptor. The hub answers GET_DESCRIPTOR(BOS) out of its
+    // descriptor block without any firmware participation, so every value
+    // below comes from usb_ep0_hub_descr.m.vhdl. The block is a writable
+    // ep0_mem array rather than a true ROM, but nothing overrides it here.
+    "hub": begin
       exp_bLength                = 'h05;
       exp_bDescriptorType        = 'h0F; // BOS descriptor
       exp_wTotalLength           = 'h000C;
@@ -841,7 +845,12 @@ function void caliptra_ss_usb_data_check_api_impl::check_bos_descriptor(uvm_obje
       exp_cap_bLength            = 'h07;
       exp_cap_bDescriptorType    = 'h10; // DEVICE_CAPABILITY descriptor
       exp_cap_bDevCapabilityType = 'h02; // USB 2.0 Extension
-      exp_cap_bmAttributes       = 'h0000_0002; // bit1 = LPM supported
+      // bit1 = LPM supported, bit2 = BESL and Alternate HIRD supported.
+      // Ground truth is the hub descriptor block, NOT the USB 2.0 LPM ECN
+      // minimum: usb_ep0_hub_descr.m.vhdl:252 sets X"06" (usb2 commit
+      // ed2f0b8 raised it from X"02" to enable the BESL format). Kept as an
+      // exact compare so a future capability drop still fails.
+      exp_cap_bmAttributes       = 'h0000_0006;
     end
     default: begin
       `uvm_error(msg_tag, $sformatf("Unknown device_name=%s (only hub is defined for the BOS descriptor)",
