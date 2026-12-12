@@ -790,7 +790,7 @@ For each interface, add the recovery block's peripheral-relative offset to the S
 
 **Drive the recovery register block base, not the address of `PROT_CAP_0`.** The block base includes any leading header or reserved location; firmware adds the individual register offsets. In particular, the I3C recovery block begins with `EXTCAP_HEADER`, before `PROT_CAP_0`. Use the offsets in the linked RDL or generated register documentation rather than copying example absolute addresses.
 
-These straps report the assigned recovery addresses to Caliptra firmware; they do not configure the interconnect decode or relocate either peripheral. Apply the [Strap Timing Requirements](#strap-timing-requirements) to both inputs.
+These strap recovery addresses feed into the streaming boot select multiplexer. MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` selects which address is forwarded to Caliptra. MCU firmware must select I3C before Caliptra is released from reset so that Caliptra captures the I3C address when it latches its subsystem straps. Apply the [Strap Timing Requirements](#strap-timing-requirements) to both inputs.
 
 #### USB and I3C AXI Access Control
 
