@@ -108,6 +108,7 @@ class usb_ocp_predictor extends uvm_object;
   longint unsigned checked_replacement_serial[3];
   bit checked_replacement_valid[3];
   bit reset_commit_at_status;
+  bit repeat_recovery;
   usb_ocp_base_epn_model epn_models[2];
   usb_ocp_base_epn_profile epn_profiles[2];
   bit require_mixed_epn;
@@ -491,6 +492,35 @@ class usb_ocp_predictor extends uvm_object;
         end
         case (c.setup[2])
           OCP_CMD_INDIRECT_FIFO_CTRL: begin
+            if (repeat_recovery && c.data.size() == OCP_SPEC_LEN_INDIRECT_FIFO_CTRL &&
+                c.data[OCP_OFF_IFC_RESET] === 8'h01) begin
+              // OCP 1.1 8.2.5/9.2: only an observed FIFO reset starts
+              // another image ledger; USB/AXI correlation stays continuous.
+              if (c.data[0] !== selected_cms || ocp_get_le32(c.data,2) !== 0 ||
+                  !final_status_seen || !activation_cleared || !clear_seen ||
+                  accepted_bytes == 0 || accepted_bytes != returned_bytes ||
+                  accepted_bytes != compared_bytes ||
+                  fifo_expected.size() != 0 || fifo_actual.size() != 0)
+                `uvm_fatal("OCP_RESTART", "FIFO reset precedes a fully checked recovery image")
+              accepted_bytes = 0;
+              returned_bytes = 0;
+              compared_bytes = 0;
+              image_words = 0;
+              baseline_zero = 0;
+              activation_request = 0;
+              activation_status_acked = 0;
+              activation_observed = 0;
+              activation_cleared = 0;
+              recovery_mode_seen = 0;
+              pending_seen = 0;
+              final_status_seen = 0;
+              clear_seen = 0;
+              capabilities_seen = 0;
+              fifo_discovered = 0;
+              image_size_reads = 0;
+              control_reads = 0;
+              return;
+            end
             if (c.data.size() != OCP_SPEC_LEN_INDIRECT_FIFO_CTRL ||
                 c.data[1] !== 0 || accepted_bytes != 0)
               `uvm_fatal("OCP_FIFO", "Unsupported bringup FIFO control/reset")
@@ -774,6 +804,15 @@ class usb_ocp_predictor extends uvm_object;
         ocp_accept_setup(token_device, candidate);
         ocp_record_peer_overlap(item,"SETUP");
       end else begin
+        // USB 2.0 8.5.3.1/8.6.4: a lost device ACK can repeat the
+        // completed read's OUT STATUS, but must not complete it twice.
+        if (!c.active && c.status_acked && c.setup[0][7] &&
+            c.ocp_get_length() != 0 && token.pid == svt_usb_packet::OUT &&
+            candidate.pid == svt_usb_packet::DATA1 && candidate.bytes.size() == 0) begin
+          token = null;
+          candidate = null;
+          return;
+        end
         if (!c.active) `uvm_fatal("OCP_STAGE", "DATA without active control transfer")
         status_stage = (c.ocp_get_length() == 0 || incoming != c.setup[0][7]);
         toggle = (candidate.pid == svt_usb_packet::DATA1);
