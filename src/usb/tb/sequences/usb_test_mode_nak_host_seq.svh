@@ -81,7 +81,7 @@ class usb_test_mode_nak_host_seq extends usb_host_base_seq;
     join_none
     start_item(request_transfer, -1, p_sequencer.xfer_sequencer);
     request_transfer.cfg = usb_cfg;
-    request_transfer.fix_anchors(0, target_endpoint.anchor_index, 0);
+    request_transfer.fix_anchors(device_anchor(device_address), target_endpoint.anchor_index, 0);
     if (!request_transfer.randomize() with {
           xfer_type == svt_usb_transfer::BULK_IN_TRANSFER;
           device_address == local::device_address;

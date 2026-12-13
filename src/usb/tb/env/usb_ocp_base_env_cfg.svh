@@ -37,6 +37,9 @@ class usb_ocp_base_env_cfg extends usb_env_cfg;
 
   function new(string name = "usb_ocp_base_env_cfg");
     super.new(name);
+    // Firmware enables the hub (HUB_CONTROL.ENABLE) and the OCP VIP builder adds
+    // the hub/port slots itself, so the bench fixture topology stays hub_bypass.
+    hub_enabled = 1'b0;
     link_timeout = 300ms;
     vbus_timeout = 300ms;
     control_transfer_timeout = 100ms;

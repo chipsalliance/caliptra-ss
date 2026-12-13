@@ -44,7 +44,7 @@ class usb_bad_pid_seq extends usb_resume_recovery_seq;
     usb_bad_pid_packet_seq packet_sequence;
 
     packet_sequence = usb_bad_pid_packet_seq::type_id::create("bad_pid_packet");
-    packet_sequence.device_address = p_sequencer.cfg.device_address;
+    packet_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     packet_sequence.endpoint_number = 4'd1;
     packet_sequence.start(p_sequencer.host_sequencer.usb_20_pkt_sequencer, this);
     `uvm_info("USB_BAD_PID", "Injected VIP PID_CHECK_ERROR on one IN token to armed EP1 IN", UVM_LOW)
@@ -66,7 +66,7 @@ class usb_bad_pid_seq extends usb_resume_recovery_seq;
     completed = 1'b0;
     `uvm_info("USB_BAD_PID", "Starting bad PID encoding scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_BAD_PID", "Enumeration did not complete")
     end

@@ -94,7 +94,7 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
       request_transfer.payload.USER_DEFINED_ALGORITHM_wt = 1;
       request_transfer.payload.TWO_SEED_BASED_ALGORITHM_wt = 0;
     end
-    request_transfer.fix_anchors(0, control_endpoint.anchor_index, 0);
+    request_transfer.fix_anchors(device_anchor(device_address), control_endpoint.anchor_index, 0);
     if (!request_transfer.randomize() with {
           xfer_type == svt_usb_transfer::CONTROL_TRANSFER;
           device_address == local::device_address;

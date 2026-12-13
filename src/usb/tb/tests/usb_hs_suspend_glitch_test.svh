@@ -19,6 +19,8 @@
 // remembering HS (chipsalliance/usb2#160), and not wait for its bus-event timer
 // to saturate. It then checks recovery to HS through a native port reset while
 // suspended, after the native reset interval, its HS handshake and link enable.
+// With the hub enabled it owns the upstream port: suspend is observed on UTMI
+// SuspendM and speed on hub CONTROL, since DEV0 only sees its downstream port.
 //   +usb_suspend_glitch=0  positive control: no glitch
 class usb_hs_suspend_glitch_seq extends usb_base_seq;
   `uvm_object_utils(usb_hs_suspend_glitch_seq)
@@ -63,14 +65,45 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
     p_sequencer.host_sequencer.usb_20_phys_service_sequencer.execute_item(service);
   endtask
 
+  // command holds the upstream device status: hub CONTROL with the hub, else DEV0 DEVCMDSTAT.
   task check_speed(string label, logic [31:0] command, logic [1:0] expected);
     uvm_reg_field speed_field;
 
-    speed_field = p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.Speed;
-    if (2'((command & ral_field_mask(speed_field)) >> speed_field.get_lsb_pos()) !== expected) begin
-      `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("%s: expected Speed=%0d (1=FS 2=HS); DEVCMDSTAT=0x%08h", label, expected, command))
+    if (p_sequencer.cfg.hub_enabled) begin
+      speed_field = p_sequencer.reg_model.combo.hub.CONTROL.Speed;
+    end else begin
+      speed_field = p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.Speed;
     end
-    `uvm_info("USB_SUSPEND_GLITCH", $sformatf("%s: Speed=%0d DEVCMDSTAT=0x%08h", label, expected, command), UVM_LOW)
+    if (2'((command & ral_field_mask(speed_field)) >> speed_field.get_lsb_pos()) !== expected) begin
+      `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("%s: expected Speed=%0d (1=FS 2=HS); %s=0x%08h", label, expected, speed_field.get_parent().get_name(), command))
+    end
+    `uvm_info("USB_SUSPEND_GLITCH", $sformatf("%s: Speed=%0d %s=0x%08h", label, expected, speed_field.get_parent().get_name(), command), UVM_LOW)
+  endtask
+
+  // The hub has no suspend status CSR; its upstream port suspend drives UTMI SuspendM low.
+  task wait_suspendm(string label, logic value, time timeout);
+    fork
+      begin
+        fork
+          wait (p_sequencer.usb_20_mac_if.utmi_dut_mac_if.SuspendM === value);
+          begin
+            #(timeout);
+            `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("%s: UTMI SuspendM did not become %b within %0t", label, value, timeout))
+          end
+        join_any
+        disable fork;
+      end
+    join
+    `uvm_info("USB_SUSPEND_GLITCH", $sformatf("%s: UTMI SuspendM=%b", label, value), UVM_LOW)
+  endtask
+
+  // Read the upstream device status that check_speed() decodes.
+  task read_upstream_status(string label, output logic [31:0] command);
+    if (p_sequencer.cfg.hub_enabled) begin
+      ral_read32(label, p_sequencer.reg_model.combo.hub.CONTROL, command);
+    end else begin
+      ral_read32(label, p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
+    end
   endtask
 
   virtual task body();
@@ -132,7 +165,12 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
         glitch_se0, glitch_j, t2), UVM_LOW)
     end
 
-    poll_csr_bits("DEVCMDSTAT.DSUS set", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, dsus_mask, 1'b1, SUSPEND_TIMEOUT, command);
+    if (p_sequencer.cfg.hub_enabled) begin
+      wait_suspendm("Hub upstream suspend", 1'b0, SUSPEND_TIMEOUT);
+      read_upstream_status("Suspended hub CONTROL", command);
+    end else begin
+      poll_csr_bits("DEVCMDSTAT.DSUS set", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, dsus_mask, 1'b1, SUSPEND_TIMEOUT, command);
+    end
     if (($time - sample_entry) >= SATURATION_MIN) begin
       `uvm_fatal("USB_SUSPEND_GLITCH", $sformatf("Suspend %0t after FS reversion: the device waited for timer saturation (glitch=%0b)", $time - sample_entry, glitch))
     end
@@ -181,9 +219,15 @@ class usb_hs_suspend_glitch_seq extends usb_base_seq;
     if (!(shared_status.host_hi_speed === 1'b1)) begin
       `uvm_fatal("USB_SUSPEND_GLITCH", "Host link did not return to HS after the port reset")
     end
-    poll_csr_bits("DEVCMDSTAT.DSUS clear", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, dsus_mask, 1'b0, RESET_TIMEOUT, command);
-    poll_csr_bits("DEVCMDSTAT.DRES_C set", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT,
-      ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DRES_C), 1'b1, RESET_TIMEOUT, command);
+    if (p_sequencer.cfg.hub_enabled) begin
+      // An upstream reset resets the hub; DEV0 stays behind its disabled downstream port.
+      wait_suspendm("Hub upstream resume", 1'b1, RESET_TIMEOUT);
+      read_upstream_status("Hub CONTROL after port reset", command);
+    end else begin
+      poll_csr_bits("DEVCMDSTAT.DSUS clear", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, dsus_mask, 1'b0, RESET_TIMEOUT, command);
+      poll_csr_bits("DEVCMDSTAT.DRES_C set", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT,
+        ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DRES_C), 1'b1, RESET_TIMEOUT, command);
+    end
     check_speed("After port reset", command, 2'b10);
     completed = 1'b1;
   endtask
@@ -197,7 +241,7 @@ class usb_hs_suspend_glitch_test extends usb_init_test;
     test_timeout = 12ms;
   endfunction
 
-  // The suspend checks read DEV0 status, so DEV0 must be active; DEV1 may also be.
+  // INIT needs DEV0 active; DEV1 may also be.
   virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
     super.configure_scenario_requirements(requirements);
     requirements.require_active_devices(2'b01, 2'b11);

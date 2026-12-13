@@ -210,7 +210,7 @@ class usb_high_bandwidth_interrupt_seq extends usb_base_seq;
     host_sequence.payload_packet_bytes = transaction_bytes;
     host_sequence.payload_packet_stride = 1;
     host_sequence.payload_stream_offset = first_transaction * transaction_bytes;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.transfer_label = label;
     host_sequence.start(p_sequencer.host_sequencer);
     if (!host_sequence.completed) begin
@@ -291,7 +291,7 @@ class usb_high_bandwidth_interrupt_seq extends usb_base_seq;
     total_bytes = transaction_count * transaction_bytes;
     `uvm_info("USB_HB_INTERRUPT", "Starting high-bandwidth interrupt scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_HB_INTERRUPT", "Enumeration did not complete")
     end

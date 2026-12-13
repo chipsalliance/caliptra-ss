@@ -118,7 +118,7 @@ class usb_dev_skip_during_rx_seq extends usb_dev_skip_seq;
               host_agent.prot.NOTIFY_20_HOST_TX_PACKET.wait_trigger_data(tx_obj);
               if ($cast(tx_pkt, tx_obj) &&
                   tx_pkt.get_pid_name_val() == svt_usb_packet::OUT &&
-                  tx_pkt.get_device_address_val() == p_sequencer.cfg.device_address &&
+                  tx_pkt.get_device_address_val() == p_sequencer.cfg.init_device_address(0) &&
                   tx_pkt.get_ept_num_val() == 4'(skip_endpoint.ep_number)) begin
                 out_token_seen = 1'b1;
               end
@@ -203,7 +203,7 @@ class usb_dev_skip_during_rx_seq extends usb_dev_skip_seq;
     completed = 1'b0;
     `uvm_info("USB_SKIP_RX_SEQ", "Starting endpoint skip-during-receive scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_SKIP_RX_SEQ", "Enumeration did not complete")
     end
@@ -224,7 +224,7 @@ class usb_dev_skip_during_rx_seq extends usb_dev_skip_seq;
     inflight_host_sequence.target_endpoint = skip_endpoint;
     inflight_host_sequence.payload_byte_count = inflight_payload_bytes;
     inflight_host_sequence.payload_base = inflight_payload_base;
-    inflight_host_sequence.device_address = p_sequencer.cfg.device_address;
+    inflight_host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     inflight_host_sequence.transfer_label = "In-flight bulk OUT";
 
     `uvm_info("USB_SKIP_RX_SEQ", "Armed SVT link monitor OUT/DATA observation; starting the bulk transfer", UVM_LOW)
@@ -289,7 +289,7 @@ class usb_dev_skip_during_rx_seq extends usb_dev_skip_seq;
     recovery_host_sequence.target_endpoint = skip_endpoint;
     recovery_host_sequence.payload_byte_count = recovery_bytes;
     recovery_host_sequence.payload_base = recovery_payload_base;
-    recovery_host_sequence.device_address = p_sequencer.cfg.device_address;
+    recovery_host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     fork
       begin
         recovery_host_sequence.start(p_sequencer.host_sequencer);
@@ -376,7 +376,7 @@ class usb_dev_skip_during_rx_seq extends usb_dev_skip_seq;
     in_host_sequence.target_endpoint = in_endpoint;
     in_host_sequence.payload_byte_count = token_overlap_in_bytes;
     in_host_sequence.payload_base = token_overlap_in_payload_base;
-    in_host_sequence.device_address = p_sequencer.cfg.device_address;
+    in_host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     in_host_sequence.bulk_transfer_timeout = recovery_timeout;
     in_host_sequence.transfer_label = "Token-overlap bulk IN";
 
@@ -413,7 +413,7 @@ class usb_dev_skip_during_rx_seq extends usb_dev_skip_seq;
                   host_agent.prot.NOTIFY_20_HOST_TX_PACKET.wait_trigger_data(tx_obj);
                   if ($cast(tx_pkt, tx_obj) &&
                       tx_pkt.get_pid_name_val() == svt_usb_packet::IN &&
-                      tx_pkt.get_device_address_val() == p_sequencer.cfg.device_address &&
+                      tx_pkt.get_device_address_val() == p_sequencer.cfg.init_device_address(0) &&
                       tx_pkt.get_ept_num_val() == 4'(in_endpoint.ep_number)) begin
                     observed_in_tokens++;
                   end

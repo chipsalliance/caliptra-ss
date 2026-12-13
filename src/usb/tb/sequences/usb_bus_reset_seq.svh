@@ -69,6 +69,32 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
     end
   endtask
 
+  // An upstream reset resets the hub, not DEV0: rediscover the hub, then reset the
+  // DEV0 port so DEV0 sees its own bus reset before the raw snapshot.
+  task recover_hub_after_reset();
+    usb_hub_image image;
+    usb_hub_init_host_seq hub_sequence;
+    usb_hub_init_host_seq::operation_e operations[2];
+    int unsigned no_csr_offsets[$];
+
+    image = usb_hub_image::type_id::create("reset_hub_image");
+    if (!image.build(p_sequencer.cfg.speed, USB_HUB_FIFO_SIZE, no_csr_offsets) || !image.valid) begin
+      `uvm_fatal("USB_BUS_RESET", "Cannot build the expected hub fixture for post-reset discovery")
+    end
+    operations = '{usb_hub_init_host_seq::ENUMERATE_HUB, usb_hub_init_host_seq::RESET_PORT};
+    foreach (operations[index]) begin
+      hub_sequence = usb_hub_init_host_seq::type_id::create("post_reset_hub_operation");
+      hub_sequence.topology = p_sequencer.cfg;
+      hub_sequence.fixture = image.fixture_info();
+      hub_sequence.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
+      hub_sequence.operation = operations[index];
+      hub_sequence.port_index = 0;
+      hub_sequence.start(p_sequencer.host_sequencer);
+      if (!hub_sequence.completed) `uvm_fatal("USB_BUS_RESET", $sformatf("Post-reset hub %s incomplete", operations[index].name()))
+    end
+    `uvm_info("USB_BUS_RESET", "Hub rediscovered and DEV0 port reset after the upstream reset", UVM_LOW)
+  endtask
+
   // Initial enumeration runs ONCE; post-reset enumeration reuses its service only.
   virtual task body();
     usb_init_seq service;
@@ -86,20 +112,21 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
 
     completed = 1'b0;
     raw_snapshot_captured = 1'b0;
-    if (!(p_sequencer.cfg.speed === USB_SPEED_FULL) || p_sequencer.cfg.device_address == 0) begin
-      `uvm_fatal("USB_BUS_RESET", "This admitted-reset batch requires a hub_bypass FS device with a nonzero enumeration address")
+    if (!(p_sequencer.cfg.speed === USB_SPEED_FULL) || p_sequencer.cfg.init_device_address(0) == 0) begin
+      `uvm_fatal("USB_BUS_RESET", "This admitted-reset batch requires an FS device with a nonzero enumeration address")
     end
     `uvm_info("USB_BUS_RESET", $sformatf("Starting admitted FS L%0d reset: cycle_bound=%0t whole_bound=%0t; initial init runs once",
       l1 ? 1 : 2, suspend_timeout, scenario_timeout), UVM_LOW)
     service = usb_init_seq::type_id::create("service");
     service.lpm_supported = l1;
-    service.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(service, m_sequencer, this);
     if (!(service.completed === 1'b1)) `uvm_fatal("USB_BUS_RESET", "Initial enumeration incomplete")
     if (l1) begin
       `uvm_info("USB_BUS_RESET", "Discovering legacy LPM on wire before admitting the L1 reset origin", UVM_LOW)
       discovery = usb_lpm_capability_host_seq::type_id::create("discovery");
       discovery.control_endpoint = service.ep0_out_endpoint;
-      discovery.device_address = p_sequencer.cfg.device_address;
+      discovery.device_address = p_sequencer.cfg.init_device_address(0);
+      discovery.device_anchor_index = p_sequencer.cfg.init_device_anchor(0);
       discovery.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
       request_count = service.serviced_request_count + usb_lpm_capability_host_seq::DISCOVERY_REQUEST_COUNT;
       fork
@@ -115,7 +142,7 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
     clear_endpoint_interrupt(get_endpoint(1, USB_DIRECTION_OUT));
     check_ep0_retired(service);
     address_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR);
-    expected_address = ral_field_value(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR, p_sequencer.cfg.device_address);
+    expected_address = ral_field_value(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.DEV_ADDR, p_sequencer.cfg.init_device_address(0));
     ral_read32("Pre-reset addressed state", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
     if (!((command & address_mask) === expected_address)) `uvm_fatal("USB_BUS_RESET", "Initial addressed traffic lacks nonzero CSR address proof")
     check_device_speed("Pre-reset FS admission");
@@ -127,7 +154,8 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
     reset_host = usb_bus_reset_host_seq::type_id::create("reset_host");
     reset_host.l1 = l1;
     if (l1) reset_host.legacy_lpm_confirmed = discovery.legacy_lpm_mode;
-    reset_host.device_address = p_sequencer.cfg.device_address;
+    reset_host.device_address = p_sequencer.cfg.init_device_address(0);
+    reset_host.topology = p_sequencer.cfg;
     reset_host.scenario_timeout = scenario_timeout;
     reset_host.dut_suspended = dut_suspended;
     reset_host.reset_completed = reset_completed;
@@ -135,7 +163,7 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
 
     // No EP0 service survives the joined initial/discovery consumers. Arming
     // rejects any other active caller, and future callers block before W1C.
-    service.begin_reset_observation(suspend_timeout + USB_FS_LINK_TIMEOUT);
+    service.begin_reset_observation(suspend_timeout + USB_FS_LINK_TIMEOUT + (p_sequencer.cfg.hub_enabled ? USB_FS_ENUMERATION_BUDGET : 0));
     fork
       reset_host.start(p_sequencer.host_sequencer);
       begin
@@ -145,6 +173,7 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
         dut_suspended.trigger();
         `uvm_info("USB_BUS_RESET", "Waiting for native target reset completion; no recovery/status-clear writes are permitted", UVM_LOW)
         reset_completed.wait_on();
+        if (p_sequencer.cfg.hub_enabled) recover_hub_after_reset();
         capture_raw_reset_state();
         service.end_reset_observation();
         service.handle_bus_reset(raw_reset_command);
@@ -156,7 +185,9 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
         enumeration = usb_init_host_seq::type_id::create("post_reset_enumeration");
         enumeration.control_endpoint = service.ep0_out_endpoint;
         // Recovery completed above; latest native enumerator needs no DUT readiness input.
-        enumeration.device_address = p_sequencer.cfg.device_address;
+        enumeration.device_address = p_sequencer.cfg.init_device_address(0);
+        enumeration.device_anchor_index = p_sequencer.cfg.init_device_anchor(0);
+        enumeration.start_sof = !p_sequencer.cfg.hub_enabled;
         enumeration.link_timeout = p_sequencer.cfg.link_timeout;
         enumeration.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
         request_count = service.serviced_request_count + service.expected_setup_request_count();
@@ -166,7 +197,7 @@ class usb_bus_reset_seq extends usb_resume_recovery_seq;
         join
         if (!(enumeration.completed === 1'b1) || enumeration.validated_transfer_count != service.expected_setup_request_count() ||
             service.serviced_request_count != request_count || service.current_configuration != enumeration.selected_configuration ||
-            service.current_configuration == 0 || service.device_address_shadow != p_sequencer.cfg.device_address) begin
+            service.current_configuration == 0 || service.device_address_shadow != p_sequencer.cfg.init_device_address(0)) begin
           `uvm_fatal("USB_BUS_RESET", "Fresh post-reset consumer/configuration/cumulative EP0 count invalid")
         end
         check_ep0_retired(service);

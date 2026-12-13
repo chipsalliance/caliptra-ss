@@ -116,11 +116,11 @@ class usb_env_cfg extends uvm_object;
   // Hub_bypass device (or upstream hub) address assigned by SET_ADDRESS.
   bit [6:0] device_address = USB_DEFAULT_DEVICE_ADDRESS;
 
-  // Opt-in compound topology; disabled selects hub_bypass. Bit 0 selects DEV0,
+  // Compound topology by default; +usb_hub=0 selects hub_bypass. Bit 0 selects DEV0,
   // bit 1 selects DEV1. device_address identifies the hub in this mode;
   // children use the next two addresses. The upper two USB addresses park
   // unenumerated VIP slots.
-  bit hub_enabled = 1'b0;
+  bit hub_enabled = 1'b1;
   bit [1:0] active_devices = 2'b01;
   // Common baseline is memory-only; explicit FRONTDOOR remains the programming-coverage/rollback selection.
   usb_hub_image_init_mode_e hub_image_init = USB_HUB_IMAGE_MEMORY;
@@ -289,8 +289,8 @@ class usb_env_cfg extends uvm_object;
       `uvm_fatal("USB_CFG", "DEV1 cannot be upstream-active in hub_bypass topology")
     end
     // Three or more pairs complete the handshake at HS (USB 2.0 7.1.7.5 step 8a).
-    if (hs_chirp_kj_pairs != -1 && (speed != USB_SPEED_FULL || hub_enabled || !(hs_chirp_kj_pairs inside {[0:2]}))) begin
-      `uvm_fatal("USB_CFG", $sformatf("hs_chirp_kj_pairs=%0d requires 0..2 with hub_bypass FS", hs_chirp_kj_pairs))
+    if (hs_chirp_kj_pairs != -1 && (speed != USB_SPEED_FULL || !(hs_chirp_kj_pairs inside {[0:2]}))) begin
+      `uvm_fatal("USB_CFG", $sformatf("hs_chirp_kj_pairs=%0d requires 0..2 with FS", hs_chirp_kj_pairs))
     end
     if (hub_enabled && device_address inside {init_parked_address(0), init_parked_address(1)}) begin
       `uvm_fatal("USB_CFG", "Hub address collides with reserved remote-device parking metadata")
