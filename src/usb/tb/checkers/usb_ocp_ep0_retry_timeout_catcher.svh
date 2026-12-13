@@ -23,9 +23,15 @@ class usb_ocp_ep0_retry_timeout_catcher extends uvm_report_catcher;
   virtual function action_e catch();
     string native_id;
     if (control == null || control.original == null ||
-        control.kind != usb_ocp_ep0_retry_control::WRITE_RETRY ||
+        !(control.kind inside {usb_ocp_ep0_retry_control::WRITE_RETRY,
+                               usb_ocp_ep0_retry_control::READ_STATUS_RETRY}) ||
         !control.expected_timeout_armed || !control.loss_applied ||
-        control.expected_timeout_seen || !control.write_committed_before_retry ||
+        control.expected_timeout_seen ||
+        (control.kind == usb_ocp_ep0_retry_control::WRITE_RETRY &&
+         !control.write_committed_before_retry) ||
+        (control.kind == usb_ocp_ep0_retry_control::READ_STATUS_RETRY &&
+         (!control.read_status_baseline_checked || control.read_status_data_packets != 1 ||
+          control.read_status_data_acks != 1 || control.first_bytes.size() != 0)) ||
         control.setup_tokens != 1 || control.loss_transaction == null ||
         control.ocp_post_loss_token_seen() ||
         control.data_tokens != control.loss_data_tokens ||

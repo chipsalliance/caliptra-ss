@@ -16,24 +16,43 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
   `uvm_object_utils(usb_ocp_ep0_retry_host_seq)
   localparam int unsigned IMAGE_WORDS = 32;
   localparam int unsigned DWORD_BYTES = 4;
+  localparam int unsigned RETRY_PAYLOAD_BYTES = 64;
   localparam time STATUS_OBSERVATION_TIMEOUT = 100us;
   localparam time RETRY_RECOVERY_TIMEOUT = 250us;
+  localparam int unsigned SCENARIO_COUNT = 12;
+  typedef struct {
+    string name;
+    string mode;
+    string nak_mode;
+    bit single_dword;
+  } scenario_t;
+  scenario_t scenarios[$];
+  int scenario_order[$];
+  bit [SCENARIO_COUNT-1:0] executed_scenarios;
+  bit [SCENARIO_COUNT-1:0] passed_scenarios;
+  bit suite_mode;
+  int unsigned scenario_generation;
+  int unsigned caliptra_ready_generation;
+  int unsigned caliptra_completed_generation;
+  usb_ocp_scoreboard scoreboard;
   usb_ocp_ep0_retry_control retry;
   usb_ocp_ep0_retry_callback protocol_callback;
   usb_ocp_ep0_retry_packet_callback packet_callback;
   usb_ocp_ep0_retry_timeout_catcher timeout_catcher;
-  string mode = "both";
+  string mode = "all";
   string nak_mode;
   int unsigned write_offset;
   bit status_probe;
   bit read_probe;
   bit write_selected;
+  bit single_dword_write;
   bit watchdog_canary;
   int unsigned read_cases;
   int unsigned write_cases;
 
   constraint retry_image_c {
-    foreach (image[i]) image[i] == 8'(i ^ (i >> 8) ^ 8'ha5);
+    foreach (image[i])
+      image[i] == 8'(i ^ (i >> 8) ^ 8'ha5 ^ (suite_mode ? scenario_generation : 0));
   }
 
   function new(string name = "usb_ocp_ep0_retry_host_seq");
@@ -51,12 +70,23 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
 
   virtual function void ocp_configure_chunk_words(int offset, int words,
       int chunk_limit, ref int chunk_words);
+    int unsigned retry_words;
     if (offset == 0) chunk_words = words < chunk_limit ? words : chunk_limit;
     write_offset = offset;
     if (nak_mode == "out") begin
       chunk_words = words-offset < chunk_limit ? words-offset : chunk_limit;
       if (offset < fifo_depth && chunk_words > fifo_depth-offset)
         chunk_words = fifo_depth-offset;
+    end
+    if ((mode inside {"both","write"}) &&
+        offset == (nak_mode == "out" ? fifo_depth : 0)) begin
+      retry_words = single_dword_write ? 1 : RETRY_PAYLOAD_BYTES/DWORD_BYTES;
+      if (retry_words > chunk_limit || retry_words > words-offset ||
+          retry_words >= fifo_depth)
+        `uvm_fatal("OCP_EP0_RETRY_LENGTH", $sformatf(
+          "Discovered profile cannot exercise the required %0d-byte retry: chunk_limit=%0d remaining=%0d depth=%0d DWORDs",
+          retry_words*DWORD_BYTES,chunk_limit,words-offset,fifo_depth))
+      chunk_words = retry_words;
     end
   endfunction
 
@@ -69,7 +99,8 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
       return;
     end
     if (read_probe)
-      kind = usb_ocp_ep0_retry_control::READ_RETRY;
+      kind = mode == "read_status" ? usb_ocp_ep0_retry_control::READ_STATUS_RETRY :
+                                    usb_ocp_ep0_retry_control::READ_RETRY;
     else if ((mode inside {"both","write"}) && !write_selected &&
              (nak_mode != "out" || write_offset == fifo_depth) &&
              tr.setup_data_w_value == OCP_CMD_INDIRECT_FIFO_DATA &&
@@ -103,7 +134,8 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
       if (!observed)
         `uvm_error("OCP_EP0_RETRY_STATUS", "Native completion lacks an independently observed Status ACK")
     end
-    if (retry.kind == usb_ocp_ep0_retry_control::READ_RETRY) read_cases++;
+    if (retry.kind inside {usb_ocp_ep0_retry_control::READ_RETRY,
+                           usb_ocp_ep0_retry_control::READ_STATUS_RETRY}) read_cases++;
     else if (!status_probe) write_cases++;
     if (retry.final_ack_status) begin
       retry.ocp_check_final_ack_status();
@@ -118,6 +150,10 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     if (nak_mode inside {"out","in"} &&
         (retry.data_naks == 0 || retry.loss_data_tokens < 2))
       `uvm_error("OCP_EP0_RETRY_NAK", "Selected native DATA/Status NAK boundary was not reached")
+    if (retry.kind == usb_ocp_ep0_retry_control::WRITE_RETRY && retry.loss_applied)
+      wait (retry.write_noncommit_checked);
+    if (retry.kind == usb_ocp_ep0_retry_control::READ_STATUS_RETRY && retry.loss_applied)
+      wait (retry.read_status_noncommit_checked);
     retry.ocp_check_completion();
   endtask
 
@@ -175,18 +211,169 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
         `uvm_fatal("OCP_EP0_RETRY_READ", "Retried PROT_CAP differs from preceding protocol discovery")
   endtask
 
+  function void ocp_check_scenario_options();
+    if (single_dword_write && (!(mode inside {"both","write"}) || nak_mode == "status"))
+      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "One-DWORD DATA retry requires write/both mode without a Status-only probe")
+    if (!(nak_mode inside {"","out","in","status"}) ||
+        (nak_mode == "in" && mode != "read") ||
+        (nak_mode inside {"out","status"} && mode != "write"))
+      `uvm_fatal("OCP_EP0_RETRY_NAK", "Native NAK variants require their read/write retry mode")
+    if (!(mode inside {"both","read","write","control","final_ack_status","read_status"}) ||
+        ocp_cfg.full_speed)
+      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Select an owned EP0 retry mode in hub_bypass HS")
+  endfunction
+
+  function void ocp_configure_scenario(int id);
+    if (retry.original != null)
+      `uvm_fatal("OCP_EP0_RETRY_SUITE", "Previous selected CONTROL is still outstanding")
+    mode = scenarios[id].mode;
+    nak_mode = scenarios[id].nak_mode;
+    single_dword_write = scenarios[id].single_dword;
+    ocp_check_scenario_options();
+    read_cases = 0;
+    write_cases = 0;
+    read_probe = 0;
+    status_probe = 0;
+    write_selected = 0;
+    write_offset = 0;
+    retry.status_probe = 0;
+    retry.selected_transfer = null;
+    retry.final_ack_status = mode == "final_ack_status";
+    // Preserve ARM's time-zero receiver; only HIT is sticky evidence.
+    uvm_event_pool::get_global(usb_ocp_ep0_retry_control::FINAL_ACK_HIT).reset();
+  endfunction
+
+  function void ocp_prepare_scenarios();
+    scenarios = '{
+      '{"both_64",             "both",             "",       0},
+      '{"control",             "control",          "",       0},
+      '{"read",                "read",             "",       0},
+      '{"final_in_ack_status", "final_ack_status", "",       0},
+      '{"write_64",            "write",            "",       0},
+      '{"both_single_dword",   "both",             "",       1},
+      '{"write_single_dword",  "write",            "",       1},
+      '{"out_nak_64",          "write",            "out",    0},
+      '{"out_nak_single_dword","write",            "out",    1},
+      '{"read_in_nak",         "read",             "in",     0},
+      '{"write_status_nak",    "write",            "status", 0},
+      '{"read_status_lost_ack","read_status",      "",       0}
+    };
+    if (scenarios.size() != SCENARIO_COUNT)
+      `uvm_fatal("OCP_EP0_RETRY_SUITE", "Mandatory scenario table is incomplete")
+    foreach (scenarios[i]) scenario_order.push_back(i);
+    scenario_order.shuffle();
+    ocp_configure_scenario(scenario_order[0]);
+  endfunction
+
+  function void ocp_check_scenario_completion();
+    int unsigned expected_bytes;
+    if (read_cases != (mode inside {"both","read","final_ack_status","read_status"}) ||
+        write_cases != (mode inside {"both","write"}))
+      `uvm_fatal("OCP_EP0_RETRY_COVERAGE", "Selected native retry experiment did not complete")
+    if (write_cases != 0) begin
+      expected_bytes = single_dword_write ? DWORD_BYTES : RETRY_PAYLOAD_BYTES;
+      if (retry.first_bytes.size() != expected_bytes)
+        `uvm_fatal("OCP_EP0_RETRY_LENGTH", $sformatf(
+          "Selected retry DATA payload has %0d observed bytes, required %0d",
+          retry.first_bytes.size(),expected_bytes))
+      `uvm_info("OCP_EP0_RETRY_PAYLOAD", $sformatf(
+        "mode=%s nak=%s one_dword=%0b required=%0d observed=%0d",
+        mode,nak_mode,single_dword_write,expected_bytes,retry.first_bytes.size()), UVM_NONE)
+    end
+    `uvm_info("OCP_EP0_RETRY_COMPLETE", $sformatf(
+      "mode=%s one_dword=%0b read_cases=%0d write_cases=%0d; existing image/activation/drain checks retained",
+      mode,single_dword_write,read_cases,write_cases), UVM_NONE)
+  endfunction
+
+  virtual task ocp_do_check_recovery();
+    bytes_t reset;
+    time deadline;
+    int id;
+    int errors_before;
+    uvm_report_server reports;
+    if (!suite_mode) begin
+      super.ocp_do_check_recovery();
+      return;
+    end
+    reports = uvm_report_server::get_server();
+    foreach (scenario_order[i]) begin
+      id = scenario_order[i];
+      if (executed_scenarios[id])
+        `uvm_fatal("OCP_EP0_RETRY_SUITE", "Scenario was selected twice")
+      executed_scenarios[id] = 1;
+      errors_before = reports.get_severity_count(UVM_ERROR);
+      `uvm_info("OCP_EP0_RETRY_SCENARIO", $sformatf(
+        "BEGIN id=%0d name=%s generation=%0d order=%p",
+        id,scenarios[id].name,scenario_generation,scenario_order), UVM_NONE)
+      deadline = $time + STATUS_OBSERVATION_TIMEOUT;
+      while (caliptra_ready_generation != scenario_generation) begin
+        if ($time >= deadline)
+          `uvm_fatal("OCP_EP0_RETRY_SUITE", "Fresh firmware recovery baseline was not prepared")
+        #1us;
+      end
+      super.ocp_do_check_recovery();
+      deadline = $time + STATUS_OBSERVATION_TIMEOUT;
+      while (caliptra_completed_generation != scenario_generation ||
+             !scoreboard.ocp_check_drained()) begin
+        if ($time >= deadline)
+          `uvm_fatal("OCP_EP0_RETRY_SUITE", "Scenario lacks fresh producer completion/checker drain")
+        #1us;
+      end
+      scoreboard.ocp_check_complete();
+      ocp_check_scenario_completion();
+      if (reports.get_severity_count(UVM_ERROR) != errors_before)
+        `uvm_fatal("OCP_EP0_RETRY_SUITE", "Scenario reported a checking error")
+      passed_scenarios[id] = 1;
+      `uvm_info("OCP_EP0_RETRY_SCENARIO", $sformatf(
+        "PASS id=%0d name=%s generation=%0d accepted=%0d returned=%0d compared=%0d",
+        id,scenarios[id].name,scenario_generation,scoreboard.model.accepted_bytes,
+        scoreboard.model.returned_bytes,scoreboard.model.compared_bytes), UVM_NONE)
+      if (i+1 == scenario_order.size()) break;
+      // OCP 1.1 9.2 INDIRECT_FIFO_CTRL: reset indices through USB.
+      // Do not reset the model or stop persistent endpoint services.
+      reset = '{cms,8'h01,0,0,0,0};
+      ocp_do_check_write(OCP_CMD_INDIRECT_FIFO_CTRL,reset);
+      deadline = $time + STATUS_OBSERVATION_TIMEOUT;
+      while (!scoreboard.ocp_check_drained()) begin
+        if ($time >= deadline)
+          `uvm_fatal("OCP_EP0_RETRY_SUITE", "Observed FIFO reset did not retire")
+        #1us;
+      end
+      ocp_configure_scenario(scenario_order[i+1]);
+      scenario_generation++;
+    end
+    if (executed_scenarios !== '1 || passed_scenarios !== '1 ||
+        reports.get_severity_count(UVM_ERROR) != 0 ||
+        reports.get_severity_count(UVM_FATAL) != 0)
+      `uvm_fatal("OCP_EP0_RETRY_SUITE", "Not every mandatory scenario completed without errors")
+    `uvm_info("OCP_EP0_RETRY_SUITE", $sformatf(
+      "All %0d scenarios passed; executed=0x%0h passed=0x%0h order=%p",
+      SCENARIO_COUNT,executed_scenarios,passed_scenarios,scenario_order), UVM_NONE)
+  endtask
+
   task body();
     usb_ocp_ep0_retry_observer retry_observer;
     resolve_host_context(1);
     void'($value$plusargs("usb_ocp_ep0_retry=%s",mode));
     void'($value$plusargs("usb_ocp_ep0_retry_nak=%s",nak_mode));
-    if (!(nak_mode inside {"","out","in","status"}) ||
-        (nak_mode == "in" && mode != "read") ||
-        (nak_mode inside {"out","status"} && mode != "write"))
-      `uvm_fatal("OCP_EP0_RETRY_NAK", "Native NAK variants require their read/write retry mode")
-    if (!(mode inside {"both","read","write","control","final_ack_status"}) || ocp_cfg.full_speed)
-      `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Select both/read/write/control/final_ack_status in hub_bypass HS")
+    single_dword_write = $test$plusargs("usb_ocp_ep0_retry_single_dword");
     retry = usb_ocp_ep0_retry_control::type_id::create("retry");
+    suite_mode = mode == "all";
+    if (suite_mode) begin
+      if (nak_mode != "" || single_dword_write ||
+          $test$plusargs("usb_ocp_ep0_retry_skip_loss") ||
+          $test$plusargs("usb_ocp_ep0_retry_watchdog_canary"))
+        `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Mandatory suite cannot be restricted by single-scenario controls")
+      if (scoreboard == null)
+        `uvm_fatal("OCP_EP0_RETRY_SUITE", "Missing mandatory per-scenario scoreboard")
+      // Late software-owned probes must fit the unchanged CONTROL watchdog.
+      if (ocp_cfg.idle_poll_max > STATUS_OBSERVATION_TIMEOUT)
+        ocp_cfg.idle_poll_max = STATUS_OBSERVATION_TIMEOUT;
+      scoreboard.model.repeat_recovery = 1;
+      ocp_prepare_scenarios();
+    end
+    ocp_check_scenario_options();
+    scenario_generation = 1;
     retry.final_ack_status = mode == "final_ack_status";
     retry.skip_loss = $test$plusargs("usb_ocp_ep0_retry_skip_loss");
     if (retry.final_ack_status && retry.skip_loss)
@@ -216,11 +403,6 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     uvm_report_cb::delete(host_agent.prot,timeout_catcher);
     uvm_callbacks#(svt_usb_link_monitor,svt_usb_link_monitor_callback)::delete(
       host_agent.link_mon,packet_callback);
-    if (read_cases != (mode inside {"both","read","final_ack_status"}) ||
-        write_cases != (mode inside {"both","write"}))
-      `uvm_fatal("OCP_EP0_RETRY_COVERAGE", "Selected native retry experiment did not complete")
-    `uvm_info("OCP_EP0_RETRY_COMPLETE", $sformatf(
-      "mode=%s read_cases=%0d write_cases=%0d; existing image/activation/drain checks retained",
-      mode,read_cases,write_cases), UVM_NONE)
+    if (!suite_mode) ocp_check_scenario_completion();
   endtask
 endclass
