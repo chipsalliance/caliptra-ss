@@ -22,6 +22,7 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
     `uvm_declare_p_sequencer(svt_usb_virtual_sequencer)
 
     localparam bit [7:0] VENDOR_DEFAULT_DATA = 8'h5A;
+    localparam int unsigned VENDOR_MAILBOX_BYTES = 1;
     localparam bit [7:0] IDENTIFICATION_ENABLE_TOKEN = 8'hA3;
     localparam bit [7:0] IDENTIFICATION_DISABLE_TOKEN = 8'hA4;
     localparam bit [7:0] VENDOR_DISABLE_TOKEN = 8'hA5;
@@ -141,7 +142,8 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
         repeat (poll_limit) begin
             ocp_do_read(
                 OCP_CMD_VENDOR, response, result, {label, "_ACK_POLL"});
-            if ((result != OCP_XFER_SUCCESS) || (response.size() != 1)) begin
+            if ((result != OCP_XFER_SUCCESS) ||
+                (response.size() != VENDOR_MAILBOX_BYTES)) begin
                 `uvm_fatal("OCP_CMD",
                     {label, ": VENDOR mailbox read failed or was not one byte."})
             end
@@ -321,13 +323,12 @@ class caliptra_ss_usb_ocp_cmd_handling_sequence
         if (agent_caps[OCP_CAP_VENDOR]) begin
             ocp_do_read(OCP_CMD_VENDOR, response, ignored_result,
                      "OCP_CMD_009_VENDOR_ADVERTISED");
-            if ((response.size() < OCP_SPEC_MIN_LEN_VENDOR) ||
-                (response.size() > wMaxRdTransferSize)) begin
+            if (response.size() != VENDOR_MAILBOX_BYTES) begin
                 `uvm_error("OCP_CMD",
-                    $sformatf("Advertised VENDOR response length=%0d is outside 1..%0d.",
-                              response.size(), wMaxRdTransferSize))
+                    $sformatf("Advertised VENDOR mailbox response length=%0d, expected %0d firmware-programmed byte.",
+                              response.size(), VENDOR_MAILBOX_BYTES))
             end
-            if ((response.size() == 1) &&
+            if ((response.size() == VENDOR_MAILBOX_BYTES) &&
                 (response[0] != VENDOR_DEFAULT_DATA)) begin
                 `uvm_error("OCP_CMD",
                     $sformatf("Advertised VENDOR data=0x%02h, expected firmware-programmed 0x%02h.",

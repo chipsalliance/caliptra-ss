@@ -106,7 +106,7 @@ virtual class usb_bad_packet_crc_seq extends usb_base_seq;
     completed = 1'b0;
     `uvm_info("USB_BAD_PACKET_CRC", $sformatf("Starting %s scenario; running enumeration first", scenario_label()), UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_BAD_PACKET_CRC", "Enumeration did not complete")
     end
@@ -131,7 +131,7 @@ virtual class usb_bad_packet_crc_seq extends usb_base_seq;
     host_sequence.target_endpoint = endpoint;
     host_sequence.payload_byte_count = payload_bytes;
     host_sequence.payload_base = payload_base;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.bulk_transfer_timeout = error_timeout;
     host_sequence.transfer_label = {"Bulk OUT with ", scenario_label()};
 
@@ -168,7 +168,7 @@ virtual class usb_bad_packet_crc_seq extends usb_base_seq;
               host_agent.prot.NOTIFY_20_HOST_TX_PACKET.wait_trigger_data(tx_obj);
               if ($cast(tx_pkt, tx_obj) &&
                   tx_pkt.get_pid_name_val() == svt_usb_packet::OUT &&
-                  tx_pkt.get_device_address_val() == p_sequencer.cfg.device_address &&
+                  tx_pkt.get_device_address_val() == p_sequencer.cfg.init_device_address(0) &&
                   tx_pkt.get_ept_num_val() == 4'(endpoint.ep_number)) begin
                 out_attempt_count++;
               end

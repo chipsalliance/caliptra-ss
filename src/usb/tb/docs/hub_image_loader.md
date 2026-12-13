@@ -14,7 +14,7 @@ Hub_bypass, OCP and disabled-hub scratch tests do not acquire a native array han
 
 ## Topology and compound fixture
 
-`hub_bypass` names the topology selected by `usb_env_cfg.hub_enabled=0`, the default.
+`hub_bypass` names the topology selected by `usb_env_cfg.hub_enabled=0`. The default is `hub_enabled=1`; OCP tests keep `hub_enabled=0` because firmware enables the hub.
 The existing `+usb_hub=0|1` selection remains unchanged; there is no separate bypass CLI flag.
 Scenarios require this topology with `require_hub_bypass()` and `HUB_BYPASS_REQUIRED`.
 The requirement validates configuration without changing it.

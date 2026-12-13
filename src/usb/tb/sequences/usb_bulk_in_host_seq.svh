@@ -94,7 +94,7 @@ class usb_bulk_in_host_seq extends usb_host_base_seq;
     begin_transfer_watch(transfer_label, bulk_transfer_timeout);
     start_item(bulk_transfer, -1, p_sequencer.xfer_sequencer);
     bulk_transfer.cfg = usb_cfg;
-    bulk_transfer.fix_anchors(0, target_endpoint.anchor_index, 0);
+    bulk_transfer.fix_anchors(device_anchor(device_address), target_endpoint.anchor_index, 0);
     if (!bulk_transfer.randomize() with {
           xfer_type == svt_usb_transfer::BULK_IN_TRANSFER;
           device_address == local::device_address;

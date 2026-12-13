@@ -192,6 +192,7 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
 
     protected virtual task ocp_ra_do_check_deactivation_and_reserved_values();
         bit [7:0] payload[$];
+        caliptra_ss_usb_ocp_xfer_result_e result;
         logic [7:0] stored_activate;
         bit reached;
         string label;
@@ -208,9 +209,14 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
             ocp_prepare_recovery_ctrl_payload(
                 8'h00, OCP_RC_IMAGE_SEL_NONE, 0, payload);
             payload[OCP_OFF_RC_ACTIVATE] = RESERVED_ACTIVATION_VALUES[i];
-            ocp_do_request_and_check_protocol_error(
-                0, OCP_CMD_RECOVERY_CTRL, payload,
-                OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER, label, 1);
+            ocp_do_write(OCP_CMD_RECOVERY_CTRL, payload, result, label, 0);
+            if (xfer_wait_timed_out || !ra_last_xfer_stalled) begin
+                `uvm_error("RA_SEM_SEQ",
+                    $sformatf("%s requires STALL; native result=%s.",
+                              label, result.name()))
+            end
+            ocp_do_read_and_check_protocol_error(
+                OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER, label);
             ocp_ra_do_read_activate_and_check_length(
                 stored_activate, {label, "_READBACK"});
             // Rejection does not require rollback of accepted scalar DATA.

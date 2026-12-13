@@ -90,7 +90,8 @@ class usb_ep0_wlength_seq extends usb_base_seq;
 
   virtual task body();
     completed = 1'b0;
-    if (p_sequencer.cfg.hub_enabled) begin
+    // +usb_ep0_wlength_dev0 sweeps DEV0 EP0 behind the hub instead of the hub EP0.
+    if (p_sequencer.cfg.hub_enabled && !$test$plusargs("usb_ep0_wlength_dev0")) begin
       run_hub();
     end else begin
       run_device();
@@ -115,11 +116,13 @@ class usb_ep0_wlength_seq extends usb_base_seq;
     int unsigned request_count;
 
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_EP0_WLENGTH", "Enumeration incomplete")
     end
     host = new_host_seq("dev0_wlength", get_endpoint(0, USB_DIRECTION_OUT));
+    host.device_address = p_sequencer.cfg.init_device_address(0);
+    host.device_anchor_index = p_sequencer.cfg.init_device_anchor(0);
     host.wlengths = SWEEP;
     host.prior_reference = init_sequence.device_descriptor;
     request_count = init_sequence.serviced_request_count + 1 + $size(SWEEP);

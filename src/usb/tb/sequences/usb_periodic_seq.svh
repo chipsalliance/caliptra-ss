@@ -50,7 +50,7 @@ class usb_periodic_seq extends usb_packet_buffer_seq;
     host_sequence = usb_periodic_host_seq::type_id::create("host_sequence");
     host_sequence.target_endpoint = endpoint;
     host_sequence.speed = p_sequencer.cfg.speed;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.payload_byte_count = bytes;
     host_sequence.payload_base = base;
     host_sequence.transfer_timeout = transfer_timeout;
@@ -71,7 +71,7 @@ class usb_periodic_seq extends usb_packet_buffer_seq;
     completed = 1'b0;
     `uvm_info("USB_PERIODIC", "Starting ordinary periodic scenario; running shared enumeration", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) `uvm_fatal("USB_PERIODIC", "Enumeration incomplete")
     in_endpoint = get_endpoint(1, USB_DIRECTION_IN);
     out_endpoint = get_endpoint(1, USB_DIRECTION_OUT);

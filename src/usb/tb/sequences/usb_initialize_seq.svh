@@ -21,11 +21,26 @@ class usb_initialize_seq extends usb_base_seq;
 
   usb_scenario_requirements requirements;
   bit completed;
+  // Optional caller-owned DEV0 controller. The caller configures it and keeps the
+  // handle for later EP0 service; it runs directly in hub_bypass or as the hub
+  // coordinator's DEV0 child. The configure_initialization hook is not applied to it.
+  usb_init_seq dev0_controller;
 
   // Construct an entry whose optional policy defaults to unconstrained intent.
   function new(string name = "usb_initialize_seq");
     super.new(name);
   endfunction
+
+  // Initialize a caller-configured DEV0 controller in the selected topology.
+  static task start_dev0(usb_init_seq controller, uvm_sequencer_base sequencer, uvm_sequence_base parent);
+    usb_initialize_seq initialization;
+    if (controller == null || controller.device_index != 0) begin
+      uvm_pkg::uvm_report_fatal("USB_INIT_PROFILE", "start_dev0 requires a DEV0 controller", UVM_NONE, `__FILE__, `__LINE__);
+    end
+    initialization = usb_initialize_seq::type_id::create("initialization", null, parent == null ? "" : parent.get_full_name());
+    initialization.dev0_controller = controller;
+    initialization.start(sequencer, parent);
+  endtask
 
   // Configure each actual executing controller before start, with device_index set.
   // Never receives the coordinator; hub inherited defaults precede this hook.
@@ -47,17 +62,25 @@ class usb_initialize_seq extends usb_base_seq;
       initialization = hub_initialization;
       for (int unsigned index = 0; index < 2; index++) begin
         if (!p_sequencer.cfg.active_devices[index]) continue;
-        controller = usb_init_seq::type_id::create($sformatf("dev%0d_init", index), null, {get_full_name(), ".initialization"});
-        controller.device_index = index;
-        controller.copy_fixture_configuration(hub_initialization);
-        configure_initialization(controller);
+        if (index == 0 && dev0_controller != null) begin
+          controller = dev0_controller;
+        end else begin
+          controller = usb_init_seq::type_id::create($sformatf("dev%0d_init", index), null, {get_full_name(), ".initialization"});
+          controller.device_index = index;
+          controller.copy_fixture_configuration(hub_initialization);
+          configure_initialization(controller);
+        end
         if ($cast(invalid_controller, controller)) `uvm_fatal("USB_INIT_PROFILE", "Controller factory returned a hub coordinator")
         if (controller.device_index != index) `uvm_fatal("USB_INIT_PROFILE", "Customization changed controller context")
         hub_initialization.controller_initializers[index] = controller;
       end
     end else begin
-      initialization = usb_init_seq::type_id::create("initialization", null, get_full_name());
-      configure_initialization(initialization);
+      if (dev0_controller != null) begin
+        initialization = dev0_controller;
+      end else begin
+        initialization = usb_init_seq::type_id::create("initialization", null, get_full_name());
+        configure_initialization(initialization);
+      end
       if ($cast(invalid_controller, initialization)) `uvm_fatal("USB_INIT_PROFILE", "Hub_bypass initializer cannot be a hub coordinator")
       if (initialization.device_index != 0) `uvm_fatal("USB_INIT_PROFILE", "Hub_bypass initialization requires DEV0 context")
     end

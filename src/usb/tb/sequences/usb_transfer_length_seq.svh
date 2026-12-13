@@ -120,6 +120,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     svt_configuration base_cfg;
     svt_usb_configuration native_cfg;
     svt_usb_endpoint_configuration native_endpoint;
+    int unsigned device_slot;
     longint unsigned transfer_limit;
     longint unsigned payload_limit;
     int packet_shift;
@@ -130,14 +131,15 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
     end
     p_sequencer.host_sequencer.get_cfg(base_cfg);
     if (!$cast(native_cfg, base_cfg)) `uvm_fatal("USB_LENGTH_UPPER", "Installed native host configuration is unavailable")
-    if (!(native_cfg.remote_device_cfg_size === 1)) begin
-      `uvm_fatal("USB_LENGTH_UPPER", "Sparse upper profile requires one native remote device")
+    device_slot = p_sequencer.cfg.init_device_anchor(0);
+    if (!(device_slot < native_cfg.remote_device_cfg_size)) begin
+      `uvm_fatal("USB_LENGTH_UPPER", "Sparse upper profile requires the DEV0 native remote device")
     end
-    if (native_cfg.remote_device_cfg[0] === null) `uvm_fatal("USB_LENGTH_UPPER", "Native remote device configuration is null")
-    if (!(endpoint.anchor_index < native_cfg.remote_device_cfg[0].num_endpoints)) begin
+    if (native_cfg.remote_device_cfg[device_slot] === null) `uvm_fatal("USB_LENGTH_UPPER", "Native remote device configuration is null")
+    if (!(endpoint.anchor_index < native_cfg.remote_device_cfg[device_slot].num_endpoints)) begin
       `uvm_fatal("USB_LENGTH_UPPER", "Sparse upper endpoint anchor lies outside the native endpoint array")
     end
-    native_endpoint = native_cfg.remote_device_cfg[0].endpoint_cfg[endpoint.anchor_index];
+    native_endpoint = native_cfg.remote_device_cfg[device_slot].endpoint_cfg[endpoint.anchor_index];
     if (native_endpoint === null) `uvm_fatal("USB_LENGTH_UPPER", "Installed native endpoint configuration is null")
     if (!(native_endpoint.max_packet_size === mps) ||
         !(native_endpoint.transfer_log2_transaction === UPPER_VIP_LOG2_TRANSACTIONS)) begin
@@ -268,7 +270,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
       `uvm_fatal("USB_LENGTH", "Random iterations must be in [1,256]")
     end
     if (!(p_sequencer.cfg.speed inside {USB_SPEED_HIGH, USB_SPEED_FULL})) begin
-      `uvm_fatal("USB_LENGTH", "Length profile supports only hub_bypass HS and FS")
+      `uvm_fatal("USB_LENGTH", "Length profile supports only HS and FS")
     end
     mps = p_sequencer.cfg.speed === USB_SPEED_FULL ? 64 : 512;
     if (!(out_endpoint.transfer_type === USB_TRANSFER_TYPE_BULK) || !(in_endpoint.transfer_type === USB_TRANSFER_TYPE_BULK) ||
@@ -277,7 +279,7 @@ class usb_transfer_length_seq extends usb_bulk_transfer_base_seq;
       `uvm_fatal("USB_LENGTH", "Require default EP1 bulk MPS and profile-specific IN exact-count permission")
     end
     if (sparse_upper && !(p_sequencer.cfg.speed === USB_SPEED_HIGH)) begin
-      `uvm_fatal("USB_LENGTH_UPPER", "Sparse upper lengths are enabled only for hub_bypass HS512")
+      `uvm_fatal("USB_LENGTH_UPPER", "Sparse upper lengths are enabled only for HS512")
     end
     allocations = capacity_ledger(mps, sparse_upper);
     capacity = allocations.small_bytes;

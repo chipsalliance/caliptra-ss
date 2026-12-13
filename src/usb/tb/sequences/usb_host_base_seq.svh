@@ -117,6 +117,20 @@ class usb_host_base_seq extends uvm_sequence;
     end
   endtask
 
+  // Return the native remote-device slot that currently owns address. Hub_bypass
+  // has one slot (0); the hub topology anchors the hub and each child separately.
+  function int unsigned device_anchor(bit [6:0] address);
+    if (usb_cfg == null) `uvm_fatal(report_id(), "device_anchor requires a resolved native host context")
+    if (usb_cfg.remote_device_cfg.size() == 1) return 0;
+    foreach (usb_cfg.remote_device_cfg[slot]) begin
+      if (usb_cfg.remote_device_cfg[slot] != null && usb_cfg.remote_device_cfg[slot].device_address == address) begin
+        return slot;
+      end
+    end
+    `uvm_fatal(report_id(), $sformatf("No native remote device slot owns address %0d", address))
+    return 0;
+  endfunction
+
   // Reconfigure only a quiescent EP0 slot; preserve other devices and endpoints.
   // SVT agent::reconfigure and device_configuration::max_packet_size_0 are native APIs.
   function void configure_ep0_packet_size(int unsigned device_slot, int unsigned packet_size);

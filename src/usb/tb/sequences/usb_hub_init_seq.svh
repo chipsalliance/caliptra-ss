@@ -41,7 +41,7 @@ class usb_hub_init_seq extends usb_init_seq;
 
   // Root context selects hub resources, not an obligation to initialize DEV0.
   virtual function void validate_init_context();
-    if (!p_sequencer.cfg.hub_enabled) `uvm_fatal("USB_HUB_INIT", "Hub coordinator requires opt-in configuration")
+    if (!p_sequencer.cfg.hub_enabled) `uvm_fatal("USB_HUB_INIT", "Hub coordinator requires hub_enabled configuration")
     if (device_index != 0) `uvm_fatal("USB_INIT_PROFILE", "Hub coordinator requires root controller context")
   endfunction
 
