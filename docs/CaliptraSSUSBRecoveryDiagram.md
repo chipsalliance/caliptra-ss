@@ -328,7 +328,7 @@ uses these actors:
   initialization, bus-reset handling, enumeration request handling, and USB
   interrupt servicing.
 - `src/integration/test_suites/libs/usb/usb_ocp_recovery.c` (MCU): OCP Recovery
-  USB interface and functional descriptors, and placeholder `PROT_CAP`/
+  USB interface and functional descriptors, and MCU initial `PROT_CAP`/
   `DEVICE_ID`/`DEVICE_STATUS` programming.
 - `src/integration/test_suites/caliptra_ss_usb_ocp_recovery_init/` (MCU): MCU
   USB ownership and Caliptra streaming-boot handoff.
@@ -393,7 +393,7 @@ sequenceDiagram
         Note over Agent,FW: C. Caliptra Bring-up, Recovery Discovery, and Entry
         loop Poll while pending or stop on boot / fatal failure
             Agent->>USB: OCP IN: DEVICE_STATUS (0x24)
-            USB-->>Agent: DEVICE_STATUS=0x0 (pending, MCU placeholder)
+            USB-->>Agent: DEVICE_STATUS=0x0 (pending, Caliptra not ready)
         end
         FW->>FW: Caliptra comes online
         FW->>USB: Finalize PROT_CAP, DEVICE_ID
