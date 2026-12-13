@@ -364,7 +364,7 @@ sequenceDiagram
     RA->>USB: Request image activation
     USB-->>CP: Indicate activation request
     CP->>CP: Authenticate and activate according to firmware policy
-    CP->>USB: Publish result and clear activation request
+    CP->>USB: Publish result and acknowledge activation with a W1C write
     RA->>USB: Poll recovery status
 ```
 
@@ -388,11 +388,19 @@ path: `DEVICE_STATUS` at `0x030`, `RECOVERY_CTRL` at `0x03c`,
 `RECOVERY_STATUS` at `0x040`, `INDIRECT_FIFO_CTRL` at `0x048`,
 `INDIRECT_FIFO_STATUS` at `0x050`, and `INDIRECT_FIFO_DATA` at `0x068`.
 They do not imply identical physical base addresses, host protocols, optional
-commands, diagnostics, or access side effects. In particular,
-`RECOVERY_CTRL.ACTIVATE_REC_IMG` is read/write on the USB firmware interface:
-clear it by writing zero to that field while preserving the other fields. On
-I3C it is write-one-to-clear: write ones to the field to clear the request.
-Both interfaces report an activation request when the stored field is `0x0f`.
+commands, diagnostics, or access side effects. Both transports report an
+activation request when `RECOVERY_CTRL.ACTIVATE_REC_IMG` holds `0x0f`, and
+firmware acknowledges that request by writing `0x0f` to the field.
+
+OCP Recovery v1.1 section 9.2 defines `RECOVERY_CTRL.ACTIVATE_REC_IMG` and
+`DEVICE_RESET.RESET_CTRL` as requests that the device clears. On USB, a
+Recovery Agent write replaces the request byte with the supplied value.
+A firmware EXT write instead treats that byte as a write-one-to-clear
+(W1C) mask: ones clear the corresponding bits; zeros preserve them. The
+other writable fields (`CMS` and `REC_IMG_SEL`, or `FORCED_RECOVERY` and
+`IF_CTRL`, respectively) remain ordinary RW. Preserve their intended values
+when acknowledging a request with a DWORD write. `INDIRECT_FIFO_CTRL.RESET`
+remains a self-clearing FIFO reset request on either USB or EXT.
 See the
 [register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=)
 for each transport's access semantics, and the

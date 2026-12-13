@@ -3280,6 +3280,12 @@ following system obligations:
   [USB-OCP-FIFO-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ocp-fifo-001)
   and [USB-PING-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ping-001)
   deviations rather than assuming general OCP or USB behavior.
+- After processing a USB activation request, Caliptra firmware must write
+  `0x0F` to the activation byte via DMA, preserving the CMS and image selection.
+  This is a W1C acknowledgment, not a host write: a firmware write of zero
+  leaves the request pending. The same EXT mask semantics apply to
+  `DEVICE_RESET.RESET_CTRL`; admission of the USB command is a separate
+  capability check.
 - Firmware must reconcile abort history and image progress after interrupted
   transfers, report failure or restart as appropriate, and never treat an
   incomplete image as complete. Confirm general-error publication and retry

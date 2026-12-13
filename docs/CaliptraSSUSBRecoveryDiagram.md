@@ -243,9 +243,10 @@ uses these actors:
     perform the platform activation or restart through the immutable trust
     anchor and launch the selected stage. A management reset may implement
     activation if it meets the required recovery behavior. Publish the stage
-    result, then clear the USB RW `ACTIVATE_REC_IMG` field to zero via DMA,
-    preserving the other fields and coordinating with host writes. The running
-    stage may prepare hardware or storage for a later recovery image.
+    result, then acknowledge via DMA by writing `0x0F` to the W1C
+    `ACTIVATE_REC_IMG` byte; writing zero would preserve the request. Keep
+    `CMS` and `REC_IMG_SEL` unchanged and coordinate with host writes. The
+    running stage may prepare hardware or storage for a later recovery image.
 
 42. **Recovery Device [USB Core]:** Keep the OCP Recovery EP0 interface
     responsive across the activation/restart so the Recovery Agent can observe
@@ -442,7 +443,7 @@ sequenceDiagram
         FW->>FW: Process and authenticate recovery image stage
         FW->>FW: Activate / restart through trust anchor and launch stage
         FW->>USB: Publish stage result in RECOVERY_STATUS
-        FW->>USB: Clear USB RW ACTIVATE_REC_IMG to zero via DMA, preserving other fields
+        FW->>USB: DMA write ACTIVATE_REC_IMG=0x0F (W1C), retain CMS and image selection
         Note over USB: OCP Recovery EP0 remains responsive during activation / restart
         loop Poll within advertised max response time
             Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)
