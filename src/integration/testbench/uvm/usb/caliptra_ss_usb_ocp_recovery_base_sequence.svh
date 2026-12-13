@@ -1842,7 +1842,6 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
         input bit check_non_success);
 
         bit [7:0] response[$];
-        bit [7:0] device_status[$];
         caliptra_ss_usb_ocp_xfer_result_e result;
 
         if (dir_in) begin
@@ -1862,6 +1861,15 @@ class caliptra_ss_usb_ocp_recovery_base_sequence
                 $sformatf("%s erroneous transfer completed successfully.",
                           label))
         end
+
+        ocp_do_read_and_check_protocol_error(expected_error, label);
+    endtask
+
+    protected virtual task ocp_do_read_and_check_protocol_error(
+        input ocp_protocol_error_e expected_error,
+        input string label);
+
+        bit [7:0] device_status[$];
 
         ocp_do_read_and_check_device_status(
             device_status, {label, "_DEVICE_STATUS_SET"});

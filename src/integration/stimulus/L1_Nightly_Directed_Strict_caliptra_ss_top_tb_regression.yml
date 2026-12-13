@@ -19,6 +19,7 @@ contents:
         - ../test_suites/caliptra_ss_usb_ocp_setup_address_handoff/caliptra_ss_usb_ocp_setup_address_handoff.yml
         - ../test_suites/caliptra_ss_usb_ocp_device_status_access_semantics/caliptra_ss_usb_ocp_device_status_access_semantics.yml
         - ../test_suites/caliptra_ss_usb_ocp_w1dc_access_semantics/caliptra_ss_usb_ocp_w1dc_access_semantics.yml
+        - ../test_suites/caliptra_ss_usb_ocp_recovery_activation_access_semantics/caliptra_ss_usb_ocp_recovery_activation_access_semantics.yml
         - ../test_suites/caliptra_ss_usb_ocp_protocol_stall_matrix/caliptra_ss_usb_ocp_protocol_stall_matrix.yml
         - ../test_suites/caliptra_ss_usb_ocp_protocol_stall_matrix/caliptra_ss_usb_ocp_persistent_stall.yml
         - ../test_suites/caliptra_ss_usb_ocp_protocol_stall_matrix/caliptra_ss_usb_ocp_packet_observer_selftest.yml
@@ -27,9 +28,13 @@ contents:
         - ../test_suites/caliptra_ss_usb_ocp_arb_001/caliptra_ss_usb_ocp_arb_001.yml
         - ../test_suites/caliptra_ss_usb_ocp_arb_002/caliptra_ss_usb_ocp_arb_002.yml
         - ../test_suites/caliptra_ss_usb_ocp_arb_003/caliptra_ss_usb_ocp_arb_003.yml
+        - ../test_suites/caliptra_ss_usb_ocp_arb_004/caliptra_ss_usb_ocp_arb_004.yml
         - ../test_suites/caliptra_ss_usb_ocp_arb_005/caliptra_ss_usb_ocp_arb_005.yml
+        - ../test_suites/caliptra_ss_usb_ocp_arb_006/caliptra_ss_usb_ocp_arb_006.yml
         - ../test_suites/caliptra_ss_usb_ocp_arb_007/caliptra_ss_usb_ocp_arb_007.yml
         - ../test_suites/caliptra_ss_usb_ocp_fifo_flow_usb_nak/caliptra_ss_usb_ocp_fifo_flow_usb_nak.yml
+        - ../test_suites/caliptra_ss_usb_ocp_fifo_flow_status_flags/caliptra_ss_usb_ocp_fifo_flow_status_flags.yml
+        - ../test_suites/caliptra_ss_usb_ocp_fifo_ring/caliptra_ss_usb_ocp_fifo_ring.yml
         - ../test_suites/caliptra_ss_usb_ocp_fifo_boundaries/caliptra_ss_usb_ocp_fifo_boundaries.yml
         - ../test_suites/caliptra_ss_usb_ocp_fifo_image_size_short_payload/caliptra_ss_usb_ocp_fifo_image_size_short_payload.yml
         - ../test_suites/caliptra_ss_usb_ocp_fifo_image_size_long_payload/caliptra_ss_usb_ocp_fifo_image_size_long_payload.yml
