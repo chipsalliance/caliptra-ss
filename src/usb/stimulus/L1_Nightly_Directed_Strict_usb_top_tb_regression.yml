@@ -8,6 +8,7 @@ contents:
         - ../tests/usb_axi_combo_access.yml
         - ../tests/usb_axi_dev_ram_rw.yml
         - ../tests/usb_axi_during_usb_traffic.yml
+        - ../tests/usb_axi_during_usb_traffic_bypass.yml
         - ../tests/usb_axi_filter.yml
         - ../tests/usb_axi_read_backpressure.yml
         - ../tests/usb_axi_unsupported_access.yml
@@ -28,6 +29,7 @@ contents:
         - ../tests/usb_high_bandwidth_interrupt.yml
         - ../tests/usb_high_bandwidth_iso.yml
         - ../tests/usb_hs_init.yml
+        - ../tests/usb_hs_init_bypass.yml
         - ../tests/usb_hs_hub_init.yml
         - ../tests/usb_hs_address_randomization.yml
         - ../tests/usb_hs_hub_dev0_init.yml
@@ -39,6 +41,7 @@ contents:
         - ../tests/usb_test_j.yml
         - ../tests/usb_test_k.yml
         - ../tests/usb_test_packet.yml
+        - ../tests/usb_test_packet_bypass.yml
         - ../tests/usb_test_se0_nak.yml
         - ../tests/usb_unsupported_request.yml
         - ../tests/usb_hs_ep0_wlength.yml
@@ -47,6 +50,7 @@ contents:
         - ../tests/usb_fs_hub_ep0_wlength.yml
         - ../tests/usb_hs_l1_host_resume.yml
         - ../tests/usb_hs_l2_host_resume.yml
+        - ../tests/usb_hs_l2_host_resume_bypass.yml
         - ../tests/usb_hs_l1_remote_wake.yml
         - ../tests/usb_hs_l2_remote_wake.yml
         - ../tests/usb_utility_timeout.yml
@@ -56,12 +60,15 @@ contents:
         - ../tests/usb_hs_iso_buffer1.yml
         - ../tests/usb_fs_init.yml
         - ../tests/usb_hs_chirp_fail_kj1.yml
+        - ../tests/usb_hs_chirp_fail_kj1_bypass.yml
         - ../tests/usb_hs_chirp_fail_kj2.yml
         - ../tests/usb_hs_chirp_fail_k_only.yml
         - ../tests/usb_hs_chirp_fail_l2_reset.yml
         - ../tests/usb_hs_chirp_fail_l1_reset.yml
         - ../tests/usb_hs_suspend_glitch.yml
+        - ../tests/usb_hs_suspend_glitch_bypass.yml
         - ../tests/usb_hs_early_resume_k.yml
+        - ../tests/usb_hs_early_resume_k_bypass.yml
         - ../tests/usb_hs_early_resume_debounce.yml
         - ../tests/usb_fs_hub_init.yml
         - ../tests/usb_hs_ep_index_sweep.yml
@@ -84,6 +91,7 @@ contents:
         - ../tests/usb_fs_iso_buffer1.yml
         - ../tests/usb_fs_l1_bus_reset.yml
         - ../tests/usb_fs_l2_bus_reset.yml
+        - ../tests/usb_fs_l2_bus_reset_bypass.yml
         - ../tests/usb_fs_l1_host_resume.yml
         - ../tests/usb_fs_l2_host_resume.yml
         - ../tests/usb_fs_l1_remote_wake.yml

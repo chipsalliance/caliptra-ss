@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// EP0 SETUP wLength sweep on DEV0 (bypass) or the hub (+usb_hub=1).
+// EP0 SETUP wLength sweep on the hub EP0 (default) or DEV0 EP0 (+usb_ep0_wlength_dev0 or +usb_hub=0).
 class usb_ep0_wlength_test extends usb_base_test;
   `uvm_component_utils(usb_ep0_wlength_test)
 

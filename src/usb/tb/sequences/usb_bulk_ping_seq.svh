@@ -102,7 +102,7 @@ class usb_bulk_ping_seq extends usb_base_seq;
             continue;
           end
           if (tx_pkt.get_pid_name_val() == svt_usb_packet::PING &&
-              tx_pkt.get_device_address_val() == p_sequencer.cfg.device_address &&
+              tx_pkt.get_device_address_val() == p_sequencer.cfg.init_device_address(0) &&
               tx_pkt.get_ept_num_val() == 4'(endpoint.ep_number)) begin
             uvm_object rx_obj;
             svt_usb_packet rx_pkt;
@@ -140,7 +140,7 @@ class usb_bulk_ping_seq extends usb_base_seq;
     completed = 1'b0;
     `uvm_info("USB_BULK_PING", "Starting bulk OUT PING flow-control scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_BULK_PING", "Enumeration did not complete")
     end
@@ -162,7 +162,7 @@ class usb_bulk_ping_seq extends usb_base_seq;
     host_sequence.target_endpoint = endpoint;
     host_sequence.payload_byte_count = payload_bytes;
     host_sequence.payload_base = payload_base;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.bulk_transfer_timeout = ping_timeout;
     host_sequence.transfer_label = "Bulk OUT after PING";
 

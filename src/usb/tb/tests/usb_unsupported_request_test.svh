@@ -28,7 +28,7 @@ class usb_unsupported_request_test extends usb_base_test;
     `uvm_info("USB_UNSUPPORTED_TEST", $sformatf("Starting unsupported-request STALL test; timeout=%0t", test_timeout), UVM_LOW)
     env.wait_for_reset();
     request_sequence = usb_unsupported_request_seq::type_id::create("request_sequence");
-    request_sequence.start(env.virtual_sequencer);
+    usb_initialize_seq::start_dev0(request_sequence, env.virtual_sequencer, null);
     scenario_completed = request_sequence.completed;
     `uvm_info("USB_UNSUPPORTED_TEST", "Unsupported-request sequence returned; entering final UVM checks", UVM_LOW)
     phase.drop_objection(this);

@@ -221,7 +221,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
           status_endpoint.ep_number = data[offset + 2][3:0];
           status_endpoint.direction = svt_usb_types::IN;
           status_endpoint.ep_type = svt_usb_types::INTERRUPT;
-          status_endpoint.speed = usb_cfg.speed;
+          status_endpoint.speed = usb_cfg.remote_device_cfg[0].connected_bus_speed;
           status_endpoint.max_packet_size = {data[offset + 5], data[offset + 4]};
           // USB 2.0 5.7.3/11.12.4: the change bitmap alone completes a status-change poll.
           status_endpoint.allow_aligned_transfer_without_zero_length = 1;

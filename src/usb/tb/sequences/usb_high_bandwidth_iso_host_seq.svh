@@ -142,7 +142,7 @@ class usb_high_bandwidth_iso_host_seq extends usb_host_base_seq;
       end
       transfer.reasonable_start_uframe_bus_interval.constraint_mode(0);
       transfer.reasonable_end_uframe_bus_interval.constraint_mode(0);
-      transfer.fix_anchors(0, target_endpoint.anchor_index, 0);
+      transfer.fix_anchors(device_anchor(device_address), target_endpoint.anchor_index, 0);
       if (!transfer.randomize() with {
             xfer_type == local::expected_xfer_type;
             device_address == local::device_address;

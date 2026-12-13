@@ -945,6 +945,13 @@ class usb_init_seq extends usb_base_seq;
     usb_init_host_seq host_sequence;
 
     host_scenario_completed = 1'b0;
+    run_enumeration(host_sequence);
+    host_scenario_completed = 1'b1;
+  endtask
+
+  // Reset this controller's hub port when the hub is enabled, then enumerate it.
+  // Subclasses that override run_host_scenario() reuse this to keep both topologies.
+  task run_enumeration(output usb_init_host_seq host_sequence);
     if (p_sequencer.cfg.hub_enabled) begin
       usb_hub_init_host_seq port_sequence;
       port_sequence = usb_hub_init_host_seq::type_id::create("port_sequence");
@@ -966,7 +973,6 @@ class usb_init_seq extends usb_base_seq;
     if (!host_sequence.completed) begin
       `uvm_fatal("USB_INIT_SEQ", "Host sequence returned incomplete")
     end
-    host_scenario_completed = 1'b1;
   endtask
 
   // Initialize the controller, then run the host's transfers and DUT EP0

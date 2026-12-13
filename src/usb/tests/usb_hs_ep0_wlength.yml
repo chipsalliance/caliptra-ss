@@ -19,5 +19,6 @@ seed: 1
 testname: usb_hs_ep0_wlength
 plusargs:
   - '+UVM_TESTNAME=usb_ep0_wlength_test'
+  - '+usb_ep0_wlength_dev0'
   - '+usb_speed=HS'
   - '+usb_phy_if=RAND'
