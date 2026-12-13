@@ -190,6 +190,21 @@ localparam logic [7:0] OCP_RC_IMAGE_SEL_NONE = 8'h00;
 localparam logic [7:0] OCP_RC_IMAGE_SEL_CMS  = 8'h01;
 localparam logic [7:0] OCP_RC_IMAGE_SEL_LOCAL = 8'h02;
 
+// USB integration contract for the two mixed-access DWORDs (OCP 1.1 9.2
+// defines their host encodings). The USB writer replaces all accepted bytes.
+// Only EXT uses these acknowledgment masks; a zero bit preserves storage.
+localparam logic [31:0] OCP_EXT_RESET_W1C    = 32'hff << (8*OCP_OFF_DR_RESET_CONTROL);
+localparam logic [31:0] OCP_EXT_ACTIVATE_W1C = 32'hff << (8*OCP_OFF_RC_ACTIVATE);
+
+function automatic logic [23:0] ocp_ext_scalar_next(
+    input logic [23:0] prior_value, data, w1c_mask,
+    input logic [2:0] byte_en);
+    logic [23:0] enables;
+    enables = {{8{byte_en[2]}}, {8{byte_en[1]}}, {8{byte_en[0]}}};
+    return (prior_value & ~enables) |
+           (enables & ((data & ~w1c_mask) | (prior_value & ~data & w1c_mask)));
+endfunction
+
 // INDIRECT_CTRL and INDIRECT_FIFO_CTRL, OCP Recovery v1.1 Section 9.2.
 localparam int OCP_OFF_IC_CMS           = 0;
 localparam int OCP_OFF_IC_RSVD          = 1;
@@ -276,28 +291,26 @@ localparam logic [7:0] DS_SEM_STATE_STRESS_SET_SEEN    = 8'h04;
 localparam logic [7:0] DS_SEM_STATE_STRESS_CLEAR_SEEN  = 8'h05;
 
 // DEVICE_RESET and INDIRECT_FIFO_CTRL W1DC handshake.
-// W1DC source qualification: DEVICE_RESET CPUif write stores value and does
-// not trigger RA action; INDIRECT_FIFO_CTRL RESET self-clears after
+// DEVICE_RESET CPUif writes can clear but cannot set a reset request or
+// trigger RA action; INDIRECT_FIFO_CTRL RESET self-clears after
 // consumption (OCP Recovery v1.1 Sec 9.2 DEVICE_RESET, INDIRECT_FIFO_CTRL).
 localparam logic [7:0] W1DC_SEM_STATE_READY                   = 8'h01;
-localparam logic [7:0] W1DC_SEM_STATE_FW_DEVICE_RESET_STORED  = 8'h11;
-localparam logic [7:0] W1DC_SEM_STATE_FW_DEVICE_RESET_CLEARED = 8'h12;
+localparam logic [7:0] W1DC_SEM_STATE_FW_RESET_ONES_CHECKED   = 8'h11;
+localparam logic [7:0] W1DC_SEM_STATE_FW_RESET_ZERO_CHECKED   = 8'h12;
 localparam logic [7:0] W1DC_SEM_STATE_FIFO_NONEMPTY_SEEN      = 8'h13;
 localparam logic [7:0] W1DC_SEM_STATE_USB_FIFO_RESET_OBSERVED = 8'h14;
 localparam logic [7:0] W1DC_SEM_STATE_FW_FIFO_RESET_OBSERVED  = 8'h15;
 localparam logic [7:0] W1DC_SEM_STATE_FIFO_UNSUPPORTED        = 8'h16;
 
 // RECOVERY_CTRL activation handshake.
-// Recovery activation source qualification: firmware nonzero writes to
-// RECOVERY_CTRL.ACTIVATE do not trigger activation; only firmware zero write
-// after RA sets the field causes the externally visible activation action
-// (OCP Recovery v1.1 Sec 9.2 RECOVERY_CTRL).
+// The indication decodes stored 0x0F. The RA can set it; an EXT write
+// of zero preserves it, and clearing any pending bit deasserts it.
 localparam logic [7:0] RA_SEM_STATE_READY                 = 8'h01;
-localparam logic [7:0] RA_SEM_STATE_FW_NONZERO_STORED_PRE = 8'h21;
-localparam logic [7:0] RA_SEM_STATE_FW_PRE_RA_CLEARED     = 8'h22;
+localparam logic [7:0] RA_SEM_STATE_FW_PRE_RA_ONES        = 8'h21;
+localparam logic [7:0] RA_SEM_STATE_FW_PRE_RA_ZERO        = 8'h22;
 localparam logic [7:0] RA_SEM_STATE_RA_ACTIVATE_PENDING   = 8'h23;
-localparam logic [7:0] RA_SEM_STATE_FW_NONZERO_AFTER_RA   = 8'h24;
-localparam logic [7:0] RA_SEM_STATE_FW_ZERO_ARMED         = 8'h25;
+localparam logic [7:0] RA_SEM_STATE_FW_ZERO_PRESERVED     = 8'h24;
+localparam logic [7:0] RA_SEM_STATE_FW_CLEAR_ARMED        = 8'h25;
 localparam logic [7:0] RA_SEM_STATE_FW_ACTIVATE_CLEARED   = 8'h26;
 localparam logic [7:0] OCP_FW_STATE_RECOVERY_PENDING = 8'h30;
 localparam logic [7:0] OCP_FW_STATE_PAYLOAD_OBSERVED = 8'h31;

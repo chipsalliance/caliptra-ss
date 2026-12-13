@@ -40,7 +40,7 @@ static const uint64_t addresses[SWEEP_TARGET_COUNT] = {
     SOC_USB_COMBO_RECOVERY_HW_STATUS
 };
 static const uint32_t masks[SWEEP_TARGET_COUNT] = {
-    0x1FFF0000u, 0x00FFFFFFu, 0x000F03FFu, 0x0000FFFFu,
+    0x1FFF0000u, 0x00FFFFFFu, 0x000003FFu, 0x0000FFFFu,
     0x00FF000Fu, 0x00FFFF07u
 };
 
@@ -115,14 +115,21 @@ static void write_target(uint8_t target, uint32_t value, uint16_t generation)
 {
     uint32_t before = read_target(target, generation);
     uint32_t expected = (before & ~masks[target]) | (value & masks[target]);
+    uint32_t write_word = expected;
+    uint32_t check_mask = masks[target];
     uint32_t observed;
-    if (cptra_usb_ocp_recovery_write_dword(addresses[target], expected) != 0u) {
+    if (addresses[target] == SOC_USB_COMBO_RECOVERY_RECOVERY_CTRL) {
+        // Never echo a pending W1C request when toggling/restoring its RW neighbors.
+        write_word &= ~RECOVERY_RECOVERY_CTRL_ACTIVATE_REC_IMG_MASK;
+        check_mask |= RECOVERY_RECOVERY_CTRL_ACTIVATE_REC_IMG_MASK;
+    }
+    if (cptra_usb_ocp_recovery_write_dword(addresses[target], write_word) != 0u) {
         fail_and_halt("register-sweep CPU write failed", generation);
     }
     observed = read_target(target, generation);
-    if (((observed ^ expected) & masks[target]) != 0u) {
-        VPRINTF(FATAL, "CPTRA: sweep target=%u wrote=0x%08x got=0x%08x mask=0x%08x\n",
-                target, expected, observed, masks[target]);
+    if (((observed ^ expected) & check_mask) != 0u) {
+        VPRINTF(FATAL, "CPTRA: sweep target=%u wrote=0x%08x got=0x%08x expected=0x%08x mask=0x%08x\n",
+                target, write_word, observed, expected, check_mask);
         fail_and_halt("register-sweep CPU readback mismatch", generation);
     }
 }

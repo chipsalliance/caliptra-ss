@@ -247,6 +247,13 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     // isolation experiments, including supported 1/2 counterparts.
     data = '{OCP_DR_RESET_DEVICE,OCP_DR_FORCED_NONE,OCP_DR_MASTERING_DISABLED};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_DEVICE_RESET,data,"device_reset_selector");
+    // Exactly one of the 32 advertisements enables all five reset features.
+    // All retention/RTC checks for this real USB-set request have retired;
+    // no reset consumer runs in this profile. Allow the MCU to acknowledge it.
+    if (features[OCP_CAP_DEVICE_RESET] && features[OCP_CAP_MGMT_RESET] &&
+        features[OCP_CAP_FORCED_RECOVERY] && features[OCP_CAP_FLASHLESS_BOOT] &&
+        features[OCP_CAP_INTERFACE_ISOLATION])
+      ocp_do_check_parameter_service(4);
     data = '{OCP_DR_RESET_MANAGEMENT,OCP_DR_FORCED_NONE,OCP_DR_MASTERING_DISABLED};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_DEVICE_RESET,data,"management_reset_selector");
     data = '{8'($urandom_range(255,OCP_DR_RESET_MANAGEMENT+1)),

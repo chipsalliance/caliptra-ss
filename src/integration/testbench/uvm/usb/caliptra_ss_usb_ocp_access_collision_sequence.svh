@@ -69,8 +69,13 @@ class caliptra_ss_usb_ocp_access_collision_sequence
                         ctrl_word = ((attempts[0] ^
                             (scenario_id == collision_vif.CTRL_WRITE_EXT_READ)) ?
                             32'(OCP_RC_IMAGE_SEL_CMS) : 32'(OCP_RC_IMAGE_SEL_NONE)) << 8;
+                        // Stress zero-mask EXT writes while a USB-set request
+                        // is pending; host replacement can also deassert it.
+                        if (scenario_id == collision_vif.CTRL_WRITE_EXT_WRITE)
+                            ctrl_word[23:16] = attempts[0] ? 0 : OCP_RC_ACTIVATE_CODE;
                         collision_vif.set_usb_ctrl(ctrl_word);
-                        ocp_do_recovery_ctrl_write(0, ctrl_word[15:8], 0,
+                        ocp_do_recovery_ctrl_write(0, ctrl_word[15:8],
+                                            ctrl_word[23:16] == OCP_RC_ACTIVATE_CODE,
                                             "COLLISION_RECOVERY_CTRL");
                     end
                     if (collision_vif.blocked_hits > 0 &&

@@ -156,7 +156,8 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
     ocp_write_register("CALIPTRA_CTRL",0);
     ocp_program_check_capabilities();
     ocp_do_check_capabilities_initialized();
-    ocp_write_register("RECOVERY_CTRL",0);
+    // Establish a known baseline even if a previous host request is pending.
+    ocp_write_register("RECOVERY_CTRL",OCP_EXT_ACTIVATE_W1C);
     ocp_read_register("RECOVERY_CTRL",activation);
     if (activation[23:16] !== 0)
       `uvm_fatal("OCP_CALIPTRA", "Activation zero baseline missing")
@@ -223,7 +224,9 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
       `uvm_fatal("OCP_CALIPTRA", "Activation CMS/image selection mismatch")
     // This is emulated firmware status progression, not authentication or
     // execution of an image. Fresh AXI activation evidence precedes the clear.
-    ocp_write_register("RECOVERY_CTRL",activation & 32'hff00ffff);
+    // Echo the observed request bits as acknowledgments and retain both RW
+    // neighbors. Zero in the activation byte would leave the request pending.
+    ocp_write_register("RECOVERY_CTRL",activation);
     ocp_write_register("RECOVERY_STATUS",32'(OCP_RECOVERY_STATUS_SUCCESS));
     ocp_write_register("DEVICE_STATUS_0",32'(OCP_DEVICE_STATUS_RUNNING_RECOVERY));
   endtask

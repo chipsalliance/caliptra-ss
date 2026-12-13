@@ -25,8 +25,8 @@
 //  1. Initialize transport, read PROT_CAP live. Wait firmware READY.
 //  2. While firmware writes DEVICE_RESET.RESET_CTRL via CPUif:
 //     - Monitor subsystem_reset_n remains high throughout
-//       (CPUif write stores the value; no RA reset action).
-//  3. Wait FW_DEVICE_RESET_STORED and FW_DEVICE_RESET_CLEARED.
+//       (no CPUif write can set RESET_CTRL or initiate the RA action).
+//  3. Firmware checks that ones and zero on an empty request both leave zero.
 //  4. If INDIRECT_FIFO capability advertised:
 //     a. Program FIFO image size 2, write two deterministic DWORDs.
 //     b. Wait FIFO_NONEMPTY_SEEN.
@@ -250,8 +250,8 @@ class caliptra_ss_usb_ocp_w1dc_access_semantics_sequence
 
         // -----------------------------------------------------------------
         // Monitor subsystem_reset_n during CPUif DEVICE_RESET phases.
-        // It must remain high throughout; firmware write stores but does
-        // not trigger the RA reset action (OCP Recovery v1.1 Sec 9.2).
+        // It must remain high throughout; EXT acknowledges pending bits,
+        // it does not initiate a host reset (OCP Recovery v1.1 Sec 9.2).
         // -----------------------------------------------------------------
 
         // -----------------------------------------------------------------
@@ -259,16 +259,16 @@ class caliptra_ss_usb_ocp_w1dc_access_semantics_sequence
         // -----------------------------------------------------------------
 
         reset_n_stable = 1'b1;
-        ocp_w1dc_poll_fw_state(W1DC_SEM_STATE_FW_DEVICE_RESET_STORED,
-                      "W1DC_FW_DR_STORED");
+        ocp_w1dc_poll_fw_state(W1DC_SEM_STATE_FW_RESET_ONES_CHECKED,
+                      "W1DC_FW_DR_ONES");
 
         // Clear the start-trigger protocol error through the RA path.
         begin
             bit [7:0] device_status[$];
             ocp_do_read_and_check_device_status(
                 device_status, "W1DC_START_TRIGGER_CLEAR");
-            ocp_w1dc_poll_fw_state(W1DC_SEM_STATE_FW_DEVICE_RESET_CLEARED,
-                          "W1DC_FW_DR_CLEARED");
+            ocp_w1dc_poll_fw_state(W1DC_SEM_STATE_FW_RESET_ZERO_CHECKED,
+                          "W1DC_FW_DR_ZERO");
             ocp_do_read_and_check_device_status(
                 device_status, "W1DC_START_TRIGGER_CLEAR_CONFIRM");
         end

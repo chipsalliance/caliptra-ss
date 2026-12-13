@@ -178,7 +178,11 @@ interface caliptra_ss_usb_ocp_collision_if (
                             // OCP v1.1 Sec 9.2: CMS=0, image=CMS, no activation.
                             if (ahb_wdata !== 32'h00000100)
                                 $fatal(1, "OCP_COLLISION: incorrect firmware RECOVERY_CTRL payload");
-                            expected_ctrl = ahb_wdata;
+                            // EXT writes replace the two RW lanes; a zero
+                            // mask in byte 2 leaves the USB request pending.
+                            expected_ctrl = {8'h00, ocp_ext_scalar_next(
+                                expected_ctrl[23:0], ahb_wdata[23:0],
+                                OCP_EXT_ACTIVATE_W1C[23:0], 3'b111)};
                         end
                     end else if (cpuif_rdata !==
                         ((scenario_id == PROT_READ_EXT_READ) ?

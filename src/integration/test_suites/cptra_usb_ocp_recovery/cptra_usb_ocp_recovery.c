@@ -92,7 +92,6 @@ void main(void) {
     uint32_t last_write_index = 0u;
     uint32_t last_read_index = 0u;
     uint32_t fifo_size = 0u;
-    uint32_t recovery_ctrl_word;
     uint64_t rec_base;
     uint8_t fifo_status;
 
@@ -198,6 +197,9 @@ void main(void) {
     }
     VPRINTF(LOW, "CPTRA: drained image content verified (%u dwords)\n", image_size_words);
 
+    if (cptra_usb_ocp_recovery_wait_image_activated(OCP_RECOVERY_POLL_ITERS) != 0u) {
+        fail_and_halt("CPTRA: timed out waiting for the host activation request");
+    }
     if (cptra_usb_ocp_recovery_write_device_status(
             CPTRA_OCP_RECOVERY_DEVICE_STATUS_RUNNING_RECOVERY,
             0u) != 0u
@@ -207,15 +209,8 @@ void main(void) {
     }
 
     VPRINTF(LOW, "CPTRA: clearing RECOVERY_CTRL activation after verified FIFO drain\n");
-    if (cptra_usb_ocp_recovery_read_dword_retry(
-            SOC_USB_COMBO_RECOVERY_RECOVERY_CTRL,
-            &recovery_ctrl_word) != 0u) {
-        fail_and_halt("CPTRA: RECOVERY_CTRL read before activation clear failed");
-    }
-    recovery_ctrl_word &= 0xFF00FFFFu;
-    if (cptra_usb_ocp_recovery_write_dword(
-            SOC_USB_COMBO_RECOVERY_RECOVERY_CTRL,
-            recovery_ctrl_word) != 0u) {
+    if (cptra_usb_ocp_recovery_write_activation_w1c(
+            CPTRA_USB_OCP_RECOVERY_ACTIVATE_CODE) != 0u) {
         fail_and_halt("CPTRA: RECOVERY_CTRL activation clear write failed");
     }
 

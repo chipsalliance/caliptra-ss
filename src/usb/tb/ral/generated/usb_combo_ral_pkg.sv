@@ -752,7 +752,7 @@ package usb_combo_ral_pkg;
 
         virtual function void build();
             this.RESET_CTRL = new("RESET_CTRL");
-            this.RESET_CTRL.configure(this, 8, 0, "RW", 1, 'h0, 1, 1, 0);
+            this.RESET_CTRL.configure(this, 8, 0, "W1C", 1, 'h0, 1, 1, 0);
             this.FORCED_RECOVERY = new("FORCED_RECOVERY");
             this.FORCED_RECOVERY.configure(this, 8, 8, "RW", 1, 'h0, 1, 1, 0);
             this.IF_CTRL = new("IF_CTRL");
@@ -779,7 +779,7 @@ package usb_combo_ral_pkg;
             this.REC_IMG_SEL = new("REC_IMG_SEL");
             this.REC_IMG_SEL.configure(this, 8, 8, "RW", 1, 'h0, 1, 1, 0);
             this.ACTIVATE_REC_IMG = new("ACTIVATE_REC_IMG");
-            this.ACTIVATE_REC_IMG.configure(this, 8, 16, "RW", 1, 'h0, 1, 1, 0);
+            this.ACTIVATE_REC_IMG.configure(this, 8, 16, "W1C", 1, 'h0, 1, 1, 0);
             this.RESERVED_31_24 = new("RESERVED_31_24");
             this.RESERVED_31_24.configure(this, 8, 24, "RO", 0, 'h0, 1, 1, 0);
         endfunction : build
