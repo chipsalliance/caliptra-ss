@@ -15,6 +15,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_combo_access: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_dev_ram_rw: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_during_usb_traffic: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_during_usb_traffic_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_filter: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_read_backpressure: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_axi_unsupported_access: { weight: 100 }
@@ -35,6 +36,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_interrupt: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_high_bandwidth_iso: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_init: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_init_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_address_randomization: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dev0_init: { weight: 100 }
@@ -51,6 +53,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_j: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_k: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_packet: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_packet_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_se0_nak: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_unsupported_request: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep0_wlength: { weight: 100 }
@@ -59,6 +62,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_ep0_wlength: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l1_host_resume: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l2_host_resume: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l2_host_resume_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l1_remote_wake: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_l2_remote_wake: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_utility_timeout: { weight: 100 }
@@ -68,12 +72,15 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_buffer1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_chirp_fail_kj1: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_chirp_fail_kj1_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_chirp_fail_kj2: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_chirp_fail_k_only: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_chirp_fail_l2_reset: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_chirp_fail_l1_reset: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_suspend_glitch: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_suspend_glitch_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_early_resume_k: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_early_resume_k_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_early_resume_debounce: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep_index_sweep: { weight: 100 }
@@ -96,6 +103,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_iso_buffer1: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_bus_reset: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l2_bus_reset: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l2_bus_reset_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_host_resume: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l2_host_resume: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_l1_remote_wake: { weight: 100 }

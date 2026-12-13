@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# Hub_bypass (+usb_hub=0) variant: DEV0 is the upstream device; the base test runs in hub mode.
+---
+seed: 1
+testname: usb_hs_init_bypass
+plusargs:
+  - '+UVM_TESTNAME=usb_init_test'
+  - '+usb_hub=0'
+  - '+usb_speed=HS'
