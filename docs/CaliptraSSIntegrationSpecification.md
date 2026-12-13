@@ -3249,7 +3249,7 @@ following system obligations:
   DEV0 endpoint interrupt delivery to MCU. Preserve the access isolation and
   DWORD-only rules above.
 - MCU firmware must install the Recovery interface and functional descriptors,
-  initialize the Hub, DEV0, ECL, and EP0, and establish valid identity,
+  initialize the DEV0, ECL, EP0, and hub (if hub mode is used) and establish valid identity,
   capability, and initial status policy before connection. It must service
   reset and standard enumeration; the host must configure DEV0 before using
   Recovery. Caliptra firmware must publish the appropriate Recovery status,
