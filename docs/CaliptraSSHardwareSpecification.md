@@ -368,11 +368,15 @@ sequenceDiagram
     RA->>USB: Poll recovery status
 ```
 
-Batch availability permits DMA to drain the published data; it is not an
-activation request. Caliptra may drain batches before activation, but ROM and
-runtime firmware must wait for `image_activated` before processing the image,
-including authentication and activation. The host can request activation
-after the complete image has been transferred.
+USB asserts `payload_available` to publish a full FIFO or a nonempty final
+batch. The final batch is ready when the total number of DWORDs accepted into
+the FIFO for the image reaches the programmed `IMAGE_SIZE`. The signal stays
+asserted until the FIFO drains to empty.
+
+Batch availability is not an activation request. Caliptra may drain batches
+before activation, but ROM and runtime firmware must wait for `image_activated`
+before processing the image, including authentication and activation. The host
+can request activation after the complete image has been transferred.
 
 The selected USB and I3C Recovery interfaces provide Caliptra with common
 register offsets and the `payload_available` and `image_activated` indications.
@@ -447,8 +451,8 @@ See the [I3C recovery register reference](https://chipsalliance.github.io/calipt
   full, activation, or `REC_INTF_CFG.REC_PAYLOAD_DONE` can raise it. When
   the raising condition has ended, the indication clears when the FIFO is
   empty, not on the first read. Final partial-batch publication can therefore
-  depend on activation in I3C; USB uses the image-size-based publication
-  described above.
+  depend on activation in I3C. USB does not wait for activation; see the
+  batch publication rule in [CMS Image FIFO](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#cms-image-fifo).
 
 2. **Image_activated**
 
