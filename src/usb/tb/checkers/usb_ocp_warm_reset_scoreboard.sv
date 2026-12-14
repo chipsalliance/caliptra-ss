@@ -118,8 +118,12 @@ class usb_ocp_warm_reset_scoreboard extends usb_ocp_scoreboard;
             `uvm_fatal("OCP_WARM_RESET", "Reset-tail DATA has the wrong direction")
         end else if (item.pid inside {svt_usb_packet::ACK,svt_usb_packet::NAK,
                                      svt_usb_packet::NYET,svt_usb_packet::STALL}) begin
-          if (item.host_tx !== incoming)
-            `uvm_fatal("OCP_WARM_RESET", "Reset-tail handshake has the wrong direction")
+          // USB 2.0 8.4.5/8.5.1: ACK's sender depends on the token;
+          // NAK/STALL are device responses and nonsplit NYET is OUT-only.
+          if ((item.pid == svt_usb_packet::ACK && item.host_tx !== incoming) ||
+              (item.pid != svt_usb_packet::ACK && item.host_tx !== 0) ||
+              (item.pid == svt_usb_packet::NYET && reset_token.pid != svt_usb_packet::OUT))
+            `uvm_fatal("OCP_WARM_RESET", "Reset-tail handshake has the wrong direction or token kind")
           reset_token = null;
         end else
           `uvm_fatal("OCP_WARM_RESET", "Unexpected packet kind after global reset")

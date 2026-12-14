@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 seed: 1
-testname: usb_ocp_fsm_transitions_test
+testname: usb_ocp_fsm_transitions_general
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_fsm_transitions_test'
   - '+usb_ocp_fsm_general=mirror'
+  - '+usb_ocp_cov'

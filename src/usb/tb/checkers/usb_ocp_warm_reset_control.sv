@@ -26,7 +26,8 @@ class usb_ocp_warm_reset_control extends uvm_object;
     target inside {[MIRROR:NON_DATA]};
     phase_ps inside {[1:phase_limit_ps]};
     delay_cycles inside {[0:12]};
-    if (target inside {MIRROR,META_WAIT,PUBLICATION,CLAIM,DRAIN})
+    // Firmware can consume ACTIVATION before a delayed injection.
+    if (target inside {MIRROR,META_WAIT,PUBLICATION,CLAIM,DRAIN,ACTIVATION})
       delay_cycles == 0;
     image_words inside {[65:128]};
     hold_cycles inside {[16:64]};
