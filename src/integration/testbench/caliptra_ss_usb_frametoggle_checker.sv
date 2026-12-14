@@ -242,7 +242,7 @@ module caliptra_ss_usb_frametoggle_checker (
                 in_packet <= 1'b0;
             end
 
-            if (rxactive && rxvalid && !pid_captured) begin
+            if (rxactive && rxvalid && (!in_packet || !pid_captured)) begin
                 pid_captured <= 1'b1;
                 if (rxdata == USB_PID_SOF) begin
                     last_sof_time <= $realtime;
