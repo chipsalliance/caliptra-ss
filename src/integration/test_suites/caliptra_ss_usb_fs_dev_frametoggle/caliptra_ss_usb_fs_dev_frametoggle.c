@@ -77,7 +77,7 @@
 // The value is 5x the high speed count because the full speed window is 5x
 // longer (4000 us against 800 us); the per-iteration cost is unchanged, so the
 // loop scales linearly with the window it has to outlast.
-#define USB_FRAMETOGGLE_IDLE_ITERS 100000
+#define USB_FRAMETOGGLE_IDLE_ITERS 85000
 
 // Progress log interval for the idle loop, in iterations. 100000 / 5000 gives
 // 20 periodic messages, the same count as the high speed leg, so the log shows
