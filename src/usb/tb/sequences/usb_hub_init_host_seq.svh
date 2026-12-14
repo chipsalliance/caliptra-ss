@@ -34,6 +34,10 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     super.new(name);
   endfunction
 
+  // Optional address-boundary stimulus before the first new-address request.
+  virtual task after_hub_address_recovery();
+  endtask
+
   // Submit standard or hub-class requests through the same checked EP0 path.
   task hub_control(byte unsigned bmrequesttype, byte unsigned request, bit [15:0] value,
                    bit [15:0] index, bit [15:0] length, bit [6:0] address, string label,
@@ -44,6 +48,57 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
       validated_transfer_count + 1, label, expected, discover,
       svt_usb_types::setup_data_bmrequesttype_recipient_enum'(bmrequesttype[4:0]),
       svt_usb_types::setup_data_bmrequesttype_type_enum'(bmrequesttype[6:5]));
+  endtask
+
+  // USB 2.0 11.12.4: read the hub status-change endpoint (EP1 IN) once and
+  // require the bit of a port whose change is still pending. The poll is
+  // scheduled for the next (micro)frame; USB 2.0 5.7.4 sets only the maximum
+  // polling period.
+  task poll_status_change(int unsigned port, string label);
+    svt_usb_transfer transfer;
+    time frame_period;
+    time remaining;
+    int microframe;
+    byte unsigned bitmap;
+
+    resolve_host_context(1'b1);
+    frame_period = topology.speed == USB_SPEED_FULL ? USB_FS_FRAME_PERIOD : 125us;
+    // usb_app_hw_hub loads the bitmap into EP1 IN at SOF (USB 2.0 Figure 11-23
+    // samples change bits per frame), so let an SOF pass after the change.
+    #(2 * frame_period);
+    transfer = svt_usb_transfer::type_id::create(label);
+    // One deadline covers arbitration, submission and completion; the poll
+    // waits for its scheduled (micro)frame before the transaction runs.
+    start_timed_item(transfer, p_sequencer.xfer_sequencer, label, 4 * frame_period + topology.control_transfer_timeout, remaining);
+    // Sample the target (micro)frame after the grant so arbitration cannot move it into the past.
+    microframe = (shared_status.local_host_status.micro_frame_count +
+                  (topology.speed == USB_SPEED_FULL ? 1 : 2)) & 'h3fff;
+    transfer.cfg = usb_cfg;
+    transfer.reasonable_start_uframe_bus_interval.constraint_mode(0);
+    if (!transfer.randomize() with {
+          xfer_type == svt_usb_transfer::INTERRUPT_IN_TRANSFER;
+          device_address == topology.device_address;
+          endpoint_number == 1;
+          payload_intended_byte_count == 1;
+          // USB 2.0 5.7.3: the one-byte maximum-size packet ends the transfer.
+          aligned_transfer_ends_with_zero_length == 0;
+          start_uframe_bus_interval == microframe;
+          end_uframe_bus_interval == -1;
+          schedule_priority == 99;
+        }) begin
+      `uvm_fatal("USB_HUB_HOST", $sformatf("Unable to randomize %s", label))
+    end
+    run_owned_transfer(transfer, label, remaining);
+    if (!(transfer.status === svt_sequence_item::ACCEPT) || transfer.results_status !== 0 ||
+        transfer.completed_payload_bytes() !== 1 || transfer.payload == null) begin
+      `uvm_fatal("USB_HUB_HOST", $sformatf("%s did not return a one-byte change bitmap: status=%s results=%h bytes=%0d",
+        label, transfer.status.name(), transfer.results_status, transfer.completed_payload_bytes()))
+    end
+    bitmap = transfer.payload.data[0];
+    if (bitmap[port] !== 1'b1) begin
+      `uvm_fatal("USB_HUB_HOST", $sformatf("%s bitmap=0x%02h lacks port %0d", label, bitmap, port))
+    end
+    `uvm_info("USB_HUB_HOST", $sformatf("%s status-change bitmap=0x%02h", label, bitmap), UVM_LOW)
   endtask
 
   // USB2 11.23.1 and December 2000 errata distinguish current FS/HS hub
@@ -90,11 +145,18 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
   endfunction
 
   // Reconfigure a copy, preserving every other device's address and anchors.
+  // Moving the hub (slot 0) also moves its children's parent address so the
+  // VIP topology never references a vacated hub address.
   task set_slot_address(int unsigned slot, bit [6:0] address);
     svt_usb_configuration next_cfg;
     if (!$cast(next_cfg, usb_cfg.clone())) `uvm_fatal("USB_HUB_HOST", "Cannot clone host topology")
     if (slot >= next_cfg.remote_device_cfg.size()) `uvm_fatal("USB_HUB_HOST", "Missing native device slot")
     next_cfg.remote_device_cfg[slot].device_address = address;
+    if (slot == 0) begin
+      for (int unsigned child = 1; child < next_cfg.remote_device_cfg.size(); child++) begin
+        next_cfg.remote_device_cfg[child].connected_hub_device_address = address;
+      end
+    end
     host_agent.reconfigure(next_cfg);
     usb_cfg = next_cfg;
   endtask
@@ -159,8 +221,10 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
           status_endpoint.ep_number = data[offset + 2][3:0];
           status_endpoint.direction = svt_usb_types::IN;
           status_endpoint.ep_type = svt_usb_types::INTERRUPT;
-          status_endpoint.speed = usb_cfg.speed;
+          status_endpoint.speed = usb_cfg.remote_device_cfg[0].connected_bus_speed;
           status_endpoint.max_packet_size = {data[offset + 5], data[offset + 4]};
+          // USB 2.0 5.7.3/11.12.4: the change bitmap alone completes a status-change poll.
+          status_endpoint.allow_aligned_transfer_without_zero_length = 1;
           if (status_endpoint.max_packet_size < 1 || status_endpoint.max_packet_size > 64 || data[offset + 6] == 0) begin
             `uvm_fatal("USB_HUB_HOST", "Invalid two-port hub status endpoint size/interval")
           end
@@ -208,8 +272,9 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     void'(validate_standard_descriptor(device_data, svt_usb_types::DESC_TYPE_DEVICE));
     validate_hub_identity(device_data);
     hub_control(0, 5, 16'(topology.device_address), 0, 0, 0, "HUB_SET_ADDRESS", empty);
-    #(SCALED_SET_ADDRESS_RECOVERY);
+    #(address_recovery_time);
     set_slot_address(0, topology.device_address);
+    after_hub_address_recovery();
     hub_control(8'h80, 6, 16'h0100, 0, 18, topology.device_address, "HUB_DEVICE_ADDRESSED", device_data);
     expected = '{8'h00};
     hub_control(8'h80, 8, 0, 0, 1, topology.device_address, "HUB_UNCONFIGURED", expected);
@@ -217,6 +282,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     header = discovered_payload;
     total = {header[3], header[2]};
     configuration = header[5];
+    selected_configuration = configuration;
     if (header[0] !== 9 || header[1] !== 2 || total < 9 || total > 64 || configuration === 0) begin
       `uvm_fatal("USB_HUB_HOST", "Invalid hub configuration header")
     end
@@ -266,6 +332,10 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     if (discovered_payload[0][0] !== 1'b1 || discovered_payload[1][0] !== 1'b1) begin
       `uvm_fatal("USB_HUB_HOST", "Active downstream port is not connected/powered")
     end
+    // wPortChange bit 0 (C_PORT_CONNECTION) is pending in the port status read above.
+    if (topology.hub_status_change_poll && discovered_payload[2][0] === 1'b1) begin
+      poll_status_change(port, "HUB_STATUS_CHANGE_CONNECTION");
+    end
     hub_control(8'h23, 1, 16, 16'(port), 0, topology.device_address, "CLEAR_C_PORT_CONNECTION", empty);
     hub_control(8'h23, 3, 4, 16'(port), 0, topology.device_address, "PORT_RESET", empty);
     deadline = $realtime + topology.link_timeout;
@@ -286,6 +356,9 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
     if (discovered_payload[1][2:1] !== (topology.speed == USB_SPEED_FULL ? 2'b00 : 2'b10)) begin
       `uvm_fatal("USB_HUB_HOST", "Downstream port speed differs from requested topology")
     end
+    if (topology.hub_status_change_poll) begin
+      poll_status_change(port, "HUB_STATUS_CHANGE_RESET");
+    end
     hub_control(8'h23, 1, 20, 16'(port), 0, topology.device_address, "CLEAR_C_PORT_RESET", empty);
     #(usb_cfg.trstrcy * 1ps);
     set_slot_address(topology.init_device_anchor(port_index), 0);
@@ -293,7 +366,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
       port_index, topology.init_device_anchor(port_index)), UVM_LOW)
   endtask
 
-  // Audit the topology through USB, including the inactive DEV1 port.
+  // Audit both USB ports, including either inactive child.
   task audit_ports();
     for (int unsigned index = 0; index < 2; index++) begin
       get_port_status(index + 1);

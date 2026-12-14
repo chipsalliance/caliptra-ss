@@ -11,10 +11,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
 ---
 seed: 1
-testname: usb_ocp_ep0_retry_control
+testname: usb_axi_read_backpressure_phy_rand
 plusargs:
-  - '+UVM_TESTNAME=usb_ocp_ep0_retry_test'
-  - '+usb_ocp_ep0_retry=control'
-  - '+usb_ocp_cov'
+  - '+UVM_TESTNAME=usb_axi_read_backpressure_test'
+  - '+usb_phy_if=RAND'

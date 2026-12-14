@@ -19,3 +19,4 @@ seed: 1
 testname: usb_axi_during_usb_traffic
 plusargs:
   - '+UVM_TESTNAME=usb_axi_during_usb_traffic_test'
+  - '+usb_phy_if=RAND'

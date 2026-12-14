@@ -23,7 +23,8 @@ class usb_ocp_ep0_retry_observer extends usb_ocp_observer;
   virtual function void ocp_configure_transfer_snapshot(
       svt_usb_transfer xfer, usb_ocp_event item);
     if (control != null && xfer == control.selected_transfer &&
-        control.kind == usb_ocp_ep0_retry_control::WRITE_RETRY &&
+        control.kind inside {usb_ocp_ep0_retry_control::WRITE_RETRY,
+                             usb_ocp_ep0_retry_control::READ_STATUS_RETRY} &&
         control.loss_applied && control.expected_timeout_seen)
       item.expected_device_timeout = 1;
   endfunction

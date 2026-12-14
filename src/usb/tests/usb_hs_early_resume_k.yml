@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_hs_early_resume_k
+plusargs:
+  - '+UVM_TESTNAME=usb_hs_early_resume_test'
+  - '+usb_speed=HS'
+  - '+usb_resume_k_before_t2_ns=70000'

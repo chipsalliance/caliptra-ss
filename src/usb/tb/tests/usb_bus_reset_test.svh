@@ -23,10 +23,9 @@ class usb_bus_reset_test extends usb_base_test;
     super.new(name, parent);
   endfunction
 
-  // Require the single DEV0 hub_bypass fixture.
+  // Require the single DEV0 fixture in either topology.
   virtual function void configure_scenario_requirements(usb_scenario_requirements requirements);
     super.configure_scenario_requirements(requirements);
-    requirements.require_hub_bypass();
     requirements.require_active_devices(2'b01, 2'b01);
   endfunction
 
@@ -52,9 +51,10 @@ class usb_bus_reset_test extends usb_base_test;
       l1 ? 1 : 2), UVM_LOW)
   endfunction
 
-  // Two enumerations, optional discovery, two bulk checks and one native reset cycle.
+  // Two enumerations (plus two hub enumerations with the hub), optional discovery,
+  // two bulk checks and one native reset cycle.
   virtual function time full_speed_timeout();
-    return 2 * USB_FS_ENUMERATION_BUDGET + (l1 ? USB_FS_LPM_DISCOVERY_BUDGET : 0) +
+    return (env_cfg.hub_enabled ? 4 : 2) * USB_FS_ENUMERATION_BUDGET + (l1 ? USB_FS_LPM_DISCOVERY_BUDGET : 0) +
       USB_FS_L2_HOST_CYCLE_TIMEOUT + USB_FS_LINK_TIMEOUT + 2 * USB_FS_TRANSFER_TIMEOUT + USB_FS_FRAME_PERIOD;
   endfunction
 

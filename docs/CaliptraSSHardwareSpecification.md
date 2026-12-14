@@ -29,7 +29,7 @@
       - [USB](#usb)
   - [Caliptra Subsystem Hardware Block Diagram](#caliptra-subsystem-hardware-block-diagram)
 - [Caliptra Subsystem Architectural Flows](#caliptra-subsystem-architectural-flows)
-  - [USB Streaming Boot (Caliptra SS 2.2)](#usb-streaming-boot-caliptra-ss-22)
+  - [USB Streaming Boot (Caliptra SS 2.2)](#usb-streaming-boot)
   - [I3C Streaming Boot (Recovery) Interface](#i3c-streaming-boot-recovery-interface)
     - [Streaming Boot (Recovery) Interface hard coded logic](#streaming-boot-recovery-interface-hard-coded-logic)
     - [Hardware Registers](#hardware-registers)
@@ -330,8 +330,73 @@ Stretch Goal (Met in 2.0/2.1): DMA data payload back to destination (Caliptra)
 
 Please refer to [Caliptra Security Subsystem Specification](https://github.com/chipsalliance/Caliptra/blob/main/doc/Caliptra.md#caliptra-security-subsystem) for more details.
 
-## USB Streaming Boot (Caliptra SS 2.2)
-=================== Coming Soon ===========================
+Streaming boot requires selecting the intended recovery interface through MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` before Caliptra is released from reset. AXI streaming boot uses the I3C selection and [external SOC recovery signal muxing](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps). See the [subsystem boot sequence](#subsystem-boot-finite-state-machine-css-bootfsm) for the selection and locking requirements, including the MCU-No-ROM-Config case.
+
+## USB Streaming Boot
+
+USB streaming boot uses the OCP Secure Firmware Recovery v1.1 interface on
+Device 0 (DEV0), endpoint 0 (EP0). DEV1, the Hub, and other endpoints do not
+provide this recovery path. Standard requests to DEV0 use its legacy device
+controller and MCU firmware; hardware services claimed OCP Recovery control
+transfers without an MCU dispatch for each command. See the
+[USB recovery architecture](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#dev0-ocp-recovery)
+and the [command-level flow](CaliptraSSUSBRecoveryDiagram.md).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant RA as Recovery Agent (USB host)
+    participant MCU as Device firmware (MCU)
+    participant USB as USB hardware (DEV0)
+    participant CP as Caliptra firmware
+    MCU->>USB: Install descriptors and capability policy, initialize EP0, and connect
+    RA->>USB: Reset and enumerate
+    USB->>MCU: Notify legacy EP0 requests
+    MCU->>USB: Service enumeration requests
+    CP->>USB: Publish recovery status and platform configuration
+    RA->>USB: Discover capabilities and poll status
+    RA->>USB: Select recovery image and configure FIFO image size
+    loop Until the complete image is transferred
+        RA->>USB: Write until the batch is full or the image is complete
+        USB-->>CP: Indicate a published batch is available
+        CP->>USB: Drain the batch using Caliptra DMA
+    end
+    RA->>USB: Request image activation
+    USB-->>CP: Indicate activation request
+    CP->>CP: Authenticate and activate according to firmware policy
+    CP->>USB: Publish result and clear activation request
+    RA->>USB: Poll recovery status
+```
+
+Batch availability permits DMA to drain the published data; it is not an
+activation request. Caliptra may drain batches before activation, but ROM and
+runtime firmware must wait for `image_activated` before processing the image,
+including authentication and activation. The host can request activation
+after the complete image has been transferred.
+
+The selected USB and I3C Recovery interfaces provide Caliptra with common
+register offsets and the `payload_available` and `image_activated` indications.
+The MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` selects the recovery base
+strap and the two inputs to Caliptra; I3C is selected by `01`, and USB by
+`00` or the unsupported/reserved selections. The SoC must connect the selected
+transport's output indications to its corresponding inputs. These are DMA
+recovery indications, not the USB device or endpoint interrupts used by MCU
+firmware.
+
+Offsets from each selected Recovery base match for the Caliptra streaming
+path: `DEVICE_STATUS` at `0x030`, `RECOVERY_CTRL` at `0x03c`,
+`RECOVERY_STATUS` at `0x040`, `INDIRECT_FIFO_CTRL` at `0x048`,
+`INDIRECT_FIFO_STATUS` at `0x050`, and `INDIRECT_FIFO_DATA` at `0x068`.
+They do not imply identical physical base addresses, host protocols, optional
+commands, diagnostics, or access side effects. In particular,
+`RECOVERY_CTRL.ACTIVATE_REC_IMG` is read/write on the USB firmware interface:
+clear it by writing zero to that field while preserving the other fields. On
+I3C it is write-one-to-clear: write ones to the field to clear the request.
+Both interfaces report an activation request when the stored field is `0x0f`.
+See the
+[register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=)
+for each transport's access semantics, and the
+[integration obligations](CaliptraSSIntegrationSpecification.md#usb-recovery-bring-up-and-error-handling).
 
 ## I3C Streaming Boot (Recovery) Interface
 
@@ -357,19 +422,31 @@ Hardware registers size is fixed to multiple of 4 bytes, so that firmware can re
 
 **Note:** Accessing the same address for INDIRECT_FIFO_DATA register will write or read the FIFO. It will not be available to access randomly as specified by the specification.
 
-See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf). The register map uses example subsystem addresses.
+The recovery registers occupy `I3CCSR.I3C_EC.SecFwRecoveryIf` within the I3C CSR address space. The [I3C top-level RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/registers.rdl) places `I3C_EC` at `EC_offset`; the [extended-capability RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/ec_registers.rdl) allocates `SecFwRecoveryIf` within that region. The [recovery register RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/secure_firmware_recovery_interface.rdl) defines the block layout, beginning with `EXTCAP_HEADER` followed by `PROT_CAP_0`.
+
+See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf) for register offsets and example subsystem addresses. SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 ### Streaming Boot (Recovery) Interface Wires
 
 1. **Payload available**
 
-- The Recovery Interface (I3C target) should receive a write transaction to INDIRECT_FIFO_DATA reg from BMC - 256B + 4B (Header), and wait for each I3C write to finish. Once I3C write transaction to INDIRECT_FIFO_DATA register is completed and PEC verification is successful, then the I3C target must assert "payload_available". DMA assist must wait for "payload_available" before reading. It must read 256B or last read with remaining data.
-- The "payload_available" signal remains asserted until Recovery Interface receives Read from DMA over AXI for INDIRECT_FIFO_DATA.
+- DMA assist waits for `payload_available` before draining a batch. In normal
+  I3C mode, the receiver waits for the complete FIFO write transaction and,
+  when PEC error detection is enabled, checks its PEC before executing the
+  write. Bypass mode does not use this command validation.
+- In normal I3C mode, `payload_available` is raised when the FIFO is full or
+  when activation is requested with data in the FIFO. In bypass mode, FIFO
+  full, activation, or `REC_INTF_CFG.REC_PAYLOAD_DONE` can raise it. When
+  the raising condition has ended, the indication clears when the FIFO is
+  empty, not on the first read. Final partial-batch publication can therefore
+  depend on activation in I3C; USB uses the image-size-based publication
+  described above.
 
 2. **Image_activated**
 
-- The I3C target will assert "image_activated" signal as soon as write to RECOVERY_CTRL register is received.
-- ROM will clear “image_activated” bit by writing to RECOVERY_CTRL register via DMA assist after the image is authenticated. As defined in the OCP Recovery Specification, RECOVERY_CTRL, byte 2 is used to specify the image activation control, and is Write-1-Clear. ROM must write 0xFF to this field to clear the image recovery status, which will also result in the Recovery Interface deasserting the “image_activated” signal to Caliptra.
+- I3C asserts `image_activated` when `RECOVERY_CTRL.ACTIVATE_REC_IMG` is `0x0f`.
+- After image processing, ROM clears the request using the
+  [selected transport's access semantics](#usb-streaming-boot).
 
 ### I3C Streaming Boot (Recovery) Flow
 
@@ -381,9 +458,12 @@ Please refer to [Caliptra Subsystem OCP Streaming Boot Sequence](https://github.
 ### Caliptra ROM Requirements for OCP Streaming Boot
 
 Caliptra firmware must follow these rules when implementing the OCP Streaming Boot flow:
-* Caliptra ROM and RT Firmware must wait for "image_activated" signal to assert before processing the image.
+* Caliptra ROM and RT Firmware may drain published FIFO batches before the
+  activation request. They must wait for "image_activated" before processing
+  the image and must perform the required authentication before activation.
 * When image is sent to Caliptra Subsystem, Caliptra ROM & RT firmware must program DMA assist according to the rules defined in [OCP Streaming Boot Payloads](#ocp-streaming-boot-payloads).
-* Once the image is processed, Caliptra ROM & RT firmware must initiate a write with data 1 via DMA to clear byte 2 “Image_activated” of the RECOVERY_CTRL register. This will allow BMC (or streaming boot initiator) to initiate subsequent image writes.
+* Once the image is processed, Caliptra ROM & RT firmware must clear the
+  activation request via DMA using the selected transport's access semantics.
 
 ### I3C and Caliptra-AXI Interactions
 
@@ -392,6 +472,8 @@ Received transfer data can be obtained by the driver via a read from XFER_DATA_P
 ## AXI Streaming Boot (Recovery) Interface
 
 This feature allows streaming data or firmware by MCU over the AXI bus of the I3C module which is repurposed as a streaming boot interface while disabling I3C usage.
+
+For AXI streaming boot, set MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` to I3C and provide recovery signal muxing outside Caliptra Subsystem. Follow the [external AXI block instantiation and connection requirements](CaliptraSSIntegrationSpecification.md#soc-integration-requirements) (`CSS_I3C_1`, `CSS_I3C_2`, and `CSS_I3C_5`) and [recovery address strap guidance](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 ### AXI Streaming Boot Flow implementation
 
@@ -1143,12 +1225,14 @@ The following boot flow explains the Caliptra subsystem bootFSM sequence.
 
    b. USB AXI filtering configuration must follow the [configuration and locking requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering).
 
+   c. MCU ROM must configure MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` for the intended streaming boot interface before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`. Select I3C for I3C or AXI streaming boot and USB for USB streaming boot. `CAP_LOCK` makes `HW_CAPABILITIES` read-only until the next warm reset. Caliptra captures the selected recovery base address when it latches its subsystem straps; see [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps) for address assignment, strap connections, and the external block and signal-muxing requirements for AXI streaming boot.
+
 6. If MCU-No-ROM-Config is not set, MCU ROM will bring Caliptra out of reset by writing a MCI register (CPTRA_BOOT_GO)
 7. If MCU-No-ROM-Config is set, CSS-BootFSM waits for a Caliptra GO write from SOC to bring Caliptra out of reset.
 
    a. **Note:** MCU Reset Vector will be strapped to the MCU SRAM executable location at integration time.
 
-   b. **Note:** MCI will allow "MCI SOC CONFIG" AXI User to configure MCI registers MCU typically configures.
+   b. **Note:** MCI will allow "MCI SOC CONFIG" AXI User to configure MCI registers MCU typically configures. The trusted SOC configuration agent must perform the streaming boot interface selection described in step 5 before setting `CAP_LOCK` and before writing `CPTRA_BOOT_GO.go`.
 
    b. **Note:** MCI will allow any AXI User to write into SRAM if the LCC & debug state allows. SOC will have flexibility to implement desired logic to write to MCU SRAM to skip MCU ROM and a register bit to bring MCU out of reset. MCU will start executing from the reset vector that was strapped which enables the first fetch vector to access MCI SRAM
 8. Caliptra reset (cptra_rst_b) is deasserted.
@@ -1940,7 +2024,9 @@ MCI controls various resets for other IPs like MCU and Caliptra Core. When the `
 
 ## Combo AXI memory map
 
-The Combo (COMB) AXI interface routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The following map uses the default `USB_C_HUB_FIFO_SIZE = 176` words. Offsets are byte offsets from the SoC-assigned Combo base address.
+The Combo AXI interface (`cptra_ss_usb_combo_s_axi_if`) routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) defines their peripheral-relative offsets; the [generated Combo register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo) shows the layout at example subsystem addresses.
+
+The following map uses the default `USB_C_HUB_FIFO_SIZE = 196` words. Offsets are byte offsets from the SoC-assigned Combo base address.
 
 | Internal block | Start offset | End offset |
 |:---------------|:-------------|:-----------|
@@ -1950,16 +2036,20 @@ The Combo (COMB) AXI interface routes accesses to DEV0 control/status registers,
 | Hub control and descriptor store (parameter-dependent end) | `0x1000` | `0x13FF` |
 | Unmapped after Hub (parameter-dependent) | `0x1400` | `0x1FFF` |
 
-**`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** Calculate the boundaries as follows (`ceil` rounds up):
+The `recovery` instance identifies the recovery block base within the Combo window. Individual recovery register offsets, including `PROT_CAP_0`, are defined by the [USB recovery register RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_ocp_recovery_reg.rdl) and [generated recovery register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo.recovery). SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
+
+**`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** The calculation below is derived from the target placement in the [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) and the DWORD storage layout and rounded aperture described in the [Hub RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_hub.rdl). Round the Hub storage size up to its power-of-two aperture, add the Hub base offset, and round the resulting extent up to obtain the Combo window size. Calculate the boundaries as follows (`ceil` rounds up):
 
 ```text
-N = USB_C_HUB_FIFO_SIZE      (176 to 4096 DWORDs inclusive; default 176)
+N = USB_C_HUB_FIFO_SIZE      (196 to 4096 DWORDs inclusive; default 196)
 H = 4 * 2^ceil(log2(N))      (Hub aperture in bytes)
 U = 0x1000 + H               (first byte offset after Hub)
 C = 2^ceil(log2(U))          (Combo window size in bytes)
 ```
 
-The Hub ends at `U - 1`. The trailing unmapped range is `U` through `C - 1`; if `U == C`, no trailing unmapped region exists. 
+The Hub ends at `U - 1`. The trailing unmapped range is `U` through `C - 1`; if `U == C`, no trailing unmapped region exists.
+
+Use the matching `HUB_FIFO_WORDS` configuration in the RDL when determining the implemented layout. Size the Combo window and align its SoC base to `C`.
 
 ## Ownership and access
 

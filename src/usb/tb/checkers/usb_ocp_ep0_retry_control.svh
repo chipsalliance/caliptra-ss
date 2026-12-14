@@ -14,7 +14,7 @@
 
 class usb_ocp_ep0_retry_control extends uvm_object;
   `uvm_object_utils(usb_ocp_ep0_retry_control)
-  typedef enum {READ_RETRY, WRITE_RETRY} retry_kind_e;
+  typedef enum {READ_RETRY, WRITE_RETRY, READ_STATUS_RETRY} retry_kind_e;
   localparam string FINAL_ACK_ARM = "usb_ocp_final_in_ack_arm";
   localparam string FINAL_ACK_HIT = "usb_ocp_final_in_ack_hit";
   svt_usb_transfer original;
@@ -32,6 +32,11 @@ class usb_ocp_ep0_retry_control extends uvm_object;
   bit loss_applied;
   bit status_acked;
   bit write_committed_before_retry;
+  bit write_noncommit_checked;
+  bit read_status_baseline_checked;
+  bit read_status_noncommit_checked;
+  int unsigned read_status_data_packets;
+  int unsigned read_status_data_acks;
   bit skip_loss;
   bit expected_timeout_seen;
   int unsigned data_packets;
@@ -60,7 +65,6 @@ class usb_ocp_ep0_retry_control extends uvm_object;
         transfer.endpoint_number != 0 ||
         (!status_probe && transfer.setup_data_w_length == 0))
       `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Invalid or overlapping native CONTROL retry request")
-    original = transfer;
     selected_transfer = transfer;
     kind = selected;
     target_token = 0;
@@ -71,6 +75,11 @@ class usb_ocp_ep0_retry_control extends uvm_object;
     final_ack_retired = 0;
     final_status_data = 0;
     write_committed_before_retry = 0;
+    write_noncommit_checked = 0;
+    read_status_baseline_checked = 0;
+    read_status_noncommit_checked = 0;
+    read_status_data_packets = 0;
+    read_status_data_acks = 0;
     expected_timeout_seen = 0;
     expected_timeout_armed = 0;
     data_packets = 0;
@@ -87,6 +96,8 @@ class usb_ocp_ep0_retry_control extends uvm_object;
     status_naks = 0;
     first_bytes.delete();
     attempt_bytes.delete();
+    // Publish only after all per-request evidence has been cleared.
+    original = transfer;
     `uvm_info("OCP_EP0_RETRY_START", $sformatf(
       "kind=%s native=%0d addr=%0d command=0x%02h wLength=%0d",
       kind.name(),original.get_inst_id(),original.device_address,
@@ -98,7 +109,10 @@ class usb_ocp_ep0_retry_control extends uvm_object;
         transaction_ix < 0 || transaction_ix >= original.implementation.size() ||
         original.implementation[transaction_ix] != transaction ||
         data_tokens == 0 || data_packets == 0 ||
-        (kind == WRITE_RETRY && data_acks == 0))
+        (kind != READ_RETRY && data_acks == 0) ||
+        (kind == READ_STATUS_RETRY &&
+         (!read_status_baseline_checked || read_status_data_packets != 1 ||
+          read_status_data_acks != 1 || first_bytes.size() != 0)))
       `uvm_fatal("OCP_EP0_RETRY_INJECTION", "Loss lacks the selected native transaction and wire acceptance")
     loss_transaction = transaction;
     loss_transaction_ix = transaction_ix;
@@ -134,7 +148,10 @@ class usb_ocp_ep0_retry_control extends uvm_object;
         setup_tokens++;
         if (setup_tokens != 1)
           `uvm_fatal("OCP_EP0_RETRY_SCOPE", "Retry was replaced by another SETUP")
-      end else if (pid == (kind == READ_RETRY ? svt_usb_packet::IN : svt_usb_packet::OUT)) begin
+      end else if (kind == READ_STATUS_RETRY && pid == svt_usb_packet::IN &&
+                   loss_applied)
+        `uvm_fatal("OCP_EP0_RETRY_STATUS", "Read STATUS loss restarted the IN DATA stage")
+      else if (pid == (kind == READ_RETRY ? svt_usb_packet::IN : svt_usb_packet::OUT)) begin
         if (final_ack_status && final_ack_armed)
           `uvm_fatal("OCP_FINAL_IN_ACK", "Host repeated IN instead of proceeding to OUT STATUS")
         data_tokens++;
@@ -159,6 +176,10 @@ class usb_ocp_ep0_retry_control extends uvm_object;
       for (int i = 0; i < packet.get_payload_byte_count(); i++)
         attempt_bytes.push_back(packet.payload.get_byte_val(packet.payload_offset+i));
       if (data_direction) begin
+        if (kind == READ_STATUS_RETRY &&
+            (pid != svt_usb_packet::DATA1 || attempt_bytes.size() != 0 ||
+             read_status_data_packets != 1 || read_status_data_acks != 1))
+          `uvm_fatal("OCP_EP0_RETRY_STATUS", "OUT STATUS lacks one acknowledged read DATA and a DATA1 ZLP")
         data_packets++;
         if (data_packets == 1) begin
           first_bytes = attempt_bytes;
@@ -182,6 +203,7 @@ class usb_ocp_ep0_retry_control extends uvm_object;
           "kind=%s attempt=%0d pid=%s bytes=%p loss_applied=%0b",
           kind.name(),data_packets,pid.name(),attempt_bytes,loss_applied), UVM_NONE)
       end else begin
+        if (kind == READ_STATUS_RETRY) read_status_data_packets++;
         if (final_ack_status) begin
           if (pid != svt_usb_packet::DATA1 || attempt_bytes.size() != 0)
             `uvm_fatal("OCP_FINAL_IN_ACK", "OUT STATUS must carry a DATA1 ZLP")
@@ -202,7 +224,7 @@ class usb_ocp_ep0_retry_control extends uvm_object;
       if (kind == READ_RETRY && data_direction && loss_applied &&
           data_tokens == loss_data_tokens && pid == svt_usb_packet::ACK)
         `uvm_fatal("OCP_EP0_RETRY_INJECTION", "Host ACKed the selected lost-ACK attempt")
-      if (kind == WRITE_RETRY && data_direction && ocp_post_loss_token_seen() &&
+      if (kind != READ_RETRY && data_direction && ocp_post_loss_token_seen() &&
           !(pid inside {svt_usb_packet::ACK,svt_usb_packet::NYET}))
         `uvm_fatal("OCP_EP0_RETRY_DUPLICATE", $sformatf(
           "Accepted OUT duplicate requires ACK/NYET, received %s",
@@ -210,7 +232,11 @@ class usb_ocp_ep0_retry_control extends uvm_object;
       if (pid == svt_usb_packet::STALL)
         `uvm_fatal("OCP_EP0_RETRY_RECOVERY", "Required-success CONTROL received STALL")
       if (pid inside {svt_usb_packet::ACK,svt_usb_packet::NYET}) begin
-        if (data_direction) data_acks++;
+        if (data_direction) begin
+          data_acks++;
+          if (kind == READ_STATUS_RETRY) status_acked = 1;
+        end
+        else if (kind == READ_STATUS_RETRY) read_status_data_acks++;
         else begin
           if (final_ack_status && !final_status_data)
             `uvm_fatal("OCP_FINAL_IN_ACK", "DUT handshake did not follow OUT STATUS DATA1 ZLP")
@@ -241,15 +267,22 @@ class usb_ocp_ep0_retry_control extends uvm_object;
   function void ocp_check_completion();
     expected_timeout_armed = 0;
     `uvm_info("OCP_EP0_RETRY_RESULT", $sformatf(
-      "kind=%s native=%0d status=%s loss=%0b setups=%0d tokens=%0d data=%0d ACK_or_NYETs=%0d NAKs=%0d status_acked=%0b committed_before_retry=%0b",
+      "kind=%s native=%0d status=%s loss=%0b setups=%0d tokens=%0d data=%0d ACK_or_NYETs=%0d NAKs=%0d status_acked=%0b committed_before_retry=%0b noncommit_checked=%0b read_DATA=%0d read_ACKs=%0d status_noncommit_checked=%0b",
       kind.name(),original.get_inst_id(),original.status.name(),loss_applied,
       setup_tokens,data_tokens,data_packets,data_acks,naks,status_acked,
-      write_committed_before_retry), UVM_NONE)
+      write_committed_before_retry,write_noncommit_checked,read_status_data_packets,
+      read_status_data_acks,read_status_noncommit_checked), UVM_NONE)
     if (!loss_applied || setup_tokens != 1 || !ocp_post_loss_token_seen() ||
         data_packets <= loss_data_packets)
       `uvm_error("OCP_EP0_RETRY_INJECTION", "One-shot loss and same-CONTROL wire retry were not established")
-    if (kind == WRITE_RETRY && loss_applied && !expected_timeout_seen)
+    if (kind != READ_RETRY && loss_applied && !expected_timeout_seen)
       `uvm_error("OCP_EP0_RETRY_INJECTION", "Selected received-handshake loss lacked its expected timeout")
+    if (kind == WRITE_RETRY && loss_applied && !write_noncommit_checked)
+      `uvm_error("OCP_EP0_RETRY_DUPLICATE", "Missing public WRITE_INDEX noncommit proof after duplicate and Status")
+    if (kind == READ_STATUS_RETRY && loss_applied &&
+        (!read_status_noncommit_checked || read_status_data_packets != 1 ||
+         read_status_data_acks != 1 || first_bytes.size() != 0))
+      `uvm_error("OCP_EP0_RETRY_STATUS", "Read STATUS retry lacks single-command and unchanged-index proof")
     if (original.status != svt_sequence_item::ACCEPT || !status_acked ||
         data_acks < (kind == READ_RETRY ? 1 : 2))
       `uvm_error("OCP_EP0_RETRY_RECOVERY", "Native CONTROL retry failed to recover through acknowledged Status")

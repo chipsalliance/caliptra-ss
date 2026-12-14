@@ -19,6 +19,8 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
   bit l1;
   bit legacy_lpm_confirmed;
   bit [6:0] device_address = USB_DEFAULT_DEVICE_ADDRESS;
+  // Optional bench topology; with the hub enabled the reset also re-parks the hub's children.
+  usb_env_cfg topology;
   time scenario_timeout = 100ms;
   uvm_event dut_suspended;
   uvm_event reset_completed;
@@ -88,7 +90,7 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
       default: fail_reset("Supported native gate diagnostic syntax is +usb_native_gate_diag=0|1");
     endcase
     if (!native_gate_diag_enabled) return;
-    if (!l1 || !(usb_cfg.speed === svt_usb_types::FS)) fail_reset("Native gate diagnostics require the FS/L1 reset origin");
+    if (!l1 || !(usb_cfg.remote_device_cfg[device_anchor(device_address)].connected_bus_speed === svt_usb_types::FS)) fail_reset("Native gate diagnostics require the FS/L1 reset origin");
     if (shared_status.NOTIFY_LINK20_LPM_STATE_CHANGE == null) begin
       fail_reset("Native gate diagnostic capability missing: NOTIFY_LINK20_LPM_STATE_CHANGE");
     end
@@ -192,7 +194,7 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
         host_agent.link == null || host_agent.prot == null || scenario_timeout == 0) begin
       fail_reset("Reset requires native link/protocol observation, coordination events and a finite bound");
     end
-    if (!(usb_cfg.speed === svt_usb_types::FS) || device_address == 0 ||
+    if (!(usb_cfg.remote_device_cfg[device_anchor(device_address)].connected_bus_speed === svt_usb_types::FS) || device_address == 0 ||
         !((usb_cfg.tdrst == usb_vip_cfg_builder::vip_ps(USB_FS_RESET_DURATION)) === 1'b1) ||
         !((usb_cfg.tdrst >= usb_cfg.tdrst_min && usb_cfg.tdrst <= usb_cfg.tdrst_max) === 1'b1)) begin
       fail_reset("Reset requires an addressed FS device and coherent native FS1500us drive/check bounds");
@@ -392,10 +394,23 @@ class usb_bus_reset_host_seq extends usb_host_base_seq;
       if (native_gate_diag_enabled) native_gate_checkpoint("GATE_SOF_OFF_DONE");
     end
     if (!$cast(default_address_cfg, usb_cfg.clone())) fail_reset("Unable to clone native host configuration");
-    if (default_address_cfg.remote_device_cfg_size != 1 || default_address_cfg.remote_device_cfg[0] == null) begin
-      fail_reset("Reset fixture requires one hub_bypass native peer");
+    if (topology != null && topology.hub_enabled) begin
+      // The upstream reset returns the hub to address zero; children stay parked until the hub is rediscovered.
+      if (default_address_cfg.remote_device_cfg_size != 3) fail_reset("Hub reset fixture requires the hub and two child native peers");
+      foreach (default_address_cfg.remote_device_cfg[slot]) begin
+        if (default_address_cfg.remote_device_cfg[slot] == null) fail_reset("Hub reset fixture has a null native peer");
+      end
+      default_address_cfg.remote_device_cfg[0].device_address = 0;
+      for (int unsigned slot = 1; slot < 3; slot++) begin
+        default_address_cfg.remote_device_cfg[slot].device_address = topology.init_parked_address(slot - 1);
+        default_address_cfg.remote_device_cfg[slot].connected_hub_device_address = 0;
+      end
+    end else begin
+      if (default_address_cfg.remote_device_cfg_size != 1 || default_address_cfg.remote_device_cfg[0] == null) begin
+        fail_reset("Reset fixture requires one hub_bypass native peer");
+      end
+      default_address_cfg.remote_device_cfg[0].device_address = 0;
     end
-    default_address_cfg.remote_device_cfg[0].device_address = 0;
     host_agent.reconfigure(default_address_cfg);
     usb_cfg = default_address_cfg;
     // Arm only the passive listener; do not wait on it or gate the consumer.

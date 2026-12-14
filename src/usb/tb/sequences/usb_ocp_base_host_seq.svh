@@ -438,7 +438,7 @@ class usb_ocp_base_host_seq extends usb_host_base_seq;
     ocp_do_check_write(OCP_CMD_INDIRECT_FIFO_CTRL,data);
   endtask
 
-  task ocp_do_check_recovery();
+  virtual task ocp_do_check_recovery();
     bytes_t data;
     bytes_t chunk;
     logic [15:0] caps;

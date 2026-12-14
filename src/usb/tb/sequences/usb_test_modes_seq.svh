@@ -106,7 +106,7 @@ class usb_test_modes_seq extends usb_base_seq;
     endcase
     `uvm_info("USB_TEST_MODES", $sformatf("Enumerating a fresh device for %s", mode_name), UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_TEST_MODES", "Enumeration did not complete")
     end
@@ -170,7 +170,7 @@ class usb_test_modes_seq extends usb_base_seq;
     if (selector == TEST_SE0_NAK_MODE) begin
       ral_write32("INFO", p_sequencer.reg_model.combo.dev0_csr.INFO, 32'h0);
       in_probe = usb_test_mode_nak_host_seq::type_id::create("in_probe");
-      in_probe.device_address = p_sequencer.cfg.device_address;
+      in_probe.device_address = p_sequencer.cfg.init_device_address(0);
       in_probe.target_endpoint = endpoint;
       in_probe.payload_byte_count = READY_IN_BYTES;
       in_probe.transfer_timeout = mode_timeout;

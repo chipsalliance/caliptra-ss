@@ -386,7 +386,7 @@ class usb_high_bandwidth_iso_seq extends usb_base_seq;
 
     host_sequence = usb_high_bandwidth_iso_host_seq::type_id::create("iso_out_host_sequence");
     host_sequence.target_endpoint = endpoint;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.packet_count = packet_count;
     host_sequence.interval_base = interval_base;
     host_sequence.packet_stride = packet_stride;
@@ -434,7 +434,7 @@ class usb_high_bandwidth_iso_seq extends usb_base_seq;
 
     host_sequence = usb_high_bandwidth_iso_host_seq::type_id::create("iso_in_host_sequence");
     host_sequence.target_endpoint = endpoint;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.packet_count = packet_count;
     host_sequence.interval_base = interval_base;
     host_sequence.packet_stride = packet_stride;
@@ -459,7 +459,7 @@ class usb_high_bandwidth_iso_seq extends usb_base_seq;
     completed = 1'b0;
     `uvm_info("USB_HB_ISO", "Starting VIP-driven high-bandwidth ISO scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_HB_ISO", "Enumeration did not complete")
     end

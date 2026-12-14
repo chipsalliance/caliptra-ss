@@ -111,19 +111,11 @@ class usb_unsupported_request_seq extends usb_init_seq;
 
     host_scenario_completed = 1'b0;
     status_payload = '{8'h00, 8'h00};
-    init_host_sequence = usb_init_host_seq::type_id::create("init_host_sequence");
-    init_host_sequence.control_endpoint = ep0_out_endpoint;
-    init_host_sequence.device_address = p_sequencer.cfg.device_address;
-    init_host_sequence.link_timeout = p_sequencer.cfg.link_timeout;
-    init_host_sequence.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
-    init_host_sequence.start(p_sequencer.host_sequencer);
-    if (!init_host_sequence.completed) begin
-      `uvm_fatal("USB_UNSUPPORTED_SEQ", "Enumeration host sequence returned incomplete")
-    end
+    run_enumeration(init_host_sequence);
 
     unsupported_host_sequence = usb_unsupported_request_host_seq::type_id::create("unsupported_host_sequence");
     unsupported_host_sequence.control_endpoint = ep0_out_endpoint;
-    unsupported_host_sequence.device_address = p_sequencer.cfg.device_address;
+    unsupported_host_sequence.device_address = enumeration_address();
     unsupported_host_sequence.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
     unsupported_host_sequence.start(p_sequencer.host_sequencer);
     if (!unsupported_host_sequence.completed) begin
@@ -138,7 +130,7 @@ class usb_unsupported_request_seq extends usb_init_seq;
     reserved_test_mode_host_sequence =
         usb_unsupported_request_host_seq::type_id::create("reserved_test_mode_host_sequence");
     reserved_test_mode_host_sequence.control_endpoint = ep0_out_endpoint;
-    reserved_test_mode_host_sequence.device_address = p_sequencer.cfg.device_address;
+    reserved_test_mode_host_sequence.device_address = enumeration_address();
     reserved_test_mode_host_sequence.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
     reserved_test_mode_host_sequence.unsupported_request = SET_FEATURE_REQUEST;
     reserved_test_mode_host_sequence.request_value = TEST_MODE_FEATURE_SELECTOR;
@@ -160,7 +152,7 @@ class usb_unsupported_request_seq extends usb_init_seq;
       16'h0000,
       16'h0000,
       16'h0002,
-      p_sequencer.cfg.device_address,
+      enumeration_address(),
       expected_setup_request_count(),
       "GET_STATUS_post_stall_recovery",
       status_payload

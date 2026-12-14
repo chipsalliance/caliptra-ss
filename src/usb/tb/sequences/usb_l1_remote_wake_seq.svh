@@ -44,13 +44,14 @@ class usb_l1_remote_wake_seq extends usb_resume_recovery_seq;
     init_sequence = usb_init_seq::type_id::create("init_sequence");
     init_sequence.lpm_supported = 1'b1;
     `uvm_info("USB_L1_REMOTE", "Enumerating an LPM-capable device and discovering its BOS capabilities", UVM_LOW)
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_L1_REMOTE", "Enumeration did not complete")
     end
     discovery_sequence = usb_lpm_capability_host_seq::type_id::create("discovery_sequence");
     discovery_sequence.control_endpoint = get_endpoint(0, USB_DIRECTION_OUT);
-    discovery_sequence.device_address = p_sequencer.cfg.device_address;
+    discovery_sequence.device_address = p_sequencer.cfg.init_device_address(0);
+    discovery_sequence.device_anchor_index = p_sequencer.cfg.init_device_anchor(0);
     discovery_sequence.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
     request_count = init_sequence.serviced_request_count + usb_lpm_capability_host_seq::DISCOVERY_REQUEST_COUNT;
     fork
@@ -66,7 +67,7 @@ class usb_l1_remote_wake_seq extends usb_resume_recovery_seq;
     host_sequence = usb_l1_remote_wake_host_seq::type_id::create("host_sequence");
     host_sequence.host_suspended = host_suspended;
     host_sequence.wake_requested = wake_requested;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.link_state_timeout = resume_timeout;
     lpm_suspend_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.LPM_SUS);
     wake_permission_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.LPM_REWP);

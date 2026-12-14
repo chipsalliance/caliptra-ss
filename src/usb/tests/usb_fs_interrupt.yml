@@ -6,3 +6,4 @@ plusargs:
   - '+UVM_TESTNAME=usb_periodic_test'
   - '+usb_speed=FS'
   - '+usb_periodic_type=INTERRUPT'
+  - '+usb_phy_if=RAND'

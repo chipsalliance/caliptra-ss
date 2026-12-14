@@ -877,7 +877,9 @@ void reset_exp_reg_data(mci_reg_exp_dict_t *dict, reset_type_t reset_type, mci_r
                         }
                         dict->entries[i].expected_data = value;
                     }
-                } else {      
+                } else if (group_index == REG_GROUP_MCI_MBOX0 || group_index == REG_GROUP_MCI_MBOX1) {
+                    dict->entries[i].expected_data = reset_value;
+                } else {
                     dict->entries[i].expected_data = 0;
                 }
             }
@@ -902,11 +904,9 @@ void reset_exp_reg_data(mci_reg_exp_dict_t *dict, reset_type_t reset_type, mci_r
     // Check if CONFIG_DONE_STICKY is set; If set, expected value = previous value
     uint32_t ss_config_done_sticky;
     const mci_register_info_t *ss_config_done_sticky_reg = get_register_info(REG_GROUP_SS, 0);
-    ss_config_done_sticky = mci_reg_read(ss_config_done_sticky_reg->address);
-
-    uint32_t ss_config_done;
-    const mci_register_info_t *ss_config_done_reg = get_register_info(REG_GROUP_SS, 1);
-    ss_config_done = mci_reg_read(ss_config_done_reg->address);
+    if (get_reg_exp_data(dict, ss_config_done_sticky_reg->address, &ss_config_done_sticky)) {
+        handle_error("Missing expected SS_CONFIG_DONE_STICKY\n");
+    }
 
 
     mci_register_group_t group_index;
@@ -923,7 +923,7 @@ void reset_exp_reg_data(mci_reg_exp_dict_t *dict, reset_type_t reset_type, mci_r
     uint32_t read_intr_sts;
     uint32_t axi_user_lock;
     uint32_t cap_lock_reg_value = 0;
-    bool update_axi_user = false;
+    bool mailbox_user = false;
     bool update_config_reg = false;
     bool update_cap_lock_reg = false;
     bool reset_reason_reg = false;
@@ -964,19 +964,13 @@ void reset_exp_reg_data(mci_reg_exp_dict_t *dict, reset_type_t reset_type, mci_r
         }
     }
 
-    if (group_index == REG_GROUP_MCI_MBOX0) {
-        axi_user_lock_reg = get_register_info(REG_GROUP_MCI_MBOX0_RW1S, reg_index);
-        axi_user_lock = mci_reg_read(axi_user_lock_reg->address); // TODO use the exp_data value instead of reading the reg
-        if (axi_user_lock == 0) {
-            update_axi_user = true;
-        }
-    }
-
-    if (group_index == REG_GROUP_MCI_MBOX1) {
-        axi_user_lock_reg = get_register_info(REG_GROUP_MCI_MBOX1_RW1S, reg_index);
-        axi_user_lock = mci_reg_read(axi_user_lock_reg->address); // TODO use the exp_data value instead of reading the reg
-        if (axi_user_lock == 0) {
-            update_axi_user = true;
+    if (group_index == REG_GROUP_MCI_MBOX0 || group_index == REG_GROUP_MCI_MBOX1) {
+        mailbox_user = true;
+        axi_user_lock_reg = get_register_info(group_index == REG_GROUP_MCI_MBOX0 ?
+                                             REG_GROUP_MCI_MBOX0_RW1S : REG_GROUP_MCI_MBOX1_RW1S,
+                                             reg_index);
+        if (get_reg_exp_data(dict, axi_user_lock_reg->address, &axi_user_lock)) {
+            handle_error("Missing expected mailbox lock at 0x%08x\n", axi_user_lock_reg->address);
         }
     }
 
@@ -1020,8 +1014,13 @@ void reset_exp_reg_data(mci_reg_exp_dict_t *dict, reset_type_t reset_type, mci_r
     bool force_update = (address == SOC_MCI_TOP_MCI_REG_SS_CONFIG_DONE_STICKY);
     
     // Standard update condition
-    if (ss_config_done_sticky == 0 || reg_info->is_sticky != REG_CONFIG_DONE_STICKY || force_update || update_axi_user || update_config_reg || update_cap_lock_reg) {
+    if (ss_config_done_sticky == 0 || reg_info->is_sticky != REG_CONFIG_DONE_STICKY || force_update || update_config_reg || update_cap_lock_reg) {
         update_exp_data = true;
+    }
+
+    // Mailbox configuration uses its own lock, independently of SS_CONFIG_DONE.
+    if (mailbox_user && reg_write) {
+        update_exp_data = (axi_user_lock == 0);
     }
 
     // Special case for capabilities registers - override the above conditions
@@ -1038,6 +1037,12 @@ void reset_exp_reg_data(mci_reg_exp_dict_t *dict, reset_type_t reset_type, mci_r
     for (int i = 0; i < dict->count; i++) {
         if (dict->entries[i].address == address) {
             VPRINTF(MEDIUM, "Entry exists!\n");
+            if (reg_write && (group_index == REG_GROUP_MCI_MBOX0_RW1S ||
+                              group_index == REG_GROUP_MCI_MBOX1_RW1S ||
+                              group_index == REG_GROUP_SS)) {
+                dict->entries[i].expected_data |= value & mask;
+                return 0;
+            }
             // Update existing entry's expected data only if sticky bit is NOT set
             //if (ss_config_done_sticky == 0 || reg_info->is_sticky != REG_CONFIG_DONE_STICKY || force_update || update_axi_user || update_config_reg) {
 	        if (update_exp_data) {
