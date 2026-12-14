@@ -57,6 +57,7 @@ contents:
         - ../test_suites/caliptra_ss_usb_hs_dev_resume/caliptra_ss_usb_hs_dev_resume.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_iso_out/caliptra_ss_usb_hs_dev_iso_out.yml
         - ../test_suites/caliptra_ss_usb_fs_clock/caliptra_ss_usb_fs_clock.yml
+        - ../test_suites/caliptra_ss_usb_fs_dev_frametoggle/caliptra_ss_usb_fs_dev_frametoggle.yml
         - ../test_suites/caliptra_ss_usb_hs_conn/caliptra_ss_usb_hs_conn.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_global_suspend_L2/caliptra_ss_usb_hs_dev_global_suspend_L2.yml
         - ../test_suites/caliptra_ss_usb_hs_dev_lpm_l1/caliptra_ss_usb_hs_dev_lpm_l1.yml
