@@ -305,8 +305,8 @@ Integrators must instantiate SRAM components outside of the Caliptra Subsystem b
 | **MCU0**          | Instruction ROM       | `mcu_rom_mem_export_if`              | SoC Specific                | Read-Only       | Stores the instructions for MCU0 execution. Write-enable (we) and write-data (wdata) signals must be left unconnected, as MCU ROM has no write support. |
 | **MCU0**          | Memory Export         | `cptra_ss_mcu0_el2_mem_export`       | SoC Specific                | Read/Write      | Memory export for MCU0 access.                                                                                                           |
 | **MCU0**          | Shared Memory (SRAM)  | `cptra_ss_mci_mcu_sram_req_if`       | SoC Specific                | Read/Write      | Shared memory between MCI and MCU for data storage.                                                                                      |
-| **MAILBOX**       | MBOX0 Memory          | `cptra_ss_mci_mbox0_sram_req_if`     | SoC Specific                | Read/Write      | Memory for MBOX0 communication.                                                                                                          |
-| **MAILBOX**       | MBOX1 Memory          | `cptra_ss_mci_mbox1_sram_req_if`     | SoC Specific                | Read/Write      | Memory for MBOX1 communication.                                                                                                          |
+| **MAILBOX**       | MBOX0 Memory          | `cptra_ss_mcu_mbox0_sram_req_if`     | SoC Specific                | Read/Write      | Memory for MBOX0 communication.                                                                                                          |
+| **MAILBOX**       | MBOX1 Memory          | `cptra_ss_mcu_mbox1_sram_req_if`     | SoC Specific                | Read/Write      | Memory for MBOX1 communication.                                                                                                          |
 | **MCU0**          | MCU ROM Patch SRAM    | `cptra_ss_mcu_rom_patch_sram_req_if` | SoC Specific (`MCU_ROM_PATCH_SRAM_SIZE_KB`, optional) | Read/Write | Dedicated SRAM that MCU ROM loads a ROM patch into and fetches from. Not needed if `MCU_ROM_PATCH_SRAM_SIZE_KB` is 0. Writable only in TEST_LOCKED/TEST_UNLOCKED/DEV before Caliptra core first leaves reset. Without a patch, released as data memory once MCU RT FW is running. See [MCU ROM Patch SRAM](#mcu-rom-patch-sram). |
 | **Caliptra Core** | ICCM, DCCM            | `cptra_ss_cptra_core_el2_mem_export` | Refer to [Caliptra Core Integration Specification](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md) | Read/Write      | Interface for the Instruction and Data Closely Coupled Memory (ICCM, DCCM) of the core.                                                 |
 | **Caliptra Core** | Caliptra ROM          | `cptra_ss_cptra_core_imem`           | Refer to [Caliptra Core Integration Specification](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md) | Read-Only       | Interface for Caliptra ROM.                                                                                                              |
@@ -355,7 +355,6 @@ The following USB parameters are set on [caliptra_ss_top](../src/integration/rtl
 | External | input     | 64     | `cptra_ss_strap_mci_base_addr_i`          | MCI base address strap input             |
 | External | input     | 64     | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB recovery-interface base address; see [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps). |
 | External | input     | 64     | `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | I3C recovery-interface base address; see [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps). |
-| External | input     | 64     | `cptra_ss_strap_external_staging_area_base_addr_i` | External staging area base address input |
 | External | input     | 64     | `cptra_ss_strap_otp_fc_base_addr_i`       | OTP FC base address strap input          |
 | External | input     | 64     | `cptra_ss_strap_uds_seed_base_addr_i`     | UDS seed base address strap input        |
 | External | input     | 32     | `cptra_ss_strap_prod_debug_unlock_auth_pk_hash_reg_bank_offset_i` | Prod debug unlock auth PK hash reg bank offset input |
@@ -405,6 +404,7 @@ Internally, strap values are consumed at different points during the boot sequen
 | `rdata`         | DW                     | input           | output          |
 | `rresp`         | $bits(axi_resp_e)      | input           | output          |
 | `rid`           | IW                     | input           | output          |
+| `ruser`         | UW                     | input           | output          |
 | `rlast`         | 1                      | input           | output          |
 | `rvalid`        | 1                      | input           | output          |
 | `rready`        | 1                      | output          | input           |
@@ -423,16 +423,20 @@ Internally, strap values are consumed at different points during the boot sequen
 | `awready`       | 1                      | input           | output          |
 | `wdata`         | DW                     | output          | input           |
 | `wstrb`         | DW/8                   | output          | input           |
+| `wuser`         | UW                     | output          | input           |
 | `wvalid`        | 1                      | output          | input           |
 | `wready`        | 1                      | input           | output          |
 | `wlast`         | 1                      | output          | input           |
 | `bresp`         | $bits(axi_resp_e)      | input           | output          |
 | `bid`           | IW                     | input           | output          |
+| `buser`         | UW                     | input           | output          |
 | `bvalid`        | 1                      | input           | output          |
 | `bready`        | 1                      | output          | input           |
 
 
 ### Caliptra Subsystem Top Interface & Signals
+
+Widths are in bits. `$bits(type)` gives the width of the RTL type. Interface widths are `na` because each member has its own width. The linked memory-interface types define member widths and directions.
 
 | Facing   | Type      | width | Signal or Interface Name             | Description                              |
 |:---------|:----------|:------|:-------------------------------------|:-----------------------------------------|
@@ -477,17 +481,17 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | input     | 32 bits per entry; `USB_COMBO_NUM_PRIV_AXI_USERS` entries | `cptra_ss_usb_combo_priv_axi_users_i` | AXI USER values allowed on the Combo and DEV0 memory interfaces; see [hardware matching semantics](CaliptraSSHardwareSpecification.md#axi-user-filtering). |
 | External | input     | 1     | `cptra_ss_usb_dev1_enable_axi_user_filtering_i` | Active-high AXI USER filter enable for the DEV1 CSR and DEV1 memory interfaces; see [hardware filter behavior](CaliptraSSHardwareSpecification.md#axi-user-filtering). |
 | External | input     | 32 bits per entry; `USB_DEV1_NUM_PRIV_AXI_USERS` entries | `cptra_ss_usb_dev1_priv_axi_users_i` | AXI USER values allowed on the DEV1 CSR and DEV1 memory interfaces; see [hardware matching semantics](CaliptraSSHardwareSpecification.md#axi-user-filtering). |
-| External | input     | na    | `cptra_ss_lc_axi_wr_req_i`           | LC controller AXI write request input    |
-| External | output    | na    | `cptra_ss_lc_axi_wr_rsp_o`           | LC controller AXI write response output  |
-| External | input     | na    | `cptra_ss_lc_axi_rd_req_i`           | LC controller AXI read request input     |
-| External | output    | na    | `cptra_ss_lc_axi_rd_rsp_o`           | LC controller AXI read response output   |
+| External | input     | `$bits(axi_struct_pkg::axi_wr_req_t)` | `cptra_ss_lc_axi_wr_req_i`           | LC controller AXI write request input    |
+| External | output    | `$bits(axi_struct_pkg::axi_wr_rsp_t)` | `cptra_ss_lc_axi_wr_rsp_o`           | LC controller AXI write response output  |
+| External | input     | `$bits(axi_struct_pkg::axi_rd_req_t)` | `cptra_ss_lc_axi_rd_req_i`           | LC controller AXI read request input     |
+| External | output    | `$bits(axi_struct_pkg::axi_rd_rsp_t)` | `cptra_ss_lc_axi_rd_rsp_o`           | LC controller AXI read response output   |
 | External | input     | 128   | `cptra_ss_raw_unlock_token_hashed_i` | Hashed token for RAW unlock              |
-| External | input     | na    | `cptra_ss_otp_core_axi_wr_req_i`     | OTP controller AXI write request input   |
-| External | output    | na    | `cptra_ss_otp_core_axi_wr_rsp_o`     | OTP controller AXI write response output |
-| External | input     | na    | `cptra_ss_otp_core_axi_rd_req_i`     | OTP controller AXI read request input    |
-| External | output    | na    | `cptra_ss_otp_core_axi_rd_rsp_o`     | OTP controller AXI read response output  |
+| External | input     | `$bits(axi_struct_pkg::axi_wr_req_t)` | `cptra_ss_otp_core_axi_wr_req_i`     | OTP controller AXI write request input   |
+| External | output    | `$bits(axi_struct_pkg::axi_wr_rsp_t)` | `cptra_ss_otp_core_axi_wr_rsp_o`     | OTP controller AXI write response output |
+| External | input     | `$bits(axi_struct_pkg::axi_rd_req_t)` | `cptra_ss_otp_core_axi_rd_req_i`     | OTP controller AXI read request input    |
+| External | output    | `$bits(axi_struct_pkg::axi_rd_rsp_t)` | `cptra_ss_otp_core_axi_rd_rsp_o`     | OTP controller AXI read response output  |
 | External | input     | 256   | `cptra_ss_cptra_obf_key_i`           | Caliptra core obfuscation key input      |
-| External | input     | `CLP_CSR_HMAC_KEY_DWORDS` | `cptra_ss_cptra_csr_hmac_key_i` | Caliptra core CSR HMAC key input |
+| External | input     | `32 * CLP_CSR_HMAC_KEY_DWORDS` | `cptra_ss_cptra_csr_hmac_key_i` | Caliptra core CSR HMAC key; 16 32-bit words by default. |
 | External | input     | 1     | `cptra_ss_cptra_core_jtag_tck_i`     | JTAG clock input                         |
 | External | input     | 1     | `cptra_ss_cptra_core_jtag_tms_i`     | JTAG TMS input                           |
 | External | input     | 1     | `cptra_ss_cptra_core_jtag_tdi_i`     | JTAG TDI input                           |
@@ -499,10 +503,11 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | input    | 1     | `cptra_ss_cptra_generic_fw_exec_ctrl_2_mcu_i` | Generic firmware execution control bit 2 for MCU input |
 | External | output    | 1     | `cptra_ss_all_error_fatal_o` | Caliptra SS fatal error |
 | External | output    | 1     | `cptra_ss_all_error_non_fatal_o` | Caliptra SS non-fatal error |
-| External | input     | na    | `cptra_ss_lc_ctrl_jtag_i`            | LC controller JTAG request input         |
-| External | output    | na    | `cptra_ss_lc_ctrl_jtag_o`            | LC controller JTAG response output       |
-| External | interface | na    | `cptra_ss_cptra_core_el2_mem_export` | Caliptra core EL2 memory export interface |
-| External | interface | na    | `mcu_rom_mem_export_if`              | MCU ROM memory export interface. Write-enable (we) and write-data (wdata) signals must be left unconnected, as MCU ROM has no write support. |
+| External | input     | `$bits(jtag_pkg::jtag_req_t)` | `cptra_ss_lc_ctrl_jtag_i`            | LC controller JTAG request input         |
+| External | output    | `$bits(jtag_pkg::jtag_rsp_t)` | `cptra_ss_lc_ctrl_jtag_o`            | LC controller JTAG response output       |
+| External | [el2_mem_if.veer_sram_src](../third_party/caliptra-rtl/src/riscv_core/veer_el2/rtl/lib/el2_mem_if.sv) | na | `cptra_ss_cptra_core_el2_mem_export` | Caliptra core EL2 memory export interface |
+| External | [abr_mem_if.req](../third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/rtl/abr_mem_if.sv) | na | `abr_memory_export_req` | Adams Bridge SRAM interface. |
+| External | [axi_mem_if.request](../src/axi_mem/rtl/axi_mem_if.sv) | na | `mcu_rom_mem_export_if` | MCU ROM memory export interface. Write-enable (we) and write-data (wdata) signals must be left unconnected, as MCU ROM has no write support. |
 | External | output    | 1     | `cptra_ss_cptra_core_mbox_sram_cs_o` | Mailbox SRAM chip select output          |
 | External | output    | 1     | `cptra_ss_cptra_core_mbox_sram_we_o` | Mailbox SRAM write enable output         |
 | External | output    | `CPTRA_MBOX_ADDR_W` | `cptra_ss_cptra_core_mbox_sram_addr_o` | Mailbox SRAM address output |
@@ -519,13 +524,14 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | input     | 4     | `cptra_ss_cptra_core_itrng1_data_i`  | Internal TRNG data input, physical noise source 1. May be tied to 0 when `cptra_ss_cptra_core_itrng1_en_i` is 0 |
 | External | input     | 1     | `cptra_ss_cptra_core_itrng1_valid_i` | Internal TRNG valid input, physical noise source 1. May be tied to 0 when `cptra_ss_cptra_core_itrng1_en_i` is 0 |
 | External | input     | 1     | `cptra_ss_cptra_core_itrng1_en_i`    | Enables the secondary noise source (dual-iTRNG). 1: the Caliptra core `entropy_combiner` seeds CSRNG with `SHA3-384(ES0\|\|ES1)`. 0: single-source bypass, source 1 unused. Tie to 0 to retain single-iTRNG behavior |
-| External | interface | na    | `cptra_ss_mci_mcu_sram_req_if`       | MCI MCU SRAM request interface           |
-| External | interface | na    | `cptra_ss_mci_mbox0_sram_req_if`     | MCI mailbox 0 SRAM request interface     |
-| External | interface | na    | `cptra_ss_mci_mbox1_sram_req_if`     | MCI mailbox 1 SRAM request interface     |har
-| External | interface | na    | `cptra_ss_mcu_rom_patch_sram_req_if` | MCI MCU ROM patch SRAM request interface |
+| External | [mci_mcu_sram_if.request](../src/mci/rtl/mci_mcu_sram_if.sv) | na | `cptra_ss_mci_mcu_sram_req_if` | MCI MCU SRAM request interface |
+| External | [mci_mcu_sram_if.request](../src/mci/rtl/mci_mcu_sram_if.sv) | na | `cptra_ss_mcu_mbox0_sram_req_if` | MCI mailbox 0 SRAM request interface |
+| External | [mci_mcu_sram_if.request](../src/mci/rtl/mci_mcu_sram_if.sv) | na | `cptra_ss_mcu_mbox1_sram_req_if` | MCI mailbox 1 SRAM request interface |
+| External | [mci_mcu_sram_if.request](../src/mci/rtl/mci_mcu_sram_if.sv) | na | `cptra_ss_mcu_rom_patch_sram_req_if` | MCI MCU ROM patch SRAM request interface |
 | External | output    | 1     | `cptra_ss_soc_mcu_mbox0_data_avail`  | MCU Mailbox0 data available output            |
 | External | output    | 1     | `cptra_ss_soc_mcu_mbox1_data_avail`  | MCU Mailbox1 data available output            |
-| External | interface | na    | `cptra_ss_mcu0_el2_mem_export`       | MCU0 EL2 memory export interface         |
+| External | [css_mcu0_el2_mem_if.veer_sram_icache_src](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_el2_mem_if.sv) | na | `cptra_ss_mcu0_el2_mem_export` | MCU0 EL2 memory export interface |
+| External | input | `pt.PIC_TOTAL_INT - VEER_INTR_EXT_LSB + 1` | `cptra_ss_mcu_ext_int` | External MCU interrupts; default range `[255:6]`. See [MCU External Interrupt Connections](#mcu-external-interrupt-connections). |
 | External | input     | 64    | `cptra_ss_usb_dev0_mem_q_i` | Data read from DEV0 SRAM. |
 | External | output    | 64    | `cptra_ss_usb_dev0_mem_d_o` | Data to write to DEV0 SRAM. |
 | External | output    | 1     | `cptra_ss_usb_dev0_mem_cs_o` | DEV0 SRAM chip select. |
@@ -579,12 +585,21 @@ Internally, strap values are consumed at different points during the boot sequen
 | External |input      |   1   | `cptra_ss_lc_sec_volatile_raw_unlock_en_i`        | Enables Volatile TEST_UNLOCKED0 state transition infra (see [Volatile-Unlock](./CaliptraSSHardwareSpecification.md#exception-non-volatile-debugging-infrastructure-and-initial-raw-state-operations))|
 | External | output    | 1     | `cptra_ss_dbg_manuf_enable_o`    | Indication that the debug is unlocked for manufacturing state and this is set by Caliptra Core        |
 | External | output    | 64    | `cptra_ss_cptra_core_soc_prod_dbg_unlock_level_o`    | Indication that the debug is unlocked for production state. Each bit represents a debug level. Currently, 8-bit is supported with Caliptra ROM |
-| External | output    | na     | `caliptra_ss_life_cycle_steady_state_o`    | Life-cycle state broadcasted by fuse macro for any additional SOC specific use cases       |
+| External | output    | `$bits(lc_ctrl_state_pkg::lc_state_e)` | `caliptra_ss_life_cycle_steady_state_o` | Life-cycle state from the fuse macro; 320 bits by default. |
 | External | output  | 1     | `caliptra_ss_otp_state_valid_o`              | One-bit valid indicator for the broadcast life-cycle state (`caliptra_ss_life_cycle_steady_state_o`).                                |
 | External | output | 1 | `caliptra_ss_volatile_raw_unlock_success_o` | Asserted when the life-cycle controller grants the volatile-unlock state and remains asserted until the next power-cycle. This transition bypasses the fuse macro, so `caliptra_ss_life_cycle_steady_state_o` and `caliptra_ss_otp_state_valid_o` do not reflect it. |
 | External | output | 1 | `cptra_ss_otp_dft_en_o` | Fuse macro wrapper DFT enable. High only when the OTP life cycle state is valid, the Life Cycle Controller DFT enable is `On`, and the steady-state life cycle is not `RMA`. Gates debug of the non-secret fuse macro wrapper logic only; it provides no path to scan the secret partitions. See [FC Macro Test Interface](#fc-macro-test-interface). |
-| External | output    | na     | `cptra_ss_lc_escalate_en_o`    | Life-cycle controller signal indicating that escalation is enabled at LCC and FC       |
-| External | output    | na     | `cptra_ss_lc_check_byp_en_o`    | Life-cycle controller signal that bypasses the fuse controller's life-cycle partition consistency checks during a life-cycle transition. Not related to the clock switch.     |
+| External | output    | `$bits(lc_ctrl_pkg::lc_tx_t)` | `cptra_ss_lc_escalate_en_o` | Life-cycle controller signal indicating that escalation is enabled at LCC and FC |
+| External | output    | `$bits(lc_ctrl_pkg::lc_tx_t)` | `cptra_ss_lc_check_byp_en_o` | Life-cycle controller signal that bypasses the fuse controller's life-cycle partition consistency checks during a life-cycle transition. Not related to the clock switch. |
+| External | output | `$bits(lc_ctrl_pkg::lc_tx_t)` | `cptra_ss_lc_clk_byp_req_o` | Encoded clock-bypass request to the SoC. |
+| External | input | `$bits(lc_ctrl_pkg::lc_tx_t)` | `cptra_ss_lc_clk_byp_ack_i` | Encoded clock-bypass acknowledgment from the SoC. |
+| External | input | 1 | `cptra_ss_lc_ctrl_scan_rst_ni_i` | LC controller scan reset, active low. |
+| External | input | 1 | `cptra_ss_lc_esclate_scrap_state0_i` | SCRAP escalation input 0. |
+| External | input | 1 | `cptra_ss_lc_esclate_scrap_state1_i` | SCRAP escalation input 1. |
+| External | output | 1 | `cptra_ss_soc_dft_en_o` | DFT enable for the SoC. |
+| External | output | 1 | `cptra_ss_soc_hw_debug_en_o` | Hardware debug enable for the SoC. |
+| External | input | `$bits(otp_ctrl_pkg::prim_generic_otp_outputs_t)` | `cptra_ss_fuse_macro_outputs_i` | Response from the fuse macro. |
+| External | output | `$bits(otp_ctrl_pkg::prim_generic_otp_inputs_t)` | `cptra_ss_fuse_macro_inputs_o` | Request to the fuse macro. |
 | External | output    | 64    | `cptra_ss_mci_generic_output_wires_o` | Generic output wires for MCI            |
 | External | input     | 1     | `cptra_ss_mcu_jtag_tck_i`            | MCU JTAG clock input                     |
 | External | input     | 1     | `cptra_ss_mcu_jtag_tms_i`            | MCU JTAG TMS input                       |
@@ -605,14 +620,15 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 1     | `cptra_ss_i3c_recovery_image_activated_o`                | I3C Recovery image-activation request indication.                  |
 | External | input     | 1     | `cptra_ss_i3c_recovery_image_activated_i`                | I3C Recovery image-activation request indication to Caliptra Core.                   |
 | External | input     | 64    | `cptra_ss_cptra_core_generic_input_wires_i` | Generic input wires for Caliptra core |
+| External | output    | 64    | `cptra_ss_cptra_core_generic_output_wires_o` | Generic output wires for Caliptra core. |
 | External | input     | 1     | `cptra_ss_cptra_core_scan_mode_i`    | Caliptra core and USB scan mode input. See [USB Scan Mode](#usb-scan-mode) for its USB effects. |
 | External | input     | 1     | `cptra_ss_usb_scan_pie_clk_sel_i`    | USB PIE clock select while `cptra_ss_cptra_core_scan_mode_i` is high: `0` selects `cptra_ss_usb_utmi_clk_i`, `1` selects `cptra_ss_usb_ulpi_clk_i`. Ignored while scan mode is low. See [USB Scan Mode](#usb-scan-mode). Not synchronized internally; must be held static. **Clock:** asynchronous. |
 | External | output    | 1     | `cptra_error_fatal`                  | Fatal error output                       |
 | External | output    | 1     | `cptra_error_non_fatal`              | Non-fatal error output                   |
 | External | output    | 1     | `cptra_ss_mcu_halt_status_o`         | MCU halt status                          |
-| External | output    | 1     | `cptra_ss_mcu_halt_status_i`         | MCU halt status input used by MCI        |
+| External | input     | 1     | `cptra_ss_mcu_halt_status_i`         | MCU halt status input used by MCI        |
 | External | output    | 1     | `cptra_ss_mcu_halt_ack_o`            | MCU halt ack                             |
-| External | output    | 1     | `cptra_ss_mcu_halt_ack_i`            | MCU halt ack input used by MCI           |
+| External | input     | 1     | `cptra_ss_mcu_halt_ack_i`            | MCU halt ack input used by MCI           |
 | External | output    | 1     | `cptra_ss_mcu_halt_req_o`            | MCU halt request                         |
 
 ## Integration Requirements
@@ -1105,7 +1121,9 @@ By following this linker script configuration, the **validation** firmware can b
 |--------------------------------|-----------------------------------------------------------------------------|
 |  1              | MCI interrupts see [MCI interrupt spec](./CaliptraSSHardwareSpecification.md#mci-interrupts) and [MCI interrupt registers](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg.intr_block_rf)    |
 |  2              | I3C Interrupts    |
-| 255:3 | Exposed to SOC via `cptra_ss_mcu_ext_int`|
+|  3              | USB DEV0 interrupt |
+|  4:5            | Reserved |
+| `pt.PIC_TOTAL_INT:VEER_INTR_EXT_LSB` (default `255:6`) | External interrupts via `cptra_ss_mcu_ext_int` |
 
 # Fuse Controller
 
@@ -1593,14 +1611,14 @@ Facing      | Type       | width  | Name                  |  External Name in So
 External    |input       |   1    | `clk_i`               | `cptra_ss_clk_i`                    | clock         |
 External    |input       |   1    | `rst_ni`              | `cptra_ss_rst_b_i`                  | LC controller reset input, active low|
 External    |input       |   1    | `lc_sec_volatile_raw_unlock_en_i`              | `cptra_ss_lc_sec_volatile_raw_unlock_en_i`                  | Enables Volatile TEST_UNLOCKED0 state transition infra|
-External    |input       |   1    | `raw_unlock_token_hashed_i`    | `cptra_ss_raw_unlock_token_hashed_i`         | Hashed token for RAW unlock |
+External    |input       |   128  | `raw_unlock_token_hashed_i`    | `cptra_ss_raw_unlock_token_hashed_i`         | Hashed token for RAW unlock |
 External    |input       |   1    | `Allow_RMA_or_SCRAP_on_PPD`    | `cptra_ss_lc_Allow_RMA_or_SCRAP_on_PPD_i`    | This is GPIO strap pin. This pin should be high until LC completes its state transition to RMA or SCRAP.|
-External    |interface   |   1    | `axi_wr_req`          | `cptra_ss_lc_axi_wr_req_i`          | LC controller AXI write request input |
-External    |interface   |   1    | `axi_wr_rsp`          | `cptra_ss_lc_axi_wr_rsp_o`          | LC controller AXI write response output|
-External    |interface   |   1    | `axi_rd_req`          | `cptra_ss_lc_axi_rd_req_i`          | LC controller AXI read request input |
-External    |interface   |   1    | `axi_rd_rsp`          | `cptra_ss_lc_axi_rd_rsp_o`          | LC controller AXI read response output |
-External    |interface   |   1    | `jtag_i`              | `cptra_ss_lc_ctrl_jtag_i`           | LC controller JTAG input ports  |
-External    |interface   |   1    | `jtag_o`              | `cptra_ss_lc_ctrl_jtag_o`           | LC controller JTAG output ports|
+External    |input       | `$bits(axi_struct_pkg::axi_wr_req_t)` | `axi_wr_req` | `cptra_ss_lc_axi_wr_req_i` | LC controller AXI write request input |
+External    |output      | `$bits(axi_struct_pkg::axi_wr_rsp_t)` | `axi_wr_rsp` | `cptra_ss_lc_axi_wr_rsp_o` | LC controller AXI write response output |
+External    |input       | `$bits(axi_struct_pkg::axi_rd_req_t)` | `axi_rd_req` | `cptra_ss_lc_axi_rd_req_i` | LC controller AXI read request input |
+External    |output      | `$bits(axi_struct_pkg::axi_rd_rsp_t)` | `axi_rd_rsp` | `cptra_ss_lc_axi_rd_rsp_o` | LC controller AXI read response output |
+External    |input       | `$bits(jtag_pkg::jtag_req_t)` | `jtag_i` | `cptra_ss_lc_ctrl_jtag_i` | LC controller JTAG request input |
+External    |output      | `$bits(jtag_pkg::jtag_rsp_t)` | `jtag_o` | `cptra_ss_lc_ctrl_jtag_o` | LC controller JTAG response output |
 External    |input       |   1    | `scan_rst_ni`         | `cptra_ss_lc_ctrl_scan_rst_ni_i`    | LC controller scan reset input, active low|
 Internal    |output      |   3    | `alerts`              |                                     | Alert outputs generated by LCC if there is an error due to one of following: register bus, lc state and fuse programming |
 External    |input       |   1    | `esc_scrap_state0`    | `cptra_ss_lc_esclate_scrap_state0_i`| An escalation input that leads LC controller to enter into SCRAP mode  |
@@ -1614,14 +1632,13 @@ Internal    |struct      |   1    | `lc_otp_program_i`    |                     
 Internal    |struct      |   1    | `otp_lc_data_i`       |                                     | Broadcasted values from the fuse controller |
 Internal    |output      |   1    | `lc_dft_en_o`         |                                     | DFT enable to MCI |
 Internal    |output      |   1    | `lc_hw_debug_en_o`    |                                     | CLTAP enable to MCI |
-Internal    |output      |   1    | `lc_escalate_en_o`    |  `cptra_ss_lc_escalate_en_o`        | Broadcast signal to promote escalation in SoC |
-Internal    |output      |   1    | `lc_check_byp_en_o`   |  `cptra_ss_lc_check_byp_en_o`       | Bypasses the fuse controller's life-cycle partition consistency checks during a life-cycle transition |
-External    |output      |   1    | `lc_clk_byp_req_o`    | `cptra_ss_lc_clk_byp_req_o`         | Request to the SoC to switch `cptra_ss_clk_i` to a stable external clock source; stays asserted until the LCC is reset |
-External    |input       |   1    | `lc_clk_byp_ack_i`    | `cptra_ss_lc_clk_byp_ack_i`         | Acknowledgment from the SoC that `cptra_ss_clk_i` has been switched to the external clock source              |
+External    |output      | `$bits(lc_ctrl_pkg::lc_tx_t)` | `lc_escalate_en_o` | `cptra_ss_lc_escalate_en_o` | Broadcast signal to promote escalation in SoC |
+External    |output      | `$bits(lc_ctrl_pkg::lc_tx_t)` | `lc_check_byp_en_o` | `cptra_ss_lc_check_byp_en_o` | Bypasses the fuse controller's life-cycle partition consistency checks during a life-cycle transition |
+External    |output      | `$bits(lc_ctrl_pkg::lc_tx_t)` | `lc_clk_byp_req_o` | `cptra_ss_lc_clk_byp_req_o` | Request to the SoC to switch `cptra_ss_clk_i` to a stable external clock source; stays asserted until the LCC is reset |
+External    |input       | `$bits(lc_ctrl_pkg::lc_tx_t)` | `lc_clk_byp_ack_i` | `cptra_ss_lc_clk_byp_ack_i` | Acknowledgment from the SoC that `cptra_ss_clk_i` has been switched to the external clock source |
 Internal    |input       |   1    | `otp_device_id_i`     |                                     | Unused port              |
 Internal    |input       |   1    | `otp_manuf_state_i`   |                                     | Unused port               |
 Internal    |output      |   1    | `hw_rev_o`            |                                     | Unused port              |
-Internal    |input       |   253  | `cptra_ss_mcu_ext_int` |                                     | Reflection of HW revision ID read from fuse controller              |
 
 
 ## Fuse Macro Memory Map / Fuse Controller CSR Address Map
@@ -1894,7 +1911,7 @@ If there is an issue within MCI whether it be the Boot Sequencer or another comp
 |:-------- |:------ |:----- |:------------- |:-------------------------------------------------------------------------- |
 | External | Input  | 1     | `mci_pwrgood` |  Active high power good indicator. Deepest reset domain for MCI.             |
 | External | Input  | 1     | `mci_rst_b`   |  Active low asynchronous reset for MCI.                                      |
-| External | Input  | 1     | `cptra_ss_rst_b_o`   |  Active low asyn reset for Caliptra SS. Delayed version of `mci_rst_b` in order to gate `cptra_ss_rdc_clk_cg` and `mcu_clk_cg` before reset assertions for RDC purposes. When `scan_mode` is set, this is directly controlle  by `mci_rst_b`                                     |
+| External | Output | 1     | `cptra_ss_rst_b_o` | Active-low Caliptra SS reset. Delayed from `mci_rst_b` to stop `cptra_ss_rdc_clk_cg` and `mcu_clk_cg` before reset. In `scan_mode`, `mci_rst_b` controls this reset directly. |
 | External | Output | 1     | `mcu_rst_b`   | Reset for MCU. When `scan_mode` is set, this is directly controlled by `mci_rst_b`. Exposed as `cptra_ss_mcu_rst_b_o` externally. |
 | External | Output | 1     | `cptra_rst_b` | Reset for Caliptra. When `scan_mode` is set, this is directly controlled by `mci_rst_b`. Exposed as `cptra_ss_mci_cptra_rst_b_o` externally.  |
 
@@ -1940,8 +1957,8 @@ If there is an issue within MCI whether it be the Boot Sequencer or another comp
 | Facing            | Type      | Width | Name                  |  Description                                                                                                                                            |
 |:------------------|:----------|:------|:----------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Internal | output | 32     | `mcu_reset_vector`     | MCU reset vector |
-| Internal | output | 1     | `mcu_cpu_halt_req_o`     | MCU halt request, used by MCI boot FSM. Exposed as ouput to SOC as `cptra_ss_mcu_halt_req_o` |
-| Internal | input | 1     | `mcu_cpu_halt_ack_i`     | MCU halt ack, used by MCI boot FSM. Exposed as output to SOC as `cptra_ss_mcu_halt_ack_i`|
+| External/Internal | output | 1 | `mcu_cpu_halt_req_o` | MCU halt request from MCI. Exposed to the SoC as `cptra_ss_mcu_halt_req_o`. |
+| External/Internal | input | 1 | `mcu_cpu_halt_ack_i` | MCU halt ack input to MCI. Exposed to the SoC as `cptra_ss_mcu_halt_ack_i`. |
 | External/Internal | input | 1     | `mcu_cpu_halt_status_i`     | MCU halt status, used by MCI boot FSM, and exposed as input to SOC as `cptra_ss_mcu_halt_status_i` |
 | Internal | output | 1     | `mcu_dmi_core_enable`     | MCU DMI Core Enable |
 | Internal | output | 1     | `mcu_dmi_uncore_enable`     | MCU DMI Uncore Enable |
