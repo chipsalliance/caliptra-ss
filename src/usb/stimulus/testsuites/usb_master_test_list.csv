@@ -253,3 +253,7 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dual_dev_toggle_explicit             
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_traffic                         , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_toggle                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_toggle_explicit                 , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_lpm_stall                                    , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_lpm_stall                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_lpm_stall                                    , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_lpm_stall                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100

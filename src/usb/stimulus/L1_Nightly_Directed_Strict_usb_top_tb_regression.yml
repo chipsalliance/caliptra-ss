@@ -200,3 +200,7 @@ contents:
         - ../tests/usb_fs_hub_dual_dev_traffic.yml
         - ../tests/usb_fs_hub_dual_dev_toggle.yml
         - ../tests/usb_fs_hub_dual_dev_toggle_explicit.yml
+        - ../tests/usb_hs_lpm_stall.yml
+        - ../tests/usb_hs_hub_lpm_stall.yml
+        - ../tests/usb_fs_lpm_stall.yml
+        - ../tests/usb_fs_hub_lpm_stall.yml

@@ -609,9 +609,13 @@ package usb_tb_pkg;
   `include "sequences/usb_address_randomization_host_seq.svh"
   `include "sequences/usb_address_randomization_seq.svh"
   `include "sequences/usb_lpm_token_seq.svh"
+  `include "sequences/usb_lpm_refused_token_host_seq.svh"
+  `include "sequences/usb_lpm_hub_port_host_seq.svh"
+  `include "sequences/usb_lpm_stall_seq.svh"
   `include "sequences/usb_data_packet_validation_seq.svh"
   `include "tests/usb_address_randomization_test.svh"
   `include "tests/usb_lpm_token_test.svh"
+  `include "tests/usb_lpm_stall_test.svh"
   `include "tests/usb_data_packet_validation_test.svh"
   `include "tests/usb_interrupt_in_handshake_test.svh"
 endpackage
