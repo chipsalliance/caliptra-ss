@@ -195,6 +195,7 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
 
   task ocp_do_check_parameter_sample(bytes_t received_caps);
     logic [15:0] features;
+    bit all_reset_features;
     logic [7:0] valid_cms;
     logic [7:0] invalid_cms;
     logic [7:0] reserved;
@@ -202,6 +203,9 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     bytes_t data;
     int unsigned count;
     features = {received_caps[OCP_OFF_PC_AGENT_CAPS_HI],received_caps[OCP_OFF_PC_AGENT_CAPS_LO]};
+    all_reset_features = features[OCP_CAP_DEVICE_RESET] && features[OCP_CAP_MGMT_RESET] &&
+      features[OCP_CAP_FORCED_RECOVERY] && features[OCP_CAP_FLASHLESS_BOOT] &&
+      features[OCP_CAP_INTERFACE_ISOLATION];
     count = received_caps[OCP_OFF_PC_CMS_COUNT];
     valid_cms = 8'($urandom_range(count-1,0));
     invalid_cms = 8'($urandom_range(255,count));
@@ -250,15 +254,17 @@ class usb_ocp_unsupported_parameter_host_seq extends usb_ocp_base_host_seq;
     // Exactly one of the 32 advertisements enables all five reset features.
     // All retention/RTC checks for this real USB-set request have retired;
     // no reset consumer runs in this profile. Allow the MCU to acknowledge it.
-    if (features[OCP_CAP_DEVICE_RESET] && features[OCP_CAP_MGMT_RESET] &&
-        features[OCP_CAP_FORCED_RECOVERY] && features[OCP_CAP_FLASHLESS_BOOT] &&
-        features[OCP_CAP_INTERFACE_ISOLATION])
+    if (all_reset_features)
       ocp_do_check_parameter_service(4);
     data = '{OCP_DR_RESET_MANAGEMENT,OCP_DR_FORCED_NONE,OCP_DR_MASTERING_DISABLED};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_DEVICE_RESET,data,"management_reset_selector");
-    data = '{8'($urandom_range(255,OCP_DR_RESET_MANAGEMENT+1)),
-      OCP_DR_FORCED_NONE,OCP_DR_MASTERING_DISABLED};
+    reserved = 8'($urandom_range(255,OCP_DR_RESET_MANAGEMENT+1));
+    if (all_reset_features)
+      reserved = usb_ocp_unsupported_parameter_model::RESERVED_RESET_PARTIAL_ACK_SELECTOR;
+    data = '{reserved,OCP_DR_FORCED_NONE,OCP_DR_MASTERING_DISABLED};
     ocp_do_check_parameter_case(received_caps,OCP_CMD_DEVICE_RESET,data,"reserved_reset_selector");
+    if (all_reset_features)
+      ocp_do_check_parameter_service(usb_ocp_unsupported_parameter_model::RESET_PARTIAL_ACK_SERVICE);
     reserved = 8'($urandom_range(253,OCP_DR_FORCED_NONE+1));
     if (reserved >= OCP_DR_FLASHLESS) reserved += 2;
     data = '{OCP_DR_RESET_NONE,reserved,OCP_DR_MASTERING_DISABLED};

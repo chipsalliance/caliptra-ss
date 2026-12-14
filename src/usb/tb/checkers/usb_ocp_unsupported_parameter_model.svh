@@ -25,6 +25,8 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
   localparam logic [7:0] OCP_DR_MASTERING_DISABLED = 8'h00;
   localparam logic [7:0] OCP_DR_MASTERING_ENABLED = 8'h01;
   localparam logic [7:0] OCP_RC_NO_ACTIVATE_CODE = 8'h00;
+  localparam logic [7:0] RESERVED_RESET_PARTIAL_ACK_SELECTOR = 8'ha5;
+  localparam int unsigned RESET_PARTIAL_ACK_SERVICE = 5;
   bytes_t capabilities;
   bytes_t payload;
   logic [7:0] setup[8];

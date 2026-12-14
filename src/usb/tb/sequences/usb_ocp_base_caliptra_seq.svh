@@ -26,6 +26,8 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
     32'h1d1c1b1a, 32'h00001f1e, 32'h00000000
   };
   localparam logic [31:0] VENDOR_DEFAULT_DATA = 32'h0000005a;
+  localparam logic [7:0] PARTIAL_ACTIVATION_ACK_MASK = 8'h01;
+  bit exercise_activation_partial_ack;
   int unsigned drained_words;
 
   function new(string name = "usb_ocp_base_caliptra_seq");
@@ -226,6 +228,21 @@ class usb_ocp_base_caliptra_seq extends usb_ocp_base_seq;
     // execution of an image. Fresh AXI activation evidence precedes the clear.
     // Echo the observed request bits as acknowledgments and retain both RW
     // neighbors. Zero in the activation byte would leave the request pending.
+    if (exercise_activation_partial_ack) begin
+      logic [31:0] readback;
+      logic [7:0] remaining_activation;
+      remaining_activation = OCP_RC_ACTIVATE_CODE & ~PARTIAL_ACTIVATION_ACK_MASK;
+      ocp_write_register("RECOVERY_CTRL",
+        {8'h00,PARTIAL_ACTIVATION_ACK_MASK,activation[15:0]});
+      ocp_read_register("RECOVERY_CTRL",readback);
+      if (readback[23:0] !== {remaining_activation,activation[15:0]} ||
+          ocp_cfg.recovery_vif.image_activated !== 1'b0)
+        `uvm_fatal("OCP_ACTIVATION_PARTIAL_ACK", "Partial W1C did not preserve RW neighbors and retire the activation indication")
+      activation[23:16] = remaining_activation;
+      `uvm_info("OCP_ACTIVATION_PARTIAL_ACK", $sformatf(
+        "ACTIVATE_REC_IMG=0x%02h after partial W1C; image_activated=0 and RW neighbors unchanged",
+        remaining_activation),UVM_LOW)
+    end
     ocp_write_register("RECOVERY_CTRL",activation);
     ocp_write_register("RECOVERY_STATUS",32'(OCP_RECOVERY_STATUS_SUCCESS));
     ocp_write_register("DEVICE_STATUS_0",32'(OCP_DEVICE_STATUS_RUNNING_RECOVERY));
