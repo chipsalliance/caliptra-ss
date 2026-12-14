@@ -517,7 +517,7 @@ class caliptra_ss_usb_ocp_fifo_local_behavior_sequence
                 `uvm_info("OCP_LOCAL_WAIVER",
                     {"LOCAL_4 stimulus/checks omitted under USB-PING-001; no coverage credit. ",
                      "Enable +USB_OCP_CHECK_NEAR_FULL_PING to exercise the strict scenario. ",
-                     "See docs/usb2_streaming_boot_spec/README.md Section 11.2."},
+                     "See third_party/usb2/docs/USB2_uArch_Description.md#usb-ping-001."},
                     UVM_NONE)
             end
             ocp_local_do_short_final_packet();

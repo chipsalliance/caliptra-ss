@@ -157,11 +157,13 @@
   - [Memory Map / Address map](#memory-map--address-map)
   - [USB Integration Requirements](#usb-integration-requirements)
     - [USB Base Address Requirement](#usb-base-address-requirement)
+    - [USB Endpoint SRAM Sizing](#usb-endpoint-sram-sizing)
     - [AXI Access Restrictions](#axi-access-restrictions)
     - [AXI USER Filtering](#axi-user-filtering)
     - [USB PHY Mode Selection](#usb-phy-mode-selection)
     - [USB Scan Mode](#usb-scan-mode)
     - [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect)
+    - [USB Recovery Bring-up and Error Handling](#usb-recovery-bring-up-and-error-handling)
 - [CDC analysis and constraints](#cdc-analysis-and-constraints)
     - [Known Issues](#known-issues)
   - [Analysis of missing synchronizers](#analysis-of-missing-synchronizers)
@@ -324,11 +326,11 @@ The following USB parameters are set on [caliptra_ss_top](../src/integration/rtl
 | Parameter | Default | Description |
 |:----------|:--------|:------------|
 | `USB_G_SIM_CHIRP_TIMERS` | `0` | Simulation timing option to reduce runtime of USB high-speed startup. Leave at `0` for synthesis or GLS. |
-| `USB_C_DEV0_RAM_ADDRWIDTH` | `13` | Address width of DEV0 packet SRAM. Provide `2**USB_C_DEV0_RAM_ADDRWIDTH` 64-bit words; the default is 8192 words (64 KiB). Actual RAM size could be smaller than what the address width allows. |
-| `USB_C_DEV1_RAM_ADDRWIDTH` | `13` | Address width of DEV1 packet SRAM. Provide `2**USB_C_DEV1_RAM_ADDRWIDTH` 64-bit words; the default is 8192 words (64 KiB). Actual RAM size could be smaller than what the address width allows. |
+| `USB_C_DEV0_RAM_ADDRWIDTH` | `13` | Native word-address width of DEV0 packet SRAM. It addresses up to `2**USB_C_DEV0_RAM_ADDRWIDTH` 64-bit words; the default window is 8192 words (64 KiB). Physical RAM may be smaller; see [sizing](#usb-endpoint-sram-sizing). |
+| `USB_C_DEV1_RAM_ADDRWIDTH` | `13` | Native word-address width of DEV1 packet SRAM. It addresses up to `2**USB_C_DEV1_RAM_ADDRWIDTH` 64-bit words; the default window is 8192 words (64 KiB). Physical RAM may be smaller; see [sizing](#usb-endpoint-sram-sizing). |
 | `USB_C_DEV0_NBPHYSEP` | `28` | Number of physical endpoints for the MCU-facing DEV0 controller (excluding EP0); forwarded to the USB IP's `C_DEV0_NBPHYSEP` parameter. Must be a multiple of 2 required by USB IP. Max value: 28|
 | `USB_C_DEV1_NBPHYSEP` | `28` | Number of physical endpoints for the SoC-facing DEV1 controller (excluding EP0); forwarded to the USB IP's `C_DEV1_NBPHYSEP` parameter. Must be a multiple of 2 required by USB IP. Max value: 28|
-| `USB_C_HUB_FIFO_SIZE` | `196` | Number of 32-bit words in the internal hub descriptor storage. Supported range: 196 to 4096 words; the fixed high-speed descriptor and setup-request image requires at least 196 words. |
+| `USB_C_HUB_FIFO_SIZE` | `196` | Number of 32-bit words in the internal Hub descriptor storage, separate from DEV0 and DEV1 packet SRAM. Supported range: 196 to 4096 words; the fixed high-speed descriptor and setup-request image requires at least 196 words. |
 | `USB_COMBO_NUM_PRIV_AXI_USERS` | `4` | Number of `cptra_ss_usb_combo_priv_axi_users_i` entries; must be at least 1. See [AXI USER Filtering](#axi-user-filtering). |
 | `USB_DEV1_NUM_PRIV_AXI_USERS` | `4` | Number of `cptra_ss_usb_dev1_priv_axi_users_i` entries; must be at least 1. See [AXI USER Filtering](#axi-user-filtering). |
 | `CPTRA_CORE_JTAG_IDCODE` | `1` | JTAG IDCODE for Caliptra Core RISC-V. Integrators must override using product-specific value. |
@@ -538,6 +540,10 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 64    | `cptra_ss_usb_dev1_mem_bsel_o` | DEV1 SRAM per-bit write mask, not a byte mask. |
 | External | output    | 1     | `cptra_ss_usb_dev1_irq_o` | DEV1 interrupt request. Connect to the SoC interrupt controller. |
 | External | output    | 1     | `cptra_ss_usb_dev1_fiq_o` | DEV1 fast interrupt request. Connect to the SoC interrupt controller. |
+| External | output    | 1     | `cptra_ss_usb_recovery_payload_available_o` | USB Recovery batch-available indication. |
+| External | input     | 1     | `cptra_ss_usb_recovery_payload_available_i` | USB Recovery batch-available indication to Caliptra DMA. |
+| External | output    | 1     | `cptra_ss_usb_recovery_image_activated_o` | USB Recovery image-activation request indication. |
+| External | input     | 1     | `cptra_ss_usb_recovery_image_activated_i` | USB Recovery image-activation request indication to Caliptra DMA. |
 | External | input     | 1 | `cptra_ss_usb_utmi_clk_i` | Clock from the PHY for the UTMI interface, separate from `cptra_ss_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_utmi_clk_lock_i` | PHY clock-status input indicating that the UTMI clock is stable; not a UTMI-clocked data signal. Tie to `1'b1` if the PHY does not provide a clock-lock signal. **Clock:** asynchronous; synchronized internally to `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 8 | `cptra_ss_usb_utmi_rxdata_i` | Received data from the PHY. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
@@ -596,8 +602,8 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 1     | `cptra_ss_sel_od_pp_o`               | Select open-drain push-pull output       |
 | External | output    | 1     | `cptra_ss_i3c_recovery_payload_available_o`              | I3C indicates recovery payload is available.                    |
 | External | input     | 1     | `cptra_ss_i3c_recovery_payload_available_i`              | I3C indication to Caliptra Core that a recovery payload is available.                   |
-| External | output    | 1     | `cptra_ss_i3c_recovery_image_activated_o`                | Indicates the recovery image is activated.                  |
-| External | input     | 1     | `cptra_ss_i3c_recovery_image_activated_i`                | I3C indication to Caliptra Core that the recovery image is activated.                   |
+| External | output    | 1     | `cptra_ss_i3c_recovery_image_activated_o`                | I3C Recovery image-activation request indication.                  |
+| External | input     | 1     | `cptra_ss_i3c_recovery_image_activated_i`                | I3C Recovery image-activation request indication to Caliptra Core.                   |
 | External | input     | 64    | `cptra_ss_cptra_core_generic_input_wires_i` | Generic input wires for Caliptra core |
 | External | input     | 1     | `cptra_ss_cptra_core_scan_mode_i`    | Caliptra core and USB scan mode input. See [USB Scan Mode](#usb-scan-mode) for its USB effects. |
 | External | input     | 1     | `cptra_ss_usb_scan_pie_clk_sel_i`    | USB PIE clock select while `cptra_ss_cptra_core_scan_mode_i` is high: `0` selects `cptra_ss_usb_utmi_clk_i`, `1` selects `cptra_ss_usb_ulpi_clk_i`. Ignored while scan mode is low. See [USB Scan Mode](#usb-scan-mode). Not synchronized internally; must be held static. **Clock:** asynchronous. |
@@ -2917,7 +2923,7 @@ the width of each privileged-ID entry also follows its `awuser` field.
 | `i3c_scl_io`                      | inout     | 1 bit (else)              | I3C clock line (analog/digital)                                      |
 | `i3c_sda_io`                      | inout     | 1 bit (else)              | I3C data line (analog/digital)                                       |
 | `recovery_payload_available_o`    | output    | 1 bit                     | Indicates recovery payload is available and used by Caliptra Core. Exposed as `cptra_ss_i3c_recovery_payload_available_o` to SOC |
-| `recovery_image_activated_o`      | output    | 1 bit                     | Indicates the recovery image is activated and used by Caliptra Core. Exposed as `cptra_ss_i3c_recovery_image_activated_o` to SOC |
+| `recovery_image_activated_o`      | output    | 1 bit                     | Indicates an image-activation request to Caliptra Core. Exposed as `cptra_ss_i3c_recovery_image_activated_o` to SOC |
 | `peripheral_reset_o`              | output    | 1 bit                     | Resets connected peripherals                                         |
 | `peripheral_reset_done_i`         | input     | 1 bit                     | Acknowledges peripheral reset completion                             |
 | `escalated_reset_o`               | output    | 1 bit                     | Escalated reset output                                               |
@@ -3031,11 +3037,151 @@ The [Combo AXI memory map](CaliptraSSHardwareSpecification.md#combo-axi-memory-m
 | AXI interface prefix (both `_r_sub` and `_w_sub`) | Required base-address alignment |
 |:------------------------------------------------|:--------------------------------|
 | `cptra_ss_usb_combo_s_axi_if` | `0x2000` (8 KiB) for the default `USB_C_HUB_FIFO_SIZE = 196`. For other values, use the Combo window size from the [HW address map](CaliptraSSHardwareSpecification.md#combo-axi-memory-map). |
-| `cptra_ss_usb_dev0_mem_s_axi_if` | `DEV0_RAM_SIZE` bytes; for 64 KiB RAM, align to `0x10000`. |
+| `cptra_ss_usb_dev0_mem_s_axi_if` | `2**(USB_C_DEV0_RAM_ADDRWIDTH + 3)` bytes; default alignment `0x10000` (64 KiB). |
 | `cptra_ss_usb_dev1_csr_s_axi_if` | `0x40` (64 bytes), fixed. |
-| `cptra_ss_usb_dev1_mem_s_axi_if` | `DEV1_RAM_SIZE` bytes; for 64 KiB RAM, align to `0x10000`. |
+| `cptra_ss_usb_dev1_mem_s_axi_if` | `2**(USB_C_DEV1_RAM_ADDRWIDTH + 3)` bytes; default alignment `0x10000` (64 KiB). |
 
-`DEV0_RAM_SIZE` and `DEV1_RAM_SIZE` are the implemented RAM capacities in bytes, not address-bus widths or RTL parameter names.
+This alignment uses the addressable window, even if the physical SRAM is
+smaller. The system interconnect must decode the correct window; see
+[USB Endpoint SRAM Sizing](#usb-endpoint-sram-sizing).
+
+### USB Endpoint SRAM Sizing
+
+Size DEV0 and DEV1 independently for their simultaneous endpoint layouts.
+Each has a separate external packet SRAM containing its endpoint control list
+(ECL) and data buffers. Neither SRAM includes the internal Hub descriptor store
+or the Recovery image FIFO. DEV0 SRAM remains necessary for legacy EP0 and
+mirrored SETUP traffic even when Recovery claims an EP0 transfer.
+
+The [port table](#caliptra-subsystem-top-interface--signals) defines the
+native interfaces. Each is a 64-bit, word-addressed SRAM interface synchronous
+to `cptra_ss_clk_i`, with active-high chip select and bit mask and active-low
+write enable. Provide read data for the controller's one-clock read timing;
+chip select can remain asserted for an additional clock. The internal USB DMA
+has priority over the corresponding memory AXI port and can delay system
+access. Firmware must obey ECL buffer ownership; arbitration is not permission
+to modify an active descriptor or buffer.
+
+For native address width `W`, the addressable window is `2**W` 64-bit words,
+or `2**(W + 3)` bytes. AXI uses byte addresses; the native port uses 64-bit word
+addresses. The subsystem default is `W = 13`, or 8192 words / 64 KiB per
+device. The standalone compound wrapper defaults to `W = 15`, or 32768 words /
+256 KiB addressable per device; neither value guarantees physical SRAM exists.
+The physical macro may be smaller, but every used byte must be implemented.
+The wrapper truncates addresses to its window, and the memory path does not
+provide an out-of-range error for a smaller macro. An access beyond the macro
+can alias or have integration-dependent behavior. Decode the window correctly
+and prevent software and DMA from accessing unimplemented storage.
+
+Use this worksheet for each device:
+
+1. List the EP0 directions and every generic endpoint direction that can be
+   active at the same time for each supported configuration, combination of
+   alternate settings, and speed. `USB_C_DEV0_NBPHYSEP` and
+   `USB_C_DEV1_NBPHYSEP` count physical directions excluding EP0, not endpoint
+   numbers: the subsystem default 28 permits EP1 through EP14 in both
+   directions. The list reserves entries for both buffer slots even when a
+   direction uses single buffering. The wrapper enables both single and double
+   buffering for generic endpoints; EP0 has one buffer per direction.
+2. Reserve an ECL at a 256-byte-aligned device-local byte offset. Its fixed
+   layout occupies at most `0x100` bytes, including EP0 OUT at `0x00`, the
+   SETUP descriptor at `0x04`, EP0 IN at `0x08`, reserved `0x0c`, and the
+   fixed generic endpoint slots through `0xfc`. Reserving the full `0x100`
+   bytes is a simple conservative choice. Separately reserve the eight-byte
+   SETUP payload; do not count its descriptor twice.
+3. For each enabled direction, choose one or two buffers and bound the data
+   each must hold from the application's transfer size, packetization and
+   ownership policy. An OUT buffer must accommodate the largest legal data
+   the host can send for the advertised endpoint and the transfer that remains
+   active in the buffer. An IN buffer must contain the data firmware programs
+   for transmission. A USB packet limit is not a limit on a multi-packet
+   application transfer. `NBytes` is 15 bits, so one descriptor cannot
+   represent more than 32767 bytes.
+   For each DMA service that updates a descriptor, the next offset advances by
+   the number of 64-byte units touched, rounded up. When planning consecutive
+   services that use the updated offset, reserve
+   `64 * ceil(service_bytes / 64)` bytes for each nonempty service and sum the
+   reservations; a zero-byte service consumes no data-buffer space. Bound
+   `service_bytes` by the data the DMA may fetch or write, including a complete
+   64-bit native word for a partial word. IN prefetch and failed or retried
+   transfers must also remain within the allocation. Firmware must lay out or
+   compact application data around any padding. A high-bandwidth isochronous
+   service can group transactions, so do not assume one DMA service per USB
+   packet. For example, three consecutive 100-byte services using the updated
+   offsets require three 128-byte slots, or 384 bytes in total.
+4. Put each SETUP or data buffer at a 64-byte-aligned offset and add padding
+   between allocations as needed. With the subsystem's `C_DALB = 17`, the
+   descriptor has an 11-bit offset in 64-byte units within the selected
+   128 KiB data-buffer page. `DATABUFSTART` selects the page; buffer addresses
+   concatenate the page and offset rather than adding arbitrary bases. Do not
+   let a buffer or its DMA progression cross that page boundary. `EPLISTSTART`
+   is independently 256-byte aligned. Keep the ECL and all buffers disjoint,
+   within the implemented SRAM and within the addressable window. The
+   [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md)
+   defines the entries and ownership rules.
+5. Take the largest ending offset plus one across all simultaneous layouts,
+   including padding and any product-specific reservations. Round up to
+   64-bit words. Choose a physical depth at least that large and a supported
+   `W` such that `2**W` covers it; check the page and descriptor constraints
+   separately. Align and decode the AXI base to the whole addressable window.
+   Larger software buffers, alternate settings, or other reservations can
+   increase the required depth.
+
+The compound device operates at full speed (FS) or high speed (HS), not low
+speed. The following are allowed USB endpoint maximum packet sizes, not the
+actual length of every packet or recommended buffer sizes:
+
+| Transfer | FS maximum packet size | HS maximum packet size | USB 2.0 | Worksheet treatment |
+|:---------|:---------------|:---------------|:--------|:--------------------|
+| Control, EP0 OUT and IN | 8, 16, 32, or 64 bytes | 64 bytes | Section 5.5.3 | Reserve SETUP and each direction's data capacity separately. |
+| Bulk, generic OUT or IN | 8, 16, 32, or 64 bytes | 512 bytes | Section 5.8.3 | Size each enabled direction and its selected buffer count. |
+| Interrupt, generic OUT or IN | Up to 64 bytes | Up to 1024 bytes | Section 5.7.3 | Size for the advertised packet and software scheduling. HS high-bandwidth interrupt transactions are managed by software. |
+| Isochronous, generic OUT or IN | Up to 1023 bytes | Up to 1024 bytes per transaction | Section 5.6.3 | Account for the selected alternate setting and the transactions per service interval. |
+
+USB 2.0 section 9.6.6 also defines endpoint descriptor constraints. HS
+periodic endpoints may advertise up to three transactions per microframe.
+For isochronous OUT, follow the Programmer's Guide's decoded `NBytes` rule:
+for high-bandwidth operation program 1024 bytes per transaction, even if the
+advertised per-packet value is smaller, and reserve enough storage for that
+service. The IP assumes non-final high-bandwidth isochronous transactions
+are 1024 bytes. For other periodic modes, verify the implementation and
+software scheduling for the advertised descriptor rather than assuming all
+high-bandwidth modes are automatic.
+
+The DMA/packet engine selects fixed upper packet limits from speed and endpoint
+type; it does not read the USB descriptor's advertised maximum packet size.
+Firmware must program buffer lengths and schedule transactions so that a
+smaller advertised maximum is respected. Validate this for each supported
+direction and alternate setting.
+
+**Worked layouts.** These examples use device-local byte offsets, a full
+`0x100`-byte ECL at zero, `DATABUFSTART = 0`, and a 64 KiB implemented SRAM
+with the subsystem default `W = 13`. EP0 uses 64-byte data buffers, suitable
+for HS and an FS configuration advertising 64-byte EP0 packets. These are
+allocation examples, not mandatory firmware layouts. The control-only starting
+offsets match the [validation firmware](../src/integration/test_suites/libs/usb/usb.h);
+its programmed descriptor lengths can differ. The bulk allocations are
+hypothetical, not a claim about a supplied firmware configuration. Each active
+descriptor must have a DMA footprint within its allocation: at most 64 bytes
+for these EP0 data buffers or 512 bytes for each bulk buffer. Split larger
+transfers across rearmed buffers or allocate more space.
+
+| Allocation | Control only | Control plus HS bulk EP1 OUT and IN, double buffered |
+|:-----------|:-------------|:----------------------------------------------------|
+| ECL, including SETUP descriptor and reserved slots | `0x000-0x0ff` | `0x000-0x0ff` |
+| SETUP payload, then alignment padding | `0x100-0x107`, `0x108-0x13f` | Same |
+| EP0 OUT / IN, 64 bytes each | `0x140-0x17f` / `0x180-0x1bf` | Same |
+| EP1 OUT buffers 0 / 1, 512 bytes each | Not allocated | `0x1c0-0x3bf` / `0x3c0-0x5bf` |
+| EP1 IN buffers 0 / 1, 512 bytes each | Not allocated | `0x5c0-0x7bf` / `0x7c0-0x9bf` |
+| Last occupied byte; footprint; 64-bit words | `0x1bf`; 448 bytes; 56 words | `0x9bf`; 2496 bytes; 312 words |
+| Remaining in 64 KiB physical SRAM | 65088 bytes (`0xfe40`) | 63040 bytes (`0xf640`) |
+
+For the second layout, single-buffered bulk OUT and IN require two 512-byte
+buffers instead of four: place them at `0x1c0-0x3bf` and `0x3c0-0x5bf`.
+The last byte is `0x5bf`, the footprint is 1472 bytes / 184 words, and
+64064 bytes (`0xfa40`) remain. All examples stay within the first 128 KiB
+data page. For `W = 13`, the AXI memory base must be aligned to `0x10000`,
+regardless of the smaller used footprint.
 
 ### AXI Access Restrictions
 
@@ -3076,6 +3222,72 @@ Drive `cptra_ss_usb_scan_pie_clk_sel_i` to select the PHY clock input that carri
 ### USB DEV0 Enable and Connect
 
 MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together, in the same register write. DEV0 must never have `DCON = 1` while `DEV_EN = 0`.
+
+### USB Recovery Bring-up and Error Handling
+
+The [hardware flow](CaliptraSSHardwareSpecification.md#usb-streaming-boot)
+defines the actor responsibilities. The
+[USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#ocp-recovery-programming)
+owns the controller and Recovery programming procedures; the
+[USB Recovery architecture](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#dev0-ocp-recovery)
+describes the internal mechanisms and documented deviations. Apply the
+following system obligations:
+
+- Supply the clocks, PHY connections, and resets in the existing
+  [clock](#clock), [reset](#reset), and port requirements. The USB PHY clock
+  is separate from the subsystem clock; provide the selected 60 MHz PHY clock
+  and meet the subsystem clock minimum. Program the static PHY mode before
+  connecting. USB Recovery logic and its register/FIFO path use the subsystem
+  clock and reset; USB bus reset or DEV0 local reset/disconnect also clears
+  Recovery-local transaction state and FIFO contents.
+- Configure the selected transport and its correct Recovery base strap before
+  Caliptra latches the straps. For ordinary USB recovery, connect
+  `cptra_ss_usb_recovery_payload_available_o` to
+  `cptra_ss_usb_recovery_payload_available_i`, and
+  `cptra_ss_usb_recovery_image_activated_o` to
+  `cptra_ss_usb_recovery_image_activated_i`. These paths are distinct from
+  DEV0 endpoint interrupt delivery to MCU. Preserve the access isolation and
+  DWORD-only rules above.
+- MCU firmware must install the Recovery interface and functional descriptors,
+  initialize the Hub, DEV0, ECL, and EP0, and establish valid identity,
+  capability, and initial status policy before connection. It must service
+  reset and standard enumeration; the host must configure DEV0 before using
+  Recovery. Caliptra firmware must publish the appropriate Recovery status,
+  heartbeat if advertised, and final identity/capability values when it takes
+  ownership. Do not treat hardware reset defaults as product policy.
+- Configure advertised features to match implemented platform behavior.
+  The current validation firmware clears Forced Recovery, Management Reset,
+  Device Reset, Interface Isolation, and Flashless Boot, and enables identity
+  and vendor support after initializing their data. With the current register
+  defaults this produces `AGENT_CAPS = 0x1691`. This is a validation profile,
+  not a production requirement. Its Push C-image capability lacks the
+  `INDIRECT_CTRL` dependency required by OCP Recovery v1.1 section 9.2:
+  direct CMS memory access is not implemented. Validation reports that
+  specific finding as a warning, not a conformance pass. Product owners must
+  resolve the mismatch for their claimed compliance profile. With the five
+  reset-related capabilities clear, `DEVICE_RESET` is unsupported; command
+  admission follows the live capability fields if policy changes.
+- MCU firmware must qualify legacy EP0 work by notification, handle
+  replacement SETUPs, and meet the host response timing. Follow the
+  [legacy SETUP service procedure](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#mcu-service-only-notified-legacy-setup-requests),
+  including its descriptor ownership, staged-address, and concurrency rules.
+- The Recovery Agent must discover the live transfer limits and capabilities,
+  respect FIFO readiness, and retry flow-controlled transfers. Caliptra must
+  drain each published batch completely. Follow the
+  [host transfer](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#recovery-agent-discover-and-transfer)
+  and [Caliptra drain](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#caliptra-firmware-drain-and-process-the-image)
+  procedures and the implementation-specific
+  [USB-OCP-FIFO-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ocp-fifo-001)
+  and [USB-PING-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ping-001)
+  deviations rather than assuming general OCP or USB behavior.
+- Firmware must reconcile abort history and image progress after interrupted
+  transfers, report failure or restart as appropriate, and never treat an
+  incomplete image as complete. Confirm general-error publication and retry
+  when appropriate; a completed register write or self-clearing request is
+  not confirmation. Account for prior errors and concurrent host status
+  reads. After reconnect, the host must issue a USB bus reset before new
+  endpoint traffic. Follow the
+  [error, abort, and reset procedures](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#errors-aborts-and-reset).
 
 # CDC analysis and constraints
 

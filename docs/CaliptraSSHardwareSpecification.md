@@ -29,7 +29,7 @@
       - [USB](#usb)
   - [Caliptra Subsystem Hardware Block Diagram](#caliptra-subsystem-hardware-block-diagram)
 - [Caliptra Subsystem Architectural Flows](#caliptra-subsystem-architectural-flows)
-  - [USB Streaming Boot (Caliptra SS 2.2)](#usb-streaming-boot-caliptra-ss-22)
+  - [USB Streaming Boot (Caliptra SS 2.2)](#usb-streaming-boot)
   - [I3C Streaming Boot (Recovery) Interface](#i3c-streaming-boot-recovery-interface)
     - [Streaming Boot (Recovery) Interface hard coded logic](#streaming-boot-recovery-interface-hard-coded-logic)
     - [Hardware Registers](#hardware-registers)
@@ -332,8 +332,71 @@ Please refer to [Caliptra Security Subsystem Specification](https://github.com/c
 
 Streaming boot requires selecting the intended recovery interface through MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` before Caliptra is released from reset. AXI streaming boot uses the I3C selection and [external SOC recovery signal muxing](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps). See the [subsystem boot sequence](#subsystem-boot-finite-state-machine-css-bootfsm) for the selection and locking requirements, including the MCU-No-ROM-Config case.
 
-## USB Streaming Boot (Caliptra SS 2.2)
-=================== Coming Soon ===========================
+## USB Streaming Boot
+
+USB streaming boot uses the OCP Secure Firmware Recovery v1.1 interface on
+Device 0 (DEV0), endpoint 0 (EP0). DEV1, the Hub, and other endpoints do not
+provide this recovery path. Standard requests to DEV0 use its legacy device
+controller and MCU firmware; hardware services claimed OCP Recovery control
+transfers without an MCU dispatch for each command. See the
+[USB recovery architecture](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#dev0-ocp-recovery)
+and the [command-level flow](CaliptraSSUSBRecoveryDiagram.md).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant RA as Recovery Agent (USB host)
+    participant MCU as Device firmware (MCU)
+    participant USB as USB hardware (DEV0)
+    participant CP as Caliptra firmware
+    MCU->>USB: Install descriptors and capability policy, initialize EP0, and connect
+    RA->>USB: Reset and enumerate
+    USB->>MCU: Notify legacy EP0 requests
+    MCU->>USB: Service enumeration requests
+    CP->>USB: Publish recovery status and platform configuration
+    RA->>USB: Discover capabilities and poll status
+    RA->>USB: Select recovery image and configure FIFO image size
+    loop Until the complete image is transferred
+        RA->>USB: Write until the batch is full or the image is complete
+        USB-->>CP: Indicate a published batch is available
+        CP->>USB: Drain the batch using Caliptra DMA
+    end
+    RA->>USB: Request image activation
+    USB-->>CP: Indicate activation request
+    CP->>CP: Authenticate and activate according to firmware policy
+    CP->>USB: Publish result and clear activation request
+    RA->>USB: Poll recovery status
+```
+
+Batch availability permits DMA to drain the published data; it is not an
+activation request. Caliptra may drain batches before activation, but ROM and
+runtime firmware must wait for `image_activated` before processing the image,
+including authentication and activation. The host can request activation
+after the complete image has been transferred.
+
+The selected USB and I3C Recovery interfaces provide Caliptra with common
+register offsets and the `payload_available` and `image_activated` indications.
+The MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` selects the recovery base
+strap and the two inputs to Caliptra; I3C is selected by `01`, and USB by
+`00` or the unsupported/reserved selections. The SoC must connect the selected
+transport's output indications to its corresponding inputs. These are DMA
+recovery indications, not the USB device or endpoint interrupts used by MCU
+firmware.
+
+Offsets from each selected Recovery base match for the Caliptra streaming
+path: `DEVICE_STATUS` at `0x030`, `RECOVERY_CTRL` at `0x03c`,
+`RECOVERY_STATUS` at `0x040`, `INDIRECT_FIFO_CTRL` at `0x048`,
+`INDIRECT_FIFO_STATUS` at `0x050`, and `INDIRECT_FIFO_DATA` at `0x068`.
+They do not imply identical physical base addresses, host protocols, optional
+commands, diagnostics, or access side effects. In particular,
+`RECOVERY_CTRL.ACTIVATE_REC_IMG` is read/write on the USB firmware interface:
+clear it by writing zero to that field while preserving the other fields. On
+I3C it is write-one-to-clear: write ones to the field to clear the request.
+Both interfaces report an activation request when the stored field is `0x0f`.
+See the
+[register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=)
+for each transport's access semantics, and the
+[integration obligations](CaliptraSSIntegrationSpecification.md#usb-recovery-bring-up-and-error-handling).
 
 ## I3C Streaming Boot (Recovery) Interface
 
@@ -367,13 +430,23 @@ See the [I3C recovery register reference](https://chipsalliance.github.io/calipt
 
 1. **Payload available**
 
-- The Recovery Interface (I3C target) should receive a write transaction to INDIRECT_FIFO_DATA reg from BMC - 256B + 4B (Header), and wait for each I3C write to finish. Once I3C write transaction to INDIRECT_FIFO_DATA register is completed and PEC verification is successful, then the I3C target must assert "payload_available". DMA assist must wait for "payload_available" before reading. It must read 256B or last read with remaining data.
-- The "payload_available" signal remains asserted until Recovery Interface receives Read from DMA over AXI for INDIRECT_FIFO_DATA.
+- DMA assist waits for `payload_available` before draining a batch. In normal
+  I3C mode, the receiver waits for the complete FIFO write transaction and,
+  when PEC error detection is enabled, checks its PEC before executing the
+  write. Bypass mode does not use this command validation.
+- In normal I3C mode, `payload_available` is raised when the FIFO is full or
+  when activation is requested with data in the FIFO. In bypass mode, FIFO
+  full, activation, or `REC_INTF_CFG.REC_PAYLOAD_DONE` can raise it. When
+  the raising condition has ended, the indication clears when the FIFO is
+  empty, not on the first read. Final partial-batch publication can therefore
+  depend on activation in I3C; USB uses the image-size-based publication
+  described above.
 
 2. **Image_activated**
 
-- The I3C target will assert "image_activated" signal as soon as write to RECOVERY_CTRL register is received.
-- ROM will clear “image_activated” bit by writing to RECOVERY_CTRL register via DMA assist after the image is authenticated. As defined in the OCP Recovery Specification, RECOVERY_CTRL, byte 2 is used to specify the image activation control, and is Write-1-Clear. ROM must write 0xFF to this field to clear the image recovery status, which will also result in the Recovery Interface deasserting the “image_activated” signal to Caliptra.
+- I3C asserts `image_activated` when `RECOVERY_CTRL.ACTIVATE_REC_IMG` is `0x0f`.
+- After image processing, ROM clears the request using the
+  [selected transport's access semantics](#usb-streaming-boot).
 
 ### I3C Streaming Boot (Recovery) Flow
 
@@ -385,9 +458,12 @@ Please refer to [Caliptra Subsystem OCP Streaming Boot Sequence](https://github.
 ### Caliptra ROM Requirements for OCP Streaming Boot
 
 Caliptra firmware must follow these rules when implementing the OCP Streaming Boot flow:
-* Caliptra ROM and RT Firmware must wait for "image_activated" signal to assert before processing the image.
+* Caliptra ROM and RT Firmware may drain published FIFO batches before the
+  activation request. They must wait for "image_activated" before processing
+  the image and must perform the required authentication before activation.
 * When image is sent to Caliptra Subsystem, Caliptra ROM & RT firmware must program DMA assist according to the rules defined in [OCP Streaming Boot Payloads](#ocp-streaming-boot-payloads).
-* Once the image is processed, Caliptra ROM & RT firmware must initiate a write with data 1 via DMA to clear byte 2 “Image_activated” of the RECOVERY_CTRL register. This will allow BMC (or streaming boot initiator) to initiate subsequent image writes.
+* Once the image is processed, Caliptra ROM & RT firmware must clear the
+  activation request via DMA using the selected transport's access semantics.
 
 ### I3C and Caliptra-AXI Interactions
 

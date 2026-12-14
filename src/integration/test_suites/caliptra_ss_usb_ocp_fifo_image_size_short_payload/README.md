@@ -18,7 +18,8 @@ not claim new coverage beyond that campaign.
 
 Full-capacity expectations follow the project's local FIFO contract, not the
 OCP 8.2.5 reserved-slot ring requirement. See
-[the local contracts](../../../../docs/usb2_streaming_boot_spec/README.md).
+[USB-OCP-FIFO-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ocp-fifo-001)
+and [USB-PING-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ping-001).
 FIFO_007's observation interval is a test bound, not a specified timeout policy.
 The host actively resumes the missing bytes; this does not establish indefinite
 waiting behavior or executable-image authentication.

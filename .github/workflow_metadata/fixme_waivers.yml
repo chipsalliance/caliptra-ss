@@ -29,16 +29,6 @@
   comment: "Replacing the existing address mask with a shared parameter is maintenance work; no incorrect current value established. Deferred beyond 2.2."
   ok_for_release: 2.2
   owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/libs/mci/mci.c"
-  text: "        axi_user_lock = mci_reg_read(axi_user_lock_reg->address); // TODO use the exp_data value instead of reading the reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/libs/mci/mci.c"
-  text: "        axi_user_lock = mci_reg_read(axi_user_lock_reg->address); // TODO use the exp_data value instead of reading the reg"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/libs/mcu_isr/mcu_isr.h"
   text: "    uint32_t i3c; // FIXME sub-banks of vectors"
   comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
@@ -103,16 +93,6 @@
   text: "        // FIXME remove the FORCE_VBUS call?"
   comment: "Removing the FS fixture's forced VBUS is optional topology cleanup, not a demonstrated correctness repair. Retain the override for 2.2; natural VBUS qualification remains outside this path."
   ok_for_release: 2.2
-  owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/mci_reg_rand_test/mci_reg_rand_test.c"
-  text: "        // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Caleb Whitehead"
-- filename: "src/integration/test_suites/mci_reg_rand_test/mci_reg_rand_test.c"
-  text: "        // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
   owner: "Caleb Whitehead"
 - filename: "src/integration/test_suites/mcu_intr_handler/mcu_intr_handler.c"
   text: "        // TODO i3c triggers ?"
@@ -256,8 +236,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_wrapper.sv"
   text: "assign dma_req_rdata = dma_req_dv ? aes_cif_req_rdata_post_endian : '0; // TODO block dma interface when kv write is requested"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Not a critical fix. Deferred to post 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/aes/rtl/aes_clp_wrapper.sv"
   text: "    kv_write_metrics.kv_data0_present     = aes2caliptra.kv_key_in_use; // TODO -- what if FW toggles sideload while op is in progress?"
@@ -321,8 +301,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
   text: "// TODO: Revisit ports and verify connectivity"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "CSRNG verified and passing tests - clean this up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/integration/tb/caliptra_top_tb_axi_complex.sv"
   text: "    // --------------------- REG Endpoint TODO ---------------------"
@@ -481,8 +461,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/pcrvault/rtl/pv_gen_hash.sv"
   text: "        //TODO Error condition"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No known error conditions to implement; clean up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/riscv_core/veer_el2/rtl/el2_pmp.sv"
   text: "    parameter PMP_GRANULARITY = 0,  // TODO: Move to veer.config"
@@ -506,23 +486,23 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_pkg.sv"
   text: "    parameter CPTRA_AXI_DMA_ID_WIDTH   = 5; // FIXME related to CALIPTRA_AXI_ID_WIDTH?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Cleanup item - post 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
   text: "        REV_ID_cp : coverpoint REV_ID; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "This register has a hardware implemented constant value and is exercised in firmware tests. Clean up the cp after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_top.sv"
   text: "always_comb soc_ifc_reg_hwif_in.intr_block_rf.error_internal_intr_r.error_internal_sts.hwset           = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No known error trigger to implement; will clean up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_top.sv"
   text: "always_comb soc_ifc_reg_hwif_in.intr_block_rf.error_internal_intr_r.error_bad_fuse_sts.hwset           = 1'b0; // TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "No known error trigger to implement; will clean up after 2.2"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "  // TODO. Somewhat superfluous declaration to help avoid object references "
@@ -531,8 +511,8 @@
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_tb_pkg.sv"
   text: "  // FIXME why are most of the SS straps not included?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
+  comment: "Verification coverage gap in one testbench; straps are exercised in SS bench"
+  ok_for_release: 2.2
   owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/project_benches/soc_ifc/tb/sequences/src/soc_ifc_cmdline_test_sequence.svh"
   text: "    // TODO - if we make this random, we can test both interrupt-driven and"

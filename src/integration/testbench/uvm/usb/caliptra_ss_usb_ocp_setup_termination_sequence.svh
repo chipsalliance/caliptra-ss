@@ -220,7 +220,9 @@ endclass
 
 // USB 2.0 5.5.5/8.6.1: each cause acts on a real L->O replacement,
 // independently qualified before the first DATA or STATUS transaction.
-// Vendor teardown/disable distinctions: streaming boot spec 4, 7.1, 8.
+// Reset and claim abort: USB2_uArch_Description.md#recovery-clock-reset-and-teardown
+// Path disable: USB2_uArch_Description.md#classification-and-routing
+// SETUP generation and owner: USB2_uArch_Description.md#caliptra-diagnostic-registers
 class caliptra_ss_usb_ocp_setup_termination_sequence
     extends caliptra_ss_usb_ocp_setup_debug_csr_sequence;
     `uvm_object_utils(caliptra_ss_usb_ocp_setup_termination_sequence)

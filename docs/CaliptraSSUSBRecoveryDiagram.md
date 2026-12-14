@@ -6,9 +6,9 @@ uses these actors:
 | Actor | Responsibility |
 |---|---|
 | Recovery Agent (Host) | Enumerates the USB device, discovers recovery capabilities, pushes each streaming boot image, requests activation, and monitors status. |
-| Recovery Device (USB Core) | Implements USB device EP0, exposes the OCP Recovery interface and command registers, buffers image data, reports status, and signals image availability. |
-| Device Firmware (MCU) | Brings up the USB device controller, installs the USB/OCP-recovery descriptors, completes standard USB enumeration, and programs placeholder `PROT_CAP`/`DEVICE_ID`/`DEVICE_STATUS` values so the recovery interface is enumerable before Caliptra is online. |
-| Device Firmware (Caliptra) | Once online, finalizes `PROT_CAP`/`DEVICE_ID`/`DEVICE_STATUS` (enabling the interface for host discovery/connection), then consumes and authenticates streaming boot images, updates recovery state, and boots each accepted image. |
+| Recovery Device (USB Core) | Implements USB device EP0, services claimed OCP Recovery commands in hardware, buffers image data, reports status, and signals image availability. |
+| Device Firmware (MCU) | Brings up the USB device controller, installs the USB/OCP-recovery descriptors, completes standard USB enumeration, and coordinates initial capabilities, identity, and status with Caliptra. |
+| Device Firmware (Caliptra) | Once online, finalizes `PROT_CAP`/`DEVICE_ID`/`DEVICE_STATUS`, drains published image batches, then processes images after activation is requested, updates recovery state, and boots each accepted image. |
 
 ## Scope and interpretation
 
@@ -22,12 +22,15 @@ uses these actors:
 - MCU and Caliptra firmware have distinct roles across boot, enumeration,
   streaming boot, and runtime. MCU owns USB device-controller bring-up, descriptor
   installation, and standard enumeration, and programs the initial (pre-Caliptra)
-  contents of the OCP Recovery registers so the interface is enumerable as soon
-  as the host attaches. Once Caliptra comes online it finalizes that
+  contents of the OCP Recovery registers under platform policy before
+  connection. Once Caliptra comes online it finalizes that
   configuration and takes over all recovery-specific register updates,
-  consumption, and activation. See the general USB2 device programming flow in
-  the [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md)
-  for the MCU-owned controller bring-up and enumeration steps referenced below.
+  consumption, and activation. Hardware services claimed OCP commands; the
+  MCU services notified legacy requests, not each host OCP command. See the
+  [OCP Recovery programming guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#ocp-recovery-programming)
+  for controller bring-up, enumeration, and Recovery programming, and the
+  [DEV0 Recovery architecture](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#dev0-ocp-recovery)
+  for the hardware path.
 - One OCP Recovery command maps to exactly one USB EP0 control transfer.
   Reads use a Class/Interface Control IN transfer and writes use a
   Class/Interface Control OUT transfer. `bRequest=0x00`, `wValue[7:0]` contains
@@ -53,11 +56,10 @@ uses these actors:
    `bInterfaceProtocol=0x01`, EP0 only, `wMaxWrTransferSize`,
    `wMaxRdTransferSize`, and OCP Recovery version 1.1.
 
-3. **Device Firmware [MCU]:** Program the initial, pre-Caliptra contents of
-   `PROT_CAP`, `DEVICE_ID`, and `DEVICE_STATUS`: advertise MCU's best-known
-   recovery capabilities and device identity, and set `DEVICE_STATUS=0x0`
-   (status pending) so the Recovery Agent knows to keep polling until Caliptra
-   finalizes device state (Section C).
+3. **Device Firmware [MCU]:** Coordinate initial `PROT_CAP`, `DEVICE_ID`, and
+   `DEVICE_STATUS` with Caliptra and platform policy. Advertise only supported
+   actions and publish `DEVICE_STATUS=0x0` (status pending) if Caliptra is not
+   yet ready; the Recovery Agent keeps polling until the state is ready.
 
 4. **Device Firmware [MCU]:** Configure the USB controller for device
    mode; initialize the EP0 SETUP, OUT, and IN descriptors and buffers; program
@@ -111,44 +113,42 @@ uses these actors:
 17. **Device Firmware [MCU]:** Accept the configuration, return the
     zero-length status response, record the Configured state, and re-arm EP0.
 
-18. **Recovery Device [USB Core]:** The OCP Recovery interface is now available
-    over EP0 and must respond to OCP Recovery commands, though `DEVICE_STATUS`
-    still reports the pending value MCU set in step 3 until Caliptra finalizes
-    device state (Section C). If several recovery transports exist, the
-    Recovery Agent selects USB as the sole transport for this recovery session.
+18. **Recovery Device [USB Core]:** With OCP routing enabled, configured DEV0
+    EP0 can service claimed Recovery commands in hardware. `DEVICE_STATUS`
+    reports pending if Caliptra is not yet ready (Section C). If several
+    recovery transports exist, the Recovery Agent selects USB as the sole
+    transport for this recovery session.
 
 > For the general USB device-controller bring-up and enumeration steps
 > summarized in Sections A and B (steps 1-18), see the
-> [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md),
+> [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#ocp-recovery-programming),
 > which is the authoritative source for the MCU-owned controller programming
 > flow. This document only calls out the OCP-recovery-specific additions layered
-> on top of that flow (descriptor content and the placeholder register values).
+> on top of that flow (descriptor content and initial register policy).
 
 ### C. Caliptra bring-up, recovery discovery, and entry
 
-19. **Recovery Agent [Host]:** Poll `DEVICE_STATUS` (`0x24`) until byte 0 is
-    non-zero. While Caliptra has not yet come online this returns the `0x0`
-    placeholder MCU set in step 3, and the Recovery Agent continues polling.
-    This read also clears any host-visible `PROTOCOL_ERROR`.
+19. **Recovery Agent [Host]:** Poll `DEVICE_STATUS` (`0x24`). While Caliptra
+    is not ready the status field can be `0x0` (pending), and the Recovery
+    Agent continues polling. Proceed with image push only in Recovery mode;
+    handle fatal or boot-failure states instead. A completed host read also
+    clears any host-visible `PROTOCOL_ERROR`.
 
 20. **Device Firmware [Caliptra], once online:** Finalize the `PROT_CAP`
-    capability bitmap and `DEVICE_ID` left as placeholders by MCU. In this
-    design Caliptra always requires an externally supplied recovery image, so
-    it sets `DEVICE_STATUS=0x3` (Recovery mode, ready to accept a recovery
-    image) directly -- there is no intermediate `0x1` (Device Healthy) value in
-    this flow -- and populates the recovery reason code. It then immediately
+    capability bitmap and `DEVICE_ID` initially programmed by MCU. In this
+    image-push flow it sets `DEVICE_STATUS=0x3` (Recovery mode, ready to accept
+    a recovery image) and populates the recovery reason code. It also
     sets `RECOVERY_STATUS.DeviceRecoveryStatus=0x1` (Awaiting recovery image)
-    with the current `RecoveryImageIndex`. This transition is what enables the
-    OCP Recovery interface for meaningful discovery and connection by the
-    host: the Recovery Agent's poll loop in step 19 completes once
-    `DEVICE_STATUS` becomes `0x3`.
+    with the current `RecoveryImageIndex`. This reports readiness for the
+    image-push flow; it does not enable the hardware OCP path. The Recovery
+    Agent's poll loop in step 19 completes once `DEVICE_STATUS` becomes `0x3`.
 
 21. **Recovery Agent [Host]:** Read `PROT_CAP` (`0x22`). Verify the `"OCP RECV"`
     magic, protocol version 1.1, mandatory `DEVICE_ID` and `DEVICE_STATUS`
     capabilities, Push C-image support, FIFO CMS support (`bit 12`), CMS count,
     and maximum response time; record the advertised heartbeat period. By this
-    point `DEVICE_STATUS` is non-zero, so `PROT_CAP` reflects Caliptra's
-    finalized values from step 20, not MCU's placeholder.
+    point the device is in Recovery mode and `PROT_CAP` reflects Caliptra's
+    finalized values from step 20.
 
 22. **Recovery Agent [Host]:** Read `DEVICE_ID` (`0x23`) and identify the
     Recovery Device, using Caliptra's finalized descriptor from step 20.
@@ -168,9 +168,8 @@ uses these actors:
     `CMS=0`, `Reset=1`, and `ImageSize` equal to the complete image size in
     four-byte units. This resets the FIFO read and write indexes.
 
-26. **Device Firmware [Caliptra]:** Read `INDIRECT_FIFO_CTRL.ImageSize` once,
-    after the host's write in step 25 takes effect, and latch the complete
-    image size locally.
+26. **Device Firmware [Caliptra]:** Prepare to monitor the selected Caliptra
+    DMA status for batch availability. Do not drain an unpublished batch.
 
 27. **Recovery Agent [Host]:** Read `INDIRECT_FIFO_STATUS` (`0x2E`). Confirm
     that the selected region is a write-only code space, and record FIFO size
@@ -186,26 +185,29 @@ uses these actors:
 
 30. **Recovery Device [USB Core]:** Validate the USB control transfer, append
     the accepted bytes to the selected FIFO, and advance the write index in
-    four-byte units. A transfer that would overflow the internal FIFO must be
-    rejected rather than overwrite unread image data. Over USB,
-    rejection is represented through flow control (NAK or NYET handshake tokens
-    per the USB 2.0 PING protocol).
+    four-byte units. A transfer that would overflow the internal FIFO is NAKed
+    rather than overwrite unread data. An accepted high-speed packet may return
+    NYET when it consumes the final available capacity.
 
 31. **Recovery Device [USB Core] -> Device Firmware [Caliptra]:** Assert or
     maintain the Caliptra-specific recovery-payload-available indication when
-    FIFO image data is available. In Caliptra Subsystem this is exposed as
+    the FIFO is full or a nonempty final batch is complete; retain it until
+    that batch drains to empty. In Caliptra Subsystem this is exposed as
     `cptra_ss_usb_recovery_payload_available_o`.
 
-32. **Device Firmware [Caliptra]:** Drain available words by reading the fixed
-    `INDIRECT_FIFO_DATA` aperture; store them in the destination image buffer;
-    and thereby advance the FIFO read index.
+32. **Device Firmware [Caliptra]:** Poll
+    `CLP_AXI_DMA_REG_STATUS0.PAYLOAD_AVAILABLE`. On the first published batch,
+    read and retain `INDIRECT_FIFO_CTRL.ImageSize` for progress tracking. Use
+    Caliptra DMA to drain the entire published batch from the fixed
+    `INDIRECT_FIFO_DATA` aperture into the destination image buffer, advancing
+    the FIFO read index. Draining can occur before image activation.
 
 33. **Recovery Agent [Host]:** Apply FIFO flow control as needed. The host
     either continuously issues `INDIRECT_FIFO_DATA` writes and relies on
     USB-level flow control (the device's NAK/NYET responses) to pace delivery
     to the available FIFO space, or polls `INDIRECT_FIFO_STATUS.STATUS` for
-    the `FIFO_FULL`/`FIFO_EMPTY` bits before issuing more
-    `INDIRECT_FIFO_DATA` writes.
+    `FIFO_FULL`/`FIFO_EMPTY`. Finish each nonfinal batch before waiting; once
+    published, it must drain to empty before the next batch can be admitted.
 
 34. **Recovery Agent [Host], Recovery Device [USB Core], and Device Firmware
     [Caliptra]:** Repeat steps 29-33 until the Recovery Agent has written and
@@ -213,9 +215,8 @@ uses these actors:
     omission.
 
 35. **Device Firmware [Caliptra]:** Verify that the full expected image has
-    arrived, close the writable recovery region as needed to prevent
-    time-of-check/time-of-use modification, and perform the device's required
-    image integrity, authenticity, anti-rollback, and placement checks.
+    arrived and protect it against modification as required. Do not process or
+    authenticate it until the activation request is observed.
 
 36. **Device Firmware [Caliptra]:** Set `DEVICE_STATUS=0x4` (Recovery Pending)
     when the complete image is waiting for activation. The recovery reason code
@@ -229,19 +230,22 @@ uses these actors:
 38. **Recovery Agent [Host]:** Write `RECOVERY_CTRL` (`0x26`) with the selected
     code CMS/image mode and `ActivateRecoveryImage=0xF`.
 
-39. **Recovery Device [USB Core] -> Device Firmware [Caliptra]:** Latch the
-    write-one activation request and signal it to the recovery firmware/FSM.
-    The device clears the activation field after accepting the request.
+39. **Recovery Device [USB Core] -> Device Firmware [Caliptra]:** Store the
+    activation field. Caliptra polls the selected
+    `CLP_AXI_DMA_REG_STATUS0.IMAGE_ACTIVATED`, which reflects whether the
+    stored field is `0x0F`; this indication does not itself activate the image.
 
 40. **Device Firmware [Caliptra]:** Set
-    `RECOVERY_STATUS.DeviceRecoveryStatus=0x2` (Booting recovery image), then
-    restart through the immutable device trust anchor. A management reset may
-    implement this activation if it does not violate the required recovery
-    behavior.
+    `RECOVERY_STATUS.DeviceRecoveryStatus=0x2` (Booting recovery image).
 
-41. **Device Firmware [Caliptra]:** Authenticate and launch the selected
-    recovery image stage. The running stage may initialize additional hardware
-    or prepare storage required for a later recovery image.
+41. **Device Firmware [Caliptra]:** Process the complete image, perform the
+    required integrity, authenticity, anti-rollback, and placement checks, then
+    perform the platform activation or restart through the immutable trust
+    anchor and launch the selected stage. A management reset may implement
+    activation if it meets the required recovery behavior. Publish the stage
+    result, then clear the USB RW `ACTIVATE_REC_IMG` field to zero via DMA,
+    preserving the other fields and coordinating with host writes. The running
+    stage may prepare hardware or storage for a later recovery image.
 
 42. **Recovery Device [USB Core]:** Keep the OCP Recovery EP0 interface
     responsive across the activation/restart so the Recovery Agent can observe
@@ -267,10 +271,10 @@ uses these actors:
     device firmware image has been transferred, accepted, activated, and
     booted.
 
-46. **Device Firmware [Caliptra], final stage successful:** Set
-    `RECOVERY_STATUS=0x3` (Recovery successful). While the recovery image is
-    running, `DEVICE_STATUS=0x5` (Running Recovery Image) is the defined
-    intermediate device state.
+46. **Device Firmware [Caliptra], final stage successful:** The stage result
+    published in step 41 is `RECOVERY_STATUS=0x3` (Recovery successful). While
+    the recovery image is running, `DEVICE_STATUS=0x5` (Running Recovery Image)
+    is the defined intermediate device state.
 
 47. **Device Firmware [Caliptra]:** Complete the device-specific transition
     from recovery firmware to operational firmware.
@@ -286,8 +290,9 @@ uses these actors:
 ## Error branches to retain in the diagram
 
 - An unsupported command, unsupported parameter, incorrect write length, or
-  invalid transfer integrity check sets the corresponding
-  `DEVICE_STATUS.PROTOCOL_ERROR`; reading `DEVICE_STATUS` clears that field.
+  claimed write DATA failure reported by the PIE as `ERROR_DATA_CRC` can set
+  the corresponding `DEVICE_STATUS.PROTOCOL_ERROR`. A completed host
+  `DEVICE_STATUS` read returns and clears the latched error.
 - A USB EP0 STALL is recovered first with
   `CLEAR_FEATURE(ENDPOINT_HALT)`. If that fails, the host escalates to USB
   port/bus reset and resumes from enumeration (MCU-owned, Section B).
@@ -313,7 +318,7 @@ uses these actors:
 - Section 9.2 command definitions for `PROT_CAP`, `DEVICE_ID`,
   `DEVICE_STATUS`, `DEVICE_RESET`, `RECOVERY_CTRL`, `RECOVERY_STATUS`,
   `INDIRECT_FIFO_CTRL`, `INDIRECT_FIFO_STATUS`, and `INDIRECT_FIFO_DATA`.
-- [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md),
+- [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#ocp-recovery-programming),
   for the MCU-owned USB device-controller bring-up and enumeration flow
   (Sections A and B).
 
@@ -323,7 +328,7 @@ uses these actors:
   initialization, bus-reset handling, enumeration request handling, and USB
   interrupt servicing.
 - `src/integration/test_suites/libs/usb/usb_ocp_recovery.c` (MCU): OCP Recovery
-  USB interface and functional descriptors, and placeholder `PROT_CAP`/
+  USB interface and functional descriptors, and MCU initial `PROT_CAP`/
   `DEVICE_ID`/`DEVICE_STATUS` programming.
 - `src/integration/test_suites/caliptra_ss_usb_ocp_recovery_init/` (MCU): MCU
   USB ownership and Caliptra streaming-boot handoff.
@@ -356,8 +361,8 @@ sequenceDiagram
         Note over Agent,MCU: A. Power-on and USB Recovery-Interface Initialization (MCU)
         USB->>USB: Power-on reset, init USB controller and OCP Recovery registers
         MCU->>MCU: Install USB / config / interface / OCP Recovery descriptors
-        MCU->>USB: Program placeholder PROT_CAP, DEVICE_ID
-        MCU->>USB: DEVICE_STATUS=0x0 (status pending, awaiting Caliptra)
+        MCU->>USB: Apply initial PROT_CAP and DEVICE_ID policy
+        MCU->>USB: DEVICE_STATUS=0x0 if Caliptra not ready
         MCU->>USB: Configure EP0 descriptors and buffers, enable connection and interrupts
         USB-->>MCU: usb_dev_irq (bus-reset or EP0 event)
     end
@@ -381,18 +386,18 @@ sequenceDiagram
         USB-->>MCU: EP0 SETUP event
         MCU-->>Agent: ZLP status response
         MCU->>MCU: Record Configured state, re-arm EP0
-        Note over USB: OCP Recovery interface enumerable over EP0 - DEVICE_STATUS still pending until Caliptra finalizes
+        Note over USB: Configured EP0: hardware services claimed OCP<br/>Status may be pending
     end
 
     rect rgb(220, 190, 120)
         Note over Agent,FW: C. Caliptra Bring-up, Recovery Discovery, and Entry
-        loop Poll until DEVICE_STATUS != 0
+        loop Poll while pending or stop on boot / fatal failure
             Agent->>USB: OCP IN: DEVICE_STATUS (0x24)
-            USB-->>Agent: DEVICE_STATUS=0x0 (pending, MCU placeholder)
+            USB-->>Agent: DEVICE_STATUS=0x0 (pending, Caliptra not ready)
         end
         FW->>FW: Caliptra comes online
         FW->>USB: Finalize PROT_CAP, DEVICE_ID
-        FW->>USB: DEVICE_STATUS=0x3 (Recovery mode) -- interface enabled for discovery
+        FW->>USB: DEVICE_STATUS=0x3 (Recovery mode) -- image-push readiness
         FW->>USB: RECOVERY_STATUS=0x1 (Awaiting recovery image), set RecoveryImageIndex
         Agent->>USB: OCP IN: DEVICE_STATUS (0x24)
         USB-->>Agent: DEVICE_STATUS=0x3
@@ -408,19 +413,18 @@ sequenceDiagram
         Note over Agent,FW: D. Transfer Recovery Image via Indirect FIFO CMS
         Agent->>USB: OCP OUT: RECOVERY_CTRL (0x26) CMS=0, RecoveryImageSelection=0x1, Activate=0
         Agent->>USB: OCP OUT: INDIRECT_FIFO_CTRL (0x2D) CMS=0, Reset=1, ImageSize=N words
-        FW->>USB: INDIRECT_FIFO_CTRL.ImageSize (read once, latch N locally)
         Agent->>USB: OCP IN: INDIRECT_FIFO_STATUS (0x2E)
         USB-->>Agent: FIFO size, MaxTransferSize, STATUS (FIFO_EMPTY/FIFO_FULL)
         loop Until all ImageSize words transferred and consumed
-            Agent->>USB: OCP OUT: INDIRECT_FIFO_DATA (0x2F) -- next chunk
-            Note over Agent,USB: Host paces chunks via NAK/NYET flow control<br/>or by polling INDIRECT_FIFO_STATUS.STATUS
-            USB->>USB: Append chunk to FIFO, advance write index
-            USB-->>FW: Assert cptra_ss_usb_recovery_payload_available_o
-            FW->>USB: INDIRECT_FIFO_DATA aperture (drain available words)
+            Agent->>USB: OCP OUT: INDIRECT_FIFO_DATA (0x2F) -- finish batch
+            Note over Agent,USB: Host paces chunks via NAK/NYET or status<br/>A published batch must drain completely
+            USB->>USB: Append chunks, publish full or final batch
+            USB-->>FW: PAYLOAD_AVAILABLE via selected DMA STATUS0
+            FW->>USB: Read ImageSize on first batch and DMA-drain published batch
             USB->>USB: Advance FIFO read index
             FW->>FW: Store words in image buffer, track against latched N
         end
-        FW->>FW: Verify full image received, close recovery region, integrity / authenticity / anti-rollback check
+        FW->>FW: Verify full image received and protect it<br/>Do not process before activation
         FW->>USB: DEVICE_STATUS=0x4 (Recovery Pending)
         loop Poll until DEVICE_STATUS == 0x4
             Agent->>USB: OCP IN: DEVICE_STATUS (0x24)
@@ -431,10 +435,14 @@ sequenceDiagram
     rect rgb(175, 145, 210)
         Note over Agent,FW: E. Activate and Boot the Image
         Agent->>USB: OCP OUT: RECOVERY_CTRL (0x26) ActivateRecoveryImage=0xF
-        USB-->>FW: Latch activation request, signal recovery FSM
-        USB->>USB: Clear activation field after accepting request
+        USB->>USB: Store ACTIVATE_REC_IMG=0x0F
+        USB-->>FW: Stored request reflected in DMA STATUS0.IMAGE_ACTIVATED
+        FW->>FW: Poll DMA STATUS0.IMAGE_ACTIVATED (stored request)
         FW->>USB: RECOVERY_STATUS=0x2 (Booting recovery image)
-        FW->>FW: Authenticate and launch recovery image stage
+        FW->>FW: Process and authenticate recovery image stage
+        FW->>FW: Activate / restart through trust anchor and launch stage
+        FW->>USB: Publish stage result in RECOVERY_STATUS
+        FW->>USB: Clear USB RW ACTIVATE_REC_IMG to zero via DMA, preserving other fields
         Note over USB: OCP Recovery EP0 remains responsive during activation / restart
         loop Poll within advertised max response time
             Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)
@@ -444,7 +452,7 @@ sequenceDiagram
 
     rect rgb(100, 175, 155)
         Note over Agent,FW: F. Final Completion
-        FW->>USB: RECOVERY_STATUS=0x3 (Recovery successful)
+        Note over USB: Final successful stage result is RECOVERY_STATUS=0x3
         FW->>USB: DEVICE_STATUS=0x5 (Running Recovery Image)
         FW->>FW: Transition from recovery firmware to operational firmware
         FW->>USB: HW_STATUS -- updated post-recovery hardware health

@@ -16,9 +16,9 @@ class usb_ocp_base_descriptors extends uvm_object;
   `uvm_object_utils(usb_ocp_base_descriptors)
   typedef logic [7:0] bytes_t[$];
 
-  // Firmware capability contract: docs/usb2_streaming_boot_spec/README.md,
-  // Section 3.5 specifies 64-byte OCP read/write limits. This is not derived
-  // from RTL/RAL or from the independently specified EP0 MaxPacket size.
+  // third_party/usb2/docs/USB2_Programmers_Guide.md#ocp-recovery-programming
+  // specifies 64-byte OCP read/write limits, independent of RTL/RAL and
+  // EP0 MaxPacket size.
   localparam logic [15:0] OCP_FIRMWARE_MAX_TRANSFER_BYTES = 16'd64;
 
   function new(string name = "usb_ocp_base_descriptors");
