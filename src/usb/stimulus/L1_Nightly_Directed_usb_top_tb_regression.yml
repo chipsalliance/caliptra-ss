@@ -211,3 +211,27 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_lpm_stall: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_lpm_stall: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_lpm_stall: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_frame_number: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_pid: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_class_timing: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_power_host_limitation: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_suspend_host_limitation: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep_descriptor: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_alt_interface: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_device_descriptor: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep_field: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_addr_field: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_out_data_field: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_in_crc16: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_frame_number: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_pid: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_class_timing: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_port_power_host_limitation: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_port_suspend_host_limitation: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_ep_descriptor: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_alt_interface: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_device_descriptor: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_ep_field: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_addr_field: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_out_data_field: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_in_crc16: { weight: 100 }

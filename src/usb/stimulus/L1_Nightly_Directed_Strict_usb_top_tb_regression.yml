@@ -204,3 +204,27 @@ contents:
         - ../tests/usb_hs_hub_lpm_stall.yml
         - ../tests/usb_fs_lpm_stall.yml
         - ../tests/usb_fs_hub_lpm_stall.yml
+        - ../tests/usb_hs_frame_number.yml
+        - ../tests/usb_hs_hub_pid.yml
+        - ../tests/usb_hs_hub_class_timing.yml
+        - ../tests/usb_hs_hub_port_power_host_limitation.yml
+        - ../tests/usb_hs_hub_port_suspend_host_limitation.yml
+        - ../tests/usb_hs_ep_descriptor.yml
+        - ../tests/usb_hs_alt_interface.yml
+        - ../tests/usb_hs_device_descriptor.yml
+        - ../tests/usb_hs_ep_field.yml
+        - ../tests/usb_hs_addr_field.yml
+        - ../tests/usb_hs_out_data_field.yml
+        - ../tests/usb_hs_in_crc16.yml
+        - ../tests/usb_fs_frame_number.yml
+        - ../tests/usb_fs_hub_pid.yml
+        - ../tests/usb_fs_hub_class_timing.yml
+        - ../tests/usb_fs_hub_port_power_host_limitation.yml
+        - ../tests/usb_fs_hub_port_suspend_host_limitation.yml
+        - ../tests/usb_fs_ep_descriptor.yml
+        - ../tests/usb_fs_alt_interface.yml
+        - ../tests/usb_fs_device_descriptor.yml
+        - ../tests/usb_fs_ep_field.yml
+        - ../tests/usb_fs_addr_field.yml
+        - ../tests/usb_fs_out_data_field.yml
+        - ../tests/usb_fs_in_crc16.yml
