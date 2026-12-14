@@ -24,7 +24,12 @@
 // Steps: drain any earlier armed report; no change -> NAK; C_PORT_RESET on port 1
 // -> 02h, still 02h while not cleared; cleared -> NAK; change then clear without
 // polling -> NAK; changes on ports 1 and 2 -> 06h; cleared -> NAK.
-// A bitmap returned with no change set is a deviation (fatal at the end with strict = 1).
+// The usb2 uArch (Status-Change Detection, chipsalliance/usb2#187) documents
+// that a report armed while a change bit was set stays armed until it is read.
+// If the host clears the last change bit first, the read returns a one-byte
+// 00h bitmap ("the same meaning as a NAK"), and EP1 IN then returns NAK until
+// the next change. Where a change was just cleared, the test accepts NAK or
+// one 00h report followed by NAK. Any other bitmap is a failure.
 class usb_hub_status_change_host_seq extends usb_hub_port_enable_host_seq;
   `uvm_object_utils(usb_hub_status_change_host_seq)
 
@@ -105,14 +110,19 @@ class usb_hub_status_change_host_seq extends usb_hub_port_enable_host_seq;
     `uvm_info("USB_HUB_SCE", $sformatf("%s: EP1 IN -> %s", label, naked ? "NAK" : $sformatf("bitmap %02h", bitmap)), UVM_LOW)
   endtask
 
-  task expect_nak(string label, string rule);
+  // No change bit is set: EP1 IN must NAK. allow_cleared_report accepts one
+  // documented 00h report first (chipsalliance/usb2#187); the next poll must NAK.
+  task expect_nak(string label, string rule, bit allow_cleared_report = 1'b0);
     bit naked;
     byte unsigned bitmap;
 
     poll_ep1(label, naked, bitmap);
+    if (!naked && allow_cleared_report && bitmap === 8'h00) begin
+      `uvm_info("USB_HUB_SCE", $sformatf("%s: 00h report armed before the clear (documented, chipsalliance/usb2#187)", label), UVM_LOW)
+      poll_ep1({label, "_AFTER_00H"}, naked, bitmap);
+    end
     if (!naked) begin
-      deviations.push_back($sformatf("%s: %s requires NAK; observed bitmap %02h", label, rule, bitmap));
-      `uvm_info("USB_HUB_SCE", {"DEVIATION ", deviations[$]}, UVM_LOW)
+      `uvm_fatal("USB_HUB_SCE", $sformatf("%s: %s requires NAK; observed bitmap %02h", label, rule, bitmap))
     end
   endtask
 
@@ -144,9 +154,6 @@ class usb_hub_status_change_host_seq extends usb_hub_port_enable_host_seq;
   endtask
 
   virtual task body();
-    bit naked;
-    byte unsigned bitmap;
-
     completed = 0;
     stall_checks = 0;
     validated_transfer_count = 0;
@@ -163,12 +170,8 @@ class usb_hub_status_change_host_seq extends usb_hub_port_enable_host_seq;
 
     check_port(1, "PORT1_INITIAL", 1, 1, 0, 0);
     check_port(2, "PORT2_INITIAL", 1, 1, 0, 0);
-    // INIT cleared its port changes without reading EP1; report what EP1 holds.
-    poll_ep1("POLL_AFTER_INIT", naked, bitmap);
-    if (!naked) begin
-      deviations.push_back($sformatf("POLL_AFTER_INIT: no change bit set (wPortChange 0000 on both ports) but EP1 returned bitmap %02h; 11.12.1 requires NAK", bitmap));
-      `uvm_info("USB_HUB_SCE", {"DEVIATION ", deviations[$]}, UVM_LOW)
-    end
+    // INIT cleared its port changes without reading EP1.
+    expect_nak("POLL_AFTER_INIT", "11.12.1 no change", 1'b1);
     expect_nak("POLL_NO_CHANGE", "11.12.1 no change");
 
     reset_port_number(1, "PORT1_RESET");
@@ -176,13 +179,13 @@ class usb_hub_status_change_host_seq extends usb_hub_port_enable_host_seq;
     expect_bitmap(8'h02, "POLL_PORT1_RESET_CHANGE_AGAIN");
     clear_port_feature(1, C_PORT_RESET, "PORT1_CLEAR_C_PORT_RESET");
     check_port(1, "PORT1_AFTER_CLEAR", 1, 1, 0, 0);
-    expect_nak("POLL_AFTER_CLEAR", "11.12.1/11.12.3 change acknowledged");
+    expect_nak("POLL_AFTER_CLEAR", "11.12.1/11.12.3 change acknowledged", 1'b1);
 
     reset_port_number(1, "PORT1_RESET_UNPOLLED");
     #(2 * frame_period);
     clear_port_feature(1, C_PORT_RESET, "PORT1_CLEAR_UNPOLLED");
     check_port(1, "PORT1_AFTER_UNPOLLED_CLEAR", 1, 1, 0, 0);
-    expect_nak("POLL_AFTER_UNPOLLED_CLEAR", "11.12.1/11.12.3 change acknowledged before any poll");
+    expect_nak("POLL_AFTER_UNPOLLED_CLEAR", "11.12.1/11.12.3 change acknowledged before any poll", 1'b1);
 
     reset_port_number(1, "PORT1_RESET_BOTH");
     reset_port_number(2, "PORT2_RESET_BOTH");
@@ -190,17 +193,10 @@ class usb_hub_status_change_host_seq extends usb_hub_port_enable_host_seq;
     clear_port_feature(1, C_PORT_RESET, "PORT1_CLEAR_BOTH");
     expect_bitmap(8'h04, "POLL_PORT2_CHANGE_ONLY");
     clear_port_feature(2, C_PORT_RESET, "PORT2_CLEAR_BOTH");
-    expect_nak("POLL_ALL_CLEARED", "11.12.1 no change");
+    expect_nak("POLL_ALL_CLEARED", "11.12.1 no change", 1'b1);
     uvm_callbacks#(svt_usb_link_monitor)::delete(host_agent.link_mon, recorder);
 
-    foreach (deviations[i]) begin
-      `uvm_info("USB_HUB_SCE", $sformatf("Deviation %0d: %s", i, deviations[i]), UVM_LOW)
-    end
-    if (strict && deviations.size() != 0) begin
-      `uvm_fatal("USB_HUB_SCE", $sformatf("%0d status change endpoint deviations (see DEVIATION messages)", deviations.size()))
-    end
     completed = validated_transfer_count > 0;
-    `uvm_info("USB_HUB_SCE", $sformatf("Hub status change endpoint checks complete: transfers=%0d deviations=%0d",
-      validated_transfer_count, deviations.size()), UVM_LOW)
+    `uvm_info("USB_HUB_SCE", $sformatf("Hub status change endpoint checks complete: transfers=%0d", validated_transfer_count), UVM_LOW)
   endtask
 endclass

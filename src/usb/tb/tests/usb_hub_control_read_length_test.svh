@@ -13,26 +13,27 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Hub image with a 64-byte string descriptor (index 1, LANGID 0409h) in the BOS
-// slot and request entry. 64 bytes is the hub's maximum descriptor size
-// (USB2_Programmers_Guide.md 3.2.1) and equals the EP0 wMaxPacketSize.
-class usb_hub_image_string64 extends usb_hub_image;
-  `uvm_object_utils(usb_hub_image_string64)
+// Hub image with a 62-byte string descriptor (index 1, LANGID 0409h) in the BOS
+// slot and request entry. Programmer's Guide 3.2.1 rule 5: each hub descriptor
+// response MUST be 63 bytes or shorter (chipsalliance/usb2#176); 62 bytes is the
+// longest string descriptor (2-byte header and UTF-16LE characters) within it.
+class usb_hub_image_string62 extends usb_hub_image;
+  `uvm_object_utils(usb_hub_image_string62)
 
   localparam int unsigned BOS_SLOT = 5;
   localparam int unsigned BOS_ENTRY = 5;
 
-  function new(string name = "usb_hub_image_string64");
+  function new(string name = "usb_hub_image_string62");
     super.new(name);
   endfunction
 
   static function void string_bytes(ref byte unsigned data[$]);
-    string text = "Caliptra compound hub 64B string";
+    string text = "Caliptra compound hub string62";
     data.delete();
-    data.push_back(64);
+    data.push_back(62);
     data.push_back(3);
-    // 31 UTF-16LE characters.
-    for (int unsigned i = 0; i < 31; i++) begin
+    // 30 UTF-16LE characters.
+    for (int unsigned i = 0; i < 30; i++) begin
       data.push_back(text[i]);
       data.push_back(0);
     end
@@ -46,9 +47,9 @@ class usb_hub_image_string64 extends usb_hub_image;
     if (!put_descriptor(BOS_SLOT, data)) return 0;
     entries = entry_count;
     entry_count = BOS_ENTRY;
-    if (!add_match('h80, 6, 'h0301, 'hffff, 'h0409, 'hffff, 'h80 | BOS_SLOT, 64, 0)) return 0;
+    if (!add_match('h80, 6, 'h0301, 'hffff, 'h0409, 'hffff, 'h80 | BOS_SLOT, 62, 0)) return 0;
     entry_count = entries;
-    `uvm_info("USB_HUB_IMAGE", "64-byte string descriptor (index 1) placed in the BOS slot and entry", UVM_LOW)
+    `uvm_info("USB_HUB_IMAGE", "62-byte string descriptor (index 1) placed in the BOS slot and entry", UVM_LOW)
     return valid;
   endfunction
 endclass
@@ -102,12 +103,12 @@ class usb_hub_image_langid extends usb_hub_image;
 endclass
 
 // USB 2.0 5.5.3, 8.5.3.2, 8.6.4, 9.3.5, 9.4.3 hub EP0 control-read Data stage.
-// +usb_hub_string64=1 adds the 64-byte (wMaxPacketSize) descriptor cases.
+// +usb_hub_string62=1 adds the 62-byte (longest legal hub string) descriptor cases.
 // +usb_hub_langid=1 runs the two-language string cases (USB 2.0 9.4.3, 9.6.7).
 class usb_hub_control_read_length_test extends usb_hub_init_test;
   `uvm_component_utils(usb_hub_control_read_length_test)
 
-  bit string64;
+  bit string62;
   bit langid;
 
   function new(string name = "usb_hub_control_read_length_test", uvm_component parent = null);
@@ -117,10 +118,10 @@ class usb_hub_control_read_length_test extends usb_hub_init_test;
 
   virtual function void build_phase(uvm_phase phase);
     int value;
-    if ($value$plusargs("usb_hub_string64=%d", value)) string64 = value != 0;
+    if ($value$plusargs("usb_hub_string62=%d", value)) string62 = value != 0;
     if ($value$plusargs("usb_hub_langid=%d", value)) langid = value != 0;
-    if (string64 && langid) `uvm_fatal("USB_HUB_CTRL_READ_TEST", "+usb_hub_string64 and +usb_hub_langid use different images")
-    if (string64) usb_hub_image::type_id::set_type_override(usb_hub_image_string64::get_type());
+    if (string62 && langid) `uvm_fatal("USB_HUB_CTRL_READ_TEST", "+usb_hub_string62 and +usb_hub_langid use different images")
+    if (string62) usb_hub_image::type_id::set_type_override(usb_hub_image_string62::get_type());
     if (langid) usb_hub_image::type_id::set_type_override(usb_hub_image_langid::get_type());
     super.build_phase(phase);
   endfunction
@@ -141,8 +142,8 @@ class usb_hub_control_read_length_test extends usb_hub_init_test;
     host_sequence = usb_hub_control_read_length_host_seq::type_id::create("control_read_host");
     host_sequence.topology = env.cfg;
     host_sequence.control_endpoint = env.cfg.ep0_out_cfg;
-    host_sequence.string64 = string64;
-    if (string64) usb_hub_image_string64::string_bytes(host_sequence.string64_data);
+    host_sequence.string62 = string62;
+    if (string62) usb_hub_image_string62::string_bytes(host_sequence.string62_data);
     host_sequence.langid = langid;
     if (langid) begin
       usb_hub_image_langid::langid_table(host_sequence.langid_data);
