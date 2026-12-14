@@ -28,7 +28,8 @@
 #define COLLISION_SCENARIOS 4u
 #define COLLISION_CTRL_SCENARIO 2u
 #define COLLISION_WRITE_SCENARIO_MASK 1u
-// OCP Recovery v1.1 Sec 9.2: CMS 0, image from CMS, activation disabled.
+// OCP Recovery v1.1 Sec 9.2: CMS 0, image from CMS. AXI zero in the
+// activation byte leaves any USB activation request unchanged.
 #define COLLISION_CTRL_WORD 0x00000100u
 
 volatile char *stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;

@@ -34,6 +34,8 @@ module usb_ocp_general_unit(output bit done);
   logic [31:0] hwdata, hrdata, in_data;
   logic [3:0] in_be;
   logic hready, fw_request, in_vld, in_last;
+  logic [31:0] out_data;
+  logic out_vld, out_rdy, set_stall, image_activated;
   int unsigned requests, checks;
 
   usb_ocp_recovery_top dut(
@@ -41,12 +43,12 @@ module usb_ocp_general_unit(output bit done);
     .rec_setup_pkt_vld(setup_vld), .rec_setup_pkt(setup_pkt),
     .rec_setup_generation(setup_generation), .rec_setup_owner_ocp(1'b1),
     .rec_post_sync_arb_state(3'd0),
-    .rec_ctrl_out_data(32'd0), .rec_ctrl_out_vld(1'b0),
-    .rec_ctrl_out_last(1'b0), .rec_ctrl_out_rdy(),
+    .rec_ctrl_out_data(out_data), .rec_ctrl_out_vld(out_vld),
+    .rec_ctrl_out_last(out_vld), .rec_ctrl_out_rdy(out_rdy),
     .rec_ctrl_in_data(in_data), .rec_ctrl_in_be(in_be),
     .rec_ctrl_in_vld(in_vld), .rec_ctrl_in_last(in_last),
     .rec_ctrl_in_rdy(1'b1), .rec_ctrl_in_resp_bytes(), .rec_ctrl_in_resp_known(),
-    .rec_ctrl_set_stall(), .rec_ctrl_xfer_done(xfer_done),
+    .rec_ctrl_set_stall(set_stall), .rec_ctrl_xfer_done(xfer_done),
     .rec_ctrl_xfer_abort(xfer_abort), .rec_ctrl_fifo_batch_abort(1'b0),
     .rec_ctrl_fifo_batch_reset(1'b0), .rec_ctrl_length_error(length_error),
     .rec_ctrl_crc_error(1'b0), .rec_ocp_path_disable(), .rec_ocp_claim_abort(),
@@ -56,7 +58,7 @@ module usb_ocp_general_unit(output bit done);
     .rec_ahb_hwrite(hwrite), .rec_ahb_hwdata(hwdata),
     .rec_ahb_hsel(hsel), .rec_ahb_hreadyin(hready),
     .rec_ahb_hrdata(hrdata), .rec_ahb_hreadyout(hready), .rec_ahb_hresp(hresp),
-    .payload_available(), .recovery_image_activated()
+    .payload_available(), .recovery_image_activated(image_activated)
   );
 
   always @(posedge clk)
@@ -79,6 +81,8 @@ module usb_ocp_general_unit(output bit done);
     xfer_abort = 0;
     length_error = 0;
     setup_pkt = 0;
+    out_data = 0;
+    out_vld = 0;
     setup_generation = 0;
     haddr = 0;
     htrans = 0;
@@ -192,10 +196,106 @@ module usb_ocp_general_unit(output bit done);
     `uvm_fatal("OCP_GENERAL_UNIT", "USB DEVICE_STATUS did not complete")
   endtask
 
+  // Drive the host-side SETUP and one accepted OUT beat, not an EXT seed or
+  // a deposit into storage. OCP 1.1 9.2 defines both payloads as three bytes.
+  task automatic ocp_do_scalar_write(ocp_cmd_t cmd, logic [23:0] payload,
+      bit expect_stall = 0);
+    setup_pkt = {16'd3,16'd0,8'd0,cmd,OCP_BREQUEST_XFER,8'h21};
+    setup_generation++;
+    setup_vld = 1;
+    tick();
+    setup_vld = 0;
+    out_data = {8'd0,payload};
+    out_vld = 1;
+    for (int i = 0; i < 16; i++) begin
+      #1ps;
+      if (out_rdy === 1'b1) begin
+        tick();
+        out_vld = 0;
+        check(set_stall === expect_stall,
+          $sformatf("cmd %02h payload %06h unexpected OUT status",cmd,payload));
+        xfer_done = !expect_stall;
+        xfer_abort = expect_stall;
+        tick();
+        xfer_done = 0;
+        xfer_abort = 0;
+        return;
+      end
+      tick();
+    end
+    `uvm_fatal("OCP_GENERAL_UNIT", $sformatf("cmd %02h OUT beat timed out",cmd))
+  endtask
+
+  task automatic ocp_check_scalar(logic [11:0] address, logic [23:0] expected,
+      logic expected_level);
+    logic [31:0] value;
+    ahb_access(0,address,0,value);
+    check(value[23:0] === expected && image_activated === expected_level,
+      $sformatf("EXT @%03h read %06h level=%b expected %06h level=%b",
+        address,value[23:0],image_activated,expected,expected_level));
+  endtask
+
+  task automatic ocp_do_check_scalar_w1c();
+    logic [31:0] value;
+    // Enable both defined reset selectors at the public capability register.
+    // No platform reset consumer is connected in this command-block fixture.
+    ahb_access(0,OCP_ADDR_PROT_CAP + 12'd8,0,value);
+    value[16+OCP_CAP_DEVICE_RESET] = 1;
+    value[16+OCP_CAP_MGMT_RESET] = 1;
+    ahb_access(1,OCP_ADDR_PROT_CAP + 12'd8,value,value);
+    ocp_do_scalar_write(OCP_CMD_DEVICE_RESET,24'h000002);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,24'h000002,0);
+    ocp_do_scalar_write(OCP_CMD_DEVICE_RESET,24'h000001);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,24'h000001,0);
+    ahb_access(1,OCP_ADDR_DEVICE_RESET,32'h0001_0f00,value);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,24'h010f01,0);
+    ahb_access(1,OCP_ADDR_DEVICE_RESET,32'h0000_0e02,value);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,24'h000e01,0);
+    ahb_access(1,OCP_ADDR_DEVICE_RESET,32'h0001_0001,value);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,24'h010000,0);
+    ahb_access(1,OCP_ADDR_DEVICE_RESET,OCP_EXT_RESET_W1C,value);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,0,0);
+
+    // The USB integration commits scalar DATA before reporting parameter
+    // error at STATUS. A reserved selector is not a legal reset operation;
+    // its retained byte lets us check partial W1C with multiple bits set.
+    ocp_do_scalar_write(OCP_CMD_DEVICE_RESET,24'h0000a5,1);
+    check_error(OCP_PROTOCOL_ERROR_UNSUPPORTED_PARAMETER);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,24'h0000a5,0);
+    ahb_access(1,OCP_ADDR_DEVICE_RESET,32'h0000_0086,value);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,24'h000021,0);
+    ocp_do_scalar_write(OCP_CMD_DEVICE_RESET,0);
+    ocp_check_scalar(OCP_ADDR_DEVICE_RESET,0,0);
+
+    // No firmware or DMA emulation: observe the actual activation output on
+    // every EXT read. CMS is unused with image selection NONE.
+    ahb_access(1,OCP_ADDR_RECOVERY_CTRL,OCP_EXT_ACTIVATE_W1C,value);
+    ocp_check_scalar(OCP_ADDR_RECOVERY_CTRL,0,0);
+    ocp_do_scalar_write(OCP_CMD_RECOVERY_CTRL,
+      {OCP_RC_ACTIVATE_CODE,OCP_RC_IMAGE_SEL_NONE,8'h5a});
+    ocp_check_scalar(OCP_ADDR_RECOVERY_CTRL,24'h0f005a,1);
+    ahb_access(1,OCP_ADDR_RECOVERY_CTRL,32'h0000_0100,value);
+    ocp_check_scalar(OCP_ADDR_RECOVERY_CTRL,24'h0f0100,1);
+    ahb_access(1,OCP_ADDR_RECOVERY_CTRL,32'h0085_005a,value);
+    ocp_check_scalar(OCP_ADDR_RECOVERY_CTRL,24'h0a005a,0);
+    ahb_access(1,OCP_ADDR_RECOVERY_CTRL,32'h000a_005a,value);
+    ocp_check_scalar(OCP_ADDR_RECOVERY_CTRL,24'h00005a,0);
+    ocp_do_scalar_write(OCP_CMD_RECOVERY_CTRL,
+      {OCP_RC_ACTIVATE_CODE,OCP_RC_IMAGE_SEL_NONE,8'h00});
+    ocp_check_scalar(OCP_ADDR_RECOVERY_CTRL,24'h0f0000,1);
+    ocp_do_scalar_write(OCP_CMD_RECOVERY_CTRL,0);
+    ocp_check_scalar(OCP_ADDR_RECOVERY_CTRL,0,0);
+    `uvm_info("OCP_GENERAL_UNIT",
+      "USB_OCP_SCALAR_W1C_PASS: host replacement, EXT masks, RW neighbors and activation level checked",
+      UVM_NONE)
+  endtask
+
   initial begin
     logic [31:0] value;
     done = 0;
     checks = 0;
+    reset_case();
+    ocp_do_check_scalar_w1c();
     reset_case();
     ahb_access(0,OCP_ADDR_CALIPTRA_STATUS,0,value);
     check(value[BATCH_ABORTED_BIT] === 1'b0, "Unexpected initial abort history");

@@ -15,22 +15,20 @@
 // ==========================================================================
 // cptra_usb_ocp_recovery_activation_access_semantics: Caliptra core firmware
 //
-// Exercises OCP Recovery v1.1 Sec 9.2 RECOVERY_CTRL.ACTIVATE stored-level
-// semantics. Firmware and Recovery Agent writes share one stored field:
-// 0x0F asserts the architectural activation indication and zero deasserts it.
+// The USB Recovery Agent writes the activation code (OCP Recovery v1.1
+// Sec 9.2). Firmware can clear individual bits through AXI but cannot set
+// them. The architectural indication is high only for the exact code 0x0F.
 //
 // Firmware/UVM synchronization state encoding:
 //   0x01 READY                   - firmware ready
-//   0x21 FW_NONZERO_STORED_PRE   - firmware wrote ACTIVATE=0x0F before RA;
-//                                  readback confirms 0x0F stored
-//   0x22 FW_PRE_RA_CLEARED       - firmware cleared ACTIVATE=0 before RA sets
+//   0x21 FW_PRE_RA_ONES          - AXI ones did not create an activation
+//   0x22 FW_PRE_RA_ZERO          - AXI zero left the empty request unchanged
 //   0x23 RA_ACTIVATE_PENDING     - RA has set ACTIVATE=0x0F; held until host
 //                                  acknowledges its pending-value checks
-//   0x24 FW_NONZERO_AFTER_RA     - firmware rewrote ACTIVATE=0x0F after RA set;
-//                                  readback still 0x0F and level remains high
-//   0x25 FW_ZERO_ARMED           - firmware observed the RA protocol-error
+//   0x24 FW_ZERO_PRESERVED       - AXI zero left the RA request pending
+//   0x25 FW_CLEAR_ARMED          - firmware observed the RA protocol-error
 //                                  trigger and waits for the RA clear
-//   0x26 FW_ACTIVATE_CLEARED     - firmware wrote ACTIVATE=0; level is low
+//   0x26 FW_ACTIVATE_CLEARED     - partial and final AXI W1C checks passed
 // ==========================================================================
 
 #include <stdint.h>
@@ -55,27 +53,24 @@ enum printf_verbosity verbosity_g = LOW;
 
 // Firmware/UVM synchronization state codes.
 #define RA_FW_STATE_READY                 0x01u
-#define RA_FW_STATE_FW_NONZERO_STORED_PRE 0x21u
-#define RA_FW_STATE_FW_PRE_RA_CLEARED     0x22u
+#define RA_FW_STATE_FW_PRE_RA_ONES        0x21u
+#define RA_FW_STATE_FW_PRE_RA_ZERO        0x22u
 #define RA_FW_STATE_RA_ACTIVATE_PENDING   0x23u
-#define RA_FW_STATE_FW_NONZERO_AFTER_RA   0x24u
-#define RA_FW_STATE_FW_ZERO_ARMED         0x25u
+#define RA_FW_STATE_FW_ZERO_PRESERVED     0x24u
+#define RA_FW_STATE_FW_CLEAR_ARMED        0x25u
 #define RA_FW_STATE_FW_ACTIVATE_CLEARED   0x26u
 #define RA_ACTIVATION_ACK_GENERATION      1u
 
 // OCP Recovery v1.1 Sec 9.2 RECOVERY_CTRL ACTIVATE code.
 #define RA_RC_ACTIVATE_CODE 0x0Fu
+#define RA_RC_CLEAR_ONE_BIT 0x01u
 
 // RECOVERY_CTRL word layout:
 //   [7:0]  CMS
 //   [15:8] REC_IMG_SEL
 //   [23:16] ACTIVATE_REC_IMG
-#define RA_RC_ACTIVATE_MASK 0x00FF0000u
-#define RA_RC_ACTIVATE_SHIFT 16u
-
-// INDIRECT_FIFO_CTRL_0 IMAGE_SIZE field (bits [63:32] of INDIRECT_FIFO_CTRL).
-// IMAGE_SIZE is in INDIRECT_FIFO_CTRL_1 (second word).
-#define RA_IFC1_IMAGE_SIZE_MASK 0xFFFFFFFFu
+#define RA_RC_RW_MASK (RECOVERY_RECOVERY_CTRL_CMS_MASK | \
+                       RECOVERY_RECOVERY_CTRL_REC_IMG_SEL_MASK)
 #define RA_PROT_ERROR_MASK 0x0000FF00u
 
 // Maximum polling iterations.
@@ -107,20 +102,19 @@ static uint8_t ra_wait_activation_ack(void)
     return 1u;
 }
 
-// Poll RECOVERY_CTRL until ACTIVATE field is the target value.
-// Returns the full RECOVERY_CTRL word. Returns 0 on success.
-static uint8_t ra_poll_activate_value(uint8_t target,
-                                      uint32_t *rc_word_out)
+static uint8_t ra_activation_byte(uint32_t word)
+{
+    return (uint8_t)(word >> RECOVERY_RECOVERY_CTRL_ACTIVATE_REC_IMG_LOW);
+}
+
+static uint8_t ra_poll_activate_value(uint8_t target)
 {
     uint32_t rc_word = 0u;
     for (uint32_t i = 0u; i < RA_POLL_LIMIT; ++i) {
         if (cptra_usb_ocp_recovery_read_recovery_ctrl(&rc_word) != 0u) {
             continue;
         }
-        uint8_t activate = (uint8_t)((rc_word & RA_RC_ACTIVATE_MASK)
-                                     >> RA_RC_ACTIVATE_SHIFT);
-        if (activate == target) {
-            if (rc_word_out != 0) { *rc_word_out = rc_word; }
+        if (ra_activation_byte(rc_word) == target) {
             return 0u;
         }
     }
@@ -188,11 +182,29 @@ static uint8_t ra_poll_image_activated(uint8_t expect_set)
     return 1u;
 }
 
+static void ra_check_activation_write(uint8_t clear_bits,
+                                      uint8_t expected_before,
+                                      uint8_t expected_after)
+{
+    uint32_t before = 0u;
+    uint32_t after = 0u;
+    if (cptra_usb_ocp_recovery_read_recovery_ctrl(&before) != 0u ||
+        ra_activation_byte(before) != expected_before ||
+        cptra_usb_ocp_recovery_write_activation_w1c(clear_bits) != 0u ||
+        cptra_usb_ocp_recovery_read_recovery_ctrl(&after) != 0u ||
+        ra_activation_byte(after) != expected_after ||
+        ((after ^ before) & RA_RC_RW_MASK) != 0u ||
+        ra_poll_image_activated(expected_after == RA_RC_ACTIVATE_CODE) != 0u) {
+        VPRINTF(ERROR, "CPTRA: ACTIVATE W1C=0x%02x before=0x%08x after=0x%08x expected byte 0x%02x -> 0x%02x\n",
+                clear_bits, before, after, expected_before, expected_after);
+        SEND_STDOUT_CTRL(0x1);
+        while (1) {}
+    }
+}
+
 void main(void)
 {
-    uint32_t rc_word = 0u;
     uint32_t fifo_data = 0u;
-    uint8_t activate_byte = 0u;
 
     VPRINTF(LOW, "CPTRA: recovery-activation access-semantics firmware start\n");
 
@@ -215,80 +227,12 @@ void main(void)
         while (1) {}
     }
 
-    // -----------------------------------------------------------------
-    // Pre-RA firmware nonzero write to RECOVERY_CTRL.ACTIVATE.
-    //
-    // Write ACTIVATE=0x0F before the RA has set the field. Readback confirms
-    // the firmware store that asserts the shared activation level.
-    // -----------------------------------------------------------------
-
-    // Build RECOVERY_CTRL word: CMS=0, IMG_SEL=0, ACTIVATE=0x0F.
-    rc_word = (uint32_t)RA_RC_ACTIVATE_CODE << RA_RC_ACTIVATE_SHIFT;
-    if (cptra_usb_ocp_recovery_write_recovery_ctrl(rc_word) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: DMA write RECOVERY_CTRL ACTIVATE=0x0F (pre-RA) failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    rc_word = 0u;
-    if (cptra_usb_ocp_recovery_read_recovery_ctrl(&rc_word) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA read RECOVERY_CTRL (pre-RA) failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    activate_byte = (uint8_t)((rc_word & RA_RC_ACTIVATE_MASK) >> RA_RC_ACTIVATE_SHIFT);
-    if (activate_byte != RA_RC_ACTIVATE_CODE) {
-        VPRINTF(ERROR,
-                "CPTRA: RECOVERY_CTRL ACTIVATE pre-RA readback 0x%02x, expected 0x%02x\n",
-                activate_byte, RA_RC_ACTIVATE_CODE);
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-    if (ra_poll_image_activated(1u) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: combined AXI-DMA image-activated status did not assert\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    VPRINTF(LOW,
-            "CPTRA: RECOVERY_CTRL ACTIVATE=0x%02x stored pre-RA; level asserted\n",
-            activate_byte);
-    cptra_usb_ocp_recovery_signal_state(RA_FW_STATE_FW_NONZERO_STORED_PRE, 0u);
+    ra_check_activation_write(RA_RC_ACTIVATE_CODE, 0u, 0u);
+    cptra_usb_ocp_recovery_signal_state(RA_FW_STATE_FW_PRE_RA_ONES, 0u);
     ra_state_hold();
 
-    // Clear ACTIVATE via CPUif; the shared activation level deasserts.
-    if (cptra_usb_ocp_recovery_write_recovery_ctrl(0u) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA write RECOVERY_CTRL ACTIVATE=0 failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    rc_word = 0xFFu;
-    if (cptra_usb_ocp_recovery_read_recovery_ctrl(&rc_word) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA read RECOVERY_CTRL after pre-RA clear failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    if ((rc_word & RA_RC_ACTIVATE_MASK) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: RECOVERY_CTRL ACTIVATE not zero after pre-RA clear: 0x%08x\n",
-                rc_word);
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-    if (ra_poll_image_activated(0u) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: combined AXI-DMA image-activated status did not clear\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    VPRINTF(LOW, "CPTRA: RECOVERY_CTRL ACTIVATE cleared pre-RA\n");
-    cptra_usb_ocp_recovery_signal_state(RA_FW_STATE_FW_PRE_RA_CLEARED, 0u);
+    ra_check_activation_write(0u, 0u, 0u);
+    cptra_usb_ocp_recovery_signal_state(RA_FW_STATE_FW_PRE_RA_ZERO, 0u);
 
     // -----------------------------------------------------------------
     // Wait for RA to program image size and make FIFO data available.
@@ -323,7 +267,7 @@ void main(void)
     // Confirm ACTIVATE is 0x0F and remains so across repeated reads.
     // -----------------------------------------------------------------
 
-    if (ra_poll_activate_value(RA_RC_ACTIVATE_CODE, &rc_word) != 0u) {
+    if (ra_poll_activate_value(RA_RC_ACTIVATE_CODE) != 0u) {
         VPRINTF(ERROR,
                 "CPTRA: RECOVERY_CTRL ACTIVATE did not reach 0x%02x from RA\n",
                 RA_RC_ACTIVATE_CODE);
@@ -345,85 +289,29 @@ void main(void)
         while (1) {}
     }
 
-    // -----------------------------------------------------------------
-    // Firmware rewrites ACTIVATE after RA has set it. The value remains 0x0F
-    // and the shared activation level remains asserted.
-    // -----------------------------------------------------------------
-
-    rc_word = (uint32_t)RA_RC_ACTIVATE_CODE << RA_RC_ACTIVATE_SHIFT;
-    if (cptra_usb_ocp_recovery_write_recovery_ctrl(rc_word) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: DMA write RECOVERY_CTRL ACTIVATE=0x0F (post-RA) failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    rc_word = 0u;
-    if (cptra_usb_ocp_recovery_read_recovery_ctrl(&rc_word) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA read RECOVERY_CTRL (post-RA write) failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    activate_byte = (uint8_t)((rc_word & RA_RC_ACTIVATE_MASK) >> RA_RC_ACTIVATE_SHIFT);
-    if (activate_byte != RA_RC_ACTIVATE_CODE) {
-        VPRINTF(ERROR,
-                "CPTRA: RECOVERY_CTRL ACTIVATE post-RA readback 0x%02x, expected 0x%02x\n",
-                activate_byte, RA_RC_ACTIVATE_CODE);
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    VPRINTF(LOW, "CPTRA: RECOVERY_CTRL ACTIVATE=0x%02x after FW nonzero post-RA\n",
-            activate_byte);
+    ra_check_activation_write(0u, RA_RC_ACTIVATE_CODE, RA_RC_ACTIVATE_CODE);
     cptra_usb_ocp_recovery_signal_state_generation(
-        RA_FW_STATE_FW_NONZERO_AFTER_RA, 0u, RA_ACTIVATION_ACK_GENERATION);
+        RA_FW_STATE_FW_ZERO_PRESERVED, 0u, RA_ACTIVATION_ACK_GENERATION);
 
     if (ra_poll_protocol_error(1u) != 0u) {
-        VPRINTF(ERROR, "CPTRA: pre-zero protocol-error trigger not observed\n");
+        VPRINTF(ERROR, "CPTRA: pre-clear protocol-error trigger not observed\n");
         SEND_STDOUT_CTRL(0x1);
         while (1) {}
     }
-    cptra_usb_ocp_recovery_signal_state(RA_FW_STATE_FW_ZERO_ARMED, 0u);
+    cptra_usb_ocp_recovery_signal_state(RA_FW_STATE_FW_CLEAR_ARMED, 0u);
 
     if (ra_poll_protocol_error(0u) != 0u) {
-        VPRINTF(ERROR, "CPTRA: pre-zero protocol-error clear not observed\n");
+        VPRINTF(ERROR, "CPTRA: pre-clear protocol-error clear not observed\n");
         SEND_STDOUT_CTRL(0x1);
         while (1) {}
     }
 
-    // -----------------------------------------------------------------
-    // Firmware writes ACTIVATE=0, deasserting the shared activation level.
-    // -----------------------------------------------------------------
-
-    if (cptra_usb_ocp_recovery_write_recovery_ctrl(0u) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: DMA write RECOVERY_CTRL ACTIVATE=0 (clear) failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    rc_word = 0xFFu;
-    if (cptra_usb_ocp_recovery_read_recovery_ctrl(&rc_word) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: DMA read RECOVERY_CTRL after ACTIVATE=0 failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    if ((rc_word & RA_RC_ACTIVATE_MASK) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: RECOVERY_CTRL ACTIVATE not zero after FW clear: 0x%08x\n",
-                rc_word);
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-    if (ra_poll_image_activated(0u) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: final activation clear did not reach combined AXI-DMA status\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
+    // Clearing just one bit must deassert the decoded 0x0F level without
+    // destroying the other pending bits. No USB write intervenes.
+    ra_check_activation_write(RA_RC_CLEAR_ONE_BIT, RA_RC_ACTIVATE_CODE,
+                              RA_RC_ACTIVATE_CODE & ~RA_RC_CLEAR_ONE_BIT);
+    ra_check_activation_write(RA_RC_ACTIVATE_CODE,
+                              RA_RC_ACTIVATE_CODE & ~RA_RC_CLEAR_ONE_BIT, 0u);
 
     VPRINTF(LOW,
             "CPTRA: RECOVERY_CTRL ACTIVATE cleared by firmware; level deasserted\n");

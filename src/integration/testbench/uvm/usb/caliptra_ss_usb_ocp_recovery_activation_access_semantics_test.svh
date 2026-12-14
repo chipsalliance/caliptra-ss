@@ -19,7 +19,8 @@
 // caliptra_ss_usb_ocp_recovery_activation_access_semantics_test
 //
 // Test class for OCP Recovery v1.1 Sec 9.2 RECOVERY_CTRL.ACTIVATE source
-// qualification. Activation action is gated on firmware zero-write.
+// qualification. Host replacement and firmware W1C determine the stored
+// byte; only an exact 0x0F asserts the architectural indication.
 //
 // Usage:
 //   +UVM_TESTNAME=caliptra_ss_usb_ocp_recovery_activation_access_semantics_test

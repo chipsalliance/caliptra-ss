@@ -3249,7 +3249,7 @@ following system obligations:
   DEV0 endpoint interrupt delivery to MCU. Preserve the access isolation and
   DWORD-only rules above.
 - MCU firmware must install the Recovery interface and functional descriptors,
-  initialize the Hub, DEV0, ECL, and EP0, and establish valid identity,
+  initialize the DEV0, ECL, EP0, and hub (if hub mode is used) and establish valid identity,
   capability, and initial status policy before connection. It must service
   reset and standard enumeration; the host must configure DEV0 before using
   Recovery. Caliptra firmware must publish the appropriate Recovery status,
@@ -3280,6 +3280,18 @@ following system obligations:
   [USB-OCP-FIFO-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ocp-fifo-001)
   and [USB-PING-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ping-001)
   deviations rather than assuming general OCP or USB behavior.
+- After processing a USB activation request, Caliptra firmware must write
+  `0x0F` to the activation byte via DMA, preserving the CMS and image selection.
+  This is a W1C acknowledgment, not a host write: a firmware write of zero
+  leaves the request pending. The Recovery Agent must keep the selection
+  unchanged and wait until the 0xF value in `ACTIVATE_REC_IMG` has been cleared before
+  submitting another activation, even for the same CMS and image selection.
+- The same EXT W1C semantics apply to `DEVICE_RESET.RESET_CTRL`; admission
+  of the USB command is a separate capability check. Firmware must preserve
+  `FORCED_RECOVERY` and `IF_CTRL` in the acknowledgment DWORD. After an
+  accepted nonzero reset request, the Recovery Agent must keep those fields
+  unchanged and wait until `RESET_CTRL` reads zero before issuing another
+  `DEVICE_RESET` write, even for the same reset code.
 - Firmware must reconcile abort history and image progress after interrupted
   transfers, report failure or restart as appropriate, and never treat an
   incomplete image as complete. Confirm general-error publication and retry

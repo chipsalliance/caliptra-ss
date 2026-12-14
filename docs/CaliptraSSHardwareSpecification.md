@@ -364,15 +364,19 @@ sequenceDiagram
     RA->>USB: Request image activation
     USB-->>CP: Indicate activation request
     CP->>CP: Authenticate and activate according to firmware policy
-    CP->>USB: Publish result and clear activation request
+    CP->>USB: Publish result and acknowledge activation with a W1C write
     RA->>USB: Poll recovery status
 ```
 
-Batch availability permits DMA to drain the published data; it is not an
-activation request. Caliptra may drain batches before activation, but ROM and
-runtime firmware must wait for `image_activated` before processing the image,
-including authentication and activation. The host can request activation
-after the complete image has been transferred.
+USB asserts `payload_available` to publish a full FIFO or a nonempty final
+batch. The final batch is ready when the total number of DWORDs accepted into
+the FIFO for the image reaches the programmed `IMAGE_SIZE`. The signal stays
+asserted until the FIFO drains to empty.
+
+Batch availability is not an activation request. Caliptra may drain batches
+before activation, but ROM and runtime firmware must wait for `image_activated`
+before processing the image, including authentication and activation. The host
+can request activation after the complete image has been transferred.
 
 The selected USB and I3C Recovery interfaces provide Caliptra with common
 register offsets and the `payload_available` and `image_activated` indications.
@@ -388,11 +392,19 @@ path: `DEVICE_STATUS` at `0x030`, `RECOVERY_CTRL` at `0x03c`,
 `RECOVERY_STATUS` at `0x040`, `INDIRECT_FIFO_CTRL` at `0x048`,
 `INDIRECT_FIFO_STATUS` at `0x050`, and `INDIRECT_FIFO_DATA` at `0x068`.
 They do not imply identical physical base addresses, host protocols, optional
-commands, diagnostics, or access side effects. In particular,
-`RECOVERY_CTRL.ACTIVATE_REC_IMG` is read/write on the USB firmware interface:
-clear it by writing zero to that field while preserving the other fields. On
-I3C it is write-one-to-clear: write ones to the field to clear the request.
-Both interfaces report an activation request when the stored field is `0x0f`.
+commands, diagnostics, or access side effects. Both transports report an
+activation request when `RECOVERY_CTRL.ACTIVATE_REC_IMG` holds `0x0f`, and
+firmware acknowledges that request by writing `0x0f` to the field.
+
+OCP Recovery v1.1 section 9.2 defines `RECOVERY_CTRL.ACTIVATE_REC_IMG` and
+`DEVICE_RESET.RESET_CTRL` as requests that the device clears. On USB, a
+Recovery Agent write replaces the request byte with the supplied value.
+A firmware EXT write instead treats that byte as a write-one-to-clear
+(W1C) mask: ones clear the corresponding bits; zeros preserve them. The
+other writable fields (`CMS` and `REC_IMG_SEL`, or `FORCED_RECOVERY` and
+`IF_CTRL`, respectively) remain ordinary RW. Preserve their intended values
+when acknowledging a request with a DWORD write. `INDIRECT_FIFO_CTRL.RESET`
+remains a self-clearing FIFO reset request on either USB or EXT.
 See the
 [register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=)
 for each transport's access semantics, and the
@@ -439,8 +451,8 @@ See the [I3C recovery register reference](https://chipsalliance.github.io/calipt
   full, activation, or `REC_INTF_CFG.REC_PAYLOAD_DONE` can raise it. When
   the raising condition has ended, the indication clears when the FIFO is
   empty, not on the first read. Final partial-batch publication can therefore
-  depend on activation in I3C; USB uses the image-size-based publication
-  described above.
+  depend on activation in I3C. USB does not wait for activation; see the
+  batch publication rule in [CMS Image FIFO](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#cms-image-fifo).
 
 2. **Image_activated**
 

@@ -27,7 +27,11 @@ interface usb_ocp_cov_if #(parameter int HUB_ADDR_WIDTH = 8) (
   input logic ocp_request,
   input logic fifo_push,
   input logic fifo_pop,
-  input logic [7:0] activate
+  input logic [7:0] activate,
+  input logic [7:0] reset_ctrl,
+  input logic [1:0] host_we, ext_we,
+  input logic [31:0] ext_data,
+  input logic image_activated
 );
   logic enabled;
   logic hub_control_pending;
@@ -55,5 +59,28 @@ interface usb_ocp_cov_if #(parameter int HUB_ADDR_WIDTH = 8) (
     activate == 8'h0f);
   ocp_cov_activate_clear: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
     (activate == 8'h0f) ##1 (activate == 0));
+  // Sample the issued writer and *prior* stored byte together. Checking a
+  // zero readback alone cannot distinguish W1C from an ignored write.
+  for (genvar f = 0; f < 2; f++) begin : g_request
+    logic [7:0] stored, mask;
+    assign stored = f == 0 ? reset_ctrl : activate;
+    assign mask = f == 0 ? ext_data[7:0] : ext_data[23:16];
+    host_set: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
+      (host_we[f] && stored == 0) ##1 (stored != 0));
+    host_replace_zero: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
+      (host_we[f] && stored != 0) ##1 (stored == 0));
+    ext_cannot_set: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
+      (ext_we[f] && mask != 0 && stored == 0) ##1 (stored == 0));
+    ext_preserve: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
+      (ext_we[f] && mask == 0 && stored != 0) ##1 $stable(stored));
+    ext_partial_ack: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
+      (ext_we[f] && (stored & mask) != 0 && (stored & ~mask) != 0)
+      ##1 (stored == $past(stored & ~mask)));
+    ext_full_ack: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
+      (ext_we[f] && stored != 0 && (stored & ~mask) == 0) ##1 (stored == 0));
+  end
+  ocp_cov_activation_partial_ack: cover property (@(posedge clk) disable iff (!rst_n || !enabled)
+    (ext_we[1] && activate == 8'h0f && image_activated) ##1
+    (activate != 0 && activate != 8'h0f && !image_activated));
   `endif
 endinterface

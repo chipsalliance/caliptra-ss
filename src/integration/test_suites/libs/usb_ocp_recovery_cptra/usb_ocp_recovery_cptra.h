@@ -21,6 +21,8 @@
 #define CPTRA_USB_OCP_RECOVERY_RETRY_DELAY 16u
 #define CPTRA_USB_OCP_RECOVERY_DMA_IDLE_POLLS 1000000u
 #define CPTRA_USB_OCP_RECOVERY_PROTOCOL_ERROR_GENERAL 0xFFu
+// Host activation code (OCP Recovery v1.1 Sec 9.2); also its AXI W1C acknowledgment mask.
+#define CPTRA_USB_OCP_RECOVERY_ACTIVATE_CODE 0x0Fu
 
 #define CPTRA_USB_OCP_FW_COMMAND_MAGIC 0x4F435041u
 #define CPTRA_USB_OCP_FW_COMMAND_SET_PATH_DISABLE 0x01u
@@ -55,9 +57,11 @@ uint8_t cptra_usb_ocp_recovery_read_dword_retry(uint64_t address,
 uint8_t cptra_usb_ocp_recovery_write_dword(uint64_t address,
                                            uint32_t value);
 
+// Pack AXI write data: CMS and REC_IMG_SEL are new values; the activation
+// byte selects bits to clear, not a new value for ACTIVATE_REC_IMG.
 uint32_t cptra_usb_ocp_recovery_pack_ctrl(uint8_t cms,
                                           uint8_t image_selection,
-                                          uint8_t activate);
+                                          uint8_t activate_w1c);
 
 uint8_t cptra_usb_ocp_recovery_read_device_status(uint8_t *device_status);
 uint8_t cptra_usb_ocp_recovery_write_device_status(uint8_t device_status,
@@ -121,10 +125,18 @@ uint8_t cptra_usb_ocp_recovery_drain_fifo_configured(
 //   Sec 9.1.
 //
 // cptra_usb_ocp_recovery_read_device_reset / write_device_reset
-//   Read/write the DEVICE_RESET register word via DMA (with retry).
+//   Raw DMA word access. RESET_CTRL is W1C on AXI; FORCED_RECOVERY and
+//   IF_CTRL are RW. A zero RESET_CTRL byte preserves a pending request.
 //
 // cptra_usb_ocp_recovery_read_recovery_ctrl / write_recovery_ctrl
-//   Read/write the RECOVERY_CTRL register word via DMA (with retry).
+//   Raw DMA word access. ACTIVATE_REC_IMG is W1C on AXI; CMS and REC_IMG_SEL
+//   are RW. USB Recovery Agent writes use the command encodings in Sec 9.2.
+//
+// cptra_usb_ocp_recovery_write_activation_w1c
+//   Write only the requested clear bits, preserving the current CMS and
+//   REC_IMG_SEL. The RA must keep those fields stable and wait until
+//   ACTIVATE_REC_IMG has been cleared before submitting another activation,
+//   even for the same CMS and image selection.
 //
 // cptra_usb_ocp_recovery_read_indirect_fifo_ctrl / write_indirect_fifo_ctrl
 //   Read/write the INDIRECT_FIFO_CTRL_0 register word via DMA (with retry).
@@ -172,6 +184,7 @@ uint8_t cptra_usb_ocp_recovery_write_device_reset(uint32_t val);
 
 uint8_t cptra_usb_ocp_recovery_read_recovery_ctrl(uint32_t *val);
 uint8_t cptra_usb_ocp_recovery_write_recovery_ctrl(uint32_t val);
+uint8_t cptra_usb_ocp_recovery_write_activation_w1c(uint8_t clear_bits);
 
 uint8_t cptra_usb_ocp_recovery_read_indirect_fifo_ctrl(uint32_t *val);
 uint8_t cptra_usb_ocp_recovery_write_indirect_fifo_ctrl(uint32_t val);

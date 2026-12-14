@@ -69,8 +69,8 @@ static void wait_command(uint8_t expected, uint16_t generation)
 
 static void clear_activation(void)
 {
-    if (cptra_usb_ocp_recovery_write_recovery_ctrl(
-            cptra_usb_ocp_recovery_pack_ctrl(0u, 1u, 0xFFu))) {
+    if (cptra_usb_ocp_recovery_write_activation_w1c(
+            CPTRA_USB_OCP_RECOVERY_ACTIVATE_CODE)) {
         fail("activation clear failed");
     }
 }

@@ -14,6 +14,7 @@
 
 class usb_ocp_unsupported_parameter_mcu_seq extends usb_ocp_base_mcu_seq;
   `uvm_object_utils(usb_ocp_unsupported_parameter_mcu_seq)
+  localparam logic [7:0] RESET_PARTIAL_ACK_MASK = 8'h86;
   usb_ocp_unsupported_parameter_model parameter_model;
 
   function new(string name = "usb_ocp_unsupported_parameter_mcu_seq");
@@ -80,14 +81,59 @@ class usb_ocp_unsupported_parameter_mcu_seq extends usb_ocp_base_mcu_seq;
           // Firmware policy intentionally executes no reset/activation.
           // Explicitly initialize before the sweep; final neutralization
           // clears retained controls only AFTER their independent checks.
-          ocp_write_parameter_register("DEVICE_RESET",0);
+          ocp_write_parameter_register("DEVICE_RESET",OCP_EXT_RESET_W1C);
           ocp_read_parameter_register("DEVICE_RESET",actual);
           if (actual[OCP_SPEC_LEN_DEVICE_RESET*8-1:0] !== 0)
             `uvm_fatal("OCP_PARAMETER_PREREQ", "Firmware RESET neutralization did not complete")
-          ocp_write_parameter_register("RECOVERY_CTRL",0);
+          ocp_write_parameter_register("RECOVERY_CTRL",OCP_EXT_ACTIVATE_W1C);
           ocp_read_parameter_register("RECOVERY_CTRL",actual);
           if (actual[OCP_SPEC_LEN_RECOVERY_CTRL*8-1:0] !== 0)
             `uvm_fatal("OCP_PARAMETER_PREREQ", "Firmware RECOVERY_CTRL neutralization did not complete")
+        end
+        4: begin
+          // Host has completed the supported reset-device case. Leave its
+          // request pending while changing both RW neighbors over actual AXI.
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (parameter_model.case_open || actual[23:0] !== 24'h000001)
+            `uvm_fatal("OCP_RESET_W1C", "Missing USB-set device reset request")
+          ocp_write_parameter_register("DEVICE_RESET",32'h0001_0f00);
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (actual[23:0] !== 24'h010f01)
+            `uvm_fatal("OCP_RESET_W1C", "AXI zero mask lost RESET_CTRL or failed to update RW neighbors")
+          ocp_write_parameter_register("DEVICE_RESET",32'h0001_0f02);
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (actual[23:0] !== 24'h010f01)
+            `uvm_fatal("OCP_RESET_W1C", "Disjoint AXI mask set or cleared a reset bit")
+          ocp_write_parameter_register("DEVICE_RESET",32'h0001_0f01);
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (actual[23:0] !== 24'h010f00)
+            `uvm_fatal("OCP_RESET_W1C", "Matching AXI acknowledgment failed or disturbed RW neighbors")
+          ocp_write_parameter_register("DEVICE_RESET",32'h0001_0fff);
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (actual[23:0] !== 24'h010f00)
+            `uvm_fatal("OCP_RESET_W1C", "AXI write set an empty reset request")
+          `uvm_info("OCP_RESET_W1C", "USB-set request and AXI acknowledgment matrix checked",UVM_LOW)
+        end
+        usb_ocp_unsupported_parameter_model::RESET_PARTIAL_ACK_SERVICE: begin
+          logic [7:0] selector;
+          logic [7:0] remaining_reset;
+          selector = usb_ocp_unsupported_parameter_model::RESERVED_RESET_PARTIAL_ACK_SELECTOR;
+          remaining_reset = selector & ~RESET_PARTIAL_ACK_MASK;
+          // The negative USB case has finished its STALL, retention and read-clear checks.
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (parameter_model.case_open || actual[23:0] !== {16'h0000,selector})
+            `uvm_fatal("OCP_RESET_PARTIAL_ACK", "Rejected multi-bit RESET_CTRL value was not retained")
+          ocp_write_parameter_register("DEVICE_RESET",{24'h000000,RESET_PARTIAL_ACK_MASK});
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (actual[23:0] !== {16'h0000,remaining_reset})
+            `uvm_fatal("OCP_RESET_PARTIAL_ACK", "Partial W1C did not preserve the remaining RESET_CTRL bits and RW neighbors")
+          ocp_write_parameter_register("DEVICE_RESET",{24'h000000,remaining_reset});
+          ocp_read_parameter_register("DEVICE_RESET",actual);
+          if (actual[23:0] !== 24'h000000)
+            `uvm_fatal("OCP_RESET_PARTIAL_ACK", "Final W1C did not clear RESET_CTRL")
+          `uvm_info("OCP_RESET_PARTIAL_ACK", $sformatf(
+            "Rejected RESET_CTRL=0x%02h retained, partially cleared to 0x%02h, then fully cleared",
+            selector,remaining_reset),UVM_LOW)
         end
         default: `uvm_fatal("OCP_PARAMETER_OWNER", "Unknown MCU scalar service")
       endcase

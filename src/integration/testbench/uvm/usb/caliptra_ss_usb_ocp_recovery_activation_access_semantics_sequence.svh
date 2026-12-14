@@ -21,20 +21,21 @@
 // Verifies the stored-level semantics of the OCP Recovery v1.1 Sec 9.2
 // RECOVERY_CTRL.ACTIVATE field. The architectural activation indication is
 // high whenever the stored field is 0x0F and low for every other value,
-// regardless of whether USB or firmware wrote the field.
+// including a partially cleared request. USB replaces the byte; firmware
+// acknowledges it with bitwise W1C.
 //
 // Choreography:
 //  1. Initialize transport. Wait firmware READY.
-//  2. Firmware writes ACTIVATE=0x0F; require stored readback, high level, and
-//     a positive edge. Firmware then clears it; require stored zero and low.
-//  3. Initiate recovery: RECOVERY_CTRL Activate=0, program FIFO image size 1,
-//     write deterministic DWORD 0xC0DE0000.
+//  2. Program FIFO image size 1 to release firmware. EXT writes 0x0F then
+//     zero on an empty request; require stored zero, low level and no edge.
+//  3. Initialize RECOVERY_CTRL and push deterministic DWORD 0xC0DE0000.
 //  4. USB writes ACTIVATE=0x0F; require stored readback, high level, and a
 //     fresh edge from the prior low baseline.
-//  5. Firmware rewrites ACTIVATE=0x0F; require the level remains high.
+//  5. Firmware writes zero to ACTIVATE; require pending request and high level.
 //  6. Use a protocol-error set/clear handshake to release the final firmware
 //     clear at a deterministic protocol-visible boundary.
-//  7. Firmware writes ACTIVATE=0; require stored zero and low level.
+//  7. Firmware checks partial then full W1C; require stored zero, retained
+//     CMS/image selection and low level after its completion.
 //  8. USB writes 0x00, 0x0F and 0x00, then reserved activation values;
 //     require deactivation, unsupported-parameter errors and no activation.
 // =============================================================================
@@ -104,43 +105,29 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
         end
     endtask
 
-    protected virtual task ocp_ra_poll_fw_post_ra_nonzero();
-        bit found;
-
-        found = 1'b0;
-        for (int unsigned i = 0; i < SEM_MAX_POLLS; i++) begin
-            if ((sem_vif.get_fw_state() ===
-                    RA_SEM_STATE_FW_NONZERO_AFTER_RA) ||
-                (sem_vif.get_fw_state() ===
-                    RA_SEM_STATE_FW_ZERO_ARMED)) begin
-                found = 1'b1;
-                break;
-            end
-            #(SEM_POLL_PERIOD);
-        end
-        if (!found) begin
-            `uvm_fatal("RA_SEM_SEQ",
-                "Firmware did not complete the post-RA ACTIVATE=0x0F write.")
-        end
-    endtask
-
     // -------------------------------------------------------------------------
     // ocp_ra_do_read_activate_and_check_length: read RECOVERY_CTRL and return ACTIVATE byte.
     // -------------------------------------------------------------------------
     protected virtual task ocp_ra_do_read_activate_and_check_length(
         output logic [7:0] activate_out,
-        input  string      label);
+        input  string      label,
+        input  logic [7:0] expected_selection = OCP_RC_IMAGE_SEL_NONE);
         caliptra_ss_usb_ocp_xfer_result_e ignored_result;
 
         bit [7:0] resp[$];
         activate_out = 8'hFF;
         ocp_do_read(OCP_CMD_RECOVERY_CTRL, resp, ignored_result, label);
-        if (resp.size() < (OCP_OFF_RC_ACTIVATE + 1)) begin
+        if (resp.size() != OCP_SPEC_LEN_RECOVERY_CTRL) begin
             `uvm_error("RA_SEM_SEQ",
-                $sformatf("%s: RECOVERY_CTRL response too short (%0d bytes).",
+                $sformatf("%s: wrong RECOVERY_CTRL response length (%0d bytes).",
                           label, resp.size()))
             return;
         end
+        if ({resp[OCP_OFF_RC_IMG_SEL],resp[OCP_OFF_RC_CMS]} !==
+            {expected_selection,8'h00})
+            `uvm_error("RA_SEM_SEQ", $sformatf(
+                "%s: RECOVERY_CTRL neighbors selection/CMS=%02h/%02h expected=%02h/00",
+                label, resp[OCP_OFF_RC_IMG_SEL], resp[OCP_OFF_RC_CMS], expected_selection))
         activate_out = resp[OCP_OFF_RC_ACTIVATE];
     endtask
 
@@ -241,7 +228,7 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
         bit [15:0]  agent_caps;
         bit [7:0]   cms_count;
         bit [7:0]   heartbeat_period;
-        bit [7:0]   activate_val;
+        logic [7:0] activate_val;
         bit         reached;
         bit [7:0]   payload[$];
         bit [7:0]   device_status[$];
@@ -272,37 +259,32 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
         ocp_do_fifo_ctrl_write(8'h00, 1'b0, 32'd1,
                                  "RA_SEM_FIFO_START_TRIGGER");
 
-        ocp_ra_poll_fw_state(RA_SEM_STATE_FW_NONZERO_STORED_PRE,
+        ocp_ra_poll_fw_state(RA_SEM_STATE_FW_PRE_RA_ONES,
                       "RA_SEM_FW_NONZERO_PRE");
         ocp_ra_do_read_activate_and_check_length(
             activate_val, "RA_SEM_RC_FW_NONZERO_PRE");
-        if (activate_val !== OCP_RC_ACTIVATE_CODE) begin
-            `uvm_error("OCP_ACTIVATION_LEVEL",
-                $sformatf("Firmware pre-RA ACTIVATE readback=0x%02h expected 0x%02h.",
-                          activate_val, OCP_RC_ACTIVATE_CODE))
-        end
-        ocp_ra_poll_recovery_image_activated_level(1'b1, reached);
-        if (!reached || !sem_vif.recovery_image_activated_seen) begin
-            `uvm_error("OCP_ACTIVATION_LEVEL",
-                "Firmware pre-RA ACTIVATE=0x0F did not assert the activation level and edge.")
-        end else begin
-            `uvm_info("OCP_ACTIVATION_LEVEL",
-                "Firmware pre-RA ACTIVATE=0x0F asserted the activation level.",
-                UVM_NONE)
-        end
-
-        ocp_ra_poll_fw_state(RA_SEM_STATE_FW_PRE_RA_CLEARED, "RA_SEM_FW_PRE_CLEARED");
-        ocp_ra_do_read_activate_and_check_length(
-            activate_val, "RA_SEM_RC_FW_PRE_CLEARED");
         if (activate_val !== 8'h00) begin
             `uvm_error("OCP_ACTIVATION_LEVEL",
-                $sformatf("Firmware pre-RA clear readback=0x%02h expected 0x00.",
+                $sformatf("Firmware pre-RA ones set ACTIVATE: readback=0x%02h.", activate_val))
+        end
+        ocp_ra_poll_recovery_image_activated_level(1'b0, reached);
+        if (!reached || sem_vif.recovery_image_activated_seen) begin
+            `uvm_error("OCP_ACTIVATION_LEVEL",
+                "EXT W1C on an empty request asserted activation.")
+        end
+
+        ocp_ra_poll_fw_state(RA_SEM_STATE_FW_PRE_RA_ZERO, "RA_SEM_FW_PRE_ZERO");
+        ocp_ra_do_read_activate_and_check_length(
+            activate_val, "RA_SEM_RC_FW_PRE_ZERO");
+        if (activate_val !== 8'h00) begin
+            `uvm_error("OCP_ACTIVATION_LEVEL",
+                $sformatf("Firmware pre-RA zero-mask readback=0x%02h expected 0x00.",
                           activate_val))
         end
         ocp_ra_poll_recovery_image_activated_level(1'b0, reached);
-        if (!reached) begin
+        if (!reached || sem_vif.recovery_image_activated_seen) begin
             `uvm_error("OCP_ACTIVATION_LEVEL",
-                "Firmware pre-RA ACTIVATE=0 did not deassert the activation level.")
+                "Activation did not stay low across pre-RA firmware writes.")
         end
         sem_vif.clear_recovery_image_activated_seen();
 
@@ -319,7 +301,7 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
         // -----------------------------------------------------------------
         // USB write RECOVERY_CTRL ACTIVATE=0x0F.
         // -----------------------------------------------------------------
-        ocp_do_recovery_ctrl_write(8'h00, 8'h00, 1'b1, "RA_SEM_RC_ACTIVATE");
+        ocp_do_recovery_ctrl_write(8'h00, OCP_RC_IMAGE_SEL_CMS, 1'b1, "RA_SEM_RC_ACTIVATE");
 
         // -----------------------------------------------------------------
         // Wait RA_ACTIVATE_PENDING; confirm ACTIVATE=0x0F repeatedly.
@@ -329,7 +311,7 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
 
         for (int unsigned i = 0; i < ACTIVATE_CONFIRM_READS; i++) begin
             ocp_ra_do_read_activate_and_check_length(activate_val,
-                $sformatf("RA_SEM_ACTIVATE_CONFIRM_%0d", i));
+                $sformatf("RA_SEM_ACTIVATE_CONFIRM_%0d", i), OCP_RC_IMAGE_SEL_CMS);
             if (activate_val !== OCP_RC_ACTIVATE_CODE) begin
                 `uvm_error("RA_SEM_SEQ",
                     $sformatf({"RECOVERY_CTRL ACTIVATE confirm read %0d: ",
@@ -350,26 +332,24 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
 
         // State 0x23 is held until these host observations are complete.
         // The generation-qualified reply confirms the subsequent firmware
-        // rewrite/readback, not merely receipt of the command.
+        // zero-mask write/readback, not merely receipt of the command.
         if (sem_vif.get_fw_state() !== RA_SEM_STATE_RA_ACTIVATE_PENDING)
             `uvm_fatal("RA_SEM_SEQ",
                 "Firmware advanced past pending activation before host acknowledgment.")
         `uvm_info("RA_SEM_SEQ",
-            "Pending activation checks complete; releasing firmware rewrite.",
+            "Pending activation checks complete; releasing firmware zero-mask write.",
             UVM_NONE)
         ocp_issue_fw_command_and_wait(
             sem_vif.FW_COMMAND_FLOW_ADVANCE, RA_ACTIVATION_ACK_GENERATION,
-            RA_SEM_STATE_FW_NONZERO_AFTER_RA, SEM_MAX_POLLS * SEM_POLL_PERIOD,
+            RA_SEM_STATE_FW_ZERO_PRESERVED, SEM_MAX_POLLS * SEM_POLL_PERIOD,
             "RA_SEM_PENDING_ACK", "RA_SEM_SEQ");
         `uvm_info("RA_SEM_SEQ",
-            "Host acknowledged pending activation; firmware rewrite/readback completed.",
+            "Host acknowledged pending activation; firmware zero-mask write/readback completed.",
             UVM_NONE)
 
-        // Rewriting the activation code while already high maintains the
-        // stored-value level and does not require another edge.
-        ocp_ra_poll_fw_post_ra_nonzero();
+        // No new USB request: zero in the W1C byte must preserve all four bits.
         ocp_ra_do_read_activate_and_check_length(
-            activate_val, "RA_SEM_RC_FW_NONZERO_AFTER_RA");
+            activate_val, "RA_SEM_RC_FW_ZERO_PRESERVED", OCP_RC_IMAGE_SEL_CMS);
         if (activate_val !== OCP_RC_ACTIVATE_CODE) begin
             `uvm_error("OCP_ACTIVATION_LEVEL",
                 $sformatf("Firmware post-RA ACTIVATE readback=0x%02h expected 0x%02h.",
@@ -378,38 +358,38 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
         ocp_ra_poll_recovery_image_activated_level(1'b1, reached);
         if (!reached) begin
             `uvm_error("OCP_ACTIVATION_LEVEL",
-                "Firmware post-RA ACTIVATE=0x0F did not maintain the activation level.")
+                "Firmware post-RA zero mask did not maintain the activation level.")
         end else begin
             `uvm_info("OCP_ACTIVATION_LEVEL",
-                "Firmware post-RA ACTIVATE=0x0F maintained the activation level.",
+                "Firmware post-RA zero mask maintained the activation level.",
                 UVM_NONE)
         end
 
         // -----------------------------------------------------------------
-        // Arm the firmware zero write with a protocol-visible handshake.
-        // Firmware waits for PROT_ERROR set, publishes FW_ZERO_ARMED, and
+        // Arm the firmware W1C with a protocol-visible handshake.
+        // Firmware waits for PROT_ERROR set, publishes FW_CLEAR_ARMED, and
         // waits for the RA DEVICE_STATUS read to clear it.
         // -----------------------------------------------------------------
         payload = '{8'h00};
         ocp_do_write(
-            OCP_CMD_PROT_CAP, payload, result, "RA_SEM_ZERO_ARM_TRIGGER", 0);
+            OCP_CMD_PROT_CAP, payload, result, "RA_SEM_CLEAR_ARM_TRIGGER", 0);
         if (xfer_wait_timed_out || !ra_last_xfer_stalled) begin
             `uvm_fatal("RA_SEM_SEQ",
-                "Pre-zero read-only PROT_CAP write did not terminate with only the expected STALL.")
+                "Pre-clear read-only PROT_CAP write did not terminate with only the expected STALL.")
         end
 
-        ocp_ra_poll_fw_state(RA_SEM_STATE_FW_ZERO_ARMED, "RA_SEM_FW_ZERO_ARMED");
+        ocp_ra_poll_fw_state(RA_SEM_STATE_FW_CLEAR_ARMED, "RA_SEM_FW_CLEAR_ARMED");
         ocp_ra_poll_recovery_image_activated_level(1'b1, reached);
         if (!reached) begin
             `uvm_error("OCP_ACTIVATION_LEVEL",
                 "Activation level deasserted before the firmware clear was released.")
         end
 
-        // The RA read clears PROT_ERROR and releases firmware toward the zero
-        // write. The exact DEVICE_STATUS length is checked by the command test;
+        // The RA read clears PROT_ERROR and releases firmware to acknowledge
+        // the request. The exact DEVICE_STATUS length is checked by the command test;
         // this read is used only as the protocol-defined clear operation.
         ocp_do_read(
-            OCP_CMD_DEVICE_STATUS, device_status, ignored_result, "RA_SEM_ZERO_ARM_RELEASE");
+            OCP_CMD_DEVICE_STATUS, device_status, ignored_result, "RA_SEM_CLEAR_ARM_RELEASE");
 
         // -----------------------------------------------------------------
         // Wait FW_ACTIVATE_CLEARED; verify RECOVERY_CTRL readback zero.
@@ -417,24 +397,25 @@ class caliptra_ss_usb_ocp_recovery_activation_access_semantics_sequence
         ocp_ra_poll_fw_state(RA_SEM_STATE_FW_ACTIVATE_CLEARED,
                        "RA_SEM_FW_CLEARED");
 
-        ocp_ra_do_read_activate_and_check_length(activate_val, "RA_SEM_RC_POST_CLEAR");
+        ocp_ra_do_read_activate_and_check_length(
+            activate_val, "RA_SEM_RC_POST_CLEAR", OCP_RC_IMAGE_SEL_CMS);
         if (activate_val !== 8'h00) begin
             `uvm_error("RA_SEM_SEQ",
-                $sformatf("RECOVERY_CTRL ACTIVATE=0x%02h after firmware zero-write, expected 0x00.",
+                $sformatf("RECOVERY_CTRL ACTIVATE=0x%02h after firmware W1C, expected 0x00.",
                           activate_val))
         end else begin
             `uvm_info("RA_SEM_SEQ",
-                "RECOVERY_CTRL ACTIVATE=0x00 confirmed after firmware zero-write.",
+                "RECOVERY_CTRL ACTIVATE=0x00 confirmed after firmware W1C.",
                 UVM_NONE)
         end
 
         ocp_ra_poll_recovery_image_activated_level(1'b0, reached);
         if (!reached) begin
             `uvm_error("OCP_ACTIVATION_LEVEL",
-                "Firmware ACTIVATE=0 did not deassert the activation level.")
+                "Firmware acknowledgment did not deassert the activation level.")
         end else begin
             `uvm_info("OCP_ACTIVATION_LEVEL",
-                "Firmware ACTIVATE=0 deasserted the activation level.",
+                "Firmware acknowledgment deasserted the activation level.",
                 UVM_NONE)
         end
 
