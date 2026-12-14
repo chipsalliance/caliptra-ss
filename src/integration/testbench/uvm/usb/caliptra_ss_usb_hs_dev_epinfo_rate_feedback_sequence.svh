@@ -27,17 +27,16 @@
 // one 8-byte BULK OUT per leg and check that each one completes.
 //
 //   leg  buffer  descriptor bits     host PID
-//   0    0       TR=0 T=0 RF=1       DATA0
-//   1    0       TR=1 bit27=1        DATA0
-//   2    1       TR=0 T=0 RF=1       DATA0
-//   3    1       TR=1 bit27=1        DATA0
-//   4    1       TR=1 bit27=0        DATA0
+//   even legs: ordinary bulk DATA0 priming, using the following probe's buffer
+//   1    0       TR=0 T=0 RF=1       DATA0
+//   3    0       TR=1 bit27=1        DATA0
+//   5    1       TR=0 T=0 RF=1       DATA0
+//   7    1       TR=1 bit27=1        DATA0
+//   9    1       TR=1 bit27=0        DATA0
 //
-// Every leg's descriptor fetch resets the device toggle to DATA0: rate-feedback
-// mode clears it, and TR always resets it to DATA0 regardless of bit 27 (usb2
-// #199). The VIP's bulk OUT toggle flips on every ACK, so before each leg this
-// sequence resets the host EP5 OUT sequence bit to DATA0 and every leg is ACKed
-// AND consumed.
+// An ordinary bulk DATA0 priming leg precedes each reset probe. Firmware checks
+// that it advanced EPTOGGLE to DATA1 before arming the reset descriptor.
+// The reset probe then sends DATA0 and must be consumed, not just ACKed.
 //
 // VERDICT. Each leg must complete (ACCEPT). The firmware independently checks
 // the received payload and Active, and fails the run with TB_CMD_TEST_FAIL
@@ -61,7 +60,7 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
     localparam int          RF_EP        = 5;
     localparam int          RF_DEV_ADDR  = 2;
     localparam int unsigned RF_LEG_BYTES = 8;
-    localparam int          RF_NUM_LEGS  = 5;
+    localparam int          RF_NUM_LEGS  = 10;
 
     // VIP endpoint_cfg[] index set up by the test class for EP5 BULK OUT.
     localparam int          RF_EP_ANCHOR = 1;
@@ -82,8 +81,7 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
             data[i] = 8'(16 * (leg + 1) + i);
     endfunction
 
-    // Restart the host EP5 OUT sequence bit at DATA0 to match the device toggle
-    // that this leg's descriptor fetch establishes.
+    // Both the ordinary-bulk prime and its following reset probe send DATA0.
     protected task reset_host_out_toggle(int leg);
         svt_usb_protocol_service_reset_ep_seqnum_sequence reset_seqnum;
 
@@ -106,8 +104,9 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
         svt_usb_transfer      leg_req;
         bit [7:0]             leg_data[];
         string                leg_names[RF_NUM_LEGS] = '{
-            "buf0_rate_feedback", "buf0_toggle_reset_bit27_1",
-            "buf1_rate_feedback", "buf1_toggle_reset_bit27_1", "buf1_toggle_reset_bit27_0"};
+            "prime_buf0_rf", "buf0_rate_feedback", "prime_buf0_tr", "buf0_toggle_reset_bit27_1",
+            "prime_buf1_rf", "buf1_rate_feedback", "prime_buf1_tr1", "buf1_toggle_reset_bit27_1",
+            "prime_buf1_tr0", "buf1_toggle_reset_bit27_0"};
 
         host_agent_h  = resolve_host_agent();
         shared_status = resolve_shared_status();

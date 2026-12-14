@@ -207,6 +207,7 @@ class usb_hub_test_mode_host_seq extends usb_hub_status_feature_host_seq;
     end
     expect_stall(16'd2, {TEST_SE0_NAK, 8'h01}, "SET_TEST_MODE_WINDEX_LOW_NONZERO", "9.4.9 lower byte of wIndex must be zero");
     get_hub_status("GET_HUB_STATUS_BEFORE_TEST_MODE");
+    prepare_test_mode_change();
 
     if (host_agent.link_mon == null) begin
       `uvm_fatal("USB_HUB_TEST_MODE", "Missing SVT host link monitor")

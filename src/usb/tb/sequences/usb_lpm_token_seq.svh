@@ -457,18 +457,14 @@ class usb_lpm_token_seq extends usb_resume_recovery_seq;
       `uvm_error("USB_LPM_TOK", $sformatf("%s: callback did not inject %s", label, inject_mode.name()))
     end
     if (observed_handshake != expected_handshake) begin
-      if (known_bug == "") begin
+      if (known_bug != KNOWN_BUG_LINKSTATE_NYET || expected_handshake != "STALL" || observed_handshake != "NYET") begin
         `uvm_error("USB_LPM_TOK", $sformatf("%s: wire handshake=%s expected=%s", label, observed_handshake, expected_handshake))
       end else begin
         void'(usb_known_rtl_bug("USB_LPM_TOK", known_bug, $sformatf("%s: wire handshake=%s expected=%s", label, observed_handshake, expected_handshake)));
       end
     end
     if (observed_l1 !== expect_l1) begin
-      if (known_bug == "") begin
-        `uvm_error("USB_LPM_TOK", $sformatf("%s: L1 entry=%0b expected=%0b", label, observed_l1, expect_l1))
-      end else begin
-        void'(usb_known_rtl_bug("USB_LPM_TOK", known_bug, $sformatf("%s: L1 entry=%0b expected=%0b", label, observed_l1, expect_l1)));
-      end
+      `uvm_error("USB_LPM_TOK", $sformatf("%s: L1 entry=%0b expected=%0b", label, observed_l1, expect_l1))
     end
     if (expect_l1) begin
       if (hird_after !== tx_hird) begin

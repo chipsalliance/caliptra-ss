@@ -28,6 +28,9 @@ class usb_control_read_recorder_callback extends svt_usb_protocol_callback;
   bit lose_data_ack;
   bit ack_invalidated;
   int unsigned data_sizes[$];
+  svt_usb_packet::pid_name_enum data_pids[$];
+  typedef byte unsigned packet_bytes_t[$];
+  packet_bytes_t data_bytes[$];
   int unsigned in_tokens;
   int unsigned out_tokens;
   string handshakes[$];
@@ -43,6 +46,8 @@ class usb_control_read_recorder_callback extends svt_usb_protocol_callback;
     lose_data_ack = lose_ack;
     ack_invalidated = 0;
     data_sizes.delete();
+    data_pids.delete();
+    data_bytes.delete();
     in_tokens = 0;
     out_tokens = 0;
     handshakes.delete();
@@ -105,7 +110,13 @@ class usb_control_read_recorder_callback extends svt_usb_protocol_callback;
     end
     if (!last_token_in) return;
     if (packet.pid_type == svt_usb_packet::DATA) begin
+      packet_bytes_t bytes;
       data_sizes.push_back(packet.get_payload_byte_count());
+      data_pids.push_back(pid);
+      for (int unsigned i = 0; i < packet.get_payload_byte_count(); i++) begin
+        bytes.push_back(packet.payload.get_byte_val(packet.payload_offset + i));
+      end
+      data_bytes.push_back(bytes);
     end
   endfunction
 endclass

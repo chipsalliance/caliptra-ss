@@ -20,7 +20,7 @@
 class usb_hub_init_host_seq extends usb_init_host_seq;
   `uvm_object_utils(usb_hub_init_host_seq)
 
-  typedef enum {ENUMERATE_HUB, RESET_PORT, AUDIT_PORTS} operation_e;
+  typedef enum {ENUMERATE_HUB, RESET_PORT, AUDIT_PORTS, PREPARE_TEST_MODE_CHANGE} operation_e;
   operation_e operation = ENUMERATE_HUB;
   usb_env_cfg topology;
   usb_hub_image_info fixture;
@@ -366,6 +366,28 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
       port_index, topology.init_device_anchor(port_index)), UVM_LOW)
   endtask
 
+  // Make normal hub operation return a bitmap rather than an idle NAK.
+  task prepare_test_mode_change();
+    byte unsigned empty[$];
+    int unsigned port;
+    realtime deadline;
+    bit reset_complete;
+
+    port = topology.active_devices[0] ? 1 : 2;
+    if (topology.active_devices == 0) `uvm_fatal("USB_HUB_HOST", "Test-mode precondition requires a connected port")
+    hub_control(8'h23, 1, 20, 16'(port), 0, topology.device_address, "TEST_MODE_CLEAR_C_PORT_RESET", empty);
+    hub_control(8'h23, 3, 4, 16'(port), 0, topology.device_address, "TEST_MODE_PORT_RESET", empty);
+    deadline = $realtime + topology.link_timeout;
+    do begin
+      #(usb_cfg.tdrst * 1ps);
+      get_port_status(port);
+      reset_complete = discovered_payload[0][4] === 1'b0 && discovered_payload[0][1] === 1'b1 && discovered_payload[2][4] === 1'b1;
+    end while (!reset_complete && $realtime < deadline);
+    if (!reset_complete) `uvm_fatal("USB_HUB_HOST", "Test-mode precondition did not produce C_PORT_RESET")
+    // Keep C_PORT_RESET set and let SOF load the normal EP1 bitmap before test mode.
+    #(2 * (topology.speed == USB_SPEED_FULL ? USB_FS_FRAME_PERIOD : 125us));
+  endtask
+
   // Audit both USB ports, including either inactive child.
   task audit_ports();
     for (int unsigned index = 0; index < 2; index++) begin
@@ -393,6 +415,7 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
       ENUMERATE_HUB: enumerate_hub();
       RESET_PORT: reset_port();
       AUDIT_PORTS: audit_ports();
+      PREPARE_TEST_MODE_CHANGE: prepare_test_mode_change();
       default: `uvm_fatal("USB_HUB_HOST", "Unknown hub operation")
     endcase
     completed = validated_transfer_count > 0;

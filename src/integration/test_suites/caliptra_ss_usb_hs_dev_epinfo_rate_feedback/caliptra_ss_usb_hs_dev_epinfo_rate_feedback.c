@@ -26,23 +26,22 @@
 // EPINUSE before each leg.
 //
 // LEGS
-//   leg 0  buffer 0, TR=0 T=0 RF=1   rate-feedback mode
-//   leg 1  buffer 0, TR=1 bit27=1    toggle reset
-//   leg 2  buffer 1, TR=0 T=0 RF=1   rate-feedback mode
-//   leg 3  buffer 1, TR=1 bit27=1    toggle reset
-//   leg 4  buffer 1, TR=1 bit27=0    toggle reset
+//   even legs: ordinary bulk DATA0 priming, using the following probe's buffer
+//   leg 1  buffer 0, TR=0 T=0 RF=1   rate-feedback mode
+//   leg 3  buffer 0, TR=1 bit27=1    toggle reset
+//   leg 5  buffer 1, TR=0 T=0 RF=1   rate-feedback mode
+//   leg 7  buffer 1, TR=1 bit27=1    toggle reset
+//   leg 9  buffer 1, TR=1 bit27=0    toggle reset
 // Lines 334, 356 and 357 need buffer 1 AND endpoint 0, which cannot happen
 // (EP0 only reaches the upper word through a SETUP, which takes the earlier
 // branch at line 278, and usb_reg_if.m.vhdl:234 ties the EP0 EPINUSE bits to
 // '0'). They are waived, not stimulated - see claude_md note 40.
 //
-// DATA PID. Each leg's descriptor fetch resets the device data toggle to
-// DATA0: rate-feedback mode clears it, and TR always resets it to DATA0
-// regardless of bit 27 (usb2 #199). The host sequence resets its EP5 OUT
-// sequence bit to DATA0 before each leg, so every packet is consumed and every
-// leg completes. That makes the received payload the verdict: if a reset path
-// did not act, the PID would mismatch, the device would ACK and DISCARD the
-// packet, Active would never clear and the leg would time out here.
+// DATA PID. Before each reset probe, an ordinary bulk DATA0 packet primes
+// EP5 OUT to DATA1, checked through EPTOGGLE. The following descriptor fetch
+// must reset it to DATA0: rate-feedback clears it, and TR currently resets it
+// to DATA0 regardless of bit 27 (usb2 #199). A no-op reset then leaves DATA1,
+// so the DATA0 probe is discarded and cannot complete the firmware leg.
 //
 // ENDPOINT. EP5 OUT: hardware backed (USB_C_DEV0_NBPHYSEP = 28), touched by
 // no other test, and zeroed by usb_boot(). Physical endpoint index = 2*5 = 10,
@@ -80,7 +79,7 @@
 
 // One short HS bulk packet per leg. Must match the UVM sequence.
 #define USB_RF_LEG_BYTES                 8u
-#define USB_RF_NUM_LEGS                  5u
+#define USB_RF_NUM_LEGS                  10u
 
 // Bit 27 is the RF bit (Programmer's Guide 4.2.3): with TR=0 and T=0 on a
 // non-zero endpoint, RF=1 selects rate-feedback mode (usb_dma.m.vhdl:347 / 381).
@@ -103,18 +102,27 @@ typedef struct {
     const char *name;
 } rf_leg_t;
 
-// expect_toggle is reported, not asserted. It follows from usb_dma.m.vhdl:
-// the fetch resets the toggle to DATA0, and on completion it is flipped only
-// when (T=0 and RF=0) or (T=1 and RF=1), i.e. only on leg 4.
+// Each even leg is ordinary bulk, which must advance DATA0 to DATA1.
+// Each odd leg is the reset probe; only the final probe advances after reset.
 static const rf_leg_t rf_legs[USB_RF_NUM_LEGS] = {
+    { 0u, 0u,                                                            1u,
+      "prime buf0 rate-feedback to DATA1" },
     { 0u, USB_EP_ENTRY_RATE_FEEDBACK,                                       0u,
       "buf0 rate-feedback" },
+    { 0u, 0u,                                                            1u,
+      "prime buf0 toggle reset to DATA1" },
     { 0u, USB_EP_ENTRY_TOGGLE_RESET | USB_EP_ENTRY_RATE_FEEDBACK,           0u,
       "buf0 TR=1 bit27=1 toggle reset" },
+    { 1u, 0u,                                                            1u,
+      "prime buf1 rate-feedback to DATA1" },
     { 1u, USB_EP_ENTRY_RATE_FEEDBACK,                                       0u,
       "buf1 rate-feedback" },
+    { 1u, 0u,                                                            1u,
+      "prime buf1 toggle reset bit27=1 to DATA1" },
     { 1u, USB_EP_ENTRY_TOGGLE_RESET | USB_EP_ENTRY_RATE_FEEDBACK,           0u,
       "buf1 TR=1 bit27=1 toggle reset" },
+    { 1u, 0u,                                                            1u,
+      "prime buf1 toggle reset bit27=0 to DATA1" },
     { 1u, USB_EP_ENTRY_TOGGLE_RESET,                                        1u,
       "buf1 TR=1 bit27=0 toggle reset" },
 };
@@ -172,7 +180,7 @@ static void rf_arm_leg(uint32_t leg) {
     }
 }
 
-// Check a completed leg: Active cleared, payload matches, toggle reported.
+// Check a completed leg: Active cleared, payload matches, expected toggle.
 static void rf_check_leg(uint32_t leg) {
     const rf_leg_t *l = &rf_legs[leg];
     uint32_t desc   = lsu_read_32(rf_desc_addr(l->buf));
@@ -194,10 +202,9 @@ static void rf_check_leg(uint32_t leg) {
         total_errors++;
     }
     if (toggle != l->expect_toggle) {
-        // Reported only: the expectation is derived from RTL reading and has
-        // not been confirmed in simulation yet.
-        VPRINTF(LOW, "MCU: NOTE - RF leg %d EPTOGGLE[10]=%d differs from the RTL-derived %d\n",
+        VPRINTF(LOW, "MCU: FAIL - RF leg %d EPTOGGLE[10]=%d, expected %d\n",
                 leg, toggle, l->expect_toggle);
+        total_errors++;
     }
 }
 

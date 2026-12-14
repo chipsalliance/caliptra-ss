@@ -124,6 +124,15 @@ class usb_test_modes_seq extends usb_base_seq;
     if (phy_status == null || phy_status.NOTIFY_PHYSICAL_USB_20_LINESTATE_CHANGE == null) begin
       `uvm_fatal("USB_TEST_MODES", "Native remote-PHY line-state observation is unavailable")
     end
+    if (hub_path && selector == TEST_SE0_NAK_MODE) begin
+      usb_hub_init_host_seq prepare_change;
+      prepare_change = usb_hub_init_host_seq::type_id::create("prepare_change");
+      prepare_change.topology = p_sequencer.cfg;
+      prepare_change.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
+      prepare_change.operation = usb_hub_init_host_seq::PREPARE_TEST_MODE_CHANGE;
+      prepare_change.start(p_sequencer.host_sequencer, this);
+      if (!prepare_change.completed) `uvm_fatal("USB_TEST_MODES", "Hub change precondition did not complete")
+    end
     // SVT's built-in svt_dropping_response_report_catcher passes a slash-less
     // ".*" pattern to uvm_re_match(), which UVM 1800.2 routes to uvm_glob_match()
     // where "." is literal. Suppress "Sequencer" warnings here to restore SVT's

@@ -31,7 +31,7 @@ class usb_hub_device_status_host_seq extends usb_hub_status_feature_host_seq;
   // chirp; use the same 1 ms HS reset as usb_address_randomization_host_seq.
   localparam time HS_UPSTREAM_RESET = 1ms;
 
-  bit self_powered = 1'b1;
+  bit self_powered = !$test$plusargs("usb_bus_powered");
 
   function new(string name = "usb_hub_device_status_host_seq");
     super.new(name);
