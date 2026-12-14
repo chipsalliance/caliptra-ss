@@ -80,6 +80,7 @@
 // One short HS bulk packet per leg. Must match the UVM sequence.
 #define USB_RF_LEG_BYTES                 8u
 #define USB_RF_NUM_LEGS                  10u
+#define USB_RF_READY_MAGIC               0x52460000u
 
 // Bit 27 is the RF bit (Programmer's Guide 4.2.3): with TR=0 and T=0 on a
 // non-zero endpoint, RF=1 selects rate-feedback mode (usb_dma.m.vhdl:347 / 381).
@@ -178,6 +179,8 @@ static void rf_arm_leg(uint32_t leg) {
                 leg, lsu_read_32(USB_DEV_EPINUSE));
         total_errors++;
     }
+    // Publish only after descriptor and buffer selection writes have completed.
+    lsu_write_32(SOC_MCI_TOP_MCI_REG_GENERIC_OUTPUT_WIRES_1, USB_RF_READY_MAGIC | (leg + 1u));
 }
 
 // Check a completed leg: Active cleared, payload matches, expected toggle.
@@ -222,6 +225,7 @@ void main(void) {
     mcu_cptra_advance_brkpoint();
     mcu_cptra_user_init();
     mcu_cptra_poll_mb_ready();
+    lsu_write_32(SOC_MCI_TOP_MCI_REG_GENERIC_OUTPUT_WIRES_1, 0u);
 
     VPRINTF(LOW, "MCU: Caliptra ready, entering USB event loop\n");
 
@@ -259,9 +263,8 @@ void main(void) {
             lsu_write_32(SOC_USB_COMBO_DEV0_CSR_INTSTAT, DEV0_CSR_INTSTAT_EP0IN_MASK);
         }
 
-        // Arm leg 0 once SET_CONFIGURATION has been accepted. The host sends
-        // its first leg only after enumeration; if it is early the endpoint
-        // simply NAKs until armed.
+        // Arm leg 0 once SET_CONFIGURATION has been accepted. The host waits
+        // for the generation-qualified ready marker before sending each leg.
         if (!leg_armed && usb_is_configured()) {
             rf_arm_leg(leg);
             leg_armed = true;

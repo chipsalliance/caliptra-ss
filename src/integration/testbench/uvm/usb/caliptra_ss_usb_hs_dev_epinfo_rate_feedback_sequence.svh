@@ -61,14 +61,12 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
     localparam int          RF_DEV_ADDR  = 2;
     localparam int unsigned RF_LEG_BYTES = 8;
     localparam int          RF_NUM_LEGS  = 10;
+    localparam bit [31:0]   RF_READY_MAGIC = 32'h52460000;
+    localparam time         RF_READY_TIMEOUT = 1ms;
+    protected virtual caliptra_ss_usb_legacy_ep0_observer_if observer_vif;
 
     // VIP endpoint_cfg[] index set up by the test class for EP5 BULK OUT.
     localparam int          RF_EP_ANCHOR = 1;
-
-    // Gap between legs. The firmware re-arms the next leg inside its EP5 OUT
-    // interrupt handling; if a leg arrives before that, the endpoint only NAKs
-    // and the VIP retries, so this is margin, not a correctness requirement.
-    localparam realtime     LEG_GAP      = 20us;
 
     function new(string name = "caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence");
         super.new(name);
@@ -97,6 +95,28 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
         reset_seqnum.start(p_sequencer.prot_service_sequencer);
     endtask
 
+    protected task wait_for_firmware_ready(int leg);
+        bit ready;
+        bit [31:0] expected;
+
+        ready = 0;
+        expected = RF_READY_MAGIC | 32'(leg + 1);
+        fork : firmware_ready_wait
+            begin
+                wait (observer_vif.fw_snapshot_header === expected);
+                ready = 1;
+            end
+            begin
+                #(RF_READY_TIMEOUT);
+            end
+        join_any
+        disable firmware_ready_wait;
+        if (!ready) begin
+            `uvm_fatal(MSG_ID, $sformatf("Leg %0d: firmware ready timeout, header=0x%08h expected=0x%08h",
+                                       leg, observer_vif.fw_snapshot_header, expected))
+        end
+    endtask
+
     virtual task body();
         svt_usb_agent         host_agent_h;
         svt_usb_configuration usb_cfg;
@@ -111,6 +131,10 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
         host_agent_h  = resolve_host_agent();
         shared_status = resolve_shared_status();
         usb_cfg       = resolve_usb_cfg();
+        if (!uvm_config_db#(virtual caliptra_ss_usb_legacy_ep0_observer_if)::get(
+                null, "uvm_test_top.env", "usb_legacy_ep0_observer_if", observer_vif)) begin
+            `uvm_fatal(MSG_ID, "The firmware-ready handshake requires the USB legacy EP0 observer interface")
+        end
 
         wait_for_link_enabled(shared_status, "HS host link");
         if (link_wait_timed_out) begin
@@ -124,9 +148,9 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
         // firmware arms leg 0 once SET_CONFIGURATION has been accepted.
         enumerate_hub_and_usbdc0(host_agent_h, usb_cfg);
         `uvm_info(MSG_ID, "HS enumeration complete.", UVM_LOW)
-        #(LEG_GAP);
 
         for (int leg = 0; leg < RF_NUM_LEGS; leg++) begin
+            wait_for_firmware_ready(leg);
             build_leg_payload(leg, leg_data);
             `uvm_info(MSG_ID,
                 $sformatf("=== LEG %0d: %s - BULK OUT %0d bytes to Dev:%0d EP:%0d ===",
@@ -171,8 +195,6 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
                     $sformatf("Leg %0d (%s) completed at %0t.", leg, leg_names[leg], $time),
                     UVM_LOW)
             end
-
-            #(LEG_GAP);
         end
 
         `uvm_info(MSG_ID, "EP-info rate-feedback sequence complete.", UVM_LOW)
