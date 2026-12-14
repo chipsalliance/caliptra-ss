@@ -170,18 +170,23 @@ class usb_hub_image extends uvm_object;
         !add_match('h81, 10, 0, 'hffff, 0, 'hffff, 0, 1, 6) ||
         !add_match('h80, 0, 0, 'hffff, 0, 'hffff, 0, 2, 7) ||
         !add_match('h81, 0, 0, 'hffff, 0, 'hffff, 0, 2, 8) ||
-        !add_match('h82, 0, 0, 'hffff, 0, 'hffff, 0, 2, 9) ||
-        !add_match('h82, 0, 0, 'hffff, 'h80, 'hffff, 0, 2, 9) ||
+        // GetStatus(EP 00h/80h): wIndex bit 7 masked so one entry serves both.
+        !add_match('h82, 0, 0, 'hffff, 0, 'hff7f, 0, 2, 9) ||
         !add_match('h82, 0, 0, 'hffff, 'h81, 'hffff, 0, 2, 9) ||
         !add_match(0, 3, 1, 'hffff, 0, 'hffff, 0, 0, 3) ||
         !add_match(0, 1, 1, 'hffff, 0, 'hffff, 0, 0, 10) ||
         !add_match(2, 3, 0, 'hffff, 'h81, 'hffff, 0, 0, 4) ||
         !add_match(2, 1, 0, 'hffff, 'h81, 'hffff, 0, 0, 11) ||
         !add_match('ha0, 0, 0, 'hffff, 0, 'hffff, 'h40, 4, 'h42) ||
-        !add_match('ha3, 0, 0, 'hffff, 0, 'hff00, 'h40, 4, 'h42) ||
+        !add_match('ha3, 0, 0, 'hffff, 0, 'hff00, 'h40, 4, 'h46) ||
         !add_match('h20, 1, 0, 'hfffe, 0, 'hffff, 'h40, 0, 'h40) ||
-        !add_match('h23, 1, 0, 'hffe0, 0, 'hff00, 'h40, 0, 'h40) ||
-        !add_match('h23, 3, 0, 'hffe0, 0, 0, 'h40, 0, 'h41) ||
+        // usb2 #196 decodes port-recipient requests separately: GetPortStatus 46h, ClearPortFeature 44h, SetPortFeature 45h.
+        // USB2 11.24.2.2 errata: ClearPortFeature ignores the wIndex[15:8] selector.
+        // 11.24.2.13: SetPortFeature accepts PORT_INDICATOR selectors 0-3 (Table 11-25)
+        // and PORT_TEST selectors 1-5 (Table 11-24); other selectors are Request Errors.
+        !add_match('h23, 1, 0, 'hffe0, 0, 0, 'h40, 0, 'h44) ||
+        !add_match('h23, 3, 0, 'hffe0, 0, 'hfc00, 'h40, 0, 'h45) ||
+        !add_match('h23, 3, 21, 'hffff, 'h0400, 'hfe00, 'h40, 0, 'h45) ||
         !add_match('ha3, 12, 5, 'hffff, 0, 0, 'h40, 1, 'h43)) return 0;
     // The current ABI's fixed device-link word stores a word index, not a byte pointer.
     words[link_offset / 4] = setup_offset / 4;

@@ -26,19 +26,18 @@
 // TR / TV-RF / T combination for that leg. This sequence only has to deliver
 // one 8-byte BULK OUT per leg and check that each one completes.
 //
-//   leg  buffer  descriptor bits     usb_dma lines   host PID
-//   0    0       TR=0 T=0 RF=1       386, 387        DATA0
-//   1    0       TR=1 TV=1           376             DATA1
-//   2    1       TR=0 T=0 RF=1       352, 353        DATA0
-//   3    1       TR=1 TV=1           341, 342, 346   DATA1
-//   4    1       TR=1 TV=0           341, 344, 346   DATA0
+//   leg  buffer  descriptor bits     host PID
+//   0    0       TR=0 T=0 RF=1       DATA0
+//   1    0       TR=1 bit27=1        DATA0
+//   2    1       TR=0 T=0 RF=1       DATA0
+//   3    1       TR=1 bit27=1        DATA0
+//   4    1       TR=1 bit27=0        DATA0
 //
-// The host PID column is the VIP's running bulk OUT toggle: it starts at DATA0
-// on the first transfer to this endpoint and flips on every ACK, because
-// nothing in this sequence calls reconfigure() after enumeration (see
-// caliptra_ss_usb_shared_cfg::add_remote_device_slot for why a reconfigure()
-// would reset it). The firmware leg order is chosen so the toggle each fetch
-// establishes equals that PID, so every leg is ACKed AND consumed.
+// Every leg's descriptor fetch resets the device toggle to DATA0: rate-feedback
+// mode clears it, and TR always resets it to DATA0 regardless of bit 27 (usb2
+// #199). The VIP's bulk OUT toggle flips on every ACK, so before each leg this
+// sequence resets the host EP5 OUT sequence bit to DATA0 and every leg is ACKed
+// AND consumed.
 //
 // VERDICT. Each leg must complete (ACCEPT). The firmware independently checks
 // the received payload and Active, and fails the run with TB_CMD_TEST_FAIL
@@ -83,6 +82,23 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
             data[i] = 8'(16 * (leg + 1) + i);
     endfunction
 
+    // Restart the host EP5 OUT sequence bit at DATA0 to match the device toggle
+    // that this leg's descriptor fetch establishes.
+    protected task reset_host_out_toggle(int leg);
+        svt_usb_protocol_service_reset_ep_seqnum_sequence reset_seqnum;
+
+        reset_seqnum = svt_usb_protocol_service_reset_ep_seqnum_sequence::type_id::create(
+            $sformatf("rf_leg%0d_reset_ep5_out_seqnum", leg));
+        if (!reset_seqnum.randomize() with {
+                dev_add   == local::RF_DEV_ADDR;
+                ep_number == local::RF_EP;
+                dir_seq   == svt_usb_types::OUT;
+            }) begin
+            `uvm_fatal(MSG_ID, "Unable to randomize the EP5 OUT sequence-number reset")
+        end
+        reset_seqnum.start(p_sequencer.prot_service_sequencer);
+    endtask
+
     virtual task body();
         svt_usb_agent         host_agent_h;
         svt_usb_configuration usb_cfg;
@@ -90,8 +106,8 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
         svt_usb_transfer      leg_req;
         bit [7:0]             leg_data[];
         string                leg_names[RF_NUM_LEGS] = '{
-            "buf0_rate_feedback", "buf0_set_toggle",
-            "buf1_rate_feedback", "buf1_set_toggle", "buf1_clear_toggle"};
+            "buf0_rate_feedback", "buf0_toggle_reset_bit27_1",
+            "buf1_rate_feedback", "buf1_toggle_reset_bit27_1", "buf1_toggle_reset_bit27_0"};
 
         host_agent_h  = resolve_host_agent();
         shared_status = resolve_shared_status();
@@ -117,6 +133,8 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
                 $sformatf("=== LEG %0d: %s - BULK OUT %0d bytes to Dev:%0d EP:%0d ===",
                           leg, leg_names[leg], RF_LEG_BYTES, RF_DEV_ADDR, RF_EP),
                 UVM_LOW)
+
+            reset_host_out_toggle(leg);
 
             // fork_wait defaults to 1, so this returns only once the VIP has
             // reported the transfer ended. Do NOT call wait_xfer_done() after

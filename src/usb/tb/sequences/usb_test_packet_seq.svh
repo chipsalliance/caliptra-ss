@@ -12,15 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Enters TEST_PACKET mode via CSR-directed DEVCMDSTAT.PHY_TEST_MODE programming
-// and verifies the received test packet using the Synopsys SVT USB VIP's
-// built-in test-mode receiver sequence and protocol packet notification.
+// Enters TEST_PACKET mode and verifies the received test packet using the
+// Synopsys SVT USB VIP's built-in test-mode receiver sequence and protocol packet
+// notification.
 //
-// Scope note: This is a CSR-directed electrical-output test. Because
-// usb_init_seq's EP0 responder only services the standard enumeration requests,
-// TEST_PACKET is selected directly through DEVCMDSTAT.PHY_TEST_MODE after
-// enumeration rather than via a valid EP0 SET_FEATURE(TEST_MODE) control
-// transfer (protocol-entry compliance is outside the scope of this sequence).
+// Mode entry follows the owner of the upstream port (usb2 uArch: PHY test mode
+// comes from the Hub when HUB_EN = 1, from DEV0 when the Hub is bypassed):
+// - Hub enabled: SetFeature(TEST_MODE, Test_Packet) to the hub (USB 2.0 9.4.9).
+// - Hub bypassed: DEV0 DEVCMDSTAT.PHY_TEST_MODE, because usb_init_seq's EP0
+//   responder only services the standard enumeration requests.
 //
 // Relies on the Synopsys SVT USB VIP's built-in
 // svt_usb_protocol_service_20_receive_test_mode_data sequence
@@ -163,6 +163,7 @@ class usb_test_packet_seq extends usb_base_seq;
     svt_usb_agent host_agent;
     svt_usb_protocol_service_20_sof_off_sequence sof_off_sequence;
     svt_usb_protocol_service_20_receive_test_mode_data receive_test_mode_seq;
+    usb_hub_set_test_mode_host_seq set_mode;
     uvm_object rx_obj;
     svt_usb_packet observed_packet;
     process observer;
@@ -171,8 +172,13 @@ class usb_test_packet_seq extends usb_base_seq;
     logic [31:0] command;
     logic [31:0] test_mode_mask;
     logic [31:0] test_mode_value;
+    bit hub_path;
 
     completed = 1'b0;
+    // With the hub enabled the hub owns the upstream port, so the host selects
+    // TEST_PACKET with SetFeature(TEST_MODE) to the hub; DEV0 DEVCMDSTAT.PHY_TEST_MODE
+    // drives the PHY only when the hub is bypassed (usb2 uArch).
+    hub_path = p_sequencer.cfg.hub_enabled;
     `uvm_info("USB_TEST_PACKET", "Starting TEST_PACKET scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
     usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
@@ -197,6 +203,16 @@ class usb_test_packet_seq extends usb_base_seq;
     // Let any already-started SOF finish before entering TEST_PACKET receiver mode.
     #1us;
 
+    // SVT example order on the hub path: SetFeature(TEST_MODE), then the VIP test-mode
+    // receive state. The RX observer starts afterwards so the control transfer's own
+    // packets are not checked as test packets.
+    if (hub_path) begin
+      set_mode = usb_hub_set_test_mode_host_seq::type_id::create("set_mode");
+      set_mode.device_address = p_sequencer.cfg.device_address;
+      set_mode.selector = 8'(TEST_PACKET_MODE);
+      set_mode.transfer_timeout = packet_timeout;
+      set_mode.start(p_sequencer.host_sequencer, this);
+    end
     receive_test_mode_seq =
         svt_usb_protocol_service_20_receive_test_mode_data::type_id::create(
             "receive_test_mode_seq");
@@ -255,11 +271,22 @@ class usb_test_packet_seq extends usb_base_seq;
         )
       end
     join_none
-    init_sequence.write_devcmdstat(command);
+    if (!hub_path) init_sequence.write_devcmdstat(command);
     wait (observed_packet_count >= MIN_TEST_PACKET_COUNT);
     if (observer.status() != process::FINISHED) observer.kill();
     watchdog.kill();
 
+    if (hub_path) begin
+      // DEV0 PHY_TEST_MODE is not the hub-mode control; it must stay unprogrammed.
+      ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
+      if ((command & test_mode_mask) !== 32'h0) begin
+        `uvm_fatal("USB_TEST_PACKET", $sformatf("DEV0 PHY_TEST_MODE changed in hub mode: DEVCMDSTAT=0x%08h", command))
+      end
+      completed = 1'b1;
+      `uvm_info("USB_TEST_PACKET", $sformatf("TEST_PACKET mode verified across %0d consecutive SVT DATA0 packets after hub SetFeature(TEST_MODE)",
+        observed_packet_count), UVM_LOW)
+      return;
+    end
     ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
     if ((command & test_mode_mask) !== test_mode_value) begin
       `uvm_fatal("USB_TEST_PACKET", $sformatf("PHY_TEST_MODE readback is 0x%08h, expected field value 0x%08h", command, test_mode_value))
