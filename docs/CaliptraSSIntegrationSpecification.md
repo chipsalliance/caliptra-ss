@@ -3286,8 +3286,12 @@ following system obligations:
   leaves the request pending. The Recovery Agent must keep the selection
   unchanged and wait until the 0xF value in `ACTIVATE_REC_IMG` has been cleared before
   submitting another activation, even for the same CMS and image selection.
-  The same EXT mask semantics apply to `DEVICE_RESET.RESET_CTRL`; admission
-  of the USB command is a separate capability check.
+- The same EXT W1C semantics apply to `DEVICE_RESET.RESET_CTRL`; admission
+  of the USB command is a separate capability check. Firmware must preserve
+  `FORCED_RECOVERY` and `IF_CTRL` in the acknowledgment DWORD. After an
+  accepted nonzero reset request, the Recovery Agent must keep those fields
+  unchanged and wait until `RESET_CTRL` reads zero before issuing another
+  `DEVICE_RESET` write, even for the same reset code.
 - Firmware must reconcile abort history and image progress after interrupted
   transfers, report failure or restart as appropriate, and never treat an
   incomplete image as complete. Confirm general-error publication and retry
