@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Lightweight UTMI+ interface stub replacing Synopsys svt_usb_if.uvm.svi.
+// Used only by the DVSim `no_usb_vip` mode so non-USB integration tests can
+// build and run without SVT USB VIP 2025.06+.
+
+`ifndef SVT_USB_IF_STUB_SVI
+`define SVT_USB_IF_STUB_SVI
+
+interface caliptra_ss_utmi_dut_mac_stub_if ();
+  // VIP PHY -> DUT MAC outputs driven to known non-X idle values.
+  logic       CLK       = 1'b0;
+  logic [7:0] DataOut   = 8'h00;
+  logic       RXValid   = 1'b0;
+  logic       RXActive  = 1'b0;
+  logic       RXError   = 1'b0;
+  logic       TXReady   = 1'b0;
+  logic [1:0] LineState = 2'b00;
+  logic       VbusValid = 1'b1;
+
+  // DUT MAC -> VIP PHY inputs and tie-offs.
+  logic [7:0] DataIn;
+  logic       TXValid;
+  logic       Reset;
+  logic       SuspendM;
+  logic       SleepM;
+  logic       L1SuspendM;
+  logic [1:0] XcvrSelect;
+  logic       TermSelect;
+  logic [1:0] OpMode;
+  logic       DpPulldown;
+  logic       DmPulldown;
+  wire        FsPullup;
+  logic       LsPullup;
+  logic       TXValidH;
+  logic       DataBus16_8;
+  logic       Tx_Enable_N;
+  logic       Tx_DAT;
+  logic       Tx_SE0;
+  logic       FsLsSerialMode;
+  logic       IdPullup;
+  logic       DrvVbus;
+  logic       ChrgVbus;
+  logic       DischrgVbus;
+  logic       TxBitstuffEnable;
+  logic       TxBitstuffEnableH;
+
+  // Clock enable controls written procedurally from caliptra_ss_top_tb.
+  bit generate_clk;
+  bit enable_hs_fs_clk;
+
+  // Free-running 60 MHz UTMI clock when enabled.
+  always #8333ps begin
+    if (generate_clk && enable_hs_fs_clk) begin
+      CLK = ~CLK;
+    end
+  end
+endinterface
+
+interface svt_usb_if ();
+  logic testbench_clock;
+  caliptra_ss_utmi_dut_mac_stub_if utmi_dut_mac_if();
+endinterface
+
+`endif

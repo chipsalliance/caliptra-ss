@@ -8,8 +8,8 @@ on:
 
 jobs:
 
-  dvsim-run:
-    name: DVSIM run
+  dvsim-integration:
+    name: DVSIM (integration)
     runs-on: [caliptra-ss]
 
     steps:
@@ -26,15 +26,122 @@ jobs:
             --quiet \
             --command true
 
-      - name: Run tests
-        env:
-          ## UPDATE DVSIM COMMAND, like : dvsim src/uart/dv/uart_sim_cfg.hjson -t vcs -i all --cov
-          DVSIM_CMD: dvsim --version
+      - name: Validate DVSim integration config
         run: |
           nix develop .#caliptra-dvsim \
             --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
             --command bash -c '
+              set -euo pipefail
               export PATH=/usr/bin:/bin:$PATH
-              $DVSIM_CMD
+              dvsim src/integration/dv/caliptra_ss_top_sim_cfg.hjson -t vcs --list
             '
+
+      - name: Ensure working RISC-V GCC toolchain
+        # Temporary workaround for missing host libmpfr.so.4 on sileno-vm (run 48886634292):
+        # if the mounted riscv64-unknown-elf-gcc fails a compile probe, build MPFR 3.1.6 in Nix
+        # and autoPatchelf a Nix-store copy of that exact toolchain (keeping its rv32imc/ilp32
+        # multilib) onto Nix's runtime libraries. Remove once libmpfr.so.4 is provisioned on the runner.
+        run: |
+          set -euo pipefail
+          if ! printf '' | riscv64-unknown-elf-gcc -x c -c - -o /dev/null >/dev/null 2>&1; then
+            export RV_SRC="$(dirname "$(dirname "$(readlink -f "$(command -v riscv64-unknown-elf-gcc)")")")"
+            rv_out="$(nix build --no-link --print-out-paths --impure --expr '
+              let
+                lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+                np = lock.nodes.${lock.nodes.root.inputs.nixpkgs}.locked;
+                pkgs = import (builtins.fetchTree np) { system = builtins.currentSystem; };
+                mpfr3 = pkgs.stdenv.mkDerivation {
+                  pname = "mpfr";
+                  version = "3.1.6";
+                  src = pkgs.fetchurl {
+                    url = "https://ftpmirror.gnu.org/gnu/mpfr/mpfr-3.1.6.tar.xz";
+                    hash = "sha256-emKsGgRAhhT8zcUG5IRLEM8K0sKxZ3CX+PNdOhNEqVA=";
+                  };
+                  buildInputs = [ pkgs.gmp ];
+                  configureFlags = [ "--disable-static" ];
+                  enableParallelBuilding = true;
+                };
+              in pkgs.stdenv.mkDerivation {
+                pname = "riscv64-unknown-elf-gcc-patched";
+                version = "2023.04.29";
+                src = builtins.path { path = builtins.getEnv "RV_SRC"; name = "riscv-gnu-src"; };
+                nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+                buildInputs = [
+                  pkgs.gmp
+                  mpfr3
+                  pkgs.libmpc
+                  pkgs.zlib
+                  pkgs.zstd
+                  pkgs.stdenv.cc.cc.lib
+                ];
+                autoPatchelfIgnoreMissingDeps = [
+                  "libpython*"
+                  "libncurses*"
+                  "libtinfo*"
+                  "libexpat*"
+                  "liblzma*"
+                  "libsource-highlight*"
+                ];
+                dontUnpack = true;
+                dontConfigure = true;
+                dontBuild = true;
+                dontStrip = true;
+                installPhase = "mkdir -p $out && cp -a $src/. $out/ && chmod -R u+w $out";
+              }
+            ')"
+            printf '' | "$rv_out/bin/riscv64-unknown-elf-gcc" -x c -c - -o /dev/null
+            echo "$rv_out/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Run integration tests
+        # Allow compile/sim failure during Phase 2 bring-up while commercial VIPs,
+        # UVM_HOME_2020, and riscv64-unknown-elf-gcc are being provisioned on runners.
+        ## continue-on-error: true
+        env:
+          DVSIM_CMD: dvsim src/integration/dv/caliptra_ss_top_sim_cfg.hjson -t vcs -i non_usb --cov
+        run: |
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --command bash -c '
+              set -euo pipefail
+              if ! PATH="/usr/bin:/bin:$PATH" command -v python3.9 >/dev/null 2>&1; then
+                mkdir -p "$RUNNER_TEMP/py39-bin"
+                ln -sf "$(command -v python3)" "$RUNNER_TEMP/py39-bin/python3.9"
+                export PATH="$RUNNER_TEMP/py39-bin:$PATH"
+              fi
+              export PATH=/usr/bin:/bin:$PATH
+              export UVM_HOME_2020="${UVM_HOME_2020:-$VCS_HOME/etc/uvm-ieee-2020-2.0}"
+              export DESIGNWARE_HOME="${DESIGNWARE_HOME:-$EDA_TOOLS_ROOT/synopsys/vc_vip/2023-09}"
+              export DESIGNWARE_HOME_USB="${DESIGNWARE_HOME_USB:-$EDA_TOOLS_ROOT/synopsys/vc_vip/2023-09}"
+              $DVSIM_CMD --scratch-root "$PWD/scratch"
+            '
+
+      - name: Print coverage summary
+        if: always()
+        run: |
+          dash="$(find scratch -path '*/caliptra_ss_top-sim-vcs/cov_report/dashboard.txt' -print -quit 2>/dev/null || true)"
+          if [ -n "$dash" ] && [ -f "$dash" ]; then
+            cat "$dash"
+            {
+              echo "## Integration Coverage Summary"
+              echo '```text'
+              cat "$dash"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Coverage summary not found under scratch/."
+          fi
+
+      - name: Upload DVSim integration logs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dvsim-integration-non-usb-reports
+          if-no-files-found: ignore
+          path: |
+            scratch/**/cov_report/**
+            scratch/**/*.log
+            scratch/**/reports/**
+            scratch/**/*.html
+            scratch/**/*.md
 
