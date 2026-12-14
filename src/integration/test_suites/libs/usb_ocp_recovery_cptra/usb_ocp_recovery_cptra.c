@@ -169,11 +169,11 @@ uint8_t cptra_usb_ocp_recovery_write_dword(uint64_t address,
 
 uint32_t cptra_usb_ocp_recovery_pack_ctrl(uint8_t cms,
                                           uint8_t image_selection,
-                                          uint8_t activate)
+                                          uint8_t activate_w1c)
 {
-    return ((uint32_t)cms)
-         | ((uint32_t)image_selection << 8)
-         | ((uint32_t)activate << 16);
+    return ((uint32_t)cms << RECOVERY_RECOVERY_CTRL_CMS_LOW)
+         | ((uint32_t)image_selection << RECOVERY_RECOVERY_CTRL_REC_IMG_SEL_LOW)
+         | ((uint32_t)activate_w1c << RECOVERY_RECOVERY_CTRL_ACTIVATE_REC_IMG_LOW);
 }
 
 uint8_t cptra_usb_ocp_recovery_read_device_status(uint8_t *device_status)
@@ -566,6 +566,17 @@ uint8_t cptra_usb_ocp_recovery_write_recovery_ctrl(uint32_t val)
 {
     return cptra_usb_ocp_recovery_write_dword(
         SOC_USB_COMBO_RECOVERY_RECOVERY_CTRL, val);
+}
+
+uint8_t cptra_usb_ocp_recovery_write_activation_w1c(uint8_t clear_bits)
+{
+    uint32_t word;
+    if (cptra_usb_ocp_recovery_read_recovery_ctrl(&word) != 0u) {
+        return 1u;
+    }
+    return cptra_usb_ocp_recovery_write_recovery_ctrl(cptra_usb_ocp_recovery_pack_ctrl(
+        (uint8_t)(word >> RECOVERY_RECOVERY_CTRL_CMS_LOW),
+        (uint8_t)(word >> RECOVERY_RECOVERY_CTRL_REC_IMG_SEL_LOW), clear_bits));
 }
 
 uint8_t cptra_usb_ocp_recovery_read_indirect_fifo_ctrl(uint32_t *val)

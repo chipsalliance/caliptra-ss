@@ -473,23 +473,35 @@ class usb_ocp_scoreboard extends uvm_component;
             `uvm_fatal("OCP_ACTIVATION", "Firmware final status before fresh activation")
         end
         "RECOVERY_CTRL": begin
-          if (word[23:16] !== 0)
-            `uvm_fatal("OCP_OWNERSHIP", "Firmware must not synthesize activation")
-          if (reset_model != null && reset_model.cfg.attempt == 1 &&
-              reset_model.cfg.caliptra_quiescent && reset_model.cfg.retention_complete &&
-              model.activation_request && !model.activation_observed) begin
-            // Abort retires old activation, not old FIFO bytes. This actual
-            // firmware clear cannot count as fresh activation/clear evidence.
-            model.activation_request = 0;
-            model.activation_status_acked = 0;
-            model.activation_observed = 0;
-            model.activation_cleared = 0;
-          end else if (model.activation_request) begin
-            if (!model.activation_observed)
-              `uvm_fatal("OCP_ACTIVATION", "Firmware clear before fresh AXI activation read")
-            model.activation_cleared = 1;
+          logic [23:0] next_ctrl;
+          logic [2:0] enables;
+          if (item.strobes.size() != 4)
+            `uvm_fatal("OCP_AXI", "RECOVERY_CTRL write lacks DWORD strobes")
+          foreach (enables[i]) begin
+            if ($isunknown(item.strobes[i]) ||
+                (item.strobes[i][0] && $isunknown(word[8*i+:8])))
+              `uvm_fatal("OCP_AXI", "Unknown RECOVERY_CTRL write")
+            enables[i] = item.strobes[i][0];
           end
-          model.recovery_ctrl = word[23:0];
+          next_ctrl = ocp_ext_scalar_next(model.recovery_ctrl, word[23:0],
+            OCP_EXT_ACTIVATE_W1C[23:0], enables);
+          // A write is not evidence of consumption unless a pending bit
+          // actually clears. A partial mask need not retire the whole byte.
+          if (model.activation_request && next_ctrl[23:16] !== model.recovery_ctrl[23:16]) begin
+            if (reset_model != null && reset_model.cfg.attempt == 1 &&
+                reset_model.cfg.caliptra_quiescent && reset_model.cfg.retention_complete &&
+                !model.activation_observed && next_ctrl[23:16] === 0) begin
+              // Abort retires the old activation, not fresh activation evidence.
+              model.activation_request = 0;
+              model.activation_status_acked = 0;
+              model.activation_cleared = 0;
+            end else begin
+              if (!model.activation_observed)
+                `uvm_fatal("OCP_ACTIVATION", "Firmware clear before fresh AXI activation read")
+              model.activation_cleared = next_ctrl[23:16] === 0;
+            end
+          end
+          model.recovery_ctrl = next_ctrl;
         end
         default: begin end
       endcase
@@ -533,12 +545,14 @@ class usb_ocp_scoreboard extends uvm_component;
             return; // Exact owned scalar comparison runs on immutable AXI actuals.
           if (reset_model != null && reset_model.ocp_check_command_snapshot_read(item))
             return;
+          if (word[23:0] !== model.recovery_ctrl)
+            `uvm_fatal("OCP_ACTIVATION", $sformatf(
+              "AXI RECOVERY_CTRL=%06h differs from host/EXT prediction=%06h",
+              word[23:0], model.recovery_ctrl))
           if (!model.activation_request) begin
-            if (word[23:0] !== model.recovery_ctrl)
-              `uvm_fatal("OCP_ACTIVATION", "Activation baseline differs from firmware programming")
             if (word[23:16] === 0) model.baseline_zero = 1;
           end else if (word[23:16] === OCP_RC_ACTIVATE_CODE) begin
-            if (!model.baseline_zero || word[23:0] !== model.recovery_ctrl)
+            if (!model.baseline_zero)
               `uvm_fatal("OCP_ACTIVATION", "Stale/wrong AXI activation")
             if (!negative_activation) model.activation_observed = 1;
           end

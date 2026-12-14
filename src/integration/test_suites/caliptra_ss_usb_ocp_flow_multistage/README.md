@@ -50,7 +50,9 @@ exercises multiple FIFO batches. No transferred executable is preloaded.
 - No added inter-stage idle delay; host status/activation checks and device
   readiness still synchronize stage boundaries.
 - Per-stage size, complete-payload hardware SHA-384, EMPTY, pending, booting, image index,
-  FIFO reset, and activation-clear checks.
+  FIFO reset, and activation-clear checks. The host writes the activation code
+  over USB; firmware clears the request with an AXI W1C mask, retaining the
+  host's CMS and image selection.
 - Generation-qualified host/firmware acknowledgements hold transient booting
   status observable; they do not substitute for downloaded code execution.
 - Final MCU mailbox and success checks, followed by the normal MCU STOP/halt
@@ -60,6 +62,8 @@ The initial implementation is registered in L1 Directed. A passing run of this
 test must not be reported as production-ROM or signed-artifact coverage.
 
 ## Validation
+
+The runs below predate the AXI W1C activation change and do not qualify it.
 
 ### Negative-injection variants (FLOW_007/008/009)
 

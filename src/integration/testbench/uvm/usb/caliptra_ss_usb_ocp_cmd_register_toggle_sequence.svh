@@ -80,7 +80,6 @@ class caliptra_ss_usb_ocp_cmd_register_toggle_sequence
                 else if (phase_number == 3) value[15:8] = OCP_RC_IMAGE_SEL_CMS;
                 else if (value[15:8] > OCP_RC_IMAGE_SEL_LOCAL)
                     value[15:8] = OCP_RC_IMAGE_SEL_CMS;
-                value[23:16] = (value[19:16] != 0) ? OCP_RC_ACTIVATE_CODE : 0;
             end
             3: value[3:0] = {value[2], value[2], value[1:0]};
             4: begin
@@ -132,7 +131,7 @@ class caliptra_ss_usb_ocp_cmd_register_toggle_sequence
             OCP_CMD_RECOVERY_STATUS, OCP_CMD_DEVICE_STATUS, OCP_CMD_HW_STATUS};
         int unsigned offsets[TARGET_COUNT] = '{8, 12, 0, 0, 0, 0};
         bit [31:0] masks[TARGET_COUNT] = '{
-            32'h1FFF0000, 32'h00FFFFFF, 32'h000F03FF, 32'h0000FFFF,
+            32'h1FFF0000, 32'h00FFFFFF, 32'h000003FF, 32'h0000FFFF,
             32'h00FF000F, 32'h00FFFF07};
         int unsigned lengths[TARGET_COUNT] = '{15, 15, 3, 2, 7, 4};
         byte_queue_t baseline;
@@ -177,7 +176,10 @@ class caliptra_ss_usb_ocp_cmd_register_toggle_sequence
             for (int unsigned pattern_phase = 0; pattern_phase < 5; pattern_phase++) begin
                 value = legal_pattern(target, pattern_phase, random_value, masks[target]);
                 value = (original & ~masks[target]) | (value & masks[target]);
-                write_value(value);
+                // ACTIVATE is not a firmware toggle target. Send zero in
+                // that byte, but compare the whole response to its baseline.
+                write_value(commands[target] == OCP_CMD_RECOVERY_CTRL ?
+                            value & ~OCP_EXT_ACTIVATE_W1C : value);
                 expected = baseline;
                 for (int unsigned b = 0;
                      (b < 4) && ((offsets[target] + b) < expected.size()); b++)

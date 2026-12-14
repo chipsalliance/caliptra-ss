@@ -17,3 +17,4 @@ testname: usb_ocp_bringup
 plusargs:
   - '+UVM_TESTNAME=usb_ocp_bringup_test'
   - '+usb_ocp_cov'
+  - '+usb_ocp_activation_partial_ack'

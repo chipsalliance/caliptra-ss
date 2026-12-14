@@ -25,6 +25,8 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
   localparam logic [7:0] OCP_DR_MASTERING_DISABLED = 8'h00;
   localparam logic [7:0] OCP_DR_MASTERING_ENABLED = 8'h01;
   localparam logic [7:0] OCP_RC_NO_ACTIVATE_CODE = 8'h00;
+  localparam logic [7:0] RESERVED_RESET_PARTIAL_ACK_SELECTOR = 8'ha5;
+  localparam int unsigned RESET_PARTIAL_ACK_SERVICE = 5;
   bytes_t capabilities;
   bytes_t payload;
   logic [7:0] setup[8];
@@ -479,21 +481,27 @@ class usb_ocp_unsupported_parameter_model extends uvm_object;
     if (reg_name == "DEVICE_RESET" && item.write_access) begin
       if (case_open)
         `uvm_fatal("OCP_PARAMETER_OWNER", "Firmware RESET write overlaps retained-state scalar checks")
+      if (item.strobes.size() != 4)
+        `uvm_fatal("OCP_PARAMETER_PREREQ", "RESET write lacks DWORD strobes")
+      foreach (item.strobes[i])
+        if (item.strobes[i] !== 1)
+          `uvm_fatal("OCP_PARAMETER_PREREQ", "RESET neutralization requires all DWORD byte lanes")
       if (!device_reset_initialized) begin
         // The operation selector persists until ordered observations drain;
         // service_requested may already be cleared by the MCU at delivery.
         if (sweeping || finished || service_operation != 3 ||
-            item.strobes.size() != 4)
-          `uvm_fatal("OCP_PARAMETER_PREREQ", "RESET expectation requires explicit prior initialization service write")
-        foreach (item.strobes[i])
-          if (item.strobes[i] !== 1)
-            `uvm_fatal("OCP_PARAMETER_PREREQ", "RESET initialization requires all completed DWORD byte lanes")
-        device_reset_expected = word[OCP_SPEC_LEN_DEVICE_RESET*8-1:0];
+            word !== OCP_EXT_RESET_W1C)
+          `uvm_fatal("OCP_PARAMETER_PREREQ", "RESET baseline requires explicit full W1C and zero RW neighbors")
         device_reset_seed_order = item.order;
         device_reset_initialized = 1;
       end
-      // Final firmware neutralization is outside the sweep's scalar checks.
-      // It cannot replace the expectation established by supported USB DATA.
+      // FF in the request byte establishes known zero even from unknown prior
+      // storage. USB DATA uses replacement in ocp_capture_commit instead.
+      device_reset_expected = ocp_ext_scalar_next(device_reset_expected,
+        word[23:0],OCP_EXT_RESET_W1C[23:0],3'b111);
+    end else if (reg_name == "DEVICE_RESET" && !case_open &&
+                 device_reset_initialized && word[23:0] !== device_reset_expected) begin
+      `uvm_fatal("OCP_PARAMETER_PREREQ", "RESET readback differs from EXT W1C prediction")
     end
     if ($sscanf(reg_name,"PROT_CAP_%d",index) == 1) begin
       if (index < 0 || index > 3)
