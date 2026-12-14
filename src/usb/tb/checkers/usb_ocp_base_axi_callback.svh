@@ -33,14 +33,18 @@ class usb_ocp_base_axi_callback extends aaxi_callbacks;
   endtask
 
   virtual task read_done(aaxi_device_class bfm, ref aaxi_master_tr tn);
-    if (observer == null || observer.outstanding_axi[manager] == 0)
+    if (observer == null) `uvm_fatal("OCP_CALLBACK", "Missing observer")
+    if (observer.ocp_check_cancelled_axi(tn,manager)) return;
+    if (observer.outstanding_axi[manager] == 0)
       `uvm_fatal("OCP_CALLBACK", "Read completion without accepted AXI address")
     observer.ocp_capture_axi(tn, manager);
     observer.outstanding_axi[manager]--;
   endtask
 
   virtual task write_done(aaxi_device_class bfm, ref aaxi_master_tr tn);
-    if (observer == null || observer.outstanding_axi[manager] == 0)
+    if (observer == null) `uvm_fatal("OCP_CALLBACK", "Missing observer")
+    if (observer.ocp_check_cancelled_axi(tn,manager)) return;
+    if (observer.outstanding_axi[manager] == 0)
       `uvm_fatal("OCP_CALLBACK", "Write completion without accepted AXI address")
     observer.ocp_capture_axi(tn, manager);
     observer.outstanding_axi[manager]--;

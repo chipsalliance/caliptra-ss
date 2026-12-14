@@ -192,6 +192,7 @@ targets:
       - $COMPILE_ROOT/tb/usb_hub_image_control_if.sv
       - $COMPILE_ROOT/tb/usb_phy_sel_if.sv
       - $COMPILE_ROOT/tb/usb_bus_reset_if.sv
+      - $COMPILE_ROOT/tb/checkers/usb_ocp_fsm_observation_if.sv
       - $COMPILE_ROOT/tb/usb_tb_pkg.sv
       - $COMPILE_ROOT/tb/usb_axi_manager_connection.sv
       - $COMPILE_ROOT/tb/usb_top_tb.sv

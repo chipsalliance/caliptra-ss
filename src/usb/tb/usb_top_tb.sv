@@ -47,6 +47,21 @@ module usb_top_tb;
   assign bus_reset_n = bus_reset_ctrl.reset_n;
   logic phy_clock_locked = 0;
   usb_hub_image_control_if hub_image_control(bus_clk, bus_reset_n);
+  usb_ocp_fsm_observation_if ocp_fsm_observation (
+    .clk(bus_clk), .rst_n(bus_reset_n),
+    .arb_state(dut.rec_post_sync_arb_state_w),
+    .decoder_state(dut.u_ocp_recovery.u_a2_ctrl_decode.state_q),
+    .setup_vld(dut.rec_setup_pkt_vld_w), .setup_pkt(dut.rec_setup_pkt_w),
+    .setup_generation(dut.rec_setup_generation_w),
+    .setup_owner_ocp(dut.rec_setup_owner_ocp_w),
+    .ctrl_out_vld(dut.rec_ctrl_out_vld_w), .ctrl_out_rdy(dut.rec_ctrl_out_rdy_w),
+    .ctrl_in_vld(dut.rec_ctrl_in_vld_w), .ctrl_in_rdy(dut.rec_ctrl_in_rdy_w),
+    .ctrl_abort(dut.rec_ctrl_xfer_abort_w), .ctrl_done(dut.rec_ctrl_xfer_done_w),
+    .claim_abort(dut.rec_ocp_claim_abort_w),
+    .fifo_batch_reset(dut.rec_ctrl_fifo_batch_reset_w),
+    .fw_error_req(dut.rec_fw_protocol_error_req_w),
+    .fifo_reservation_active(dut.rec_fifo_reservation_active_w)
+  );
 
   // IEEE 1800-2023 14.10: this event follows the reset's active/NBA effects in Observed.
   // It synchronizes bootstrap without waiting for a bus-clock edge or advancing time.
@@ -417,6 +432,7 @@ module usb_top_tb;
     int unsigned frequency_mhz;
     realtime half_period;
     realtime phase_offset;
+    string selected_test;
 
     // 1ns to separate clock edges when phases align.
     phase_offset = 1ns;
@@ -435,6 +451,13 @@ module usb_top_tb;
         half_period = USB_AXI_FAST_CLOCK_PERIOD / 4.0;
       end
     endcase
+    if ($test$plusargs("usb_ocp_warm_reset_60mhz")) begin
+      if (!$value$plusargs("UVM_TESTNAME=%s",selected_test) ||
+          selected_test != "usb_ocp_warm_reset_test")
+        `uvm_fatal("USB_TOP", "The warm-reset clock profile requires its owning test")
+      frequency_mhz = 60;
+      half_period = USB_PHY_CLOCK_HALF_PERIOD;
+    end
     `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns",
                                  frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns), UVM_LOW)
     #(phase_offset);
@@ -615,6 +638,7 @@ module usb_top_tb;
     uvm_config_db#(virtual usb_ocp_recovery_if)::set(null, "*.env", "ocp_recovery_vif", ocp_recovery_if);
     uvm_config_db#(virtual usb_hub_image_control_if)::set(null, "*.env.hub_image_access", "control_vif", hub_image_control);
     uvm_config_db#(virtual usb_bus_reset_if)::set(null, "*.env", "bus_reset_vif", bus_reset_ctrl);
+    uvm_config_db#(virtual usb_ocp_fsm_observation_if)::set(null, "*", "ocp_fsm_vif", ocp_fsm_observation);
     uvm_config_db#(usb_combo_filter_vif_t)::set(null, "*.env", "combo_filter_vif", combo_filter_if);
     uvm_config_db#(usb_dev1_filter_vif_t)::set(null, "*.env", "dev1_filter_vif", dev1_filter_if);
     run_test();
