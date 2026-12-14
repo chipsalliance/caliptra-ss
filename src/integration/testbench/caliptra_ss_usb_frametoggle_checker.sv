@@ -368,6 +368,16 @@ module caliptra_ss_usb_frametoggle_checker (
                     $sformatf("CHK_FT_PERIOD FAILED: only %0d toggle intervals were measured during the observation window, need %0d to confirm the frame period. The output moved but its rate was never actually checked.",
                               period_samples, PERIOD_SAMPLES_NEEDED));
             end
+            else if (period_min_seen < period_min || period_max_seen > period_max) begin
+                uvm_report_error(MSG_ID,
+                    $sformatf("CHK_FT_PERIOD FAILED: observation-window intervals ranged from %0t to %0t; expected %0t to %0t.",
+                              period_min_seen, period_max_seen, period_min, period_max));
+            end
+            else if (($realtime - last_toggle_time) > period_max) begin
+                uvm_report_error(MSG_ID,
+                    $sformatf("CHK_FT_TOGGLES FAILED: no edge for %0t before window close (maximum %0t).",
+                              $realtime - last_toggle_time, period_max));
+            end
             else begin
                 uvm_report_info(MSG_ID,
                     $sformatf("CHK_FT_TOGGLES PASSED: cptra_ss_usb_frametoggle_o changed value %0d times; observation window closed with all enabled checks evaluated.",
