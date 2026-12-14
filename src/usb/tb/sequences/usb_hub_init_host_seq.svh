@@ -384,7 +384,8 @@ class usb_hub_init_host_seq extends usb_init_host_seq;
       reset_complete = discovered_payload[0][4] === 1'b0 && discovered_payload[0][1] === 1'b1 && discovered_payload[2][4] === 1'b1;
     end while (!reset_complete && $realtime < deadline);
     if (!reset_complete) `uvm_fatal("USB_HUB_HOST", "Test-mode precondition did not produce C_PORT_RESET")
-    // Keep C_PORT_RESET set and let SOF load the normal EP1 bitmap before test mode.
+    poll_status_change(port, "TEST_MODE_PENDING_STATUS_CHANGE");
+    // Keep C_PORT_RESET set and let SOF reload the verified EP1 bitmap before test mode.
     #(2 * (topology.speed == USB_SPEED_FULL ? USB_FS_FRAME_PERIOD : 125us));
   endtask
 
