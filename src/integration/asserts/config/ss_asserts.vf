@@ -1,3 +1,5 @@
++define+UVM_REG_DATA_TYPE=logic
++define+UVM_REG_DATA_WIDTH=128
 +incdir+${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/rtl
 +incdir+${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/libs/rtl
 +incdir+${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/caliptra_prim/rtl
@@ -74,6 +76,7 @@
 +incdir+${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/tb
 +incdir+${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/coverage
 +incdir+${CALIPTRA_SS_ROOT}/src/integration/rtl/soc_address_map
++incdir+${UVM_HOME_2020}/src
 +incdir+${CALIPTRA_SS_ROOT}/src/integration/asserts
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/rtl/config_defines.svh
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/libs/rtl/caliptra_sram.sv
@@ -589,5 +592,6 @@ ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/coverage/caliptra_t
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/coverage/caliptra_top_cov_props.sv
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/coverage/caliptra_top_cov_bind.sv
 ${CALIPTRA_SS_ROOT}/third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi/jtagdpi.sv
+${UVM_HOME_2020}/src/uvm_pkg.sv
 ${CALIPTRA_SS_ROOT}/src/integration/asserts/caliptra_ss_top_sva.sv
 ${CALIPTRA_SS_ROOT}/src/integration/asserts/caliptra_ss_usb_sva.sv

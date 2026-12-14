@@ -2013,6 +2013,27 @@ module caliptra_ss_top_tb
         .linestate  (cptra_ss_usb_utmi_linestate_i)
     );
 
+    // --- USB frame/microframe toggle checker ---
+    // Owns the verdict for caliptra_ss_usb_hs_dev_frametoggle. The
+    // cptra_ss_usb_frametoggle_o primary output is left unconnected at the DUT
+    // instantiation below (that port is deliberately left empty), so it is read here
+    // through a hierarchical reference instead: the pin is an output of
+    // caliptra_ss_top and is observable without changing the port map.
+    // Structural connectivity down to the u_hub_compound USB_FrameToggle
+    // source is checked separately in
+    // src/integration/asserts/caliptra_ss_usb_sva.sv; this instance checks
+    // that the pin actually toggles at the frame rate. Inert unless
+    // +usb_frametoggle_check is passed, so no other test is affected. See
+    // caliptra_ss_usb_frametoggle_checker.sv for the full rationale.
+    caliptra_ss_usb_frametoggle_checker i_caliptra_ss_usb_frametoggle_checker (
+        .utmi_clk    (cptra_ss_usb_utmi_clk_i),
+        .utmi_reset  (cptra_ss_usb_utmi_reset_o),
+        .rxactive    (cptra_ss_usb_utmi_rxactive_i),
+        .rxvalid     (cptra_ss_usb_utmi_rxvalid_i),
+        .rxdata      (cptra_ss_usb_utmi_rxdata_i),
+        .frametoggle (caliptra_ss_dut.cptra_ss_usb_frametoggle_o)
+    );
+
     // --- USB PIE error-code checker ---
     // Owns the verdict for the caliptra_ss_usb_hs_dev_err_* family. Those nine
     // suites are stimulus only: nothing in them ever checked that the error
@@ -2539,7 +2560,7 @@ module caliptra_ss_top_tb
         .cptra_ss_usb_USB_VBus_i        (cptra_ss_usb_USB_VBus_i),
         .cptra_ss_usb_scan_pie_clk_sel_i(cptra_ss_usb_scan_pie_clk_sel_i),
 
-        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality
+        .cptra_ss_usb_frametoggle_o     (),
 
         .cptra_ss_usb_recovery_payload_available_o  (cptra_ss_usb_recovery_payload_available_o),
         .cptra_ss_usb_recovery_payload_available_i  (cptra_ss_usb_recovery_payload_available_o),
