@@ -505,8 +505,8 @@ Widths are in bits. `$bits(type)` gives the width of the RTL type. Interface wid
 | External | output    | 1     | `cptra_ss_all_error_non_fatal_o` | Caliptra SS non-fatal error |
 | External | input     | `$bits(jtag_pkg::jtag_req_t)` | `cptra_ss_lc_ctrl_jtag_i`            | LC controller JTAG request input         |
 | External | output    | `$bits(jtag_pkg::jtag_rsp_t)` | `cptra_ss_lc_ctrl_jtag_o`            | LC controller JTAG response output       |
-| External | [el2_mem_if.veer_sram_src](../third_party/caliptra-rtl/src/riscv_core/veer_el2/rtl/lib/el2_mem_if.sv) | na | `cptra_ss_cptra_core_el2_mem_export` | Caliptra core EL2 memory export interface |
-| External | [abr_mem_if.req](../third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/rtl/abr_mem_if.sv) | na | `abr_memory_export_req` | Adams Bridge SRAM interface. |
+| External | [el2_mem_if.veer_sram_src](https://github.com/chipsalliance/caliptra-rtl/blob/main/src/riscv_core/veer_el2/rtl/lib/el2_mem_if.sv) | na | `cptra_ss_cptra_core_el2_mem_export` | Caliptra core EL2 memory export interface |
+| External | [abr_mem_if.req](https://github.com/chipsalliance/adams-bridge/blob/main/src/abr_top/rtl/abr_mem_if.sv) | na | `abr_memory_export_req` | Adams Bridge SRAM interface. |
 | External | [axi_mem_if.request](../src/axi_mem/rtl/axi_mem_if.sv) | na | `mcu_rom_mem_export_if` | MCU ROM memory export interface. Write-enable (we) and write-data (wdata) signals must be left unconnected, as MCU ROM has no write support. |
 | External | output    | 1     | `cptra_ss_cptra_core_mbox_sram_cs_o` | Mailbox SRAM chip select output          |
 | External | output    | 1     | `cptra_ss_cptra_core_mbox_sram_we_o` | Mailbox SRAM write enable output         |
