@@ -26,6 +26,7 @@
     - [Reset](#reset)
     - [Power Good Signal](#power-good-signal)
     - [Connecting AXI Interconnect](#connecting-axi-interconnect)
+      - [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps)
       - [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control)
     - [Caliptra Subsystem Reference Register Map](#caliptra-subsystem-reference-register-map)
     - [FW Execution Control Connections](#fw-execution-control-connections)
@@ -156,11 +157,13 @@
   - [Memory Map / Address map](#memory-map--address-map)
   - [USB Integration Requirements](#usb-integration-requirements)
     - [USB Base Address Requirement](#usb-base-address-requirement)
+    - [USB Endpoint SRAM Sizing](#usb-endpoint-sram-sizing)
     - [AXI Access Restrictions](#axi-access-restrictions)
     - [AXI USER Filtering](#axi-user-filtering)
     - [USB PHY Mode Selection](#usb-phy-mode-selection)
     - [USB Scan Mode](#usb-scan-mode)
     - [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect)
+    - [USB Recovery Bring-up and Error Handling](#usb-recovery-bring-up-and-error-handling)
 - [CDC analysis and constraints](#cdc-analysis-and-constraints)
     - [Known Issues](#known-issues)
   - [Analysis of missing synchronizers](#analysis-of-missing-synchronizers)
@@ -244,9 +247,9 @@ By performing these design and verification tasks, the integrator ensures that t
 | [css_mcu0_dmi_jtag_to_core_sync.v](../src/riscv_core/veer_el2/rtl/design/dmi/css_mcu0_dmi_jtag_to_core_sync.v)      |Replace with a technology-specific sync cell. This synchronizer implements edge detection logic using a delayed flip flop on the output domain to produce a pulse output. Integrators must take care to ensure logical equivalence when replacing this logic with custom cells.|
 |[css_mcu0_beh_lib.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_beh_lib.sv)|Replace css_mcu0_rvclkhdr/css_mcu0_rvoclkhdr with a technology-specific clock gater. Modifying this file may not be necessary if integrators override the clock gate module that is used by setting TECH_SPECIFIC_EC_RV_ICG.|
 |[css_mcu0_beh_lib.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_beh_lib.sv)|Replace css_mcu0_rvsyncss (and css_mcu0_rvsyncss_fpga if the design will be implemented on an FPGA) with a technology-specific sync cell.|
-|[caliptra_prim_generic_rst_mux2.sv](../third_party/caliptra-rtl/src/caliptra_prim_generic/rtl/caliptra_prim_generic_rst_mux2.sv)|The generic implementation behind `caliptra_prim_rst_mux2` must be replaced with an explicitly instantiated technology-specific glitchless reset mux cell. See CSS_Tech_7.|
+|[caliptra_prim_generic_rst_mux2.sv](https://github.com/chipsalliance/caliptra-rtl/blob/main/src/caliptra_prim_generic/rtl/caliptra_prim_generic_rst_mux2.sv)|The generic implementation behind `caliptra_prim_rst_mux2` must be replaced with an explicitly instantiated technology-specific glitchless reset mux cell. See CSS_Tech_7.|
 |[css_mcu0_el2_prim_rst_mux2.sv](../src/riscv_core/veer_el2/rtl/design/lib/css_mcu0_el2_prim_rst_mux2.sv)|MCU VeeR reset-mux wrapper. Subsystem builds map its implementation to `caliptra_prim_rst_mux2`, sharing the same technology replacement as other Caliptra reset muxes. See CSS_Tech_7.|
-|[usb_and_icg.sv](../third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, `te`, and `clk_cg`. `te` is an active-high test enable that forces the clock on; it is tied low in RTL and is connected by DFT scan insertion. See CSS_Tech_8.|
+|[usb_and_icg.sv](https://github.com/chipsalliance/usb2/blob/main/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, `te`, and `clk_cg`. `te` is an active-high test enable that forces the clock on; it is tied low in RTL and is connected by DFT scan insertion. See CSS_Tech_8.|
 |[src/integration/rtl/caliptra_ss_includes.svh](../src/integration/rtl/caliptra_ss_includes.svh)|Modify the parameter `CPTRA_SS_ROM_SIZE_KB` to define the correct size of the MCU ROM in integrated design. No other parameters in this file are permitted to be modified. |
 
 Subsystem builds define `css_mcu0_RV_PRIM_RST_MUX2_IMPL` as
@@ -323,11 +326,11 @@ The following USB parameters are set on [caliptra_ss_top](../src/integration/rtl
 | Parameter | Default | Description |
 |:----------|:--------|:------------|
 | `USB_G_SIM_CHIRP_TIMERS` | `0` | Simulation timing option to reduce runtime of USB high-speed startup. Leave at `0` for synthesis or GLS. |
-| `USB_C_DEV0_RAM_ADDRWIDTH` | `13` | Address width of DEV0 packet SRAM. Provide `2**USB_C_DEV0_RAM_ADDRWIDTH` 64-bit words; the default is 8192 words (64 KiB). Actual RAM size could be smaller than what the address width allows. |
-| `USB_C_DEV1_RAM_ADDRWIDTH` | `13` | Address width of DEV1 packet SRAM. Provide `2**USB_C_DEV1_RAM_ADDRWIDTH` 64-bit words; the default is 8192 words (64 KiB). Actual RAM size could be smaller than what the address width allows. |
+| `USB_C_DEV0_RAM_ADDRWIDTH` | `13` | Native word-address width of DEV0 packet SRAM. It addresses up to `2**USB_C_DEV0_RAM_ADDRWIDTH` 64-bit words; the default window is 8192 words (64 KiB). Physical RAM may be smaller; see [sizing](#usb-endpoint-sram-sizing). |
+| `USB_C_DEV1_RAM_ADDRWIDTH` | `13` | Native word-address width of DEV1 packet SRAM. It addresses up to `2**USB_C_DEV1_RAM_ADDRWIDTH` 64-bit words; the default window is 8192 words (64 KiB). Physical RAM may be smaller; see [sizing](#usb-endpoint-sram-sizing). |
 | `USB_C_DEV0_NBPHYSEP` | `28` | Number of physical endpoints for the MCU-facing DEV0 controller (excluding EP0); forwarded to the USB IP's `C_DEV0_NBPHYSEP` parameter. Must be a multiple of 2 required by USB IP. Max value: 28|
 | `USB_C_DEV1_NBPHYSEP` | `28` | Number of physical endpoints for the SoC-facing DEV1 controller (excluding EP0); forwarded to the USB IP's `C_DEV1_NBPHYSEP` parameter. Must be a multiple of 2 required by USB IP. Max value: 28|
-| `USB_C_HUB_FIFO_SIZE` | `176` | Number of 32-bit words in the internal hub descriptor storage. Supported range: 176 to 4096 words; the fixed high-speed descriptor and setup-request image requires at least 176 words. |
+| `USB_C_HUB_FIFO_SIZE` | `196` | Number of 32-bit words in the internal Hub descriptor storage, separate from DEV0 and DEV1 packet SRAM. Supported range: 196 to 4096 words; the fixed high-speed descriptor and setup-request image requires at least 196 words. |
 | `USB_COMBO_NUM_PRIV_AXI_USERS` | `4` | Number of `cptra_ss_usb_combo_priv_axi_users_i` entries; must be at least 1. See [AXI USER Filtering](#axi-user-filtering). |
 | `USB_DEV1_NUM_PRIV_AXI_USERS` | `4` | Number of `cptra_ss_usb_dev1_priv_axi_users_i` entries; must be at least 1. See [AXI USER Filtering](#axi-user-filtering). |
 | `CPTRA_CORE_JTAG_IDCODE` | `1` | JTAG IDCODE for Caliptra Core RISC-V. Integrators must override using product-specific value. |
@@ -350,8 +353,8 @@ The following USB parameters are set on [caliptra_ss_top](../src/integration/rtl
 | External | input     | 32     | `cptra_ss_strap_mcu_reset_vector_i`       | MCU reset vector strap input             |
 | External | input     | 64     | `cptra_ss_strap_caliptra_base_addr_i`     | Caliptra base address strap input        |
 | External | input     | 64     | `cptra_ss_strap_mci_base_addr_i`          | MCI base address strap input             |
-| External | input     | 64     | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB Recovery interface base address strap input |
-| External | input     | 64     | `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | I3C Recovery interface base address strap input |
+| External | input     | 64     | `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB recovery-interface base address; see [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps). |
+| External | input     | 64     | `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | I3C recovery-interface base address; see [Recovery Interface Base Address Straps](#recovery-interface-base-address-straps). |
 | External | input     | 64     | `cptra_ss_strap_external_staging_area_base_addr_i` | External staging area base address input |
 | External | input     | 64     | `cptra_ss_strap_otp_fc_base_addr_i`       | OTP FC base address strap input          |
 | External | input     | 64     | `cptra_ss_strap_uds_seed_base_addr_i`     | UDS seed base address strap input        |
@@ -537,6 +540,10 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 64    | `cptra_ss_usb_dev1_mem_bsel_o` | DEV1 SRAM per-bit write mask, not a byte mask. |
 | External | output    | 1     | `cptra_ss_usb_dev1_irq_o` | DEV1 interrupt request. Connect to the SoC interrupt controller. |
 | External | output    | 1     | `cptra_ss_usb_dev1_fiq_o` | DEV1 fast interrupt request. Connect to the SoC interrupt controller. |
+| External | output    | 1     | `cptra_ss_usb_recovery_payload_available_o` | USB Recovery batch-available indication. |
+| External | input     | 1     | `cptra_ss_usb_recovery_payload_available_i` | USB Recovery batch-available indication to Caliptra DMA. |
+| External | output    | 1     | `cptra_ss_usb_recovery_image_activated_o` | USB Recovery image-activation request indication. |
+| External | input     | 1     | `cptra_ss_usb_recovery_image_activated_i` | USB Recovery image-activation request indication to Caliptra DMA. |
 | External | input     | 1 | `cptra_ss_usb_utmi_clk_i` | Clock from the PHY for the UTMI interface, separate from `cptra_ss_clk_i`. |
 | External | input     | 1 | `cptra_ss_usb_utmi_clk_lock_i` | PHY clock-status input indicating that the UTMI clock is stable; not a UTMI-clocked data signal. Tie to `1'b1` if the PHY does not provide a clock-lock signal. **Clock:** asynchronous; synchronized internally to `cptra_ss_usb_utmi_clk_i`. |
 | External | input     | 8 | `cptra_ss_usb_utmi_rxdata_i` | Received data from the PHY. **Clock:** `cptra_ss_usb_utmi_clk_i`. |
@@ -595,8 +602,8 @@ Internally, strap values are consumed at different points during the boot sequen
 | External | output    | 1     | `cptra_ss_sel_od_pp_o`               | Select open-drain push-pull output       |
 | External | output    | 1     | `cptra_ss_i3c_recovery_payload_available_o`              | I3C indicates recovery payload is available.                    |
 | External | input     | 1     | `cptra_ss_i3c_recovery_payload_available_i`              | I3C indication to Caliptra Core that a recovery payload is available.                   |
-| External | output    | 1     | `cptra_ss_i3c_recovery_image_activated_o`                | Indicates the recovery image is activated.                  |
-| External | input     | 1     | `cptra_ss_i3c_recovery_image_activated_i`                | I3C indication to Caliptra Core that the recovery image is activated.                   |
+| External | output    | 1     | `cptra_ss_i3c_recovery_image_activated_o`                | I3C Recovery image-activation request indication.                  |
+| External | input     | 1     | `cptra_ss_i3c_recovery_image_activated_i`                | I3C Recovery image-activation request indication to Caliptra Core.                   |
 | External | input     | 64    | `cptra_ss_cptra_core_generic_input_wires_i` | Generic input wires for Caliptra core |
 | External | input     | 1     | `cptra_ss_cptra_core_scan_mode_i`    | Caliptra core and USB scan mode input. See [USB Scan Mode](#usb-scan-mode) for its USB effects. |
 | External | input     | 1     | `cptra_ss_usb_scan_pie_clk_sel_i`    | USB PIE clock select while `cptra_ss_cptra_core_scan_mode_i` is high: `0` selects `cptra_ss_usb_utmi_clk_i`, `1` selects `cptra_ss_usb_ulpi_clk_i`. Ignored while scan mode is low. See [USB Scan Mode](#usb-scan-mode). Not synchronized internally; must be held static. **Clock:** asynchronous. |
@@ -730,8 +737,8 @@ Integrator must connect following list of manager and subordinates to axi interc
 - For each AXI subordinate interface in the Subsystem the following table shows ID WIDTH default value, file to review for the configured definition, and any support for configurability.
   | Interface | Default ID WIDTH | Reference File                   | Description |
   |-----------|------------------|----------------------------------|----------------------------------------------------------------|
-  | cptra_ss_cptra_core_s_axi_if | 8 | [config_defines.svh](../third_party/caliptra-rtl/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
-  | cptra_ss_mcu_rom_s_axi_if | 8 | [config_defines.svh](../third_party/caliptra-rtl/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
+  | cptra_ss_cptra_core_s_axi_if | 8 | [config_defines.svh](https://github.com/chipsalliance/caliptra-rtl/blob/main/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
+  | cptra_ss_mcu_rom_s_axi_if | 8 | [config_defines.svh](https://github.com/chipsalliance/caliptra-rtl/blob/main/src/integration/rtl/config_defines.svh) | Default value of 8 is controlled using the macro `CALIPTRA_AXI_ID_WIDTH`. |
   | cptra_ss_mci_s_axi_if | 8 | [caliptra_ss_top.sv](../src/integration/rtl/caliptra_ss_top.sv) | ID_WIDTH value is derived from the width of AxID signals in the connected AXI interface. |
   | cptra_ss_i3c_s_axi_if | 8 | [caliptra_ss_top.sv](../src/integration/rtl/caliptra_ss_top.sv) | ID_WIDTH value is derived from the width of AxID signals in the connected AXI interface. |
   | cptra_ss_lc_axi_wr, cptra_ss_lc_axi_rd | 8 | src/tlul/rtl/tlul_pkg.sv | Default value is derived from the macro `CALIPTRA_AXI_ID_WIDTH`, overrideable using the macro `CALIPTRA_SS_TLUL_AXI_ID_WIDTH`. |
@@ -775,6 +782,25 @@ Integrator must connect following list of manager and subordinates to axi interc
   - [soc_address_map_defines.svh](../src/integration/rtl/soc_address_map/soc_address_map_defines.svh)
 
 For USB-specific base alignment, transfer restrictions, and filtering, see [USB Integration Requirements](#usb-integration-requirements).
+
+#### Recovery Interface Base Address Straps
+
+Integrators must allocate non-overlapping SoC AXI address windows for the I3C CSR and USB Combo interfaces and configure the interconnect to decode those windows. The [reference SoC address map](../src/integration/rtl/soc_address_map.rdl) provides example peripheral placements, not fixed SoC addresses.
+
+For each interface, add the recovery block's peripheral-relative offset to the SoC-assigned peripheral base address and drive the resulting absolute address on the corresponding subsystem strap:
+
+| Subsystem strap input | Address to drive | Address-map reference |
+|-----------------------|------------------|-----------------------|
+| `cptra_ss_strap_usb_recovery_ifc_base_addr_i` | USB Combo base + offset of the `recovery` instance in `usb_combo` | [Combo AXI memory map](CaliptraSSHardwareSpecification.md#combo-axi-memory-map), including links to the authoritative RDL and generated register map |
+| `cptra_ss_strap_i3c_recovery_ifc_base_addr_i` | For the internal I3C block: I3C base + offset of `I3C_EC` in `I3CCSR` + offset of `SecFwRecoveryIf` within `I3C_EC` | [I3C recovery hardware registers](CaliptraSSHardwareSpecification.md#hardware-registers), including links to the RDL that allocates both levels of the recovery register map |
+
+**Drive the recovery register block base, not the address of `PROT_CAP_0`.** The block base includes any leading header or reserved location; firmware adds the individual register offsets. In particular, the I3C recovery block begins with `EXTCAP_HEADER`, before `PROT_CAP_0`. Use the offsets in the linked RDL or generated register documentation rather than copying example absolute addresses.
+
+These strap recovery addresses feed into the streaming boot select multiplexer. MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` selects the recovery address and handshake signals forwarded to Caliptra. USB is selected by default after MCI reset.
+
+When using I3C streaming boot, MCU firmware (or the trusted SOC configuration agent in [MCU No ROM Config](#mcu-no-rom-config)) must select I3C before Caliptra is released from reset so that Caliptra captures the I3C address when it latches its subsystem straps. For USB streaming boot, retain or select USB. Apply the [Strap Timing Requirements](#strap-timing-requirements) to both inputs.
+
+For AXI streaming boot, also select I3C, not the unimplemented AXI selector option. Integrators must provide their own muxing/routing outside Caliptra Subsystem to connect the external AXI recovery block's handshake signals to the I3C recovery inputs and present that block's recovery register base on `cptra_ss_strap_i3c_recovery_ifc_base_addr_i`. Follow the [I3C core configuration guidance](#i3c-core) and existing [external-block instantiation and connection requirements](#soc-integration-requirements) (`CSS_I3C_1`, `CSS_I3C_2`, and `CSS_I3C_5`).
 
 #### USB and I3C AXI Access Control
 
@@ -2513,6 +2539,8 @@ If there is a need to use debug state the recommended flow to avoid missing a de
 
 ### MCI Boot Sequencer
 
+MCU ROM, or the trusted SOC configuration agent in [MCU No ROM Config](#mcu-no-rom-config), must follow the [streaming boot interface selection and locking requirements](CaliptraSSHardwareSpecification.md#subsystem-boot-finite-state-machine-css-bootfsm) before writing `CPTRA_BOOT_GO.go` to release Caliptra from reset.
+
 The diagram below shows the MCI boot FSM in normal functional operation (`scan_mode == 0`). Circles name the encoded states; state actions are listed below. Edge labels name signals unless marked with `*`, which identifies a descriptive label or condition rather than a signal. The small unlabeled dots combine and route the ROM-selection branches without adding states or clock cycles. The reset and detached error-entry arrows are annotations, not additional states.
 
 ```mermaid
@@ -2895,7 +2923,7 @@ the width of each privileged-ID entry also follows its `awuser` field.
 | `i3c_scl_io`                      | inout     | 1 bit (else)              | I3C clock line (analog/digital)                                      |
 | `i3c_sda_io`                      | inout     | 1 bit (else)              | I3C data line (analog/digital)                                       |
 | `recovery_payload_available_o`    | output    | 1 bit                     | Indicates recovery payload is available and used by Caliptra Core. Exposed as `cptra_ss_i3c_recovery_payload_available_o` to SOC |
-| `recovery_image_activated_o`      | output    | 1 bit                     | Indicates the recovery image is activated and used by Caliptra Core. Exposed as `cptra_ss_i3c_recovery_image_activated_o` to SOC |
+| `recovery_image_activated_o`      | output    | 1 bit                     | Indicates an image-activation request to Caliptra Core. Exposed as `cptra_ss_i3c_recovery_image_activated_o` to SOC |
 | `peripheral_reset_o`              | output    | 1 bit                     | Resets connected peripherals                                         |
 | `peripheral_reset_done_i`         | input     | 1 bit                     | Acknowledges peripheral reset completion                             |
 | `escalated_reset_o`               | output    | 1 bit                     | Escalated reset output                                               |
@@ -3008,12 +3036,152 @@ The [Combo AXI memory map](CaliptraSSHardwareSpecification.md#combo-axi-memory-m
 
 | AXI interface prefix (both `_r_sub` and `_w_sub`) | Required base-address alignment |
 |:------------------------------------------------|:--------------------------------|
-| `cptra_ss_usb_combo_s_axi_if` | `0x2000` (8 KiB) for the default `USB_C_HUB_FIFO_SIZE = 176`. For other values, use the Combo window size from the [HW address map](CaliptraSSHardwareSpecification.md#combo-axi-memory-map). |
-| `cptra_ss_usb_dev0_mem_s_axi_if` | `DEV0_RAM_SIZE` bytes; for 64 KiB RAM, align to `0x10000`. |
+| `cptra_ss_usb_combo_s_axi_if` | `0x2000` (8 KiB) for the default `USB_C_HUB_FIFO_SIZE = 196`. For other values, use the Combo window size from the [HW address map](CaliptraSSHardwareSpecification.md#combo-axi-memory-map). |
+| `cptra_ss_usb_dev0_mem_s_axi_if` | `2**(USB_C_DEV0_RAM_ADDRWIDTH + 3)` bytes; default alignment `0x10000` (64 KiB). |
 | `cptra_ss_usb_dev1_csr_s_axi_if` | `0x40` (64 bytes), fixed. |
-| `cptra_ss_usb_dev1_mem_s_axi_if` | `DEV1_RAM_SIZE` bytes; for 64 KiB RAM, align to `0x10000`. |
+| `cptra_ss_usb_dev1_mem_s_axi_if` | `2**(USB_C_DEV1_RAM_ADDRWIDTH + 3)` bytes; default alignment `0x10000` (64 KiB). |
 
-`DEV0_RAM_SIZE` and `DEV1_RAM_SIZE` are the implemented RAM capacities in bytes, not address-bus widths or RTL parameter names.
+This alignment uses the addressable window, even if the physical SRAM is
+smaller. The system interconnect must decode the correct window; see
+[USB Endpoint SRAM Sizing](#usb-endpoint-sram-sizing).
+
+### USB Endpoint SRAM Sizing
+
+Size DEV0 and DEV1 independently for their simultaneous endpoint layouts.
+Each has a separate external packet SRAM containing its endpoint control list
+(ECL) and data buffers. Neither SRAM includes the internal Hub descriptor store
+or the Recovery image FIFO. DEV0 SRAM remains necessary for legacy EP0 and
+mirrored SETUP traffic even when Recovery claims an EP0 transfer.
+
+The [port table](#caliptra-subsystem-top-interface--signals) defines the
+native interfaces. Each is a 64-bit, word-addressed SRAM interface synchronous
+to `cptra_ss_clk_i`, with active-high chip select and bit mask and active-low
+write enable. Provide read data for the controller's one-clock read timing;
+chip select can remain asserted for an additional clock. The internal USB DMA
+has priority over the corresponding memory AXI port and can delay system
+access. Firmware must obey ECL buffer ownership; arbitration is not permission
+to modify an active descriptor or buffer.
+
+For native address width `W`, the addressable window is `2**W` 64-bit words,
+or `2**(W + 3)` bytes. AXI uses byte addresses; the native port uses 64-bit word
+addresses. The subsystem default is `W = 13`, or 8192 words / 64 KiB per
+device. The standalone compound wrapper defaults to `W = 15`, or 32768 words /
+256 KiB addressable per device; neither value guarantees physical SRAM exists.
+The physical macro may be smaller, but every used byte must be implemented.
+The wrapper truncates addresses to its window, and the memory path does not
+provide an out-of-range error for a smaller macro. An access beyond the macro
+can alias or have integration-dependent behavior. Decode the window correctly
+and prevent software and DMA from accessing unimplemented storage.
+
+Use this worksheet for each device:
+
+1. List the EP0 directions and every generic endpoint direction that can be
+   active at the same time for each supported configuration, combination of
+   alternate settings, and speed. `USB_C_DEV0_NBPHYSEP` and
+   `USB_C_DEV1_NBPHYSEP` count physical directions excluding EP0, not endpoint
+   numbers: the subsystem default 28 permits EP1 through EP14 in both
+   directions. The list reserves entries for both buffer slots even when a
+   direction uses single buffering. The wrapper enables both single and double
+   buffering for generic endpoints; EP0 has one buffer per direction.
+2. Reserve an ECL at a 256-byte-aligned device-local byte offset. Its fixed
+   layout occupies at most `0x100` bytes, including EP0 OUT at `0x00`, the
+   SETUP descriptor at `0x04`, EP0 IN at `0x08`, reserved `0x0c`, and the
+   fixed generic endpoint slots through `0xfc`. Reserving the full `0x100`
+   bytes is a simple conservative choice. Separately reserve the eight-byte
+   SETUP payload; do not count its descriptor twice.
+3. For each enabled direction, choose one or two buffers and bound the data
+   each must hold from the application's transfer size, packetization and
+   ownership policy. An OUT buffer must accommodate the largest legal data
+   the host can send for the advertised endpoint and the transfer that remains
+   active in the buffer. An IN buffer must contain the data firmware programs
+   for transmission. A USB packet limit is not a limit on a multi-packet
+   application transfer. `NBytes` is 15 bits, so one descriptor cannot
+   represent more than 32767 bytes.
+   For each DMA service that updates a descriptor, the next offset advances by
+   the number of 64-byte units touched, rounded up. When planning consecutive
+   services that use the updated offset, reserve
+   `64 * ceil(service_bytes / 64)` bytes for each nonempty service and sum the
+   reservations; a zero-byte service consumes no data-buffer space. Bound
+   `service_bytes` by the data the DMA may fetch or write, including a complete
+   64-bit native word for a partial word. IN prefetch and failed or retried
+   transfers must also remain within the allocation. Firmware must lay out or
+   compact application data around any padding. A high-bandwidth isochronous
+   service can group transactions, so do not assume one DMA service per USB
+   packet. For example, three consecutive 100-byte services using the updated
+   offsets require three 128-byte slots, or 384 bytes in total.
+4. Put each SETUP or data buffer at a 64-byte-aligned offset and add padding
+   between allocations as needed. With the subsystem's `C_DALB = 17`, the
+   descriptor has an 11-bit offset in 64-byte units within the selected
+   128 KiB data-buffer page. `DATABUFSTART` selects the page; buffer addresses
+   concatenate the page and offset rather than adding arbitrary bases. Do not
+   let a buffer or its DMA progression cross that page boundary. `EPLISTSTART`
+   is independently 256-byte aligned. Keep the ECL and all buffers disjoint,
+   within the implemented SRAM and within the addressable window. The
+   [USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md)
+   defines the entries and ownership rules.
+5. Take the largest ending offset plus one across all simultaneous layouts,
+   including padding and any product-specific reservations. Round up to
+   64-bit words. Choose a physical depth at least that large and a supported
+   `W` such that `2**W` covers it; check the page and descriptor constraints
+   separately. Align and decode the AXI base to the whole addressable window.
+   Larger software buffers, alternate settings, or other reservations can
+   increase the required depth.
+
+The compound device operates at full speed (FS) or high speed (HS), not low
+speed. The following are allowed USB endpoint maximum packet sizes, not the
+actual length of every packet or recommended buffer sizes:
+
+| Transfer | FS maximum packet size | HS maximum packet size | USB 2.0 | Worksheet treatment |
+|:---------|:---------------|:---------------|:--------|:--------------------|
+| Control, EP0 OUT and IN | 8, 16, 32, or 64 bytes | 64 bytes | Section 5.5.3 | Reserve SETUP and each direction's data capacity separately. |
+| Bulk, generic OUT or IN | 8, 16, 32, or 64 bytes | 512 bytes | Section 5.8.3 | Size each enabled direction and its selected buffer count. |
+| Interrupt, generic OUT or IN | Up to 64 bytes | Up to 1024 bytes | Section 5.7.3 | Size for the advertised packet and software scheduling. HS high-bandwidth interrupt transactions are managed by software. |
+| Isochronous, generic OUT or IN | Up to 1023 bytes | Up to 1024 bytes per transaction | Section 5.6.3 | Account for the selected alternate setting and the transactions per service interval. |
+
+USB 2.0 section 9.6.6 also defines endpoint descriptor constraints. HS
+periodic endpoints may advertise up to three transactions per microframe.
+For isochronous OUT, follow the Programmer's Guide's decoded `NBytes` rule:
+for high-bandwidth operation program 1024 bytes per transaction, even if the
+advertised per-packet value is smaller, and reserve enough storage for that
+service. The IP assumes non-final high-bandwidth isochronous transactions
+are 1024 bytes. For other periodic modes, verify the implementation and
+software scheduling for the advertised descriptor rather than assuming all
+high-bandwidth modes are automatic.
+
+The DMA/packet engine selects fixed upper packet limits from speed and endpoint
+type; it does not read the USB descriptor's advertised maximum packet size.
+Firmware must program buffer lengths and schedule transactions so that a
+smaller advertised maximum is respected. Validate this for each supported
+direction and alternate setting.
+
+**Worked layouts.** These examples use device-local byte offsets, a full
+`0x100`-byte ECL at zero, `DATABUFSTART = 0`, and a 64 KiB implemented SRAM
+with the subsystem default `W = 13`. EP0 uses 64-byte data buffers, suitable
+for HS and an FS configuration advertising 64-byte EP0 packets. These are
+allocation examples, not mandatory firmware layouts. The control-only starting
+offsets match the [validation firmware](../src/integration/test_suites/libs/usb/usb.h);
+its programmed descriptor lengths can differ. The bulk allocations are
+hypothetical, not a claim about a supplied firmware configuration. Each active
+descriptor must have a DMA footprint within its allocation: at most 64 bytes
+for these EP0 data buffers or 512 bytes for each bulk buffer. Split larger
+transfers across rearmed buffers or allocate more space.
+
+| Allocation | Control only | Control plus HS bulk EP1 OUT and IN, double buffered |
+|:-----------|:-------------|:----------------------------------------------------|
+| ECL, including SETUP descriptor and reserved slots | `0x000-0x0ff` | `0x000-0x0ff` |
+| SETUP payload, then alignment padding | `0x100-0x107`, `0x108-0x13f` | Same |
+| EP0 OUT / IN, 64 bytes each | `0x140-0x17f` / `0x180-0x1bf` | Same |
+| EP1 OUT buffers 0 / 1, 512 bytes each | Not allocated | `0x1c0-0x3bf` / `0x3c0-0x5bf` |
+| EP1 IN buffers 0 / 1, 512 bytes each | Not allocated | `0x5c0-0x7bf` / `0x7c0-0x9bf` |
+| Last occupied byte; footprint; 64-bit words | `0x1bf`; 448 bytes; 56 words | `0x9bf`; 2496 bytes; 312 words |
+| Remaining in 64 KiB physical SRAM | 65088 bytes (`0xfe40`) | 63040 bytes (`0xf640`) |
+
+For the second layout, single-buffered bulk OUT and IN require two 512-byte
+buffers instead of four: place them at `0x1c0-0x3bf` and `0x3c0-0x5bf`.
+The last byte is `0x5bf`, the footprint is 1472 bytes / 184 words, and
+64064 bytes (`0xfa40`) remain. All examples stay within the first 128 KiB
+data page. For `W = 13`, the AXI memory base must be aligned to `0x10000`,
+regardless of the smaller used footprint.
 
 ### AXI Access Restrictions
 
@@ -3054,6 +3222,84 @@ Drive `cptra_ss_usb_scan_pie_clk_sel_i` to select the PHY clock input that carri
 ### USB DEV0 Enable and Connect
 
 MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together, in the same register write. DEV0 must never have `DCON = 1` while `DEV_EN = 0`.
+
+### USB Recovery Bring-up and Error Handling
+
+The [hardware flow](CaliptraSSHardwareSpecification.md#usb-streaming-boot)
+defines the actor responsibilities. The
+[USB2 Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#ocp-recovery-programming)
+owns the controller and Recovery programming procedures; the
+[USB Recovery architecture](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#dev0-ocp-recovery)
+describes the internal mechanisms and documented deviations. Apply the
+following system obligations:
+
+- Supply the clocks, PHY connections, and resets in the existing
+  [clock](#clock), [reset](#reset), and port requirements. The USB PHY clock
+  is separate from the subsystem clock; provide the selected 60 MHz PHY clock
+  and meet the subsystem clock minimum. Program the static PHY mode before
+  connecting. USB Recovery logic and its register/FIFO path use the subsystem
+  clock and reset; USB bus reset or DEV0 local reset/disconnect also clears
+  Recovery-local transaction state and FIFO contents.
+- Configure the selected transport and its correct Recovery base strap before
+  Caliptra latches the straps. For ordinary USB recovery, connect
+  `cptra_ss_usb_recovery_payload_available_o` to
+  `cptra_ss_usb_recovery_payload_available_i`, and
+  `cptra_ss_usb_recovery_image_activated_o` to
+  `cptra_ss_usb_recovery_image_activated_i`. These paths are distinct from
+  DEV0 endpoint interrupt delivery to MCU. Preserve the access isolation and
+  DWORD-only rules above.
+- MCU firmware must install the Recovery interface and functional descriptors,
+  initialize the DEV0, ECL, EP0, and hub (if hub mode is used) and establish valid identity,
+  capability, and initial status policy before connection. It must service
+  reset and standard enumeration; the host must configure DEV0 before using
+  Recovery. Caliptra firmware must publish the appropriate Recovery status,
+  heartbeat if advertised, and final identity/capability values when it takes
+  ownership. Do not treat hardware reset defaults as product policy.
+- Configure advertised features to match implemented platform behavior.
+  The current validation firmware clears Forced Recovery, Management Reset,
+  Device Reset, Interface Isolation, and Flashless Boot, and enables identity
+  and vendor support after initializing their data. With the current register
+  defaults this produces `AGENT_CAPS = 0x1691`. This is a validation profile,
+  not a production requirement. Its Push C-image capability lacks the
+  `INDIRECT_CTRL` dependency required by OCP Recovery v1.1 section 9.2:
+  direct CMS memory access is not implemented. Validation reports that
+  specific finding as a warning, not a conformance pass. Product owners must
+  resolve the mismatch for their claimed compliance profile. With the five
+  reset-related capabilities clear, `DEVICE_RESET` is unsupported; command
+  admission follows the live capability fields if policy changes.
+- MCU firmware must qualify legacy EP0 work by notification, handle
+  replacement SETUPs, and meet the host response timing. Follow the
+  [legacy SETUP service procedure](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#mcu-service-only-notified-legacy-setup-requests),
+  including its descriptor ownership, staged-address, and concurrency rules.
+- The Recovery Agent must discover the live transfer limits and capabilities,
+  respect FIFO readiness, and retry flow-controlled transfers. Caliptra must
+  drain each published batch completely. Follow the
+  [host transfer](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#recovery-agent-discover-and-transfer)
+  and [Caliptra drain](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#caliptra-firmware-drain-and-process-the-image)
+  procedures and the implementation-specific
+  [USB-OCP-FIFO-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ocp-fifo-001)
+  and [USB-PING-001](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_uArch_Description.md#usb-ping-001)
+  deviations rather than assuming general OCP or USB behavior.
+- After processing a USB activation request, Caliptra firmware must write
+  `0x0F` to the activation byte via DMA, preserving the CMS and image selection.
+  This is a W1C acknowledgment, not a host write: a firmware write of zero
+  leaves the request pending. The Recovery Agent must keep the selection
+  unchanged and wait until the 0xF value in `ACTIVATE_REC_IMG` has been cleared before
+  submitting another activation, even for the same CMS and image selection.
+- The same EXT W1C semantics apply to `DEVICE_RESET.RESET_CTRL`; admission
+  of the USB command is a separate capability check. Firmware must preserve
+  `FORCED_RECOVERY` and `IF_CTRL` in the acknowledgment DWORD. After an
+  accepted nonzero reset request, the Recovery Agent must keep those fields
+  unchanged and wait until `RESET_CTRL` reads zero before issuing another
+  `DEVICE_RESET` write, even for the same reset code.
+- Firmware must reconcile abort history and image progress after interrupted
+  transfers, report failure or restart as appropriate, and never treat an
+  incomplete image as complete. Confirm general-error publication and retry
+  when appropriate; a completed register write or self-clearing request is
+  not confirmation. Account for prior errors and concurrent host status
+  reads. After reconnect, the host must issue a USB bus reset before new
+  endpoint traffic. Follow the
+  [error, abort, and reset procedures](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#errors-aborts-and-reset).
 
 # CDC analysis and constraints
 
@@ -3153,18 +3399,55 @@ Similar to Caliptra Core, we solve the problem of RDC using gated clocks which a
 
 ## Reset Domain Stamping and Constraints
 
-The Below table illustrates various reset domains that we have in the design. We assume that all resets are asserted at timestamp 5, and the constrained signal is held high or low around that time (for instance, from timestamp 2 to timestamp 8).
+RDC analysis was run with Real Intent Meridian RDC 2022.A.P10.2. All signal paths in this section and in [RDC Waivers](#rdc-waivers) are relative to `caliptra_ss_top`; rebase them to the actual Subsystem instance in an integrated design. Bit numbers and generated instance numbers are significant. An asterisk stands for varying implementation names, descendants, or members of a register array.
+
+The analysis makes the following functional assumptions:
+
+- Scan is disabled: `cptra_ss_cptra_core_scan_mode_i` and `scan_mode` are low.
+- The debug-module resets of the three RISC-V cores are not asserted: `caliptra_top_dut.rvtop.veer.dbg.dmcontrol_reg[0]` (Caliptra Core main core), `caliptra_top_dut.rvtop.lockstep.xshadow_core.dbg.dmcontrol_reg[0]` (Caliptra Core lockstep shadow core) and `rvtop_wrapper.rvtop.veer.dbg.dmcontrol_reg[0]` (MCU) are low. Revisit this if a debugger can change those controls during the reset cases being reviewed.
+- The I3C recovery bypass is disabled, so streaming boot goes through the I3C core: `i3c.i3c.xrecovery_handler.bypass_i3c_core_i` is low.
+- `cptra_ss_usb_async_disable_i` is low, which is the intended functional value. With that value the UTMI clock-OK flops are reset only by the USB bus reset, and `cptra_ss_usb_utmi_clk_lock_i` is ordinary data.
+- The USB PHY mode is fixed per run: `usb_core_i.u_hub_compound.phy_mode` is low for UTMI runs and high for ULPI runs. Both runs are required.
+- No user-defined synchronizer cell is declared. Paths ending in the first stage of the two-stage synchronizers (`caliptra_prim_flop_2sync`) are handled by a waiver, not by synchronizer recognition.
+
+The analysis also relies on these integration requirements:
+
+- Release of `cptra_ss_pwrgood_i`, `cptra_ss_rst_b_i`, `cptra_ss_mci_cptra_rst_b_i` and `cptra_ss_mcu_rst_b_i` must be synchronized to `cptra_ss_clk_i`. Release of the JTAG resets (`cptra_ss_cptra_core_jtag_trst_n_i`, `cptra_ss_mcu_jtag_trst_n_i`, `cptra_ss_lc_ctrl_jtag_i_trst_n`, `cptra_ss_lc_ctrl_scan_rst_ni_i`) must be synchronized to the corresponding JTAG clock. Reset assertion may be asynchronous.
+- `cptra_ss_mci_cptra_rst_b_o` is connected to `cptra_ss_mci_cptra_rst_b_i` without additional sequencing.
+
+The Below table illustrates various reset domains that we have in the design. We assume that all resets are asserted at timestamp 5, and the constrained signal is held high or low around that time (for instance, from timestamp 2 to timestamp 8). A constraint is local to that reset case; it is not a requirement to hold that value throughout normal operation. Internally generated resets are declared as functional resets.
 
 | Reset Group | Description | HW Reset Signal | Constraints | False path groups |
 |-|-|-|-|-|
 | CPTRA_SS_PWRGD | Primary reset input corresponding to SOC Powergood |  cptra_ss_pwrgood_i || CPTRA_SS_PWRGD -> all |
-| CPTRA_SS_PRIM_RST | Primary reset input corresponding to SOC Warm Reset | cptra_ss_rst_b_i | caliptra_top_dut.soc_ifc_top1.soc_ifc_reg_hwif_out.CPTRA_FUSE_WR_DONE.done.value -> HIGH <br> i3c.i3c.xrecovery_handler.xrecovery_executor.image_activated_o -> LOW <br> i3c.i3c.xrecovery_handler.xrecovery_executor.payload_available_q  -> LOW | CPTRA_SS_PRIM_RST -> CPTRA_CORE_UC_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_CORE_NON_CORE_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_SS_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_SS_MCU_RST |
-| CPTRA_SS_RST | Caliptra SS MCI Boot Sequencer generated reset used by various other SS level logic blocks and Caliptra Core | cptra_ss_mci_cptra_rst_b_i <br> mci_top_i.i_boot_seqr.cptra_ss_rst_b_o | mci_top_i.i_boot_seqr.rdc_clk_dis -> HIGH <br> mci_top_i.i_boot_seqr.early_warm_reset_warn -> HIGH <br> mci_top_i.i_boot_seqr.boot_fsm = BOOT_IDLE <br> i3c.i3c.xrecovery_handler.xrecovery_executor.image_activated_o -> LOW <br> i3c.i3c.xrecovery_handler.xrecovery_executor.payload_available_q -> LOW <br> caliptra_top_dut.soc_ifc_top1.soc_ifc_reg_hwif_out.CPTRA_FUSE_WR_DONE.done.value -> HIGH | CPTRA_SS_RST -> CPTRA_SS_PRIM_RST <br> CPTRA_SS_RST -> CPTRA_CORE_NON_CORE_RST <br> CPTRA_SS_RST -> CPTRA_CORE_UC_RST <br> CPTRA_SS_RST -> CPTRA_SS_MCU_RST <br> CPTRA_SS_RST -> CPTRA_DMI_NON_CORE_RST |
+| CPTRA_SS_PRIM_RST | Primary reset input corresponding to SOC Warm Reset | cptra_ss_rst_b_i | caliptra_top_dut.soc_ifc_top1.soc_ifc_reg_hwif_out.CPTRA_FUSE_WR_DONE.done.value -> HIGH <br> i3c.i3c.xrecovery_handler.xrecovery_executor.image_activated_o -> LOW <br> i3c.i3c.xrecovery_handler.xrecovery_executor.payload_available_q  -> LOW | CPTRA_SS_PRIM_RST -> CPTRA_CORE_UC_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_CORE_NON_CORE_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_SS_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_SS_MCU_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_DMI_NON_CORE_RST |
+| CPTRA_SS_RST | Caliptra SS MCI Boot Sequencer generated reset used by various other SS level logic blocks and Caliptra Core | cptra_ss_mci_cptra_rst_b_i <br> mci_top_i.i_boot_seqr.cptra_ss_rst_b_o <br> Asynchronous set of usb_core_i.u_hub_compound clock_on and clk_off_counter | mci_top_i.i_boot_seqr.rdc_clk_dis -> HIGH <br> mci_top_i.i_boot_seqr.early_warm_reset_warn -> HIGH <br> mci_top_i.i_boot_seqr.boot_fsm[11:0] -> 12'b1000_1100_1101 (BOOT_IDLE) <br> i3c.i3c.xrecovery_handler.xrecovery_executor.image_activated_o -> LOW <br> i3c.i3c.xrecovery_handler.xrecovery_executor.payload_available_q -> LOW <br> caliptra_top_dut.soc_ifc_top1.soc_ifc_reg_hwif_out.CPTRA_FUSE_WR_DONE.done.value -> HIGH | CPTRA_SS_RST -> CPTRA_SS_PRIM_RST <br> CPTRA_SS_RST -> CPTRA_CORE_NON_CORE_RST <br> CPTRA_SS_RST -> CPTRA_CORE_UC_RST <br> CPTRA_SS_RST -> CPTRA_SS_MCU_RST <br> CPTRA_SS_RST -> CPTRA_DMI_NON_CORE_RST |
 | CPTRA_CORE_NON_CORE_RST | Caliptra Core Boot FSM generated reset used by various other Caliptra Core logics | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.cptra_noncore_rst_b | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.rdc_clk_dis -> HIGH <br> caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.arc_IDLE -> HIGH <br> mci_top_i.i_boot_seqr.rdc_clk_dis -> HIGH | CPTRA_CORE_NON_CORE_RST -> CPTRA_SS_RST <br> CPTRA_CORE_NON_CORE_RST -> CPTRA_SS_PRIM_RST <br> CPTRA_CORE_NON_CORE_RST -> CPTRA_CORE_UC_RST <br> CPTRA_CORE_NON_CORE_RST -> CPTRA_SS_MCU_RST |
 | CPTRA_CORE_UC_RST | Caliptra Core Boot FSM generated microcontroller reset for Caliptra Core RISCV | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.cptra_uc_rst_b | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.fw_update_rst_window -> HIGH <br> caliptra_top_dut.aes_inst.aes_inst.u_aes_core.u_aes_control.gen_fsm[0].gen_fsm_p.u_aes_control_fsm_i.u_aes_control_fsm.aes_ctrl_cs[5:0] -> 6'b001001 <br> caliptra_top_dut.sha3.hsel_i -> LOW <br> caliptra_top_dut.aes_inst.aes_cif_req_dv -> LOW | |
-| CPTRA_SS_MCU_RST | Caliptra SS MCI Boot Sequencer generated microcontroller reset for Caliptra SS RISCV | mci_top_i.i_boot_seqr.mcu_rst_b | mci_top_i.i_boot_seqr.fw_update_rst_window -> HIGH <br> mci_top_i.i_mci_mcu_trace_buffer.mcu_trace_rv_i_valid_ip -> LOW | |
+| CPTRA_SS_MCU_RST | Caliptra SS MCI Boot Sequencer generated microcontroller reset for Caliptra SS RISCV | cptra_ss_mcu_rst_b_i <br> mci_top_i.i_boot_seqr.mcu_rst_b | mci_top_i.i_boot_seqr.fw_update_rst_window -> HIGH <br> mci_top_i.i_mci_mcu_trace_buffer.mcu_trace_rv_i_valid_ip -> LOW | |
+| CPTRA_DMI_NON_CORE_RST | Active-high reset generated by the LC controller DMI-over-JTAG block | u_lc_ctrl.u_dmi_jtag.dmi_clear | | CPTRA_DMI_NON_CORE_RST -> all |
+| JTAG_RST | External JTAG resets | cptra_ss_cptra_core_jtag_trst_n_i <br> cptra_ss_mcu_jtag_trst_n_i <br> cptra_ss_lc_ctrl_jtag_i_trst_n <br> cptra_ss_lc_ctrl_scan_rst_ni_i | | JTAG_RST -> all |
 
-**The current analysis only focuses on RDC crossing which are internal to Caliptra SS. Any RDC crossings with external flops need to be handled by integrators.**
+Notes on the reset groups:
+
+- CPTRA_SS_RST: the MCI boot sequencer drops `cptra_ss_rst_b_o` and `cptra_ss_mci_cptra_rst_b_o` on the same clock edge, so both resets are treated as one case. The boot sequencer forces `BOOT_IDLE` one clock before it drops `cptra_ss_rst_b_o`, so requests that are only used in later states (for example `RESET_REQUEST.mcu_req`, used only in `BOOT_WAIT_MCU_RST_REQ`) cannot reach the state machine. `boot_fsm` uses the sparse 12-bit encoding defined in `mci_pkg.sv`; update this constraint if that encoding changes. An earlier constraint that described the old 4-bit encoding (`boot_fsm[3:0]` low) matched the low nibble of `BOOT_WAIT_MCU_RST_REQ` after the encoding changed, and produced false findings.
+- CPTRA_SS_RST: the asynchronous set of `clock_on` and `clk_off_counter` in `usb_core_i.u_hub_compound` (`clk_off_counter_proc` in the VHDL) is treated as an active-low functional reset in this case. It asserts with the USB bus reset through the two-stage synchronized `sync_ss_reset_n`, and on USB wake-up events (`set_clock_on`).
+- CPTRA_SS_MCU_RST: the trace-valid constraint reflects the MCI boot sequencer resetting the MCU only after it is halted.
+- CPTRA_CORE_UC_RST: the register-interface requests of the other Core blocks (DOE, ECC, HMAC, key vault, PCR vault, data vault, SHA512, SHA256, CSRNG, entropy source, the SoC interface AHB slave and the AES AHB/CLP register interfaces) are not constrained. Findings that such conditions would remove are reported and must be reviewed.
+- CPTRA_CORE_NON_CORE_RST: the Core AXI outstanding-transaction counter (`caliptra_top_dut.s_axi_active[2:0]`) is not constrained; the corresponding finding is waived instead.
+- The path from the Core LSU to the entropy-source packer has no waiver. If it is reported, it is safe only when the firmware FIFO write pulse is low around the reset; confirm that condition before waiving it.
+
+The false path groups rely on the following design reasoning. A direction means that logic affected by the source reset feeds logic associated with the destination reset; an exception in one direction does not imply one in the reverse direction. Directions not listed (for example from CPTRA_SS_MCU_RST or from CPTRA_CORE_UC_RST) are analyzed.
+
+- Power-good reset is intended to cover the reset domains beneath it.
+- The Subsystem primary reset is turned by the MCI boot sequencer into the Subsystem warm reset, the MCU reset and the Caliptra Core warm reset, so the domains it feeds are themselves reset in the same sequence.
+- The Subsystem warm reset and the Caliptra Core warm reset are asserted on the same edge. The Core warm reset resets the Core boot state machine, which generates the Core microcontroller and non-core resets; the MCU is reset as part of the same sequence.
+- A Core non-core reset is assumed to occur only together with a Subsystem warm reset.
+- The JTAG and LC controller DMI exclusions have no destination limit and rely on these resets being debug-only. Review them for the actual debug and manufacturing flows.
+
+These are assumptions behind the exclusions, not proof that every integration satisfies them. Confirm them if reset generation or ordering changes.
+
+**The current analysis only focuses on RDC crossing which are internal to Caliptra SS. Any RDC crossings with external flops need to be handled by integrators.** Integration-level reset generation, memory implementation (including the USB packet SRAMs and their clocks), and test and fuse-programming resets need their own review outside `caliptra_ss_top`.
 
 ## Reset Sequencing
 
@@ -3176,38 +3459,23 @@ The red and blue line indicates that the input Caliptra SS warm reset (cptra_ss_
 
 ## RDC Waivers
 
-All Caliptra Core waivers are applicable at SS level as well. On top of those, we have the following waivers.
+The Subsystem analysis uses the waivers below. Each waiver is restricted to the listed rule, and to the listed reset case where one is given. The Caliptra Core LSU to entropy-source packer waiver is not part of this set (see [Reset Domain Stamping and Constraints](#reset-domain-stamping-and-constraints)). Use the waivers as conditional exceptions; do not extend a waiver to unrelated paths that happen to be reported together with an accepted path.
 
-```
-create_view_criteria \
-    -name otp_broadcast_ss_rst_caliptra_core \
-    -rule {E_RST_METASTABILITY} \
-    -comment "waiver_for otp_broadcast related paths" \
-    -criteria { ((ResetFlop =~ "*.u_caliptra_ss.u_otp_ctrl.otp_broadcast_o.secret_prod_partition_0_data.*")  ||  \
-                 (ResetFlop =~ "*.u_caliptra_ss.u_otp_ctrl.otp_broadcast_o.valid*") ) &&  \
-                 ((MetaStableFlop =~ "*.u_caliptra_ss.caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.fuse_field_entropy*") || \
-                  (MetaStableFlop =~ "*.u_caliptra_ss.caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.fuse_uds_seed*") ) } \
-    -replace
-set_rule_status -use_view_criteria otp_broadcast_ss_rst_caliptra_core -status Waived -weakmatchfullgroup
-
-create_view_criteria \
-    -name path_ending_at_2ff_sync \
-    -rule {E_RST_METASTABILITY} \
-    -comment "wavier for 2ff sync" \
-    -criteria { ((MetaStableFlop =~ "*.u_sync_1.gen_generic.u_impl_generic.*") || \
-                  (MetaStableFlop =~ "*.i_rst_window_sync.*") ) } \
-    -replace
-set_rule_status -use_view_criteria path_ending_at_2ff_sync -status Waived -weakmatchfullgroup
-
-create_view_criteria \
-    -name no_axi_bus_active \
-    -rule {E_RDC_METASTABILITY} \
-    -comment "Before warm reset assertion, it is sure that is transaction pending on axi bus" \
-    -criteria {  (ResetFlop      =~ "*.caliptra_top_dut.s_axi_active[2:0]") && \
-                 (MetaStableFlop =~ "*cg.user_soc_ifc_icg.clk_slcg_0_generated_icg.p_clkgate.vudpi0.q")  } \
-    -replace
-set_rule_status -use_view_criteria no_axi_bus_active -status Waived -weakmatchfullgroup
-```
+| Waiver | Rule | Source | Destination | Justification |
+|-|-|-|-|-|
+| cpu_halt_status_to_icg | Reset-domain crossing metastability | caliptra_top_dut.rvtop.veer.dec.tlu.exthaltff.genblock.dff.dout[7] | Enable latch of caliptra_top_dut.cg.user_icg.* <br> Enable latch of caliptra_top_dut.cg.user_soc_ifc_icg.* <br> (with generic clock gates: cg.caliptra_icg.en_lat and cg.caliptra_soc_ifc_icg.en_lat) | Firmware-update reset is initiated by the microcontroller itself. A halted microcontroller cannot initiate that reset, so the halt-status indication already has its reset value when that reset occurs. Accepted by the Caliptra team. The waiver covers only this halt-status path into the named clock-gate storage. |
+| no_axi_bus_active | Reset-domain crossing metastability | caliptra_top_dut.s_axi_active[2:0] | Enable latch of caliptra_top_dut.cg.user_soc_ifc_icg.* | No AXI transaction is outstanding into the Caliptra Core when warm reset is asserted, so the counter does not change because of the reset. Integrations must guarantee that no transaction is outstanding before warm reset. |
+| streaming_boot_select_to_axi_dma | Reset metastability | mci_top_i.i_mci_reg_top.i_mci_reg.field_storage.HW_CAPABILITIES.STREAMING_BOOT_SELECT.value* | caliptra_top_dut.soc_ifc_top1.i_axi_dma.i_axi_dma_ctrl.rd_req_count_for_payload* <br> caliptra_top_dut.soc_ifc_top1.i_axi_dma.i_axi_dma_ctrl.rd_req_stall | `STREAMING_BOOT_SELECT` selects between the I3C and USB payload-available signals sampled by the DMA read-request logic. It is configured and locked by the MCU after cold boot and is static while the DMA is active. Any warm reset that clears it also triggers a Caliptra Core warm reset, which gates the DMA clock (`rdc_clk_cg`); when the DMA is idle, both destinations are forced. Open item: the Core clock gate is engaged through a two-stage synchronizer of the Core reset window, so the DMA clock keeps running for about two cycles after the MCI register resets; whether a select change in that window can issue a spurious read request is still under review. |
+| mcu_rst_to_mci_trace_buffer | Reset metastability (CPTRA_SS_MCU_RST only) | rvtop_wrapper.rvtop.veer.* | mci_top_i.i_mci_mcu_trace_buffer.* | The MCI boot sequencer asserts MCU reset only after the MCU is halted. A halted MCU keeps trace valid low, which blocks all writes into the trace buffer. Accepted by the Caliptra team. |
+| cptra_core_uc_rst_to_mci_trace_buffer | Reset metastability (CPTRA_CORE_UC_RST only) | caliptra_top_dut.rvtop.* | mci_top_i.i_mci_mcu_trace_buffer.* | Known limitation, not a false finding: the Core trace (main or lockstep shadow core) can be routed into the MCI trace buffer, and a Core reset while its trace is being captured can corrupt one trace-buffer entry. The Caliptra team accepts this single-entry corruption to avoid hardware complexity. |
+| lockstep_shadow_rst_combo | Reset driven through combinational logic | caliptra_top_dut.rvtop.lockstep.delayed_input.rst_shadow_sr* <br> caliptra_top_dut.rvtop.lockstep.delayed_input.rst_dbg_shadow_sr* | All shadow-core storage reset by `rst_shadow` or `rst_dbg_shadow` | The shadow-core resets are the AND of a lockstep-delay shift register, which is cleared asynchronously by the main-core reset and fills with ones on the core clock. On assertion all bits clear together, so the AND falls once. On release the bits rise one per clock, so the AND rises once, synchronously, LOCKSTEP_DELAY cycles after the main core. In scan mode the reset multiplexer passes the main-core reset directly. The reset is therefore glitch-free by construction. |
+| path_ending_at_2ff_sync | Reset metastability | Any | \*.u_sync_1.gen_generic.u_impl_generic.\* (first stage of `caliptra_prim_flop_2sync`) <br> \*.i_rst_window_sync.\* (reset-window synchronizers of the boot state machines) | These flops are the metastability-capturing stage of a two-stage synchronizer by design. The waiver does not cover problems on the synchronizer clock, on resets inside the synchronizer, or in logic that uses the synchronized value before it is stable. Recheck the matched instances if synchronizer implementations change. |
+| otp_broadcast_ss_rst_caliptra_core | Reset metastability | u_otp_ctrl.otp_broadcast_o.secret_prod_partition_0_data.* <br> u_otp_ctrl.otp_broadcast_o.valid* | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.fuse_field_entropy* <br> caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.fuse_uds_seed* | The Caliptra fuse registers load only before fuse writing completes, and the warm reset cases assume `CPTRA_FUSE_WR_DONE` is high. This basis is to be confirmed with the Caliptra and OTP owners. |
+| usb_packet_sram_reset_integration | Reset metastability <br> Reset-domain crossing metastability | usb_core_i.u_hub_compound.* (reset by `usb_axi_aresetn`, which is `cptra_ss_rst_b_o`) | The two USB packet SRAMs connected to the hub's `dev0_mem_*` and `dev1_mem_*` interfaces (outside `caliptra_ss_top`; match them to the integration's memory instances) | Confirmed by the USB IP owner: the SoC must gate both SRAM clocks before and during the USB reset, or contain reset-time accesses and fully clear or reinitialize both SRAMs before normal use. If an integration meets neither condition, this waiver does not apply. |
+| usb_hub_rst_synchronizer | Flops reset from an asynchronous clock domain | `cptra_ss_rst_b_o` (the hub's `hresetn`, on the `cptra_ss_clk_i` domain) | usb_core_i.u_hub_compound: `sync_s_reset_n`, `sync_ss_reset_n` (two-flop `hresetn` synchronizer on the PHY clock `pie_clk`: the UTMI clock in UTMI runs, the ULPI clock in ULPI runs) <br> `utmi_clk_not_ok_s`, `utmi_clk_not_ok_ss` (UTMI clock) | Confirmed by the USB IP owner: these are the intended reset synchronizers. They assert asynchronously and release synchronously. |
+| usb_hub_clock_on_async_set | Flops reset from an asynchronous clock domain <br> Reset driven through combinational logic | Asynchronous set of `clock_on` and `clk_off_counter`, active when `sync_ss_reset_n` is low, or when the USB wake-up `set_clock_on` is high and `async_disable` is low | usb_core_i.u_hub_compound: `clock_on`, `clk_off_counter` | Confirmed by the USB IP owner: this is the intended asynchronous wake-up path, its release is safe relative to `pie_clk`, and `async_disable` low is the intended functional setting. |
+| dcls_disable_to_dcls_en | Reset metastability <br> Reset-domain crossing metastability | mci_top_i.i_mci_reg_top.i_mci_reg.field_storage.HW_CAPABILITIES.CPTRA_CORE_DCLS_CORRUPTION_DETECTION_DISABLE.value (reset by CPTRA_SS_PRIM_RST and CPTRA_SS_RST) | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.CPTRA_HW_CONFIG.DCLS_en.value (reset by CPTRA_CORE_NON_CORE_RST) | `DCLS_en` captures `dcls_en` only while `strap_we` is high, in the first cycle after the Core non-core reset releases, and holds its value otherwise. When the Subsystem reset asserts, the MCI register resets immediately; the Core reset comes from the MCI boot sequencer and asserts a few cycles later. In that window `strap_we` is low and `DCLS_en` holds its value. Once the Core reset asserts, `DCLS_en` is itself held in reset, and after release it samples the MCI register once, while that register is stable. The path is still reported because `strap_we` is reset by the Core non-core reset, which is in a different reset group. Limited to this register pair; other straps captured with `strap_we` are still analyzed. |
+| cptra_core_uc_rst_lsu_to_aes_key_init | Reset metastability (CPTRA_CORE_UC_RST only) | caliptra_top_dut.rvtop.veer.Gen_AXI_To_AHB.lsu_axi4_to_ahb.buf_dataff.* (reset by CPTRA_CORE_UC_RST) | caliptra_top_dut.aes_inst.aes_inst.u_aes_core.key_init_q (reset by CPTRA_CORE_NON_CORE_RST) | LSU write data reaches `key_init_q` only through the AES software key registers, which need a register write. In a firmware-update reset the Core boot state machine raises `fw_update_rst_window` two cycles before `cptra_uc_rst_b` asserts and keeps it high while the wait counter runs. The window drives `force_bus_idle` on the Core AHB bus, so no access to AES can be in progress when the reset asserts. The microcontroller reset asserts without the window only when the boot state machine enters `BOOT_ERROR`, which happens only on an invalid state encoding; `BOOT_ERROR` is terminal and raises the fatal error `CPTRA_HW_ERROR_FATAL.fsm_error`, so metastability is not a concern there. The Caliptra Core assertion `ERR_UC_RST_ASSERT_NO_WINDOW` makes the same exception. The path is still reported because the analysis cannot correlate the AES sideload write enable with the key-initialization mux select: when sideload is enabled the mux selects key-manager data, not bus data. Agreed with the Caliptra team. |
 
 # Synthesis
 
@@ -3298,11 +3566,11 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_FC_10         | Fuse Controller       | Fuse map addresses for `SECRET_MANUF_PARTITION` and `SECRET_PROD_PARTITION_0`-`SECRET_PROD_PARTITION_3` must not be modified. The Fuse Controller filter relies on these addresses being fixed for access control to the secret partitions containing UDS seed and field entropy. <br><br>Introduced in v2.2. | Threat Model |
 | CSS_FC_11         | Fuse Controller       | The total number of fuse partitions configured by the integrator must fit within the available error bits in the Fuse Controller `STATUS` register. Each additional partition consumes one error bit; integrators extending the fuse map must verify the partition count does not exceed available `STATUS` bits. <br><br>Introduced in [v2.0.1, line 1215](https://github.com/chipsalliance/caliptra-ss/blob/css-v2.0.1/docs/CaliptraSSIntegrationSpecification.md?plain=1#L1215). | Functionality |
 | CSS_FC_12         | Fuse Controller       | The integrator must implement the fuse macro wrapper such that it aligns with the Fuse Controller protocol and supports operations including zeroization (data, zeroization marker, digest, and ECC bits) and macro error reporting. The wrapper provided in the caliptra-ss testbench is a model only and must be replaced for production integration. <br><br>Introduced in [v2.0, line 1036](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L1036); [v2.1, line 1091](https://github.com/chipsalliance/caliptra-ss/blob/css-v2.1/docs/CaliptraSSIntegrationSpecification.md?plain=1#L1091). | Functionality |
-| CSS_FC_13         | Fuse Controller       | The Fuse Controller performs digest-based integrity checking only for hardware (HW) partitions. The integrator must provide integrity checking of software (SW) partitions, either in the fuse macro wrapper or in MCU firmware. <br><br>Introduced in v2.2. | Threat Model |
+| CSS_FC_13         | Fuse Controller       | The Fuse Controller performs digest-based integrity checking only for hardware (HW) partitions. The integrator must provide integrity checking of each software (SW) partition after its SW digest is programmed and the partition is locked. Implement the check in the fuse macro wrapper or in MCU ROM during initialization. Partitions without a digest do not require this check. <br><br>Introduced in v2.2.                                                                                                                                                                                                                                                               | Threat Model |
 | CSS_FC_14         | Fuse Controller       | Any change to the number of fuse partitions or partition definitions must be produced by the Caliptra fuse-generation Python script (not via hand edits to generated RTL). <br><br>Introduced in [v2.0, line 1003](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L1003). | Trademark Compliance |
 | CSS_FC_15         | Fuse Controller       | Integrators must define, document, and implement a manufacturing plan that aligns fuse provisioning sequencing with the lifecycle states in which each partition can legally be provisioned. <br><br>Introduced in v2.2. | Functionality |
 | CSS_FC_16         | Fuse Controller       | Access to the Fuse Controller must be restricted to Caliptra Core and the MCU, to prevent access to non-secret fuses (such as PK revocation) that impact device policy. Integrators must add interconnect policies or isolation logic to prevent other SoC agents from accessing the Fuse Controller registers and storage. This requirement is additive to the existing AXI User filtering logic defined in [Programming Interface](#programming-interface-1). NOTE: The DAI for Fuse Controller requires AXI write access, even for fuse read operations, so simply disabling AXI write access to non-secret Fuse Controller partitions is insufficient for meeting this requirement. All access by entities other than Caliptra or MCU must be disabled. <br><br>Introduced in v2.2. | Threat Model |
-| CSS_FC_17         | Fuse Controller       | OTP scrambling constants in `otp_ctrl_part_pkg.sv` (`RndCnstKey`, `RndCnstDigestConst`, `RndCnstDigestIV` - the PRESENT cipher keys and digest constants/IVs) must be regenerated by each integrator using the fuse-generation script with a unique secret seed (`--seed`). Shipping the open-source default constants would cause all devices to share the same OTP scrambling key, enabling decryption of secret partitions (UDS, field entropy, LC tokens) if the defaults were known. <br><br>Introduced in v2.2. | Threat Model |
+| CSS_FC_17         | Fuse Controller       | OTP scrambling constants in `otp_ctrl_part_pkg.sv` (`RndCnstKey`, `RndCnstDigestConst`, `RndCnstDigestIV` - the PRESENT cipher keys and digest constants/IVs) must be regenerated by each integrator using [gen_fuse_ctrl_partitions.py](../tools/scripts/fuse_ctrl_script/gen_fuse_ctrl_partitions.py) with a unique private 256-bit seed. The seed must be generated by a cryptographically secure random number generator. Integrators apply the seed by manually replacing the top-level `seed` value (a decimal string) in [src/fuse_ctrl/templates/otp_ctrl_mmap.hjson.tpl](../src/fuse_ctrl/templates/otp_ctrl_mmap.hjson.tpl) before running the partition generator. This seed affects the generation of fuse ctrl synthesizable collateral as described in [gen_fuse_ctrl_partitions.md](../tools/scripts/fuse_ctrl_script/gen_fuse_ctrl_partitions.md), which includes the hardware scrambler constants that are used to implement fuse obfuscation for secret partitions as a defense-in-depth measure. Shipping the open-source default constants would cause all devices to share the same OTP scrambling key, enabling decryption of secret partitions (UDS, field entropy, LC tokens) if the defaults were known. Integrators must maintain privacy of the seed and collateral containing it or the derived scrambling constants, including the edited template, generated `src/fuse_ctrl/data/otp_ctrl_mmap.hjson`, and generated `src/fuse_ctrl/rtl/otp_ctrl_part_pkg.sv`. <br><br>Introduced in v2.2. | Threat Model |
 | CSS_FC_18         | Fuse Controller       | Integrators must connect SoC-level tamper-detection sources to `cptra_ss_lc_esclate_scrap_state0_i`/`cptra_ss_lc_esclate_scrap_state1_i` to satisfy FIPS 140-3 tamper-response requirements. `caliptra_ss_otp_state_valid_o` is driven low whenever a Fuse Controller fatal error occurs or `lc_escalate_en` is asserted, so integrators must not rely on OTP-derived life-cycle state while it is deasserted. <br><br>Introduced in [v2.0, line 1221](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L1221). | Threat Model |
 | CSS_FC_19         | Fuse Controller       | The `cptra_ss_FIPS_ZEROIZATION_PPD_i` physical pin can trigger irreversible state transitions. Integrators should include glitch mitigation on this pin (e.g., analog filtering, synchronization, and multi-cycle qualification) so a transient glitch cannot cause unintended FIPS zeroization. <br><br>Introduced in v2.2. | Functionality |
 | CSS_FC_20         | Fuse Controller       | The Fuse Controller instantiates a single scrambler (`u_otp_ctrl_scrmbl`) that is time-multiplexed across all partitions, so its working registers cannot be excluded per partition. Exclude only these three registers from the scan chain: `data_state_q` (64b), `data_shadow_q` (64b) and `digest_state_q` (64b), 192 flops in total. The PRESENT round-function logic, the scrambler FSM and the arbiter do not need to be excluded, and the scrambler key registers are already covered by the PRESENT cipher key requirement in this table. Partition contents pass through these registers in the clear while being descrambled. The debug intent strap prevents UDS and Field Entropy from being sensed, but `SECRET_LC_TRANSITION` is intentionally still sensed so that the Life Cycle Controller retains its transition tokens, so the RMA token digest reaches these registers in every debug scenario. <br><br>Introduced in v2.2. | Threat Model |

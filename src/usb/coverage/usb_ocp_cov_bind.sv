@@ -32,7 +32,17 @@ module usb_ocp_cov_bind;
                  u_ocp_recovery.u_a4_cms_fifo.fifo_wready),
       .fifo_pop(u_ocp_recovery.u_a4_cms_fifo.fifo_rvalid_int &&
                 u_ocp_recovery.u_a4_cms_fifo.fifo_rready_int),
-      .activate(u_ocp_recovery.rb_hwif_out.RECOVERY_CTRL.ACTIVATE_REC_IMG.value)
+      .activate(u_ocp_recovery.rb_hwif_out.RECOVERY_CTRL.ACTIVATE_REC_IMG.value),
+      .reset_ctrl(u_ocp_recovery.rb_hwif_out.DEVICE_RESET.RESET_CTRL.value),
+      .host_we({u_ocp_recovery.usb_recovery_ctrl_activate_we,
+                u_ocp_recovery.usb_device_reset_ctrl_we}),
+      // ACTIVATE exports the EXT write pulse. RESET_CTRL has no swmod
+      // output; tap the decoded write condition used by its W1C logic.
+      .ext_we({u_ocp_recovery.rb_hwif_out.RECOVERY_CTRL.ACTIVATE_REC_IMG.swmod,
+               u_ocp_recovery.u_a3_regblock.decoded_reg_strb.DEVICE_RESET &&
+               u_ocp_recovery.u_a3_regblock.decoded_req_is_wr}),
+      .ext_data(u_ocp_recovery.cpuif_wr_data),
+      .image_activated(ocp_firmware_activated)
     );
   `endif
 endmodule

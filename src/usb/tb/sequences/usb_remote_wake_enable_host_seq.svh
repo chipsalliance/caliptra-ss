@@ -18,6 +18,8 @@ class usb_remote_wake_enable_host_seq extends usb_init_host_seq;
   // USB 2.0 Table 9-10 bmAttributes and Table 9-6 device status.
   localparam int unsigned CONFIGURATION_ATTRIBUTES_OFFSET = 7;
   localparam int unsigned AUTHORIZATION_REQUEST_COUNT = 3;
+  // Expected GET_STATUS Self Powered bit (USB 2.0 Figure 9-4).
+  bit self_powered;
 
   function new(string name = "usb_remote_wake_enable_host_seq");
     super.new(name);
@@ -48,7 +50,7 @@ class usb_remote_wake_enable_host_seq extends usb_init_host_seq;
       usb_init_seq::DEVICE_REMOTE_WAKEUP_FEATURE, 16'h0000, 16'h0000,
       device_address, 2, "SET_FEATURE_DEVICE_REMOTE_WAKEUP", no_payload
     );
-    enabled_status = '{usb_init_seq::REMOTE_WAKEUP_STATUS, 8'h00};
+    enabled_status = '{usb_init_seq::REMOTE_WAKEUP_STATUS | 8'(self_powered), 8'h00};
     run_control_transfer(
       svt_usb_types::DEVICE_TO_HOST, svt_usb_types::GET_STATUS,
       16'h0000, 16'h0000, 16'h0002,

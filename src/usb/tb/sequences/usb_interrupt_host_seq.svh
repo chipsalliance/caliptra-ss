@@ -93,7 +93,7 @@ class usb_interrupt_host_seq extends usb_host_base_seq;
     begin_transfer_watch(transfer_label, transfer_timeout);
     start_item(transfer, -1, p_sequencer.xfer_sequencer);
     transfer.cfg = usb_cfg;
-    transfer.fix_anchors(0, target_endpoint.anchor_index, 0);
+    transfer.fix_anchors(device_anchor(device_address), target_endpoint.anchor_index, 0);
     transfer.reasonable_start_uframe_bus_interval.constraint_mode(0);
     transfer.reasonable_end_uframe_bus_interval.constraint_mode(0);
     if (target_endpoint.direction == USB_DIRECTION_OUT) begin

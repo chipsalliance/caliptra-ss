@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hub_bypass (+usb_hub=0) variant: DEV0 is the upstream device; the base test runs in hub mode.
+---
+seed: 1
+testname: usb_fs_l2_bus_reset_bypass
+plusargs:
+  - '+UVM_TESTNAME=usb_bus_reset_test'
+  - '+usb_hub=0'
+  - '+usb_speed=FS'
+  - '+usb_reset_origin=L2'

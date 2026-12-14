@@ -162,7 +162,7 @@ class usb_ocp_reset_reinit_caliptra_seq extends usb_ocp_base_caliptra_seq;
         #1us;
       end
       reset_model.cfg.attempt = 1;
-      ocp_write_register("RECOVERY_CTRL",0);
+      ocp_write_register("RECOVERY_CTRL",OCP_EXT_ACTIVATE_W1C);
       // MCU Recovery Mode permits host discovery, but not reuse of old size.
       // Only the observed explicit reset authorizes the zero-size checkpoint.
       while (!reset_model.cfg.fifo_reset_observed) begin

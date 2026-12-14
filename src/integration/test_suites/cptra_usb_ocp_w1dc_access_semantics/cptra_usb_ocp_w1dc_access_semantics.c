@@ -19,9 +19,9 @@
 // qualification for DEVICE_RESET.RESET_CTRL and INDIRECT_FIFO_CTRL.RESET.
 //
 // DEVICE_RESET source qualification:
-//   A CPUif write of RESET_CTRL=1 must be stored in the register without
-//   triggering the RA device reset action. Only an RA USB write triggers
-//   reset. This firmware writes, reads back, then clears the field.
+//   The USB RA writes a reset request; AXI RESET_CTRL is a W1C byte, not
+//   a request source. AXI writes of one and zero against an empty byte
+//   must leave it clear and preserve FORCED_RECOVERY and IF_CTRL.
 //
 // INDIRECT_FIFO_CTRL RESET source qualification:
 //   The USB RA resets the FIFO (indices cleared, occupancy zero, RESET
@@ -30,8 +30,8 @@
 //
 // Firmware/UVM synchronization state encoding:
 //   0x01 READY                   - firmware ready
-//   0x11 FW_DEVICE_RESET_STORED  - CPUif write RESET_CTRL=1 stored, readback OK
-//   0x12 FW_DEVICE_RESET_CLEARED - CPUif write RESET_CTRL=0 verified
+//   0x11 FW_RESET_ONES_CHECKED   - CPUif write RESET_CTRL=1 did not set it
+//   0x12 FW_RESET_ZERO_CHECKED   - CPUif write RESET_CTRL=0 left it clear
 //   0x13 FIFO_NONEMPTY_SEEN      - RA programmed image size and FIFO nonempty
 //   0x14 USB_FIFO_RESET_OBSERVED - RA RESET empty; REGION_RESET W1C checked
 //   0x15 FW_FIFO_RESET_OBSERVED  - CPUif RESET empty; REGION_RESET set again
@@ -62,8 +62,8 @@ enum printf_verbosity verbosity_g = LOW;
 
 // Firmware/UVM synchronization state codes.
 #define W1DC_FW_STATE_READY                   0x01u
-#define W1DC_FW_STATE_FW_DEVICE_RESET_STORED  0x11u
-#define W1DC_FW_STATE_FW_DEVICE_RESET_CLEARED 0x12u
+#define W1DC_FW_STATE_FW_RESET_ONES_CHECKED   0x11u
+#define W1DC_FW_STATE_FW_RESET_ZERO_CHECKED   0x12u
 #define W1DC_FW_STATE_FIFO_NONEMPTY_SEEN      0x13u
 #define W1DC_FW_STATE_USB_FIFO_RESET_OBSERVED 0x14u
 #define W1DC_FW_STATE_FW_FIFO_RESET_OBSERVED  0x15u
@@ -76,6 +76,8 @@ enum printf_verbosity verbosity_g = LOW;
 // RESET_CTRL is byte 0 (bits [7:0]) of the DEVICE_RESET register word.
 #define W1DC_DEVICE_RESET_CTRL_MASK 0x000000FFu
 #define W1DC_DEVICE_RESET_CTRL_ONE  0x00000001u
+#define W1DC_DEVICE_RESET_RW_MASK \
+    (RECOVERY_DEVICE_RESET_FORCED_RECOVERY_MASK | RECOVERY_DEVICE_RESET_IF_CTRL_MASK)
 
 // INDIRECT_FIFO_CTRL_0 field masks.
 // RESET is byte 1 (bits [15:8]); CMS is byte 0 (bits [7:0]).
@@ -111,6 +113,27 @@ static void w1dc_fail(const char *message)
     VPRINTF(ERROR, "CPTRA: %s\n", message);
     SEND_STDOUT_CTRL(0x1);
     while (1) {}
+}
+
+static void w1dc_check_empty_reset_ctrl(uint8_t clear_bits)
+{
+    uint32_t before;
+    uint32_t after;
+    if (cptra_usb_ocp_recovery_read_device_reset(&before) != 0u ||
+        (before & W1DC_DEVICE_RESET_CTRL_MASK) != 0u) {
+        w1dc_fail("expected an empty DEVICE_RESET request before CPUif write");
+    }
+    if (cptra_usb_ocp_recovery_write_device_reset(
+            (before & W1DC_DEVICE_RESET_RW_MASK) | clear_bits) != 0u ||
+        cptra_usb_ocp_recovery_read_device_reset(&after) != 0u) {
+        w1dc_fail("CPUif DEVICE_RESET write/readback failed");
+    }
+    if ((after & W1DC_DEVICE_RESET_CTRL_MASK) != 0u ||
+        ((after ^ before) & W1DC_DEVICE_RESET_RW_MASK) != 0u) {
+        VPRINTF(ERROR, "CPTRA: DEVICE_RESET W1C=0x%02x before=0x%08x after=0x%08x\n",
+                clear_bits, before, after);
+        w1dc_fail("CPUif created a reset request or modified a neighboring field");
+    }
 }
 
 static void w1dc_check_no_batch_abort(void)
@@ -302,7 +325,6 @@ static uint8_t w1dc_poll_fifo_empty_indices_match(uint32_t *write_idx,
 
 void main(void)
 {
-    uint32_t dr_val = 0u;
     uint32_t ifc_val = 0u;
     uint32_t wi = 0u, ri = 0u;
     uint32_t caliptra_sts = 0u;
@@ -335,41 +357,11 @@ void main(void)
         }
     }
 
-    // -----------------------------------------------------------------
-    // DEVICE_RESET CPUif source qualification.
-    //
-    // Write RESET_CTRL=1 through CPUif. Source qualification requires that
-    // this write does not trigger the Recovery Agent reset action; the value
-    // is stored in the register and must read back as 1.
-    // -----------------------------------------------------------------
-
-    if (cptra_usb_ocp_recovery_write_device_reset(W1DC_DEVICE_RESET_CTRL_ONE)
-            != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA write DEVICE_RESET=1 failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    dr_val = 0u;
-    if (cptra_usb_ocp_recovery_read_device_reset(&dr_val) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA read DEVICE_RESET failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    if ((dr_val & W1DC_DEVICE_RESET_CTRL_MASK) != W1DC_DEVICE_RESET_CTRL_ONE) {
-        VPRINTF(ERROR,
-                "CPTRA: DEVICE_RESET.RESET_CTRL readback 0x%08x, expected 0x01\n",
-                dr_val);
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    VPRINTF(LOW, "CPTRA: DEVICE_RESET.RESET_CTRL stored as 0x01 via CPUif\n");
+    w1dc_check_empty_reset_ctrl(W1DC_DEVICE_RESET_CTRL_ONE);
     cptra_usb_ocp_recovery_signal_state(
-        W1DC_FW_STATE_FW_DEVICE_RESET_STORED, 0u);
+        W1DC_FW_STATE_FW_RESET_ONES_CHECKED, 0u);
 
-    // The RA clears the start-trigger PROT_ERROR after observing STORED.
+    // The RA clears the start-trigger PROT_ERROR after observing the check.
     // Use that protocol-visible clear as the acknowledgment before advancing
     // to the next firmware state.
     for (uint32_t i = 0u; i < W1DC_POLL_LIMIT; ++i) {
@@ -386,31 +378,9 @@ void main(void)
         }
     }
 
-    // Clear RESET_CTRL via CPUif. No RA action expected.
-    if (cptra_usb_ocp_recovery_write_device_reset(0u) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA write DEVICE_RESET=0 failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    dr_val = 0xFFu;
-    if (cptra_usb_ocp_recovery_read_device_reset(&dr_val) != 0u) {
-        VPRINTF(ERROR, "CPTRA: DMA read DEVICE_RESET after clear failed\n");
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    if ((dr_val & W1DC_DEVICE_RESET_CTRL_MASK) != 0u) {
-        VPRINTF(ERROR,
-                "CPTRA: DEVICE_RESET.RESET_CTRL not zero after CPUif clear: 0x%08x\n",
-                dr_val);
-        SEND_STDOUT_CTRL(0x1);
-        while (1) {}
-    }
-
-    VPRINTF(LOW, "CPTRA: DEVICE_RESET.RESET_CTRL cleared via CPUif\n");
+    w1dc_check_empty_reset_ctrl(0u);
     cptra_usb_ocp_recovery_signal_state(
-        W1DC_FW_STATE_FW_DEVICE_RESET_CLEARED, 0u);
+        W1DC_FW_STATE_FW_RESET_ZERO_CHECKED, 0u);
 
     // FIFO semantics are conditional on the live advertised capability.
     {

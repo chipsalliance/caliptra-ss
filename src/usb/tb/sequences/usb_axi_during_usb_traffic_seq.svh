@@ -17,6 +17,7 @@
 //   - DEV0 RAM through the DEV0 memory AXI-to-AHB bridge, and
 //   - Hub descriptor storage through the Combo AXI-to-AHB bridge (the Hub stays
 //     disabled/disconnected, as the hardware spec requires before modifying it).
+//     With the hub enabled its image occupies this storage, so only DEV0 RAM runs.
 // The base scenario checks the USB payloads; this sequence checks every AXI
 // response and readback beat, and proves that AXI requests on each bridge were
 // outstanding on the bus while bulk DATA packets moved through the device.
@@ -195,7 +196,7 @@ class usb_axi_during_usb_traffic_seq extends usb_double_buffer_bulk_seq;
       if (!$cast(packet, packet_object) || packet == null) continue;
       pid = packet.get_pid_name_val();
       if (host_tx && pid inside {svt_usb_packet::OUT, svt_usb_packet::IN, svt_usb_packet::SETUP, svt_usb_packet::PING}) begin
-        bulk_token = packet.get_device_address_val() == p_sequencer.cfg.device_address &&
+        bulk_token = packet.get_device_address_val() == p_sequencer.cfg.init_device_address(0) &&
                      packet.get_ept_num_val() == BULK_EP_NUMBER;
         last_token_bulk_out = bulk_token && pid == svt_usb_packet::OUT;
         last_token_bulk_in = bulk_token && pid == svt_usb_packet::IN;
@@ -232,6 +233,7 @@ class usb_axi_during_usb_traffic_seq extends usb_double_buffer_bulk_seq;
     uvm_mem hub_storage;
     process monitors[$];
     bit usb_done;
+    bit hub_scratch;
 
     // Native accesses from the parent scenario also use random per-manager IDs.
     randomize_manager_ids();
@@ -247,7 +249,10 @@ class usb_axi_during_usb_traffic_seq extends usb_double_buffer_bulk_seq;
     hub_scratch_base = map_for(USB_HUB).get_base_addr(UVM_NO_HIER) + hub_scratch_offset;
     combo_sequencer = sequencer_for(USB_HUB);
     // CaliptraSSHardwareSpecification: Hub must be disabled/disconnected before descriptor storage is modified.
-    expect32(USB_HUB, reg_offset(USB_HUB, p_sequencer.reg_model.combo.hub.CONTROL), '0, HUB_ACTIVE_MASK);
+    hub_scratch = !p_sequencer.cfg.hub_enabled;
+    if (hub_scratch) begin
+      expect32(USB_HUB, reg_offset(USB_HUB, p_sequencer.reg_model.combo.hub.CONTROL), '0, HUB_ACTIVE_MASK);
+    end
 
     // Attach before any traffic so every completion has a recorded acceptance.
     bus_tracker = usb_axi_inflight_callbacks::type_id::create("axi_during_usb_tracker");
@@ -279,7 +284,7 @@ class usb_axi_during_usb_traffic_seq extends usb_double_buffer_bulk_seq;
         scratch_write_read(USB_DEV0_SRAM);
         repeat ($urandom_range(MAX_GAP_CYCLES, 0)) p_sequencer.cfg.wait_bus_negedge();
       end
-      while (!usb_done) begin
+      while (hub_scratch && !usb_done) begin
         scratch_write_read(USB_HUB);
         repeat ($urandom_range(MAX_GAP_CYCLES, 0)) p_sequencer.cfg.wait_bus_negedge();
       end
@@ -300,7 +305,7 @@ class usb_axi_during_usb_traffic_seq extends usb_double_buffer_bulk_seq;
     if (tx_overlapped == 0 || rx_overlapped == 0) begin
       `uvm_fatal("USB_AXI_DURING_USB", "No bulk DATA packet in one direction overlapped an outstanding RAM scratch AXI request")
     end
-    if (tx_hub_overlapped == 0 || rx_hub_overlapped == 0) begin
+    if (hub_scratch && (tx_hub_overlapped == 0 || rx_hub_overlapped == 0)) begin
       `uvm_fatal("USB_AXI_DURING_USB", "No bulk DATA packet in one direction overlapped an outstanding Hub scratch AXI request")
     end
     completed = 1'b1;

@@ -197,11 +197,11 @@ class usb_dev_skip_seq extends usb_base_seq;
     completed = 1'b0;
     `uvm_info("USB_SKIP_SEQ", "Starting standalone USB endpoint-skip scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_SKIP_SEQ", "Enumeration did not complete, so the endpoint-skip scenario cannot start")
     end
-    `uvm_info("USB_SKIP_SEQ", $sformatf("Enumeration complete at address %0d / configuration 1; starting endpoint-skip stimulus", p_sequencer.cfg.device_address), UVM_LOW)
+    `uvm_info("USB_SKIP_SEQ", $sformatf("Enumeration complete at address %0d / configuration 1; starting endpoint-skip stimulus", p_sequencer.cfg.init_device_address(0)), UVM_LOW)
 
     // Resolve the endpoint by protocol identity. A configuration that does not
     // advertise it fails here naming the endpoints that are advertised.
@@ -217,7 +217,7 @@ class usb_dev_skip_seq extends usb_base_seq;
     host_sequence.target_endpoint = skip_endpoint;
     host_sequence.payload_byte_count = recovery_bytes;
     host_sequence.payload_base = recovery_payload_base;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     if (p_sequencer.cfg.speed == USB_SPEED_FULL) begin
       if (recovery_timeout < USB_FS_TRANSFER_TIMEOUT) recovery_timeout = USB_FS_TRANSFER_TIMEOUT;
       host_sequence.bulk_transfer_timeout = recovery_timeout;

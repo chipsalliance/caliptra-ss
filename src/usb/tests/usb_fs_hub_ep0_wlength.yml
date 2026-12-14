@@ -11,11 +11,16 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# Hub EP0 GET_DESCRIPTOR(Device) wLength sweep (hub clamps wLength to the
+# descriptor size), then an unmatched vendor IN request with wLength 7FE0h
+# that the hub must STALL, then recovery.
 ---
 seed: 1
-testname: usb_ocp_ep0_retry_read
+testname: usb_fs_hub_ep0_wlength
 plusargs:
-  - '+UVM_TESTNAME=usb_ocp_ep0_retry_test'
-  - '+usb_ocp_ep0_retry=read'
-  - '+usb_ocp_cov'
+  - '+UVM_TESTNAME=usb_ep0_wlength_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
   - '+usb_phy_if=RAND'

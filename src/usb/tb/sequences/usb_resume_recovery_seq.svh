@@ -81,7 +81,7 @@ class usb_resume_recovery_seq extends usb_base_seq;
     host_sequence.target_endpoint = endpoint;
     host_sequence.payload_byte_count = recovery_bytes;
     host_sequence.payload_base = recovery_payload_base;
-    host_sequence.device_address = p_sequencer.cfg.device_address;
+    host_sequence.device_address = p_sequencer.cfg.init_device_address(0);
     host_sequence.bulk_transfer_timeout = effective_timeout;
     host_sequence.transfer_label = scenario_label;
     fork

@@ -19,7 +19,7 @@ used as expected data.
 | ---: | --- | ---: | --- | --- |
 | 0 | PROT_CAP | 8 | `0x1FFF0000` | 13 defined capability bits; version preserved |
 | 1 | PROT_CAP | 12 | `0x00FFFFFF` | CMS count, response-time exponent, heartbeat-period exponent |
-| 2 | RECOVERY_CTRL | 0 | `0x000F03FF` | CMS storage, legal image selections 0/1/2, activation 0/0x0F |
+| 2 | RECOVERY_CTRL | 0 | `0x000003FF` | CMS storage and legal image selections 0/1/2; activation preserved |
 | 3 | RECOVERY_STATUS | 0 | `0x0000FFFF` | Legal status, image index, vendor status |
 | 4 | DEVICE_STATUS | 0 | `0x00FF000F` | Legal status and defined/vendor recovery-reason byte |
 | 5 | HW_STATUS | 0 | `0x00FFFF07` | Three hardware flags, vendor status, legal composite temperature |
@@ -28,10 +28,10 @@ Each target uses five phases: clear, seeded-random, directed high, complementary
 or alternate legal pattern, clear. Firmware and host command acknowledgments
 are generation-qualified, including an explicit command-release acknowledgment.
 Original values are restored and checked through USB before the next target.
-The host requires **both rising and falling transitions on all 98 selected
+The host requires **both rising and falling transitions on all 94 selected
 bits**, failing if any is missing. Random stimulus alone cannot establish pass.
 
-Status, temperature, image-selection and activation encodings avoid reserved
+Status, temperature and image-selection encodings avoid reserved
 values. Device reasons are populated only in the states defined by Table 2.
 Intermediate capability advertisements and CMS counts are controlled storage
 snapshots, not claims that every advertised feature or CMS is implemented.
@@ -53,7 +53,10 @@ profiles; the original capability profile is restored first.
 - Variable-length vendor payloads and their length fields are excluded; the
   campaign requires initial 7-byte DEVICE_STATUS and 4-byte HW_STATUS responses
   and advertised HW_STATUS support.
-- RECOVERY_CTRL values are **firmware-written storage/readback stimulus**.
+- Only the RW fields of RECOVERY_CTRL are firmware toggle targets. Firmware
+  writes zero to the AXI W1C activation byte and checks that its value is
+  unchanged on each write and restore. The separate activation access test
+  checks USB-set/AXI-clear behavior.
   Unsupported CMS routing/error policy, valid host selection of every region,
   host-triggered activation semantics and the known CMS bug are not closed.
   OCP_CMD_010 remains separate; no RTL fix or expected-failure suppression is
@@ -74,7 +77,9 @@ settings. `REGISTER_SWEEP_TARGET_PASS` reports each restored target and its
 observed rise/fall masks. `REGISTER_SWEEP_PASS` is emitted only after all six
 targets pass and normal MCU teardown is requested.
 
-The corrected run `20261120.234848` passed with seed 1 and package 385:
+The historical run `20261120.234848` passed with seed 1 and package 385,
+before the activation byte became AXI W1C. It does not qualify the current
+94-bit sweep. Its results were:
 six target-pass markers, `REGISTER_SWEEP_PASS registers=5 targets=6
 checked_bits=98 phases_per_target=5`, and `TESTCASE PASSED`. Firmware restored
 each target and normal simulation teardown completed. UVM reported zero

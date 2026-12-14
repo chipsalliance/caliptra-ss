@@ -175,7 +175,7 @@ class usb_test_packet_seq extends usb_base_seq;
     completed = 1'b0;
     `uvm_info("USB_TEST_PACKET", "Starting TEST_PACKET scenario; running enumeration first", UVM_LOW)
     init_sequence = usb_init_seq::type_id::create("init_sequence");
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!init_sequence.completed) begin
       `uvm_fatal("USB_TEST_PACKET", "Enumeration did not complete")
     end

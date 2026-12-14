@@ -130,7 +130,7 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
     bulk_op_t request;
 
     request.endpoint = endpoint;
-    request.device_address = p_sequencer.cfg.device_address;
+    request.device_address = p_sequencer.cfg.init_device_address(0);
     request.bytes = bytes;
     request.payload_base = 0;
     request.packet_bytes = endpoint.max_packet_size;
@@ -365,7 +365,7 @@ virtual class usb_bulk_transfer_base_seq extends usb_packet_buffer_seq;
     in_endpoint = get_endpoint(1, USB_DIRECTION_IN);
     init_sequence = usb_init_seq::type_id::create("init_sequence");
     preflight(init_sequence);
-    init_sequence.start(m_sequencer, this);
+    usb_initialize_seq::start_dev0(init_sequence, m_sequencer, this);
     if (!(init_sequence.completed === 1'b1)) `uvm_fatal(report_id(), "Enumeration incomplete")
     out_host_sequence = usb_bulk_out_host_seq::type_id::create("out_host_sequence");
     in_host_sequence = usb_bulk_in_host_seq::type_id::create("in_host_sequence");
