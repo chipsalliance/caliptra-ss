@@ -81,6 +81,8 @@ class caliptra_ss_usb_ocp_access_collision_sequence
                     if (collision_vif.blocked_hits > 0 &&
                         (scenario_id != collision_vif.CTRL_WRITE_EXT_READ ||
                          collision_vif.deferred_read_hits > 0) &&
+                        (scenario_id != collision_vif.CTRL_WRITE_EXT_WRITE ||
+                         collision_vif.blocked_pending_zero_mask_hits > 0) &&
                         (scenario_id != collision_vif.PROT_READ_EXT_WRITE ||
                          collision_vif.tail_hits > 0)) begin
                         found = 1;
@@ -91,8 +93,9 @@ class caliptra_ss_usb_ocp_access_collision_sequence
             begin
                 #(SCENARIO_TIMEOUT);
                 `uvm_fatal("OCP_COLLISION",
-                    $sformatf("Scenario %0d wall-clock timeout: blocked=%0d tail=%0d",
-                              scenario_id, collision_vif.blocked_hits, collision_vif.tail_hits))
+                    $sformatf("Scenario %0d wall-clock timeout: blocked=%0d tail=%0d pending_zero_mask=%0d",
+                              scenario_id, collision_vif.blocked_hits, collision_vif.tail_hits,
+                              collision_vif.blocked_pending_zero_mask_hits))
             end
         join_any
         disable bounded_collision_scenario;
@@ -101,9 +104,9 @@ class caliptra_ss_usb_ocp_access_collision_sequence
         collision_vif.finish();
         if (!found)
             `uvm_fatal("OCP_COLLISION",
-                $sformatf("Scenario %0d exhausted %0d transfers: blocked=%0d tail=%0d",
+                $sformatf("Scenario %0d exhausted %0d transfers: blocked=%0d tail=%0d pending_zero_mask=%0d",
                           scenario_id, MAX_TRANSFERS, collision_vif.blocked_hits,
-                          collision_vif.tail_hits))
+                          collision_vif.tail_hits, collision_vif.blocked_pending_zero_mask_hits))
         if (scenario_id >= collision_vif.CTRL_WRITE_EXT_READ) begin
             ocp_do_read(OCP_CMD_RECOVERY_CTRL, response, ignored_result, "COLLISION_CTRL_FINAL");
             if (response.size() != OCP_SPEC_LEN_RECOVERY_CTRL ||
@@ -112,9 +115,10 @@ class caliptra_ss_usb_ocp_access_collision_sequence
                 `uvm_fatal("OCP_COLLISION", "Final USB readback did not match committed access order")
         end
         `uvm_info("OCP_COLLISION",
-            $sformatf("Scenario %0d PASS: attempts=%0d blocked=%0d tail=%0d deferred_reads=%0d EXT issues/completions=%0d/%0d",
+            $sformatf("Scenario %0d PASS: attempts=%0d blocked=%0d tail=%0d deferred_reads=%0d pending_zero_mask=%0d EXT issues/completions=%0d/%0d",
                       scenario_id, attempts + 1, collision_vif.blocked_hits,
                       collision_vif.tail_hits, collision_vif.deferred_read_hits,
+                      collision_vif.blocked_pending_zero_mask_hits,
                       collision_vif.issues,
                       collision_vif.completions), UVM_NONE)
     endtask

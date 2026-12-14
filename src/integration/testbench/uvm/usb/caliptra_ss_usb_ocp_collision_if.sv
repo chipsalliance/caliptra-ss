@@ -53,6 +53,7 @@ interface caliptra_ss_usb_ocp_collision_if (
     int unsigned blocked_hits;
     int unsigned tail_hits;
     int unsigned deferred_read_hits;
+    int unsigned blocked_pending_zero_mask_hits;
     int unsigned issues;
     int unsigned completions;
     bit in_flight = 0;
@@ -110,6 +111,7 @@ interface caliptra_ss_usb_ocp_collision_if (
         blocked_hits = 0;
         tail_hits = 0;
         deferred_read_hits = 0;
+        blocked_pending_zero_mask_hits = 0;
         issues = 0;
         completions = 0;
         in_flight = 0;
@@ -163,7 +165,10 @@ interface caliptra_ss_usb_ocp_collision_if (
                     $fatal(1, "OCP_COLLISION: held EXT request changed");
                 if (ahb_addr != target_addr || ahb_write != scenario_id[0])
                     $fatal(1, "OCP_COLLISION: unexpected EXT address/direction");
-                if (usb_req && usb_write && usb_ack && request_issues == 0)
+                if (usb_req && usb_write && usb_ack && request_issues == 0 &&
+                    (scenario_id != CTRL_WRITE_EXT_WRITE ||
+                     (scenario_match && ahb_hld && !usb_err &&
+                      usb_wdata[23:16] === OCP_RC_ACTIVATE_CODE)))
                     request_was_blocked = 1;
                 if (cpuif_req) begin
                     request_issues++;
@@ -200,6 +205,10 @@ interface caliptra_ss_usb_ocp_collision_if (
                         ((scenario_id == PROT_READ_EXT_READ) ?
                          prot_cap_word : expected_ctrl))
                         $fatal(1, "OCP_COLLISION: adapter AHB read data mismatch");
+                    if (capture_enabled && scenario_id == CTRL_WRITE_EXT_WRITE &&
+                        request_was_blocked && held_wdata[23:16] === 8'h00 &&
+                        recovery_ctrl[23:16] === OCP_RC_ACTIVATE_CODE)
+                        blocked_pending_zero_mask_hits++;
                     completions++;
                     in_flight = 0;
                     request_was_blocked = 0;
