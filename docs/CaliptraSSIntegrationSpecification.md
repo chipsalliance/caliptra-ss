@@ -3283,9 +3283,11 @@ following system obligations:
 - After processing a USB activation request, Caliptra firmware must write
   `0x0F` to the activation byte via DMA, preserving the CMS and image selection.
   This is a W1C acknowledgment, not a host write: a firmware write of zero
-  leaves the request pending. The same EXT mask semantics apply to
-  `DEVICE_RESET.RESET_CTRL`; admission of the USB command is a separate
-  capability check.
+  leaves the request pending. The Recovery Agent must keep the selection
+  unchanged and wait until the 0xF value in `ACTIVATE_REC_IMG` has been cleared before
+  submitting another activation, even for the same CMS and image selection.
+  The same EXT mask semantics apply to `DEVICE_RESET.RESET_CTRL`; admission
+  of the USB command is a separate capability check.
 - Firmware must reconcile abort history and image progress after interrupted
   transfers, report failure or restart as appropriate, and never treat an
   incomplete image as complete. Confirm general-error publication and retry

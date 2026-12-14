@@ -134,7 +134,9 @@ uint8_t cptra_usb_ocp_recovery_drain_fifo_configured(
 //
 // cptra_usb_ocp_recovery_write_activation_w1c
 //   Write only the requested clear bits, preserving the current CMS and
-//   REC_IMG_SEL. The RA must not change those fields during this RMW.
+//   REC_IMG_SEL. The RA must keep those fields stable and wait until
+//   ACTIVATE_REC_IMG has been cleared before submitting another activation,
+//   even for the same CMS and image selection.
 //
 // cptra_usb_ocp_recovery_read_indirect_fifo_ctrl / write_indirect_fifo_ctrl
 //   Read/write the INDIRECT_FIFO_CTRL_0 register word via DMA (with retry).
