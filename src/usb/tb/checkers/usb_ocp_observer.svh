@@ -143,7 +143,7 @@ class usb_ocp_observer extends uvm_component;
     ocp_publish_snapshot(item);
   endfunction
 
-  function void ocp_capture_transfer_start(svt_usb_transfer xfer);
+  virtual function void ocp_capture_transfer_start(svt_usb_transfer xfer);
     int unsigned identity;
     if (xfer == null) `uvm_fatal("OCP_OBSERVER", "Null transfer-start callback")
     if (!(xfer.xfer_type inside {svt_usb_transfer::CONTROL_TRANSFER,
@@ -212,7 +212,7 @@ class usb_ocp_observer extends uvm_component;
 
   // Callback tasks call this only after Avery read_done/write_done. No
   // submitted-intent observation and no DUT hierarchy reads are used.
-  function void ocp_capture_axi_accept(aaxi_master_tr tr, int unsigned manager);
+  virtual function void ocp_capture_axi_accept(aaxi_master_tr tr, int unsigned manager);
     usb_ocp_event item;
     longint unsigned key;
     axi_route_t route;
@@ -245,7 +245,11 @@ class usb_ocp_observer extends uvm_component;
     axi_accepts[manager]++;
   endfunction
 
-  function void ocp_capture_axi(aaxi_master_tr tr, int unsigned manager);
+  virtual function bit ocp_check_cancelled_axi(aaxi_master_tr tr, int unsigned manager);
+    return 0;
+  endfunction
+
+  virtual function void ocp_capture_axi(aaxi_master_tr tr, int unsigned manager);
     usb_ocp_event item;
     longint unsigned key;
     axi_route_t route;
@@ -432,7 +436,7 @@ class usb_ocp_observer extends uvm_component;
     if (!done) `uvm_fatal("OCP_CORRELATION", "Control-transfer completion timeout")
   endtask
 
-  function bit ocp_check_drained();
+  virtual function bit ocp_check_drained();
     if (pending.size() != 0 || completions.size() != 0 ||
         started_at.num() != 0 || transfer_starts != transfer_count) return 0;
     if (accepted_axi.num() != 0 || axi_order.num() != 0) return 0;

@@ -94,6 +94,10 @@ class usb_ocp_base_host_seq extends usb_host_base_seq;
     return 0;
   endfunction
 
+  virtual function bit ocp_check_reset_interruption(usb_ocp_event observed);
+    return 0;
+  endfunction
+
   virtual task ocp_do_sof(bit on);
     svt_usb_protocol_service_20_sof_on_sequence sof_on;
     svt_usb_protocol_service_20_sof_off_sequence sof_off;
@@ -238,6 +242,7 @@ class usb_ocp_base_host_seq extends usb_host_base_seq;
       end
     join
     if (!done) `uvm_fatal("OCP_HOST", "Bounded control submission/completion timed out")
+    if (ocp_check_reset_interruption(observed)) return;
     allowed_results = 0;
     if (!bm[7]) allowed_results[5] = 1;
     if (observed.expected_device_timeout)
@@ -502,6 +507,7 @@ class usb_ocp_base_host_seq extends usb_host_base_seq;
               image.size(),cms,fifo_depth,chunk_limit),UVM_LOW)
     ocp_do_check_fifo_control(cms,words);
     ocp_do_check_pre_image();
+    if (ocp_check_recovery_restart()) return;
     offset = 0;
     while (offset < words) begin
       chunk_words = $urandom_range(1,chunk_limit);
@@ -526,6 +532,7 @@ class usb_ocp_base_host_seq extends usb_host_base_seq;
     deadline = $time + recovery_status_timeout;
     do begin
       ocp_do_check_read(OCP_CMD_DEVICE_STATUS,data);
+      if (ocp_check_recovery_restart()) return;
       if (data.size() < OCP_SPEC_MIN_LEN_DEVICE_STATUS)
         `uvm_fatal("OCP_HOST", "Short DEVICE_STATUS")
       if (data[0] === OCP_DEVICE_STATUS_RECOVERY_PENDING) break;
@@ -533,6 +540,7 @@ class usb_ocp_base_host_seq extends usb_host_base_seq;
       #10us;
     end while (1);
     ocp_do_check_read(OCP_CMD_INDIRECT_FIFO_STATUS,data);
+    if (ocp_check_recovery_restart()) return;
     if (data[0] !== OCP_IFS_EMPTY_MASK)
       `uvm_fatal("OCP_HOST", "FIFO not empty at Recovery Pending")
     chunk = '{cms,OCP_RC_IMAGE_SEL_CMS,OCP_RC_ACTIVATE_CODE};
@@ -541,14 +549,17 @@ class usb_ocp_base_host_seq extends usb_host_base_seq;
     deadline = $time + 100ms;
     do begin
       ocp_do_check_read(OCP_CMD_DEVICE_STATUS,data);
+      if (ocp_check_recovery_restart()) return;
       if (data[0] === OCP_DEVICE_STATUS_RUNNING_RECOVERY) break;
       if ($time >= deadline) `uvm_fatal("OCP_HOST", "Emulated final status timeout")
       #10us;
     end while (1);
     ocp_do_check_read(OCP_CMD_RECOVERY_CTRL,data);
+    if (ocp_check_recovery_restart()) return;
     if (data.size() != 3 || data[0] !== cms || data[1] !== OCP_RC_IMAGE_SEL_CMS || data[2] !== 0)
       `uvm_fatal("OCP_HOST", "Activation not cleared through USB")
     ocp_do_check_read(OCP_CMD_RECOVERY_STATUS,data);
+    if (ocp_check_recovery_restart()) return;
     if (data.size() != 2 || data[0][3:0] !== OCP_RECOVERY_STATUS_SUCCESS)
       `uvm_fatal("OCP_HOST", "Emulated firmware recovery status not successful")
   endtask

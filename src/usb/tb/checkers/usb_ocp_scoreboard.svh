@@ -282,7 +282,7 @@ class usb_ocp_scoreboard extends uvm_component;
         actual,c.status_versions))
   endfunction
 
-  function void ocp_check_control(int device);
+  virtual function void ocp_check_control(int device);
     usb_ocp_base_control c;
     usb_ocp_base_epn_model epn;
     c = model.control[device];
@@ -734,6 +734,10 @@ class usb_ocp_scoreboard extends uvm_component;
   virtual function void ocp_check_event_after(usb_ocp_event item);
   endfunction
 
+  virtual function bit ocp_check_event_admitted(usb_ocp_event item);
+    return 1;
+  endfunction
+
   task run_phase(uvm_phase phase);
     usb_ocp_event item;
     usb_ocp_event axi;
@@ -741,6 +745,7 @@ class usb_ocp_scoreboard extends uvm_component;
     if (observer == null) `uvm_fatal("OCP_SCOREBOARD", "Missing observer")
     forever begin
       observer.ocp_wait_snapshot(item);
+      if (!ocp_check_event_admitted(item)) continue;
       busy = 1;
       event_count++;
       ocp_check_event_before(item);
