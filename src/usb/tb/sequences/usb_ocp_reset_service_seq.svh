@@ -16,6 +16,7 @@ class usb_ocp_reset_service_seq extends svt_usb_link_service_usb20_any_state_res
   int unsigned ingress;
   bit release_requested;
   bit finished;
+  bit body_returned;
 
   function new(string name = "usb_ocp_reset_service_seq");
     super.new(name);
@@ -103,6 +104,7 @@ class usb_ocp_reset_service_seq extends svt_usb_link_service_usb20_any_state_res
     enable_rand_delay = 0;
     enable_rand_prereq = 0;
     super.body();
+    body_returned = 1;
     `uvm_info("OCP_RESET_NATIVE", $sformatf(
       "stock_body_returned issued=%0d ingress=%0d executed=%0b release_requested=%0b",
       issued.size(),ingress,ocp_check_executed(),release_requested), UVM_LOW)

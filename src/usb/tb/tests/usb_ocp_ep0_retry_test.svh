@@ -14,7 +14,8 @@
 
 class usb_ocp_ep0_retry_vip_cfg_builder extends usb_ocp_base_vip_cfg_builder;
   `uvm_object_utils(usb_ocp_ep0_retry_vip_cfg_builder)
-  localparam time DEVICE_TIMEOUT = 100us;
+  localparam time DEVICE_TIMEOUT = 50us;
+  localparam time SOF_ADMISSION_MARGIN = 5us;
 
   function new(string name = "usb_ocp_ep0_retry_vip_cfg_builder");
     super.new(name);
@@ -22,9 +23,20 @@ class usb_ocp_ep0_retry_vip_cfg_builder extends usb_ocp_base_vip_cfg_builder;
 
   protected virtual function void configure_endpoints(usb_env_cfg cfg);
     super.configure_endpoints(cfg);
-    // A deliberate received-handshake loss must retry before the enclosing
-    // CONTROL watchdog, rather than consuming its entire 100ms bound.
+    // Fit a native loss timeout and a NAK/microframe deferral inside the
+    // unchanged 250us watchdog, while retaining time for AXI commit sampling.
     host_cfg.remote_device_cfg[1].device_timeout = vip_ps(DEVICE_TIMEOUT);
+  endfunction
+
+  protected virtual function void configure_timers();
+    super.configure_timers();
+    // Reserve the deliberately lost-handshake receive wait before EOF;
+    // the native scheduler cannot preempt a transaction already owning the link.
+    host_cfg.local_host_cfg.micro_frame_end_guard_time =
+      vip_ps(DEVICE_TIMEOUT + SOF_ADMISSION_MARGIN);
+    `uvm_info("OCP_EP0_RETRY_SOF", $sformatf(
+      "Native microframe admission guard=%0t; device timeout=%0t",
+      DEVICE_TIMEOUT+SOF_ADMISSION_MARGIN,DEVICE_TIMEOUT), UVM_NONE)
   endfunction
 endclass
 

@@ -180,7 +180,7 @@ class usb_ocp_protocol_error_model extends uvm_object;
     return 1;
   endfunction
 
-  function bit ocp_check_stall(int device, usb_ocp_base_control c,
+  virtual function bit ocp_check_stall(int device, usb_ocp_base_control c,
       usb_ocp_event token, usb_ocp_event item, usb_ocp_event candidate);
     if (!ocp_check_owner(device,c)) return 0;
     if (kind != IMAGE_LENGTH || !setup_seen || stall_seen || !c.active ||
@@ -247,7 +247,7 @@ class usb_ocp_protocol_error_model extends uvm_object;
         c.ocp_get_index() === {8'b0,setup[4]}));
   endfunction
 
-  function void ocp_check_status(usb_ocp_base_control c);
+  virtual function void ocp_check_status(usb_ocp_base_control c);
     logic [7:0] expected;
     if (!ocp_check_status_owned(c) || status_reads >= 2 ||
         (kind == IMAGE_LENGTH && (!stall_seen || !recovery_seen)))
