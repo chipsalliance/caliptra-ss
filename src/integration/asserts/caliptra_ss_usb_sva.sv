@@ -31,27 +31,30 @@ module caliptra_ss_usb_sva ();
 
   logic waive_chk_at_sim_begin   = 1;
 
+  // Explicit signal events exclude UVM report internals from sensitivity.
   `define TOP_TO_COMPOUND_CONN(top_sig, compound_sig, sig_name) \
       wire compound_conn_chk``compound_sig = `CPTRA_SS_TOP_PATH.usb_core_i.u_hub_compound.compound_sig;\
       \
-      always_comb begin \
+      always begin \
         if(waive_chk_at_sim_begin == 0) begin \
           CHK_``sig_name``_UNKNOWN : assert #0 ($isunknown(top_sig) == 0) else \
             `uvm_error("caliptra_ss_usb_sva", $sformatf("%s is unknown", `"sig_name`")) \
           CHK_``sig_name``_COMPOUND : assert #0 (top_sig === compound_conn_chk``compound_sig) \
             else `uvm_error("caliptra_ss_usb_sva", $sformatf("%s value mismatch between top(%b) and compound value(%b)", `"sig_name`" , top_sig, compound_conn_chk``compound_sig)) \
         end \
+        @(top_sig, compound_conn_chk``compound_sig, waive_chk_at_sim_begin); \
       end
 
   `define COMPOUND_TIE_INPUT(compound_sig, tie_val, sig_name) \
       wire compound_tie_chk_``compound_sig = `CPTRA_SS_TOP_PATH.usb_core_i.u_hub_compound.compound_sig;\
       \
-      always_comb begin \
+      always begin \
         if(waive_chk_at_sim_begin == 0) begin \
           $display($sformatf("[caliptra_ss_usb_sva] checking the tie value of %s", `"sig_name`")); \
           CHK_``sig_name``_TIE : assert (tie_val === compound_tie_chk_``compound_sig) \
             else `uvm_error("caliptra_ss_usb_sva", $sformatf("[caliptra_ss_usb_sva] %s not tie to %b", `"sig_name`" , tie_val)) \
         end \
+        @(compound_tie_chk_``compound_sig, waive_chk_at_sim_begin); \
       end
 
   initial begin
