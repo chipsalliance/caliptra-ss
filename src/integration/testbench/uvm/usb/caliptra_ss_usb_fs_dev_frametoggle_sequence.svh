@@ -80,6 +80,14 @@ class caliptra_ss_usb_fs_dev_frametoggle_sequence extends caliptra_ss_usb_base_s
     // speed sequence uses.
     string obs_window_event_name = "usb_frametoggle_obs_window_done";
 
+    // Name of the global uvm_event triggered once the link is enabled and SOF
+    // generation has started, which tells the checker to start measuring and
+    // to discard anything it saw before. Must match ARM_EVENT in
+    // caliptra_ss_usb_frametoggle_checker.sv. Required: the checker reports an
+    // error if the window closes without ever having been armed.
+    string arm_event_name = "usb_frametoggle_obs_window_armed";
+
+
     // Upper bound (in us) on how long to wait for the host link to reach
     // ENABLED. Without a bound, a device or hub that never connects leaves
     // this sequence waiting forever and the run dies on the far coarser
@@ -112,7 +120,31 @@ class caliptra_ss_usb_fs_dev_frametoggle_sequence extends caliptra_ss_usb_base_s
         // create/start inline.
         start_sof_generation();
 
+        // Arm the TB checker. Everything before this point - firmware boot
+        // after UTMI reset release, the connect and the bus reset - can
+        // already have moved cptra_ss_usb_frametoggle_o, driven by the
+        // SOF-less fallback timer the spec describes rather than by real frame
+        // timing. The checker holds its measurement state cleared until this
+        // event, so none of that enters the counters and the first edge after
+        // this point becomes the arming edge of the interval measurement. This
+        // is the earliest moment at which link-up is complete, the speed is
+        // settled and SOFs are on their way.
+        //
+        // This matters concretely here: in an earlier run of this test only one
+        // SOF ever reached the wire, every later edge came from the fallback
+        // timer, and CHK_FT_PERIOD still reported PASSED on those intervals.
+        begin
+            uvm_event arm_event;
+            arm_event = uvm_event_pool::get_global(arm_event_name);
+            arm_event.trigger();
+            `uvm_info("USB_FRAMETOGGLE_SEQ",
+                $sformatf("Triggered %s: TB frametoggle checker measurement starts now.",
+                          arm_event_name),
+                UVM_LOW)
+        end
+
         // Hold the objection for the observation window. The TB checker
+
         // (caliptra_ss_usb_frametoggle_checker.sv) samples
         // cptra_ss_usb_frametoggle_o during this window and reports via
         // uvm_report_info/uvm_report_error.

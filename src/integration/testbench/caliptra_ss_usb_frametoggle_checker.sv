@@ -61,10 +61,17 @@
 //                     check expressed in clock counts silently depends on a
 //                     frequency this testbench does not control.
 //
-//                     Only intervals after the FIRST toggle edge are used. The
-//                     first edge is an arming edge: the time from reset release
-//                     to the first toggle depends on firmware boot and on when
-//                     the VIP starts sending SOF, and is not a frame period.
+//                     Only intervals after the FIRST toggle edge that follows
+//                     the arm event are used. That edge is an arming edge: the
+//                     time from arming to the first toggle depends on firmware
+//                     boot and on when the VIP starts sending SOF, and is not a
+//                     frame period.
+//
+//                     Measurement does not begin at reset release. Sampling is
+//                     gated on ARM_EVENT, triggered by the stimulus sequence
+//                     once the link is enabled and SOF generation has started
+//                     (see "Arming" below).
+
 //
 //   CHK_FT_SOF_ALIGN  Provenance. Each toggle edge must be preceded by an SOF
 //                     token on the UTMI receive bus within SOF_ALIGN_WINDOW.
@@ -88,8 +95,41 @@
 //                     unevaluated checks. See
 //                     docs/handover/claude_md/16_usb_silent_fail_verdict_gap.md.
 //
+// Arming
+//   Sampling is inert until the stimulus sequence triggers the global uvm_event
+//   named by ARM_EVENT below, and the measurement history is cleared when that
+//   trigger arrives. This matters because utmi_reset deasserts during firmware
+//   boot, long before link-up, while the frame-toggle output can already be
+//   moving: the spec gives the pin a fallback timer that forces a toggle when
+//   no SOF is seen. Without arming, those pre-stimulus edges enter the same
+//   counters as the real ones, with two consequences measured on real runs:
+//
+//     - False pass. In the first full speed run of this test only ONE SOF ever
+//       reached the wire (the host link suspended at 614 us) and every later
+//       edge came from the fallback timer, yet CHK_FT_PERIOD reported PASSED on
+//       those fallback intervals. Only CHK_FT_SOF_ALIGN caught it - and that
+//       check is optional, and is deliberately disabled by the planned
+//       fallback-timer test.
+//
+//     - False fail. During high speed chirp the pin can still be running at the
+//       1000 us full speed rate before high speed is negotiated. Sampling such
+//       an interval against a 125 us expectation fails CHK_FT_PERIOD for a
+//       reason that has nothing to do with the DUT.
+//
+//   The sequence triggers ARM_EVENT right after start_sof_generation(), which
+//   is the first moment at which link-up is complete, the speed is settled and
+//   SOFs are on their way, so everything observed afterwards is genuine frame
+//   activity. Both speed legs must trigger it, because this checker is a single
+//   instance shared by both. If the window closes without the arm event ever
+//   arriving, that is reported as an error rather than silently skipped - see
+//   docs/handover/claude_md/16_usb_silent_fail_verdict_gap.md.
+//
+//   A bus reset inside the window still clears the history through utmi_reset,
+//   so no interval ever spans a reset.
+//
 // Verdict integration
 //   Failures are reported with uvm_report_error, not $error. Only UVM report
+
 //   severities are counted by caliptra_ss_usb_base_test::final_phase, which
 //   decides between TESTCASE PASSED and TESTCASE FAILED. A plain $error would
 //   print but leave the verdict at PASSED.
@@ -156,6 +196,13 @@ module caliptra_ss_usb_frametoggle_checker (
     // caliptra_ss_usb_hs_dev_frametoggle_sequence.svh.
     string OBS_WINDOW_EVENT = "usb_frametoggle_obs_window_done";
 
+    // Name of the global uvm_event the stimulus sequence triggers once the link
+    // is enabled and SOF generation has started. Sampling is inert and the
+    // measurement history is held cleared until this arrives. Must match the
+    // string used in caliptra_ss_usb_{hs,fs}_dev_frametoggle_sequence.svh. See
+    // the "Arming" section of the header comment for why this exists.
+    string ARM_EVENT = "usb_frametoggle_obs_window_armed";
+
     bit          enabled;
     bit          sof_align_enabled;
     int unsigned expected_period_us;
@@ -183,10 +230,12 @@ module caliptra_ss_usb_frametoggle_checker (
             // called $timeformat, so %0t here would print raw timescale units
             // and be unreadable.
             uvm_report_info(MSG_ID,
-                $sformatf("enabled: expecting cptra_ss_usb_frametoggle_o to toggle every %0d us (accepting %0.1f us to %0.1f us), at least %0d edges, completeness gated on event %s, sof_align=%0b",
+                $sformatf("enabled: expecting cptra_ss_usb_frametoggle_o to toggle every %0d us (accepting %0.1f us to %0.1f us), at least %0d edges, measurement armed by event %s, completeness gated on event %s, sof_align=%0b",
                           expected_period_us,
                           period_min / 1us, period_max / 1us,
-                          TOGGLES_NEEDED, OBS_WINDOW_EVENT, sof_align_enabled),
+                          TOGGLES_NEEDED, ARM_EVENT, OBS_WINDOW_EVENT,
+                          sof_align_enabled),
+
                 UVM_LOW);
         end
     end
@@ -213,16 +262,60 @@ module caliptra_ss_usb_frametoggle_checker (
     bit          pid_captured;
     realtime     last_sof_time;
     bit          have_sof;
-    bit          sof_align_checked;
     bit          sof_align_failed;
 
+    // Arming. armed is raised by the stimulus sequence through ARM_EVENT;
+    // armed_q is its registered copy so the sampling block can detect the
+    // rising edge and clear the history exactly once at that point.
+    bit          armed;
+    bit          armed_q;
+
+    initial begin
+        // Give the plusarg sampling initial block a chance to run first, so
+        // that a disabled run does not create the event pool entry.
+        #0;
+        if (enabled) begin
+            uvm_event arm_event;
+            arm_event = uvm_event_pool::get_global(ARM_EVENT);
+            arm_event.wait_trigger();
+            armed = 1'b1;
+            uvm_report_info(MSG_ID,
+                $sformatf("armed at %0t by event %s: measurement of cptra_ss_usb_frametoggle_o starts here, any pre-stimulus edges are discarded.",
+                          $realtime, ARM_EVENT),
+                UVM_LOW);
+        end
+    end
+
     always_ff @(posedge utmi_clk) begin
+        armed_q <= armed;
+
         if (!enabled) begin
             // Nothing to do. Keep the block trivially inert so that disabled
             // runs cost no simulation work beyond the clock sensitivity.
         end
+        else if (!armed || (armed && !armed_q)) begin
+            // Not armed yet, or this is the arming clock edge. utmi_reset
+            // deasserts during firmware boot, long before link-up, and the
+            // spec gives this pin a fallback timer that toggles when no SOF is
+            // seen - so the output can already be moving here at a rate that
+            // has nothing to do with the negotiated speed. Hold the whole
+            // measurement state cleared so none of that is carried into the
+            // window, and so the first edge AFTER arming becomes the arming
+            // edge of the interval measurement.
+            have_prev_sample <= 1'b0;
+            have_prev_toggle <= 1'b0;
+            toggle_count     <= '0;
+            period_samples   <= '0;
+            period_sum       <= 0;
+            period_min_seen  <= 0;
+            period_max_seen  <= 0;
+            in_packet        <= 1'b0;
+            pid_captured     <= 1'b0;
+            have_sof         <= 1'b0;
+        end
         else if (utmi_reset) begin
             // While the core is in reset the frame timer is not running and
+
             // the output is not meaningful. Drop the sampling history so the
             // first post-reset edge is treated as an arming edge rather than
             // producing a bogus interval that spans the reset.
@@ -259,7 +352,8 @@ module caliptra_ss_usb_frametoggle_checker (
                 // misaligned edge is enough to show the toggle is not derived
                 // from SOF.
                 if (sof_align_enabled && have_prev_toggle
-                    && !sof_align_checked && !sof_align_failed) begin
+                    && !sof_align_failed) begin
+
                     if (!have_sof ||
                         ($realtime - last_sof_time) > SOF_ALIGN_WINDOW) begin
                         sof_align_failed <= 1'b1;
@@ -354,7 +448,19 @@ module caliptra_ss_usb_frametoggle_checker (
             obs_window_done = uvm_event_pool::get_global(OBS_WINDOW_EVENT);
             obs_window_done.wait_trigger();
 
-            if (toggle_count == 0) begin
+            if (!armed) begin
+                // The sequence closed its window without ever arming the
+                // checker, so sampling was held cleared the whole time and no
+                // measurement exists. Report it rather than falling through to
+                // the checks below, which would otherwise blame the DUT for a
+                // stimulus wiring mistake. Both speed legs must trigger
+                // ARM_EVENT right after start_sof_generation().
+                uvm_report_error(MSG_ID,
+                    $sformatf("CHK_FT_EVALUATED FAILED: the observation window closed but event %s was never triggered, so the checker was never told when stimulus began and no cptra_ss_usb_frametoggle_o measurement was taken. The stimulus sequence must trigger it after starting SOF generation.",
+                              ARM_EVENT));
+            end
+            else if (toggle_count == 0) begin
+
                 uvm_report_error(MSG_ID,
                     "CHK_FT_TOGGLES FAILED: cptra_ss_usb_frametoggle_o never changed value during the entire observation window. The output is dead: either the pin is tied off, or the USB frame timer never ran because the link never reached an enabled state and no SOF was received. Check that the hub was enabled and connected (usb_hub_init_and_connect then usb_hub_connect), that the device controller was enabled, and that the sequence started SOF generation.");
             end
