@@ -247,3 +247,9 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_unsupported_descriptor               
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_out                                      , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ping_flow                                    , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_zlp                                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dual_dev_traffic                         , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dual_dev_toggle                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dual_dev_toggle_explicit                 , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_traffic                         , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_toggle                          , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_toggle_explicit                 , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100

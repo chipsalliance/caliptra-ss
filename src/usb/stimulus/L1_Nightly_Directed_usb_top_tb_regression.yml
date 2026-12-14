@@ -201,3 +201,9 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_iso_out: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ping_flow: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_zlp: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dual_dev_traffic: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dual_dev_toggle: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_dual_dev_toggle_explicit: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_traffic: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_toggle: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_dual_dev_toggle_explicit: { weight: 100 }

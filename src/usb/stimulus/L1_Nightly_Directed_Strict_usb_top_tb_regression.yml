@@ -194,3 +194,9 @@ contents:
         - ../tests/usb_hs_iso_out.yml
         - ../tests/usb_hs_ping_flow.yml
         - ../tests/usb_hs_zlp.yml
+        - ../tests/usb_hs_hub_dual_dev_traffic.yml
+        - ../tests/usb_hs_hub_dual_dev_toggle.yml
+        - ../tests/usb_hs_hub_dual_dev_toggle_explicit.yml
+        - ../tests/usb_fs_hub_dual_dev_traffic.yml
+        - ../tests/usb_fs_hub_dual_dev_toggle.yml
+        - ../tests/usb_fs_hub_dual_dev_toggle_explicit.yml
