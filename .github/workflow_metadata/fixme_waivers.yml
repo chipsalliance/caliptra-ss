@@ -3397,10 +3397,3 @@
   comment: "Shared interrupt register template question; error status and counters stay on the hard reset. Changing the incrementor pulse reset is not required for release 2.2."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
-
-# Owner: paolopiscopo
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "paolopiscopo"
