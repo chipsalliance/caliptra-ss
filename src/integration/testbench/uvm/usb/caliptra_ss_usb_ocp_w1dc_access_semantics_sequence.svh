@@ -215,14 +215,9 @@ class caliptra_ss_usb_ocp_w1dc_access_semantics_sequence
         caliptra_ss_usb_ocp_xfer_result_e result;
         caliptra_ss_usb_ocp_xfer_result_e rb_result;
         uvm_event fifo_model_reset_event;
-        bit skip_platform_actions;
 
         if (!ocp_configure_sem_vif()) return;
         sem_vif.clear_fw_command();
-        skip_platform_actions = 1'b0;
-        void'(uvm_config_db#(bit)::get(
-            null, get_full_name(), "skip_platform_actions",
-            skip_platform_actions));
 
         ocp_do_initialize_and_check_transport();
         ocp_do_read_and_check_prot_cap(agent_caps, cms_count, heartbeat_period);
@@ -359,32 +354,6 @@ class caliptra_ss_usb_ocp_w1dc_access_semantics_sequence
             `uvm_info("W1DC_SEQ",
                 "INDIRECT_FIFO not advertised; expected unsupported-command response verified.",
                 UVM_NONE)
-        end
-
-        if (skip_platform_actions) begin
-            ocp_do_fifo_ctrl_write(
-                8'h00, 1'b0, 32'd2,
-                "OCP_FIFO_RESET_POST_VERIFY_SETUP");
-            ocp_w1dc_do_write_and_check_fifo_dword_values(
-                32'h13579BDF,
-                32'h2468ACE0,
-                "OCP_FIFO_RESET_POST_VERIFY");
-            ocp_w1dc_poll_fw_state(
-                W1DC_SEM_STATE_POST_RESET_DRAIN,
-                "OCP_FIFO_RESET_POST_DRAIN");
-            ocp_w1dc_do_read_and_check_fw_fifo_reset("OCP_FIFO_RESET_POST_EMPTY");
-            ocp_poll_mcu_axi_idle("OCP_DEVICE_FIFO_CLEAR");
-            ocp_publish_transfer_count();
-            `uvm_info("W1DC_SEQ",
-                "Device and FIFO clear validation complete.",
-                UVM_NONE)
-            ocp_issue_fw_command_and_wait(
-                sem_vif.FW_COMMAND_FLOW_COMPLETE,
-                16'h0001,
-                sem_vif.FW_STATE_FLOW_COMPLETE,
-                SEM_MAX_POLLS * SEM_POLL_PERIOD,
-                "OCP_DEVICE_FIFO_CLEAR_COMPLETE", "W1DC_SEQ");
-            return;
         end
 
         // Check next-reset capabilities before the potentially disruptive

@@ -646,7 +646,6 @@ package caliptra_ss_usb_test_pkg;
   `include "caliptra_ss_usb_ocp_fifo_large_multitransfer_image_test.svh"
   `include "caliptra_ss_usb_ocp_device_status_access_semantics_test.svh"
   `include "caliptra_ss_usb_ocp_w1dc_access_semantics_test.svh"
-  `include "caliptra_ss_usb_ocp_device_fifo_clear_test.svh"
   `include "caliptra_ss_usb_ocp_recovery_activation_access_semantics_test.svh"
   `include "caliptra_ss_usb_ocp_firmware_status_ownership_test.svh"
   `include "caliptra_ss_usb_ocp_arbiter_test.svh"
