@@ -83,7 +83,8 @@ parts at all.
 ## Run checks
 
 Each run must complete all eleven legs without firmware FAIL messages or UVM
-errors/fatals. Check the firmware and simulation logs:
+errors/fatals. The commands below use Playbook's `sim.log`; use `vcs_sim.log`
+for the direct Makefile simulation target.
 
 ```
 rg 'RF leg' mcu_console.log        # 11 x "armed" + 11 x "done", no FAIL
