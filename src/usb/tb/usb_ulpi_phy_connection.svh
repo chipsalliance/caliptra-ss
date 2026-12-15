@@ -105,9 +105,10 @@
   );
 
   // The model starts TermSelect at 1; ULPI 1.1 Table 22 requires 0.
-  // Deposit after POR so later link writes retain control of the register.
+  // Let POR assignments settle, then leave later writes under link control.
   always @(negedge ulpi_phy_por) begin
-    ulpi_phy.ulpi_reg[8'h04][2] = 1'b0;
+    #1step;
+    ulpi_phy.function_ctrl_reg[2] = 1'b0;
   end
 `undef USB_VIP_ULPI
 `undef USB_VIP_UTMI
