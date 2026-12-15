@@ -160,6 +160,17 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
     write32(memory_target,OUT_BUFFER+4,32'hbeef_dead);
     write32(memory_target,endpoint_list_base(),
             endpoint_entry(1'b1,1'b0,8,OUT_BUFFER));
+    peer_service.ocp_record_write_out_arm();
+    // Keep SETUP pending until a NAK is observed with EP0 OUT armed.
+    deadline = $time + ocp_cfg.control_transfer_timeout;
+    do begin
+      if (ocp_cfg.stop_requested === 1'b1)
+        `uvm_fatal("OCP_PEER_WRITE", "Teardown while waiting for an armed DEV1 EP0 OUT NAK")
+      if ($time >= deadline)
+        `uvm_fatal("OCP_PEER_WRITE", "No DEV1 OUT or PING NAK after EP0 OUT arm and before SETUP W1C")
+      if (peer_service.write_armed_pre_w1c_naks != 0) break;
+      #100ns;
+    end while (1);
     ocp_write_command(ocp_get_mask("DEVCMDSTAT","SETUP"));
     deadline = $time + ocp_cfg.control_transfer_timeout;
     do begin
