@@ -136,6 +136,7 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     ending_e ending;
     relation_e relation;
     string known_bug;
+    bit payload_matches;
     label = $sformatf("%s_WLENGTH_%0d%s", object.name(), length, lose_ack ? "_LOST_ACK" : "");
     expected = length < reference.size() ? length : reference.size();
     relation = length == 0 ? LEN_ZERO : length < reference.size() ? LEN_LESS :
@@ -148,20 +149,25 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     recorder.arm(topology.device_address, lose_ack);
     control_read(bmrequesttype, value, index, length, label, done);
     recorder.disarm();
+    payload_matches = 1;
     for (int unsigned i = 0; i < expected && i < done.completed_payload_bytes(); i++) begin
       if (done.payload.get_byte_val(i) !== reference[i]) begin
+        payload_matches = 0;
         `uvm_error("USB_HUB_CTRL_READ", $sformatf("%s: byte %0d=%02h, expected %02h", label, i, done.payload.get_byte_val(i), reference[i]))
         break;
       end
     end
     // results_status bit 5 = finished on a 0-length Data packet (a normal end).
-    if (known_bug != "" && done.status === svt_sequence_item::ABORTED && done.results_status[RESULTS_STALL_BIT] === 1'b1) begin
-      read_check(known_bug, $sformatf("%s: Data stage STALLed, data_packets=%p", label, recorder.data_sizes));
+    if (known_bug == "chipsalliance/usb2#176" && payload_matches && done.status === svt_sequence_item::ABORTED &&
+        done.results_status === (128'h1 << RESULTS_STALL_BIT) && done.completed_payload_bytes() == 64 &&
+        recorder.data_sizes.size() == 1 && recorder.data_sizes[0] == 64 && recorder.data_pids[0] == svt_usb_packet::DATA1 &&
+        recorder.out_tokens == 0 && recorder.handshakes.size() != 0 && recorder.handshakes[$] == "IN->STALL") begin
+      read_check(known_bug, $sformatf("%s: Data-stage IN STALL after the complete 64-byte descriptor", label));
       return;
     end
     if (done.status !== svt_sequence_item::ACCEPT || (done.results_status & ~RESULTS_ZLP_END) !== 0) begin
-      `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p",
-        label, done.status.name(), done.results_status, recorder.data_sizes))
+      `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p handshakes=%p OUT_tokens=%0d",
+        label, done.status.name(), done.results_status, recorder.data_sizes, recorder.handshakes, recorder.out_tokens))
     end
     if (lose_ack && !recorder.ack_invalidated) `uvm_fatal("USB_HUB_CTRL_READ", {label, ": no Data-stage ACK was invalidated"})
     if (done.completed_payload_bytes() != expected) begin
