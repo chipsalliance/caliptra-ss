@@ -66,14 +66,17 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
   time anchor_ps = 0;
   bit badcrc_injected, badcrc_timeout_seen, badcrc_predictor_seen;
   bit badcrc_pending_sram_checked, badcrc_final_sram_checked;
+  bit silence_closed, silence_tx_target;
   bit final_sram_checked;
 
   // Write-mode wire and SRAM evidence after the final SETUP ACK.
   bit write_tx_target, write_data_seen, write_status_data_seen;
   svt_usb_packet::pid_name_enum write_token_pid;
-  int unsigned write_pre_w1c_naks, write_ping_acks;
+  time write_token_eop_ps = 0;
+  int unsigned write_pre_w1c_naks, write_armed_pre_w1c_naks, write_ping_acks;
   bit write_early_accept_seen, write_out_accepted, write_status_acked;
   bit write_out_sram_checked, write_post_setup_sram_checked;
+  time write_out_armed_ps = 0;
   time write_out_ack_eop_ps = 0, write_status_ack_eop_ps = 0;
 
   // Replace-mode wire evidence while SETUP A is pending before SETUP B.
@@ -213,6 +216,12 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       pkt.device_address,pkt.ept_num,usb_time_ps($realtime)))
   endfunction
 
+  function bit ocp_check_is_transaction_token(svt_usb_packet pkt);
+    // PING opens a transaction despite its Special PID (USB 2.0 Table 8-1).
+    return (pkt.pid_type == svt_usb_packet::TOKEN && pkt.pid_name !== svt_usb_packet::SOF) ||
+           (pkt.pid_type == svt_usb_packet::SPECIAL && pkt.pid_name === svt_usb_packet::PING);
+  endfunction
+
   virtual function void usb_20_tx_packet_started(svt_usb_link_monitor link_mon,
                                                  svt_usb_packet pkt);
     if (address == 0 || wire_state == WIRE_DONE) return;
@@ -222,8 +231,14 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       wire_state = DATA0_EOP;
       return;
     end
-    // A periodic SOF neither acknowledges nor retries the bad SETUP.
-    if (wire_state == WAIT_SILENCE && pkt.pid_name === svt_usb_packet::SOF) return;
+    if (wire_state == WAIT_SILENCE) begin
+      // Only a non-SOF host packet ends response attribution to the bad DATA0.
+      if (pkt.pid_name === svt_usb_packet::SOF) return;
+      silence_closed = 1;
+      if (ocp_check_is_transaction_token(pkt))
+        silence_tx_target = (pkt.device_address === address && pkt.ept_num === 0);
+      if (!silence_tx_target) return;
+    end
     if (wire_state == WAIT_REPLACE_SETUP &&
         !(pkt.pid_name === svt_usb_packet::SETUP &&
           pkt.device_address === address && pkt.ept_num === 0))
@@ -242,7 +257,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       if (!badcrc_pending_sram_checked)
         `uvm_fatal("OCP_PEER_BADCRC", "Missing pending SRAM sample before the clean retry")
       `uvm_info("OCP_PEER_BADCRC",$sformatf(
-        "native=%0d request=%s attempt=2 no DUT response before attempt=3 SETUP",
+        "native=%0d request=%s attempt=2 no DUT response to CRC-bad SETUP",
         ocp_get_attempt_native_id(2),request_mode),UVM_NONE)
     end
     wire_attempt++;
@@ -293,10 +308,10 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
   endfunction
 
   function void ocp_observe_write_tx_ended(svt_usb_packet pkt);
-    if (pkt.pid_type == svt_usb_packet::TOKEN) begin
-      if (pkt.pid_name === svt_usb_packet::SOF) return;
+    if (ocp_check_is_transaction_token(pkt)) begin
       write_tx_target = (pkt.device_address === address && pkt.ept_num === 0);
       write_token_pid = pkt.pid_name;
+      write_token_eop_ps = usb_time_ps($realtime);
       write_data_seen = 0;
       write_status_data_seen = 0;
       if (write_tx_target && pkt.pid_name === svt_usb_packet::SETUP)
@@ -326,10 +341,23 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       write_status_ack_eop_ps = usb_time_ps($realtime);
       wire_state = WIRE_DONE;
       `uvm_info("OCP_PEER_WRITE",$sformatf(
-        "native=%0d STATUS ACKed eop_ps=%0d out_ack_eop_ps=%0d setup_w1c_complete_ps=%0d pre_w1c_naks=%0d ping_acks=%0d",
+        {"native=%0d STATUS ACKed eop_ps=%0d out_ack_eop_ps=%0d setup_w1c_complete_ps=%0d ",
+         "pre_w1c_naks=%0d armed_pre_w1c_naks=%0d ping_acks=%0d"},
         native_id,write_status_ack_eop_ps,write_out_ack_eop_ps,clear_ps[1],
-        write_pre_w1c_naks,write_ping_acks),UVM_NONE)
+        write_pre_w1c_naks,write_armed_pre_w1c_naks,write_ping_acks),UVM_NONE)
     end
+  endfunction
+
+  function void ocp_record_write_out_arm();
+    write_out_armed_ps = usb_time_ps($realtime);
+  endfunction
+
+  function void ocp_observe_write_nak();
+    if (clear_ps[1] != 0) return;
+    write_pre_w1c_naks++;
+    // The opener token must follow EP0 OUT arm completion, with no in-flight SETUP clear.
+    if (write_out_armed_ps != 0 && write_token_eop_ps > write_out_armed_ps && !w1c_busy[1])
+      write_armed_pre_w1c_naks++;
   endfunction
 
   function void ocp_observe_write_rx_ended(svt_usb_packet pkt);
@@ -342,7 +370,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       if (!write_data_seen)
         `uvm_fatal("OCP_PEER_WRITE", "RX handshake for DEV1 vendor write OUT without DATA1")
       if (pid === svt_usb_packet::NAK) begin
-        if (clear_ps[1] == 0) write_pre_w1c_naks++;
+        ocp_observe_write_nak();
       end else if (pid inside {svt_usb_packet::ACK,svt_usb_packet::NYET}) begin
         if (clear_ps[1] == 0 || w1c_busy[1] || eop_ps < clear_ps[1]) begin
           write_early_accept_seen = 1;
@@ -361,7 +389,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       end
     end else if (write_token_pid == svt_usb_packet::PING) begin
       if (pid === svt_usb_packet::NAK) begin
-        if (clear_ps[1] == 0) write_pre_w1c_naks++;
+        ocp_observe_write_nak();
       end else if (pid === svt_usb_packet::ACK) begin
         if (clear_ps[1] == 0 || w1c_busy[1] || eop_ps < clear_ps[1]) begin
           write_early_accept_seen = 1;
@@ -400,7 +428,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       return;
     end
     if (wire_state == WAIT_REPLACE_SETUP) begin
-      if (pkt.pid_type == svt_usb_packet::TOKEN && pkt.pid_name !== svt_usb_packet::SOF) begin
+      if (ocp_check_is_transaction_token(pkt)) begin
         replace_tx_target = (pkt.device_address === address && pkt.ept_num === 0);
         replace_token_pid = pkt.pid_name;
         if (replace_tx_target && pkt.pid_name !== svt_usb_packet::IN)
@@ -409,7 +437,8 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       end
       return;
     end
-    if (wire_state == WAIT_SILENCE && pkt.pid_name === svt_usb_packet::SOF) return;
+    if (wire_state == WAIT_SILENCE &&
+        (pkt.pid_name === svt_usb_packet::SOF || !silence_tx_target)) return;
     if (wire_state == SETUP_EOP) begin
       // USB 2.0 Table 8-1: SETUP PID d has check nibble 2.
       if (pkt.get_pid_name_val() !== svt_usb_packet::SETUP ||
@@ -444,6 +473,8 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         if (!badcrc_injected || pkt.get_crc16_val(1) !== BADCRC_VALUE)
           `uvm_fatal("OCP_PEER_BADCRC", "Link TX EOP did not report the selected invalid CRC16")
         // USB 2.0 8.5.3 and 8.7.1 Table 8-8: discard and send no handshake.
+        silence_closed = 0;
+        silence_tx_target = 1;
         wire_state = WAIT_SILENCE;
         `uvm_info("OCP_PEER_BADCRC",$sformatf(
           "native=%0d request=%s attempt=2 TX EOP label=%s payload=%016h bad_crc16=%04h at_ps=%0d",
@@ -461,7 +492,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
 
   virtual function void usb_20_rx_packet_started(svt_usb_link_monitor link_mon,
                                                  svt_usb_packet pkt);
-    if (wire_state == WAIT_SILENCE)
+    if (wire_state == WAIT_SILENCE && !silence_closed)
       `uvm_fatal("OCP_PEER_BADCRC", "DUT response SOP after CRC-bad SETUP DATA0")
     if (wire_state == WAIT_REPLY) wire_state = REPLY_EOP;
   endfunction
@@ -487,6 +518,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       `uvm_fatal("OCP_PEER_REPLACE",$sformatf(
         "Held SETUP A received %s instead of NAK before SETUP B",pid.name()))
     end
+    if (wire_state == WAIT_SILENCE && silence_closed) return;
     // The link monitor can report handshake EOP without a usable SOP callback.
     if (!(wire_state inside {WAIT_REPLY,REPLY_EOP})) ocp_check_intervening_packet("RX EOP",pkt);
     // Snapshot scalars on the link callback, never keep the mutable RX descriptor.
@@ -687,11 +719,12 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         !badcrc_predictor_seen || !badcrc_pending_sram_checked || !badcrc_final_sram_checked))
       `uvm_fatal("OCP_PEER_BADCRC", "Missing selected injection, timeout, discard, or SRAM evidence")
     if (request_mode == "write" &&
-        (write_pre_w1c_naks == 0 || write_early_accept_seen || !write_out_accepted ||
+        (write_armed_pre_w1c_naks == 0 || write_early_accept_seen || !write_out_accepted ||
          !write_out_sram_checked || !write_post_setup_sram_checked || !write_status_acked))
       `uvm_fatal("OCP_PEER_WRITE",$sformatf(
-        "Missing vendor write evidence: pre_w1c_naks=%0d early_accept=%0b out_ack=%0b out_sram=%0b post_setup_sram=%0b status_ack=%0b",
-        write_pre_w1c_naks,write_early_accept_seen,write_out_accepted,
+        {"Missing vendor write evidence: armed_pre_w1c_naks=%0d early_accept=%0b ",
+         "out_ack=%0b out_sram=%0b post_setup_sram=%0b status_ack=%0b"},
+        write_armed_pre_w1c_naks,write_early_accept_seen,write_out_accepted,
         write_out_sram_checked,write_post_setup_sram_checked,write_status_acked))
     if (request_mode == "replace" &&
         (replace_native_id == 0 || replace_native_id == native_id))
