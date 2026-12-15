@@ -240,6 +240,7 @@ Caliptra Subsystem includes:
 
 # Integration Considerations
 
+## Permitted RTL modifications
 By performing these design and verification tasks, the integrator ensures that the Caliptra Subsystem is properly integrated and can function as intended within the larger system. Several files contain code that may be specific to an integrator's implementation and should be overridden. This overridable code is either configuration parameters with integrator-specific values or modules that implement process-specific functionality. Code in these files should be modified or replaced by integrators using components from the cell library of their fabrication vendor. The following table describes recommended modifications for each file.
 
 | File | Description |
@@ -275,6 +276,9 @@ insertion must connect the test enable of each technology clock gate.
 [Caliptra Core RTL modifications](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md#integrator-rtl-modification-requirements)
 
 It is mandatory that any build processes used (e.g. simulation, lint, synthesis) define the Verilog macro `CALIPTRA_MODE_SUBSYSTEM`, as described in the [Caliptra Core Integration Specification](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md). This ensures that Caliptra provides all Subsystem-related features and configuration. Example build scripts provided in the Caliptra Subsystem repository (such as [Makefile](../tools/scripts/Makefile)) demonstrate how this might be performed.
+
+## Prohibited RTL modifications
+All other modifications to Caliptra Subsystem RTL are prohibited. Caliptra Subsystem must be integrated with the source code as-is. In case any filename collisions are encountered, integrators are advised to use a synthesis flow that permits standalone or out-of-context synthesis flows on Caliptra Subsystem. Integrators must not modify Caliptra Subsystem RTL filenames, module references, function names, or any other applicable code to resolve filename collisions.
 
 ## Design Considerations
 
@@ -3508,7 +3512,7 @@ Synthesis has been performed at CALIPTRA_SS_WRAPPER level which encompasses the 
 - *caliptra_ss_top*
 - Memories instantiated outside using tech specific macros
 
-Design converges at 400MHz 0.72V using an industry standard, advanced technology node as of 2025 April.
+Design converges at 400MHz 0.72V using an industry standard, advanced technology node as of 2026 December.
 
 ## Recommended LINT rules
 
