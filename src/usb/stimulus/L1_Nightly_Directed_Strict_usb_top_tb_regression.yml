@@ -37,6 +37,7 @@ contents:
         - ../tests/usb_hs_dma_address_sweep.yml
         - ../tests/usb_hs_hub_image_frontdoor_init.yml
         - ../tests/usb_fs_hub_image_frontdoor_init.yml
+        - ../tests/usb_ulpi_fs_hub_image_frontdoor_init.yml
         - ../tests/usb_ocp_fsm_transitions_native.yml
         - ../tests/usb_ocp_fsm_transitions_general.yml
         - ../tests/usb_ocp_tx_setup.yml

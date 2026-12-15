@@ -18,12 +18,13 @@
 // CLK, which stops while the transceiver drives SuspendM low (ULPI 1.1 3.7.1.1:
 // the output clock stops while the PHY is suspended), and the transceiver's
 // ULPICLOCK clocks the link. All bus activity, including suspend, resume and
-// reset, comes from SVT sequences;
-// nothing here overrides the transceiver. While UTMI is selected the
+// reset, comes from SVT sequences. POR setup below corrects only the
+// Function Control reset value. While UTMI is selected the
 // transceiver is held in ULPIPOR and usb_top_tb ties the DUT ulpi_clk low.
 `define USB_VIP_UTMI usb_20_ulpi_if.utmi_dut_mac_if
 `define USB_VIP_ULPI usb_20_ulpi_if.ulpi_dut_mac_if
   wire [7:0] ulpi_phy_data, ulpi_phy_oe;
+  wire ulpi_phy_por = !bus_reset_n || !usb_ulpi_selected;
   `define USB_CORE dut.u_hub_compound
   bit check_suspend_request = $test$plusargs("USB_CHECK_ULPI_SUSPEND_REQUEST");
   ap_suspend_request_mode: assert property (@(posedge `USB_CORE.usb_pie_1.pie_clk)
@@ -59,7 +60,7 @@
 
   svt_usb_phy_ulpi ulpi_phy (
     .usb_20_ulpi_if(usb_20_ulpi_if),
-    .ULPIPOR(!bus_reset_n || !usb_ulpi_selected),
+    .ULPIPOR(ulpi_phy_por),
     .DDRMODE(ulpi_ddr),
     .PHYCLOCK(`USB_VIP_UTMI.CLK),
     .ULPICLOCK(`USB_VIP_ULPI.clock),
@@ -102,5 +103,11 @@
     .BYPASSDMENB(), .BYPASSSEL(), .FSXCVROWNER(), .TXENABLEN(), .FSDATAEXT(), .FSSE0EXT(),
     .EXTREGWRENB(), .EXTREGADDR(), .SCANNSO(), .SCANPSO()
   );
+
+  // The model starts TermSelect at 1; ULPI 1.1 Table 22 requires 0.
+  // Deposit after POR so later link writes retain control of the register.
+  always @(negedge ulpi_phy_por) begin
+    ulpi_phy.ulpi_reg[8'h04][2] = 1'b0;
+  end
 `undef USB_VIP_ULPI
 `undef USB_VIP_UTMI
