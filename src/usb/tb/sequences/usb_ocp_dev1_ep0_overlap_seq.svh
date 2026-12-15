@@ -14,17 +14,20 @@
 
 class usb_ocp_dev1_ep0_overlap_seq extends usb_ocp_bringup_seq;
   `uvm_object_utils(usb_ocp_dev1_ep0_overlap_seq)
+  usb_ocp_scoreboard scoreboard;
 
   function new(string name = "usb_ocp_dev1_ep0_overlap_seq");
     super.new(name);
   endfunction
 
   virtual function usb_ocp_base_host_seq ocp_prepare_host();
-    return usb_ocp_dev1_ep0_host_seq::type_id::create("host");
+    usb_ocp_dev1_ep0_host_seq host;
+    host = usb_ocp_dev1_ep0_host_seq::type_id::create("host");
+    host.scoreboard = scoreboard;
+    return host;
   endfunction
 
   task body();
-    usb_ocp_scoreboard scoreboard;
     if (!uvm_config_db#(usb_ocp_scoreboard)::get(p_sequencer,"","ocp_scoreboard",scoreboard))
       `uvm_fatal("OCP_INTERLEAVE", "Missing mandatory overlap checker")
     scoreboard.model.require_dev1_ep0_overlap = 1;

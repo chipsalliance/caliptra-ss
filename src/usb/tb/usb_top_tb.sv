@@ -432,6 +432,11 @@ module usb_top_tb;
   // Select AXI frequency once; the modeled PHY owns the DUT's gated UTMI CLK.
   initial begin : generate_bus_clock
     int unsigned frequency_mhz;
+    int unsigned min_mhz;
+    int unsigned clock_select;
+    string requested_mhz;
+    string requested_min_mhz;
+    bit forced;
     realtime half_period;
     realtime phase_offset;
     string selected_test;
@@ -439,7 +444,35 @@ module usb_top_tb;
     // 1ns to separate clock edges when phases align.
     phase_offset = 1ns;
 
-    case ($urandom_range(2, 0))
+    min_mhz = 60;
+    if ($test$plusargs("usb_axi_clk_min_mhz")) begin
+      void'($value$plusargs("usb_axi_clk_min_mhz=%s", requested_min_mhz));
+      case (requested_min_mhz)
+        "60": min_mhz = 60;
+        "400": min_mhz = 400;
+        "800": min_mhz = 800;
+        default: `uvm_fatal("USB_TOP", "+usb_axi_clk_min_mhz must be exactly 60, 400, or 800")
+      endcase
+    end
+
+    forced = $test$plusargs("usb_axi_clk_mhz");
+    if (forced) begin
+      void'($value$plusargs("usb_axi_clk_mhz=%s", requested_mhz));
+      case (requested_mhz)
+        "60": clock_select = 0;
+        "400": clock_select = 1;
+        "800": clock_select = 2;
+        default: `uvm_fatal("USB_TOP", "+usb_axi_clk_mhz must be exactly 60, 400, or 800")
+      endcase
+    end else if (min_mhz == 800) begin
+      clock_select = 2;
+    end else if (min_mhz == 400) begin
+      clock_select = $urandom_range(2, 1);
+    end else begin
+      clock_select = $urandom_range(2, 0);
+    end
+
+    case (clock_select)
       0: begin
         frequency_mhz = 60;
         half_period = USB_PHY_CLOCK_HALF_PERIOD;
@@ -453,6 +486,12 @@ module usb_top_tb;
         half_period = USB_AXI_FAST_CLOCK_PERIOD / 4.0;
       end
     endcase
+    if (forced && frequency_mhz < min_mhz) begin
+      `uvm_fatal("USB_TOP", $sformatf("+usb_axi_clk_mhz=%0d is below +usb_axi_clk_min_mhz=%0d",
+                                    frequency_mhz, min_mhz))
+    end
+    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns forced=%0b min=%0dMHz",
+                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns, forced, min_mhz), UVM_LOW)
     if ($test$plusargs("usb_ocp_warm_reset_60mhz")) begin
       if (!$value$plusargs("UVM_TESTNAME=%s",selected_test) ||
           selected_test != "usb_ocp_warm_reset_test")
