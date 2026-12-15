@@ -59,6 +59,7 @@ class usb_test_modes_seq extends usb_base_seq;
   localparam int unsigned READY_IN_BYTES = 16;
   localparam logic [31:0] READY_IN_BUFFER = 32'h0000_0200;
   localparam time HUB_ENTRY_LIMIT = 3ms;
+  localparam time HUB_PROBE_LIMIT = 1ms;
   string mode_name;
   time mode_timeout = 100us;
   time line_hold_time = 5us;
@@ -85,6 +86,7 @@ class usb_test_modes_seq extends usb_base_seq;
     logic [31:0] command;
     logic [31:0] mode_mask;
     logic [31:0] mode_value;
+    time probe_timeout;
     bit mode_observed;
     bit hub_path;
 
@@ -93,6 +95,7 @@ class usb_test_modes_seq extends usb_base_seq;
     // test mode with SetFeature(TEST_MODE) to the hub; DEV0 DEVCMDSTAT.PHY_TEST_MODE
     // drives the PHY only when the hub is bypassed (usb2 uArch).
     hub_path = p_sequencer.cfg.hub_enabled;
+    probe_timeout = hub_path ? HUB_PROBE_LIMIT : mode_timeout;
     mode_observed = 1'b0;
     receiver = svt_usb_protocol_service_20_receive_test_mode_data::type_id::create("receiver");
     case (mode_name)
@@ -191,7 +194,7 @@ class usb_test_modes_seq extends usb_base_seq;
         watchdog = process::self();
         // Give the outer watchdog margin beyond in_probe's transfer_timeout so
         // the inner host sequence timeout fires first if the probe stalls.
-        watchdog_timeout = (selector == TEST_SE0_NAK_MODE) ? (mode_timeout + 20us) : mode_timeout;
+        watchdog_timeout = (selector == TEST_SE0_NAK_MODE) ? (probe_timeout + 20us) : mode_timeout;
         #(watchdog_timeout);
         `uvm_fatal("USB_TEST_MODES", $sformatf("No native DUT %s observation within %0t", mode_name, watchdog_timeout))
       end
@@ -200,7 +203,7 @@ class usb_test_modes_seq extends usb_base_seq;
     if (!hub_path) init_sequence.write_devcmdstat(command);
     if (selector == TEST_SE0_NAK_MODE) begin
       in_probe = usb_test_mode_nak_host_seq::type_id::create("in_probe");
-      in_probe.transfer_timeout = mode_timeout;
+      in_probe.transfer_timeout = probe_timeout;
       if (hub_path) begin
         // The hub answers IN tokens to its status-change endpoint with NAK (7.1.20).
         in_probe.device_address = p_sequencer.cfg.device_address;

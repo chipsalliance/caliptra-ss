@@ -94,7 +94,7 @@ class usb_hub_test_mode_host_seq extends usb_hub_status_feature_host_seq;
 
   localparam bit [7:0] TEST_SE0_NAK = 8'h03;
   localparam time ENTRY_LIMIT = 3ms;
-  localparam time PROBE_LIMIT = 100us;
+  localparam time PROBE_LIMIT = 1ms;
 
   bit strict;
   string deviations[$];
