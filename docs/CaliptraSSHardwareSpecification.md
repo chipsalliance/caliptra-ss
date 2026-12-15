@@ -375,6 +375,10 @@ Batch availability is not an activation request. Caliptra may drain batches
 before activation, but ROM and runtime firmware must wait for `image_activated`
 before processing the image, including authentication and activation. The host
 can request activation after the complete image has been transferred.
+On USB, `image_activated` shows only that the stored activation byte is `0x0f`.
+It does not show that the image is complete or that the host write completed
+without a STALL. Caliptra firmware must treat it as an untrusted request; see
+the [Caliptra firmware procedure](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#caliptra-firmware-drain-and-process-the-image).
 
 The selected USB and I3C Recovery interfaces provide Caliptra with common
 register offsets and the `payload_available` and `image_activated` indications.
@@ -393,6 +397,13 @@ They do not imply identical physical base addresses, host protocols, optional
 commands, diagnostics, or access side effects. Both transports report an
 activation request when `RECOVERY_CTRL.ACTIVATE_REC_IMG` holds `0x0f`, and
 firmware acknowledges that request by writing `0x0f` to the field.
+USB does not enforce the MCU access subset of
+[architectural requirement 7](#caliptra-subsystem-architectural-requirements)
+in hardware. Every identity authorized on the Combo interface, including MCU,
+has the same access to all Recovery registers. This includes
+`INDIRECT_FIFO_DATA` reads, which remove image DWORDs, and writes to
+`INDIRECT_FIFO_CTRL` and `CALIPTRA_CTRL` (see
+[Ownership and access](#ownership-and-access)).
 
 OCP Recovery v1.1 section 9.2 defines `RECOVERY_CTRL.ACTIVATE_REC_IMG` and
 `DEVICE_RESET.RESET_CTRL` as requests that the device clears. On USB, a
