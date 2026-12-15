@@ -218,7 +218,7 @@ jobs:
       - name: Run Source Marker Check
         run: >-
           python3 "$GITHUB_WORKSPACE/tools/scripts/find_fixmes.py"
-          --release 2.1
+          --release 2.2
           --waivers "$GITHUB_WORKSPACE/.github/workflow_metadata/fixme_waivers.yml"
           --exclude .github
           --exclude tools/scripts/find_fixmes.py

@@ -33,9 +33,9 @@ Simulation:
  - Synopsys VCS with Verdi
    - `Version Y-2026.03-SP1`
  - Synopsys VIP
-   - `2025.06` SVT USB VIP
+   - `X-2025.12` SVT USB VIP
  - Mentor Graphics AVERY
-   - `avery/2025.1_20250313` AXI interconnect and I3C VIP
+   - `avery/2025.2` AXI interconnect and I3C VIP
  - ARM AXI Protocol Checker
    - `BP063-BU-01000-r0p1-00rel0` Axi4PC.sv must be acquired from the ARM website
  - UVM installation
@@ -50,7 +50,7 @@ GCC:
 
 CDC:
  - Questa CDC
-   - `2023.4_3 5762808 linux_x86_64 29-Feb-2024`
+   - `2025.1_1`
 
 RDC:
  - Real Intent Meridian
