@@ -189,7 +189,7 @@ class usb_axi_combo_access_seq extends usb_axi_bridge_base_seq;
     written = make_request(label, offset, 1'b1, $urandom(), beats, 2, burst);
     issue_request(written);
     if (!check_response(written)) return;
-    // Linear readback prevents matching WRAP write/read address bugs from canceling.
+    // Linear readback prevents matching WRAP write/read address errors from canceling.
     if (burst == COMBO_WRAP) begin
       readback = linear_footprint(written, 1'b0);
       issue_request(readback);

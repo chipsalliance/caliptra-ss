@@ -90,7 +90,7 @@
 //   after ClearFeature(PORT_SUSPEND)    bit 2 = 0, bit 18 = 1
 //   after ClearFeature(C_PORT_SUSPEND)  bit 18 = 0
 // Checking bit 18 = 0 after the Set is not pedantry: expecting it to be 1
-// there would file a phantom bug against spec-correct RTL.
+// there would report a false failure against spec-correct RTL.
 //
 // Port status word bit numbering (GEN_HUB_PORT_STATUS, usb_app_hw_hub.m.vhdl):
 //   bit  0 connect, bit 1 enable, bit 2 suspend, bit 8 power (hardwired 1),

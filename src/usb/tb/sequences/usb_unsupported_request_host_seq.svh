@@ -50,6 +50,15 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
   svt_usb_types::setup_data_bmrequesttype_dir_enum request_direction = svt_usb_types::HOST_TO_DEVICE;
   svt_usb_types::setup_data_bmrequesttype_type_enum request_type = svt_usb_types::STANDARD;
   svt_usb_types::setup_data_bmrequesttype_recipient_enum request_recipient = svt_usb_types::BMREQ_DEVICE;
+  // 1: a completion other than STALL is fatal. 0: report it in stalled and let the caller judge.
+  bit expect_stall_only = 1'b1;
+  bit stalled;
+  // Completed with ACCEPT and no error results. With expect_stall_only = 0, a request
+  // can be neither accepted nor stalled (for example NAKs until the host gives up).
+  bit accepted;
+  // results_status bit 5: the transfer ended on a zero-length packet, the normal
+  // Status stage of a request without a Data stage.
+  localparam bit [`SVT_USB_RESULTS_STATUS_SIZE - 1:0] RESULTS_ZLP_END = 'h20;
 
   function new(string name = "usb_unsupported_request_host_seq");
     super.new(name);
@@ -127,8 +136,15 @@ class usb_unsupported_request_host_seq extends usb_host_base_seq;
     end
     expected_stall_results = '0;
     expected_stall_results[SVT_USB_RESULTS_STALL_BIT] = 1'b1;
-    if (completed_transfer.status !== svt_sequence_item::ABORTED ||
-        completed_transfer.results_status !== expected_stall_results) begin
+    stalled = completed_transfer.status === svt_sequence_item::ABORTED && completed_transfer.results_status === expected_stall_results;
+    accepted = completed_transfer.status === svt_sequence_item::ACCEPT && (completed_transfer.results_status & ~RESULTS_ZLP_END) === '0;
+    if (!stalled && !expect_stall_only) begin
+      completed = 1'b1;
+      `uvm_info(report_id(), $sformatf("Request was not STALLed: status=%s results=0x%0h",
+        completed_transfer.status.name(), completed_transfer.results_status), UVM_LOW)
+      return;
+    end
+    if (!stalled) begin
       `uvm_fatal(
         report_id(),
         $sformatf(

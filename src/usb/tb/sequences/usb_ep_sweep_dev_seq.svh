@@ -66,7 +66,7 @@ class usb_ep_sweep_dev_seq extends usb_packet_buffer_seq;
   endfunction
 
   // Arm a software-owned entry by read-modify-write so firmware-set Stall,
-  // TR and TV from a halt request are kept (PG 4.2.3).
+  // and TR from a halt request are kept (PG 4.2.3).
   task arm_owned(usb_endpoint_cfg endpoint, int unsigned bytes, logic [31:0] buffer, output usb_ep_entry_t armed);
     usb_ep_entry_t entry;
 

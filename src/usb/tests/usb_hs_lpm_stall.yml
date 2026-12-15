@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hub bypass: LPM HIRD 0..15 sweep where DEV0 answers every LPM token with STALL
+# (LPM_SUP = 0 or a reserved bLinkState; L1 is not supported, usb2#167).
+---
+seed: 1
+testname: usb_hs_lpm_stall
+plusargs:
+  - '+UVM_TESTNAME=usb_lpm_stall_test'
+  - '+usb_speed=HS'
+  - '+usb_hub=0'

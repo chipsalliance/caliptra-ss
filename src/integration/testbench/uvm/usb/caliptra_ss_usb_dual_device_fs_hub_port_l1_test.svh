@@ -43,7 +43,7 @@
 // same scaledown preset. This suite is EP0-only (hub class requests plus
 // enumeration control transfers) and allocates no extra endpoints, so the
 // endpoint_cfg[2] entry and the allow_aligned_transfer_without_zero_length
-// workaround from that test do not apply. The two endpoint entries shared_cfg
+// setting from that test do not apply. The two endpoint entries shared_cfg
 // does allocate by default must still both be re-stamped: see the comment at
 // the endpoint block below.
 // =============================================================================

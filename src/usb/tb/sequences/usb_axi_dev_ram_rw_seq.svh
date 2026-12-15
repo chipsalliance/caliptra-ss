@@ -178,7 +178,7 @@ class usb_axi_dev_ram_rw_seq extends usb_axi_bridge_base_seq;
 
     send_ram_request(c, 1'b1, request);
     if (!check_write(request, c)) return;
-    // An ordered read after WRAP writes prevents matching address bugs from canceling.
+    // An ordered read after WRAP writes prevents matching address errors from canceling.
     if (c.burst == RAM_WRAP) begin
       span = footprint(c);
       send_ram_request(span, 1'b0, request);

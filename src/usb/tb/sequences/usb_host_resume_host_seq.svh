@@ -38,7 +38,7 @@ class usb_host_resume_host_seq extends usb_host_base_seq;
     return "USB_HOST_RESUME_HOST";
   endfunction
 
-  // Retain SVT's service-response workaround only during a native service lifetime.
+  // Keep SVT's service-response catcher installed only during a native service lifetime.
   // The installed catcher's slash-less regex is a glob under UVM1800.2; never
   // suppress requested transfer responses or protocol/link/PHY diagnostics.
   task run_native_service(uvm_sequence_base service_sequence, uvm_sequencer_base service_sequencer);
