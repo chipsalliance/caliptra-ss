@@ -490,17 +490,17 @@ module usb_top_tb;
       `uvm_fatal("USB_TOP", $sformatf("+usb_axi_clk_mhz=%0d is below +usb_axi_clk_min_mhz=%0d",
                                     frequency_mhz, min_mhz))
     end
-    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns forced=%0b min=%0dMHz",
-                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns, forced, min_mhz), UVM_LOW)
     if ($test$plusargs("usb_ocp_warm_reset_60mhz")) begin
       if (!$value$plusargs("UVM_TESTNAME=%s",selected_test) ||
           selected_test != "usb_ocp_warm_reset_test")
         `uvm_fatal("USB_TOP", "The warm-reset clock profile requires its owning test")
+      if (forced || min_mhz > 60)
+        `uvm_fatal("USB_TOP", "The warm-reset 60 MHz profile conflicts with +usb_axi_clk_mhz/+usb_axi_clk_min_mhz")
       frequency_mhz = 60;
       half_period = USB_PHY_CLOCK_HALF_PERIOD;
     end
-    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns",
-                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns), UVM_LOW)
+    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns forced=%0b min=%0dMHz",
+                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns, forced, min_mhz), UVM_LOW)
     #(phase_offset);
     forever #(half_period) bus_clk = ~bus_clk;
   end
