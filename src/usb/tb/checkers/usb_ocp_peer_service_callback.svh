@@ -19,6 +19,8 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
   // Compare the two runs' interval_ps values at this same tolerance, not twice it.
   localparam time SOP_TOLERANCE_PS = 2084; // One nominal HS bit, rounded up.
   localparam time HS_RX_TX_MIN_PS = 16667; // USB 2.0 7.1.18.2: eight HS bits.
+  // USB 2.0 7.1.18.2: a host separates its own consecutive HS packets by at least 88 bits.
+  localparam int unsigned HS_TX_TX_MIN_BITS = 88;
   localparam realtime HS_BIT = 1us / 480.0;
   localparam int unsigned HS_TOKEN_BITS = 64; // 32 SYNC + 8 PID + 16 token + 8 EOP.
   // Observed SVT HS UTMI behavior: the requested gap excludes the 8-bit EOP.
@@ -64,8 +66,17 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
   time sop_ps[3] = '{default:0}, data_eop_ps[3] = '{default:0}, ack_eop_ps[3] = '{default:0};
   time token_eop_ps[3];
   time anchor_ps = 0;
+  // A microframe SOF may legally separate the first ACK from the retry SETUP.
+  bit anchor_sof_seen;
+  time anchor_sof_eop_ps = 0;
   bit badcrc_injected, badcrc_timeout_seen, badcrc_predictor_seen;
   bit badcrc_pending_sram_checked, badcrc_final_sram_checked;
+  // DUT packet-SRAM port writes to the DEV1 SETUP word. Identical retry bytes
+  // make SRAM contents alone blind to a write of the CRC-bad DATA0.
+  virtual usb_packet_memory_monitor_if sram_vif;
+  logic [31:0] setup_sram_word;
+  int unsigned badcrc_setup_writes_at_eop;
+  bit badcrc_sram_write_checked;
   bit silence_closed, silence_tx_target;
   bit final_sram_checked;
 
@@ -73,7 +84,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
   bit write_tx_target, write_data_seen, write_status_data_seen;
   svt_usb_packet::pid_name_enum write_token_pid;
   time write_token_eop_ps = 0;
-  int unsigned write_pre_w1c_naks, write_armed_pre_w1c_naks, write_ping_acks;
+  int unsigned write_pre_w1c_naks, write_armed_out_naks, write_armed_ping_naks, write_ping_acks;
   bit write_early_accept_seen, write_out_accepted, write_status_acked;
   bit write_out_sram_checked, write_post_setup_sram_checked;
   time write_out_armed_ps = 0;
@@ -209,6 +220,27 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     return real'(target_sop_ps-anchor_ps-eop_offset_ps);
   endfunction
 
+  // After an intervening SOF the retry follows a host packet, so the same-source
+  // gap applies. Keep the retry SOP at or after the modeled target when possible;
+  // return 0 to keep the VIP default when the target already lies inside the minimum gap.
+  function real ocp_get_sof_retry_delay_ps();
+    time target_sop_ps, eop_offset_ps, min_gap_ps, gap_ps;
+    if (wire_state != ACK_ANCHOR || !anchor_sof_seen || anchor_sof_eop_ps == 0)
+      `uvm_fatal("OCP_PEER_ANCHOR",$sformatf(
+        "%s native=%0d retry after SOF lacks a completed SOF anchor: sof_eop_ps=%0d",
+        mode,native_id,anchor_sof_eop_ps))
+    target_sop_ps = sop_ps[0] + RETRY_TARGET_PS;
+    eop_offset_ps = usb_time_ps(VIP_IPD_EOP_BITS * HS_BIT);
+    min_gap_ps = usb_time_ps(HS_TX_TX_MIN_BITS * HS_BIT);
+    anchor_ps = anchor_sof_eop_ps;
+    if (anchor_sof_eop_ps + eop_offset_ps + min_gap_ps >= target_sop_ps) return 0;
+    gap_ps = target_sop_ps - anchor_sof_eop_ps - eop_offset_ps;
+    `uvm_info("OCP_PEER_ANCHOR",$sformatf(
+      "%s native=%0d sof_eop_ps=%0d requested_same_source_gap_ps=%0d",
+      mode,native_id,anchor_sof_eop_ps,gap_ps),UVM_NONE)
+    return real'(gap_ps);
+  endfunction
+
   function void ocp_check_intervening_packet(string direction, svt_usb_packet pkt);
     `uvm_fatal(wire_state == ACK_ANCHOR ? "OCP_PEER_ANCHOR" : "OCP_PEER_WIRE",$sformatf(
       "%s native=%0d attempt=%0d state=%s intervening %s %s addr=%0d ep=%0d at_ps=%0d",
@@ -229,6 +261,14 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     if (wire_state == WRITE_DATA_STATUS) return;
     if (wire_state == WAIT_DATA0 && pkt.pid_name === svt_usb_packet::DATA0) begin
       wire_state = DATA0_EOP;
+      return;
+    end
+    // USB 2.0 8.4.3.1: the host issues SOF every microframe, so one may separate
+    // the first ACK from the retry. It neither answers nor replaces the SETUP.
+    if (wire_state == ACK_ANCHOR && pkt.pid_name === svt_usb_packet::SOF) begin
+      if (anchor_sof_seen)
+        `uvm_fatal("OCP_PEER_ANCHOR", "More than one SOF between the first ACK and the retry SETUP")
+      anchor_sof_seen = 1;
       return;
     end
     if (wire_state == WAIT_SILENCE) begin
@@ -256,6 +296,11 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     if (wire_state == WAIT_SILENCE) begin
       if (!badcrc_pending_sram_checked)
         `uvm_fatal("OCP_PEER_BADCRC", "Missing pending SRAM sample before the clean retry")
+      // USB 2.0 8.5.3: the CRC-bad DATA0 is ignored, so it must not reach packet SRAM.
+      if (sram_vif.get_write_count(setup_sram_word) != badcrc_setup_writes_at_eop)
+        `uvm_fatal("OCP_PEER_BADCRC",$sformatf(
+          "DUT wrote DEV1 SETUP SRAM word 0x%0h for the CRC-bad DATA0: writes_at_eop=%0d now=%0d",
+          setup_sram_word,badcrc_setup_writes_at_eop,sram_vif.get_write_count(setup_sram_word)))
       `uvm_info("OCP_PEER_BADCRC",$sformatf(
         "native=%0d request=%s attempt=2 no DUT response to CRC-bad SETUP",
         ocp_get_attempt_native_id(2),request_mode),UVM_NONE)
@@ -284,11 +329,17 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         `uvm_error("OCP_PEER_REPLACE", "Replacement SETUP B did not follow SETUP A ACK")
       end
     end else if (spacing_ps < RETRY_TARGET_PS - SOP_TOLERANCE_PS ||
-        spacing_ps > RETRY_TARGET_PS + SOP_TOLERANCE_PS) begin
+        (!anchor_sof_seen && spacing_ps > RETRY_TARGET_PS + SOP_TOLERANCE_PS)) begin
       comparison_failed = 1;
       `uvm_error("OCP_PEER_TIMING",$sformatf(
-        "Modeled SETUP SOP interval outside the directed tolerance: phy_if=%s interval_ps=%0d target_ps=%0d delta_ps=%0d tolerance_ps=%0d",
-        phy_if.name(),spacing_ps,RETRY_TARGET_PS,longint'(spacing_ps)-longint'(RETRY_TARGET_PS),SOP_TOLERANCE_PS))
+        "Modeled SETUP SOP interval outside the directed tolerance: phy_if=%s interval_ps=%0d target_ps=%0d delta_ps=%0d tolerance_ps=%0d sof_eop_ps=%0d",
+        phy_if.name(),spacing_ps,RETRY_TARGET_PS,longint'(spacing_ps)-longint'(RETRY_TARGET_PS),SOP_TOLERANCE_PS,
+        anchor_sof_eop_ps))
+    end else if (anchor_sof_seen) begin
+      // A retry admitted after the microframe boundary may exceed the target, never precede it.
+      `uvm_info("OCP_PEER_TIMING",$sformatf(
+        "%s request=%s native=%0d retry followed SOF eop_ps=%0d interval_ps=%0d (no upper bound)",
+        mode,request_mode,native_id,anchor_sof_eop_ps,spacing_ps),UVM_NONE)
     end
     foreach (clears[i]) begin
       if (w1c_busy[i] || (ocp_hold_enabled() ?
@@ -342,22 +393,37 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       wire_state = WIRE_DONE;
       `uvm_info("OCP_PEER_WRITE",$sformatf(
         {"native=%0d STATUS ACKed eop_ps=%0d out_ack_eop_ps=%0d setup_w1c_complete_ps=%0d ",
-         "pre_w1c_naks=%0d armed_pre_w1c_naks=%0d ping_acks=%0d"},
-        native_id,write_status_ack_eop_ps,write_out_ack_eop_ps,clear_ps[1],
-        write_pre_w1c_naks,write_armed_pre_w1c_naks,write_ping_acks),UVM_NONE)
+         "armed_ps=%0d pre_w1c_naks=%0d armed_out_naks=%0d armed_ping_naks=%0d ping_acks=%0d"},
+        native_id,write_status_ack_eop_ps,write_out_ack_eop_ps,clear_ps[1],write_out_armed_ps,
+        write_pre_w1c_naks,write_armed_out_naks,write_armed_ping_naks,write_ping_acks),UVM_NONE)
     end
+  endfunction
+
+  // Firmware may program the data-stage OUT descriptor while the selected
+  // vendor-write SETUP is still held; this is an SRAM write, never a W1C.
+  function bit ocp_check_write_prearm_ready(logic setup_set);
+    return request_mode == "write" && ocp_hold_enabled() && ocp_service_active() &&
+           !hold_dispatch && write_out_armed_ps == 0 && data_eop_ps[0] != 0 &&
+           setup_set === 1'b1;
   endfunction
 
   function void ocp_record_write_out_arm();
     write_out_armed_ps = usb_time_ps($realtime);
+    `uvm_info("OCP_PEER_WRITE",$sformatf(
+      "native=%0d EP0 OUT armed_ps=%0d hold_dispatch=%0b",
+      native_id,write_out_armed_ps,hold_dispatch),UVM_NONE)
   endfunction
 
   function void ocp_observe_write_nak();
     if (clear_ps[1] != 0) return;
     write_pre_w1c_naks++;
     // The opener token must follow EP0 OUT arm completion, with no in-flight SETUP clear.
-    if (write_out_armed_ps != 0 && write_token_eop_ps > write_out_armed_ps && !w1c_busy[1])
-      write_armed_pre_w1c_naks++;
+    if (write_out_armed_ps == 0 || write_token_eop_ps <= write_out_armed_ps || w1c_busy[1])
+      return;
+    // After an OUT NAK a high-speed host returns to PING (USB 2.0 8.5.1.1), so
+    // only an armed OUT/DATA1 NAK shows that SETUP gating rejected data.
+    if (write_token_pid == svt_usb_packet::OUT) write_armed_out_naks++;
+    else write_armed_ping_naks++;
   endfunction
 
   function void ocp_observe_write_rx_ended(svt_usb_packet pkt);
@@ -439,6 +505,13 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     end
     if (wire_state == WAIT_SILENCE &&
         (pkt.pid_name === svt_usb_packet::SOF || !silence_tx_target)) return;
+    if (wire_state == ACK_ANCHOR && pkt.pid_name === svt_usb_packet::SOF) begin
+      anchor_sof_eop_ps = usb_time_ps($realtime);
+      `uvm_info("OCP_PEER_ANCHOR",$sformatf(
+        "%s native=%0d SOF between first ACK and retry: ack_eop_ps=%0d sof_eop_ps=%0d",
+        mode,native_id,ack_eop_ps[0],anchor_sof_eop_ps),UVM_NONE)
+      return;
+    end
     if (wire_state == SETUP_EOP) begin
       // USB 2.0 Table 8-1: SETUP PID d has check nibble 2.
       if (pkt.get_pid_name_val() !== svt_usb_packet::SETUP ||
@@ -473,6 +546,9 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         if (!badcrc_injected || pkt.get_crc16_val(1) !== BADCRC_VALUE)
           `uvm_fatal("OCP_PEER_BADCRC", "Link TX EOP did not report the selected invalid CRC16")
         // USB 2.0 8.5.3 and 8.7.1 Table 8-8: discard and send no handshake.
+        if (sram_vif == null)
+          `uvm_fatal("OCP_PEER_BADCRC", "Missing DEV1 packet-SRAM write monitor")
+        badcrc_setup_writes_at_eop = sram_vif.get_write_count(setup_sram_word);
         silence_closed = 0;
         silence_tx_target = 1;
         wire_state = WAIT_SILENCE;
@@ -670,6 +746,14 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         ocp_get_setup_label(expected_attempt),request_mode,word0,word1,expected))
     end
     if (!before_clean_retry) final_sram_checked = 1;
+    if (mode == "hold_badcrc" && !before_clean_retry) begin
+      // The clean retry must be written, distinguishing it from the identical pending bytes.
+      if (sram_vif.get_write_count(setup_sram_word) <= badcrc_setup_writes_at_eop)
+        `uvm_fatal("OCP_PEER_BADCRC",$sformatf(
+          "Clean retry DATA0 was not written to DEV1 SETUP SRAM word 0x%0h: writes_at_eop=%0d now=%0d",
+          setup_sram_word,badcrc_setup_writes_at_eop,sram_vif.get_write_count(setup_sram_word)))
+      badcrc_sram_write_checked = 1;
+    end
     if (mode == "hold_badcrc") begin
       if (before_clean_retry) badcrc_pending_sram_checked = 1;
       else badcrc_final_sram_checked = 1;
@@ -716,15 +800,17 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         comparison_failed || hold_lost)
       `uvm_fatal("OCP_PEER_SERVICE", "Missing valid paired SETUP, timing, or DEV1 service evidence")
     if (mode == "hold_badcrc" && (!badcrc_injected || !badcrc_timeout_seen ||
-        !badcrc_predictor_seen || !badcrc_pending_sram_checked || !badcrc_final_sram_checked))
+        !badcrc_predictor_seen || !badcrc_pending_sram_checked || !badcrc_final_sram_checked ||
+        !badcrc_sram_write_checked))
       `uvm_fatal("OCP_PEER_BADCRC", "Missing selected injection, timeout, discard, or SRAM evidence")
     if (request_mode == "write" &&
-        (write_armed_pre_w1c_naks == 0 || write_early_accept_seen || !write_out_accepted ||
+        (write_armed_out_naks == 0 || write_early_accept_seen || !write_out_accepted ||
          !write_out_sram_checked || !write_post_setup_sram_checked || !write_status_acked))
       `uvm_fatal("OCP_PEER_WRITE",$sformatf(
-        {"Missing vendor write evidence: armed_pre_w1c_naks=%0d early_accept=%0b ",
+        {"Missing vendor write evidence (armed OUT/DATA1 NAK before SETUP W1C is required): ",
+         "armed_out_naks=%0d armed_ping_naks=%0d early_accept=%0b ",
          "out_ack=%0b out_sram=%0b post_setup_sram=%0b status_ack=%0b"},
-        write_armed_pre_w1c_naks,write_early_accept_seen,write_out_accepted,
+        write_armed_out_naks,write_armed_ping_naks,write_early_accept_seen,write_out_accepted,
         write_out_sram_checked,write_post_setup_sram_checked,write_status_acked))
     if (request_mode == "replace" &&
         (replace_native_id == 0 || replace_native_id == native_id))

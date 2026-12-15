@@ -331,6 +331,13 @@ module usb_top_tb;
     .cfg_i('0)
   );
 
+  usb_packet_memory_monitor_if dev1_memory_monitor (
+    .clk(bus_clk),
+    .req(dev1_memory_request),
+    .write(~dev1_memory_write_enable_n),
+    .word_addr(32'(dev1_memory_address))
+  );
+
   // --------------------------------------------------------------------------
   // Device under test
   // --------------------------------------------------------------------------
@@ -680,6 +687,7 @@ module usb_top_tb;
     uvm_config_db#(virtual usb_hub_image_control_if)::set(null, "*.env.hub_image_access", "control_vif", hub_image_control);
     uvm_config_db#(virtual usb_bus_reset_if)::set(null, "*.env", "bus_reset_vif", bus_reset_ctrl);
     uvm_config_db#(virtual usb_ocp_fsm_observation_if)::set(null, "*", "ocp_fsm_vif", ocp_fsm_observation);
+    uvm_config_db#(virtual usb_packet_memory_monitor_if)::set(null, "*", "dev1_memory_monitor_vif", dev1_memory_monitor);
     uvm_config_db#(usb_combo_filter_vif_t)::set(null, "*.env", "combo_filter_vif", combo_filter_if);
     uvm_config_db#(usb_dev1_filter_vif_t)::set(null, "*.env", "dev1_filter_vif", dev1_filter_if);
     run_test();

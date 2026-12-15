@@ -52,8 +52,10 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
 
   function void ocp_check_setup_context(svt_usb_transfer transfer, int unsigned attempt);
     bit context_ok;
-    context_ok = (transfer != null &&
-                  transfer.xfer_type == svt_usb_transfer::CONTROL_TRANSFER &&
+    if (transfer == null)
+      `uvm_fatal("OCP_SETUP_RETRY",$sformatf(
+        "Peer SETUP attempt=%0d has no native control transfer context",attempt))
+    context_ok = (transfer.xfer_type == svt_usb_transfer::CONTROL_TRANSFER &&
                   transfer.device_address === address && transfer.endpoint_number == 0);
     if (service != null && service.request_mode == "write") begin
       context_ok &=
@@ -184,8 +186,15 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
           if (drop || transaction.get_xact_type_val() !== svt_usb_types::SETUP_TRANSACTION)
             `uvm_fatal("OCP_PEER_WIRE", "Paired SETUP is dropped or lacks native SETUP context")
           service.ocp_configure_attempt(transfer.get_inst_id(),transaction_ix,setup_tokens);
-          if (setup_tokens == 2 && !ocp_is_replace_mode())
-            packet.inter_pkt_usb_20_diff_source_delay = service.ocp_get_retry_delay_ps();
+          if (setup_tokens == 2 && !ocp_is_replace_mode()) begin
+            if (!service.anchor_sof_seen)
+              packet.inter_pkt_usb_20_diff_source_delay = service.ocp_get_retry_delay_ps();
+            else begin
+              real sof_gap_ps;
+              sof_gap_ps = service.ocp_get_sof_retry_delay_ps();
+              if (sof_gap_ps > 0) packet.inter_pkt_usb_20_same_source_delay = sof_gap_ps;
+            end
+          end
         end else if (setup_tokens >= 2 && !immediate_retry) begin
           // Directed host backoff lets software service the original SETUP.
           // This tests correlation, not the minimum retry-latency boundary.
