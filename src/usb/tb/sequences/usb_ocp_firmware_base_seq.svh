@@ -26,6 +26,7 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
   logic [7:0] alternate_shadow;
   logic [31:0] command_shadow;
   int unsigned serviced;
+  usb_ocp_peer_service_callback peer_service;
   localparam logic [31:0] SETUP_BUFFER = 'h100;
   localparam logic [31:0] OUT_BUFFER = 'h140;
   localparam logic [31:0] IN_BUFFER = 'h180;
@@ -45,11 +46,31 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
   endfunction
 
   task ocp_read_csr(string reg_name, output logic [31:0] value);
+    time read_start_ps;
+    if (peer_service != null) read_start_ps = usb_time_ps($realtime);
     read32(csr_target,csr_offset(csr_target,reg_name),value);
+    if (peer_service != null && peer_service.ocp_service_active()) begin
+      case (reg_name)
+        "INTSTAT": peer_service.ocp_check_csr_sample(0,read_start_ps,
+          (value & ocp_get_mask("INTSTAT","EP0OUT")) != 0);
+        "DEVCMDSTAT": peer_service.ocp_check_csr_sample(1,read_start_ps,
+          (value & ocp_get_mask("DEVCMDSTAT","SETUP")) != 0);
+      endcase
+    end
   endtask
 
   task ocp_write_csr(string reg_name, logic [31:0] value);
+    int w1c_bit;
+    w1c_bit = -1;
+    if (peer_service != null) begin
+      if (reg_name == "INTSTAT" && (value & ocp_get_mask("INTSTAT","EP0OUT")) !== 0)
+        w1c_bit = 0;
+      if (reg_name == "DEVCMDSTAT" && (value & ocp_get_mask("DEVCMDSTAT","SETUP")) !== 0)
+        w1c_bit = 1;
+      if (w1c_bit >= 0) peer_service.ocp_check_w1c_issue(w1c_bit);
+    end
     write32(csr_target,csr_offset(csr_target,reg_name),value);
+    if (w1c_bit >= 0) peer_service.ocp_check_w1c_completion(w1c_bit);
   endtask
 
   task ocp_write_command(logic [31:0] w1c = 0);
@@ -132,6 +153,8 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
     bit handled;
     read32(memory_target,SETUP_BUFFER,word0);
     read32(memory_target,SETUP_BUFFER+4,word1);
+    if (peer_service != null && peer_service.ocp_service_active())
+      peer_service.ocp_check_setup_words(word0,word1);
     request_type = word0[7:0];
     request = word0[15:8];
     value = word0[31:16];
@@ -243,6 +266,7 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
     if (!(device inside {1,2})) `uvm_fatal("OCP_FIRMWARE", "Invalid device ownership")
     csr_target = (device == 1) ? USB_DEV0_CSR : USB_DEV1_CSR;
     memory_target = (device == 1) ? USB_DEV0_SRAM : USB_DEV1_SRAM;
+    if (device == 2) peer_service = ocp_cfg.peer_service;
     ocp_initialize_controller();
     deadline = $time + ocp_cfg.actor_timeout;
     service_process = null;
@@ -270,14 +294,31 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
     logic reset_was_set;
     logic reset_is_set;
     logic progress;
+    logic ep0out;
+    logic [31:0] pending_word0, pending_word1;
     int unsigned serviced_before;
     time poll_interval;
+    time poll_start_ps;
     poll_interval = ocp_cfg.service_poll;
     reset_was_set = 0;
     while (!ocp_cfg.stop_requested) begin
       if ($time >= deadline) `uvm_fatal("OCP_FIRMWARE", "Persistent service exceeded lifecycle bound")
       progress = 0;
       serviced_before = serviced;
+      if (peer_service != null) begin
+        poll_start_ps = usb_time_ps($realtime);
+        peer_service.ocp_check_service_bound();
+        // Sample pending SETUP before the clean retry without clearing it.
+        // A replacement with identical bytes is invisible to the SRAM
+        // content checks; verify write suppression separately in the waves.
+        if (peer_service.wire_state == usb_ocp_peer_service_callback::WAIT_SILENCE &&
+            !peer_service.badcrc_pending_sram_checked &&
+            poll_start_ps >= peer_service.data_eop_ps[1] + usb_time_ps(1us)) begin
+          read32(memory_target,SETUP_BUFFER,pending_word0);
+          read32(memory_target,SETUP_BUFFER+4,pending_word1);
+          peer_service.ocp_check_setup_words(pending_word0,pending_word1,1);
+        end
+      end
       ocp_read_csr("DEVCMDSTAT",command);
       reset_is_set = ((command & ocp_get_mask("DEVCMDSTAT","DRES_C")) != 0);
       if (reset_is_set) begin
@@ -295,7 +336,11 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
       ocp_read_csr("INTSTAT",interrupts);
       if ((interrupts & ocp_get_mask("INTSTAT","DEV_INT")) != 0)
         ocp_write_csr("INTSTAT",ocp_get_mask("INTSTAT","DEV_INT"));
-      if ((interrupts & ocp_get_mask("INTSTAT","EP0OUT")) != 0) begin
+      ep0out = (interrupts & ocp_get_mask("INTSTAT","EP0OUT")) != 0;
+      if (peer_service != null && peer_service.ocp_hold_enabled() && peer_service.ocp_service_active())
+        ep0out = peer_service.ocp_check_hold_dispatch(poll_start_ps,
+          (command & ocp_get_mask("DEVCMDSTAT","SETUP")) != 0,ep0out);
+      if (ep0out) begin
         ocp_write_csr("INTSTAT",ocp_get_mask("INTSTAT","EP0OUT"));
         ocp_read_csr("DEVCMDSTAT",command);
         if ((command & ocp_get_mask("DEVCMDSTAT","SETUP")) != 0) ocp_service_setup();
@@ -304,6 +349,10 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
       // Sticky EP0IN/DEV_INT, NAK interrupts, and hardware-owned OCP traffic
       // must not keep an otherwise idle firmware actor at the fast interval.
       if (progress || serviced != serviced_before) poll_interval = ocp_cfg.service_poll;
+      // Paired modes poll DEV1 CSRs back-to-back after SET_CONFIGURATION.
+      // Fast service is dispatched by the public bits, not by a link wake.
+      if (peer_service != null && configuration_shadow === 8'd1 && !peer_service.service_done)
+        continue;
       ocp_wait_service_interval(poll_interval,deadline,"OCP_FIRMWARE",
                                 "Persistent service exceeded lifecycle bound");
       poll_interval = ocp_get_next_idle_poll(poll_interval);

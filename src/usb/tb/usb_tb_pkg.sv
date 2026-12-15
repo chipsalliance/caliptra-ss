@@ -389,6 +389,7 @@ package usb_tb_pkg;
   `include "sequences/usb_ocp_base_descriptors.svh"
   `include "sequences/usb_ocp_base_epn_profile.svh"
   `include "checkers/usb_ocp_base_epn_descriptor.svh"
+  `include "checkers/usb_ocp_peer_service_callback.svh"
   `include "env/usb_ocp_base_env_cfg.svh"
   `include "env/usb_ocp_base_device_cfg.svh"
   `include "env/usb_ocp_base_endpoint_cfg.svh"

@@ -14,10 +14,19 @@
 
 class usb_ocp_base_test extends usb_base_test;
   `uvm_component_utils(usb_ocp_base_test)
+  string peer_service_mode;
 
   function new(string name = "usb_ocp_base_test", uvm_component parent = null);
     super.new(name,parent);
     test_timeout = 3s;
+  endfunction
+
+  virtual function void configure_env_cfg(usb_env_cfg cfg);
+    super.configure_env_cfg(cfg);
+    if (peer_service_mode != "") begin
+      cfg.require_phy_if(USB_PHY_UTMI);
+      cfg.axi_delay_random = 0;
+    end
   endfunction
 
   function void build_phase(uvm_phase phase);
@@ -85,6 +94,19 @@ class usb_ocp_base_test extends usb_base_test;
                               "+usb_ocp_peer_setup_retry=immediate"}))
           `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Select one peer SETUP retry on the dev1 EP0 test")
       end
+      if (uvm_is_match("+usb_ocp_peer_service*",args[i])) begin
+        if (get_type_name() != "usb_ocp_dev1_ep0_overlap_test" || peer_service_mode != "" ||
+            !$test$plusargs("usb_ocp_peer_setup_retry=immediate") ||
+            $test$plusargs("usb_ocp_peer_pid_error_canary") ||
+            !(args[i] inside {"+usb_ocp_peer_service=fast","+usb_ocp_peer_service=hold",
+                              "+usb_ocp_peer_service=hold_badcrc"}))
+          `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Select fast, hold, or hold_badcrc only with immediate DEV1 SETUP replay")
+        case (args[i])
+          "+usb_ocp_peer_service=fast": peer_service_mode = "fast";
+          "+usb_ocp_peer_service=hold": peer_service_mode = "hold";
+          "+usb_ocp_peer_service=hold_badcrc": peer_service_mode = "hold_badcrc";
+        endcase
+      end
       if (uvm_is_match("+usb_ocp_l2_fault*",args[i])) begin
         l2_faults++;
         if (get_type_name() != "usb_ocp_suspend_resume_test" || l2_faults != 1 ||
@@ -113,5 +135,29 @@ class usb_ocp_base_test extends usb_base_test;
     usb_env_cfg::type_id::set_inst_override(usb_ocp_base_env_cfg::get_type(),"env_cfg");
     usb_vip_cfg_builder::type_id::set_inst_override(usb_ocp_base_vip_cfg_builder::get_type(),"vip_cfg_builder");
     super.build_phase(phase);
+    if (peer_service_mode != "") begin
+      usb_ocp_base_env_cfg cfg;
+      string axi_delay;
+      if (!$cast(cfg,env_cfg) || cfg.full_speed || cfg.speed != USB_SPEED_HIGH ||
+          cfg.phy_if != USB_PHY_UTMI)
+        `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Paired DEV1 service requires HS UTMI")
+      if ($value$plusargs("usb_axi_delay_random=%s",axi_delay) && axi_delay == "1")
+        `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Paired DEV1 service requires deterministic AXI delays")
+      cfg.peer_service = usb_ocp_peer_service_callback::type_id::create("peer_service");
+      cfg.peer_service.mode = peer_service_mode;
+    end
+  endfunction
+
+  function void connect_phase(uvm_phase phase);
+    usb_ocp_base_env ocp_env;
+    usb_ocp_base_env_cfg cfg;
+    super.connect_phase(phase);
+    if (peer_service_mode != "hold_badcrc") return;
+    if (!$cast(cfg,env_cfg) || cfg.peer_service == null ||
+        !$cast(ocp_env,env) || ocp_env.observer == null ||
+        ocp_env.scoreboard == null || ocp_env.scoreboard.model == null)
+      `uvm_fatal("OCP_PEER_BADCRC", "Missing selected passive observer or predictor")
+    ocp_env.observer.peer_service = cfg.peer_service;
+    ocp_env.scoreboard.model.peer_service = cfg.peer_service;
   endfunction
 endclass

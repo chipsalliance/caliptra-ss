@@ -115,6 +115,7 @@ class usb_ocp_predictor extends uvm_object;
   bit full_speed;
   usb_ocp_protocol_stall_model stall_model;
   usb_ocp_protocol_error_model error_model;
+  usb_ocp_peer_service_callback peer_service;
   usb_ocp_unsupported_parameter_model parameter_model;
   int unsigned mixed_generation[2];
 
@@ -658,6 +659,26 @@ class usb_ocp_predictor extends uvm_object;
       peer.epoch,peer.generation,stage,token.order,handshake.order),UVM_HIGH)
   endfunction
 
+  function bit ocp_check_badcrc_discard(usb_ocp_event item);
+    logic [63:0] payload;
+    if (peer_service == null || peer_service.mode != "hold_badcrc" ||
+        peer_service.badcrc_predictor_seen || !peer_service.badcrc_injected ||
+        token_device != 2 || token.pid !== svt_usb_packet::SETUP ||
+        token.address !== peer_service.address || token.endpoint !== 0 ||
+        item.host_tx !== 1'b1 || item.pid !== svt_usb_packet::DATA0 ||
+        item.packet_valid !== 1'b0 || item.packet_crc16_error !== 1'b1 ||
+        item.bytes.size() != 8 || peer_service.data_eop_ps[1] == 0 ||
+        usb_time_ps(token.observed_at) != peer_service.token_eop_ps[1] ||
+        usb_time_ps(item.observed_at) != peer_service.data_eop_ps[1])
+      return 0;
+    foreach (item.bytes[i]) payload[8*i+:8] = item.bytes[i];
+    if (payload !== usb_ocp_peer_service_callback::GET_CONFIGURATION_BYTES) return 0;
+    peer_service.badcrc_predictor_seen = 1;
+    `uvm_info("OCP_PEER_BADCRC",$sformatf(
+      "native=%0d attempt=2 predictor discarded DATA0 without SETUP credit",peer_service.native_id),UVM_NONE)
+    return 1;
+  endfunction
+
   function void ocp_observe_packet(usb_ocp_event item);
     usb_ocp_base_control c;
     usb_ocp_base_epn_model epn;
@@ -748,6 +769,12 @@ class usb_ocp_predictor extends uvm_object;
       if (item.host_tx === incoming)
         `uvm_fatal("OCP_PACKET", "Wrong DATA direction or invalid CRC")
       if (!item.packet_valid) begin
+        if (ocp_check_badcrc_discard(item)) begin
+          candidate = null;
+          token = null;
+          token_overlap_valid = 0;
+          return;
+        end
         if (error_model != null &&
             error_model.ocp_check_invalid_data(token_device,c,token,item)) begin
           candidate = null;

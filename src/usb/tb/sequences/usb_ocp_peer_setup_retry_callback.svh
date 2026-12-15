@@ -21,6 +21,7 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
   bit checked;
   bit pending_setup;
   bit immediate_retry;
+  usb_ocp_peer_service_callback service;
   logic [6:0] address;
   int unsigned setup_tokens;
   int unsigned rejected_acks;
@@ -33,9 +34,49 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
   int unsigned expected_errors;
   string extra_pid_mode;
   int unsigned extra_pid_injections;
+  svt_usb_packet_exception_list clean_exceptions, badcrc_exceptions;
 
   function new(string name = "usb_ocp_peer_setup_retry_callback");
     super.new(name);
+  endfunction
+
+  function int unsigned ocp_get_expected_setup_tokens();
+    if (service != null) return service.ocp_get_final_attempt();
+    return extra_pid_mode == "repeat" ? 3 : 2;
+  endfunction
+
+  function void ocp_configure_badcrc_data(svt_usb_packet packet);
+    svt_usb_packet_exception fault;
+    logic [63:0] original;
+    if (setup_tokens == 3) begin
+      // Remove only our CRC exception list if the native retry reuses it.
+      if (packet.exception_list == badcrc_exceptions)
+        packet.exception_list = clean_exceptions;
+      return;
+    end
+    if (service.badcrc_injected || packet.get_payload_byte_count() != 8 ||
+        !packet.is_pkt_error_free(0,0) || packet.payload == null ||
+        packet.payload_offset < 0 || packet.payload_offset + 8 > packet.payload.data.size())
+      `uvm_fatal("OCP_PEER_BADCRC", "Duplicate injection or invalid original SETUP DATA0")
+    original = usb_ocp_peer_service_callback::GET_CONFIGURATION_BYTES;
+    for (int i = 0; i < 8; i++)
+      if (packet.payload.get_byte_val(packet.payload_offset+i) !== original[8*i+:8])
+        `uvm_fatal("OCP_PEER_BADCRC", "Selected native retry did not start with A")
+    clean_exceptions = packet.exception_list;
+    badcrc_exceptions = svt_usb_packet_exception_list::type_id::create("badcrc_exceptions");
+    packet.exception_list = badcrc_exceptions;
+    fault = svt_usb_packet_exception::type_id::create("badcrc_fault");
+    fault.xact = packet;
+    fault.error_group = svt_usb_packet_exception::RANDOM_ERROR_GROUP;
+    fault.error_kind = svt_usb_packet_exception::CRC_ERROR;
+    fault.crc_error = svt_usb_packet_exception::CRC16_VALUE_ERROR;
+    fault.mask_or_value = 32'(usb_ocp_peer_service_callback::BADCRC_VALUE);
+    // The list is private to attempt 2; do not depend on VIP trace indexing.
+    fault.retry_number = `SVT_USB_EXCEPTION_ALL_RETRIES;
+    packet.exception_list.add_exception(fault);
+    service.badcrc_injected = 1;
+    `uvm_info("OCP_PEER_BADCRC",$sformatf(
+      "native=%0d attempt=2 attached CRC16 exception to unmodified A payload",service.native_id),UVM_NONE)
   endfunction
 
   function void ocp_configure_retry(logic [6:0] target_address);
@@ -43,6 +84,7 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
       `uvm_fatal("OCP_SETUP_RETRY", "Retry requires one configured peer control")
     address = target_address;
     immediate_retry = $test$plusargs("usb_ocp_peer_setup_retry=immediate");
+    if (service != null) service.ocp_configure_selection(address);
     configured = 1;
     `uvm_info("OCP_SETUP_RETRY",$sformatf(
       "Configured peer SETUP replay address=%0d immediate_retry=%0b",
@@ -55,6 +97,14 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
       svt_usb_transfer transfer, int transaction_ix, ref bit drop);
     if (!configured || checked) return;
     if (packet == null) `uvm_fatal("OCP_SETUP_RETRY", "Null host transmit packet")
+    if (service != null && service.mode == "hold_badcrc" && pending_setup &&
+        setup_tokens >= 2 && packet.pid_name === svt_usb_packet::DATA0) begin
+      if (drop || transfer != native_transfer || transaction == null ||
+          transaction_ix != selected_transaction_ix ||
+          transaction.get_xact_type_val() !== svt_usb_types::SETUP_TRANSACTION)
+        `uvm_fatal("OCP_PEER_BADCRC", "Selected DATA0 lacks its native SETUP context")
+      ocp_configure_badcrc_data(packet);
+    end
     if (packet.pid_name inside {svt_usb_packet::SETUP,svt_usb_packet::IN,
                                svt_usb_packet::OUT,svt_usb_packet::PING}) begin
       expected_error_armed = 0;
@@ -76,9 +126,15 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
           `uvm_fatal("OCP_SETUP_RETRY", "Peer SETUP retry changed native transfer identity")
         setup_tokens++;
         selected_transaction_ix = transaction_ix;
-        if (setup_tokens > (extra_pid_mode == "repeat" ? 3 : 2))
+        if (setup_tokens > ocp_get_expected_setup_tokens())
           `uvm_fatal("OCP_SETUP_RETRY", "Unexpected additional peer SETUP retry")
-        if (setup_tokens >= 2 && !immediate_retry) begin
+        if (service != null) begin
+          if (drop || transaction.get_xact_type_val() !== svt_usb_types::SETUP_TRANSACTION)
+            `uvm_fatal("OCP_PEER_WIRE", "Paired SETUP is dropped or lacks native SETUP context")
+          service.ocp_configure_attempt(transfer.get_inst_id(),transaction_ix,setup_tokens);
+          if (setup_tokens == 2)
+            packet.inter_pkt_usb_20_diff_source_delay = service.ocp_get_retry_delay_ps();
+        end else if (setup_tokens >= 2 && !immediate_retry) begin
           // Directed host backoff lets software service the original SETUP.
           // This tests correlation, not the minimum retry-latency boundary.
           // The longint helper is valid only during randomization.
@@ -98,6 +154,7 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
     pending_setup = 0;
     if (rejected_acks != 0) return;
     if (drop) `uvm_fatal("OCP_SETUP_RETRY", "Peer SETUP ACK was already dropped")
+    if (service != null) service.ocp_check_first_ack_before_injection();
     // USB 2.0 8.3.1/8.6.4: an invalid ACK PID requires retransmission.
     // Use the VIP receive exception without discarding its completion channel.
     // The independent wire monitor retains the DUT's actual valid ACK.
@@ -130,8 +187,9 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
   endfunction
 
   function void ocp_check_retry();
+    if (service != null) service.ocp_check_paired_service();
     if (!configured || checked || native_transfer == null ||
-        setup_tokens != (extra_pid_mode == "repeat" ? 3 : 2) ||
+        setup_tokens != ocp_get_expected_setup_tokens() ||
         rejected_acks != 1 || expected_errors != 1)
       `uvm_fatal("OCP_SETUP_RETRY",$sformatf(
         "Peer SETUP replay incomplete configured=%0b checked=%0b tokens=%0d rejected_acks=%0d expected_errors=%0d",

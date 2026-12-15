@@ -15,6 +15,9 @@
 class usb_ocp_dev1_ep0_host_seq extends usb_ocp_base_host_seq;
   `uvm_object_utils(usb_ocp_dev1_ep0_host_seq)
   localparam int unsigned OCP_SCHEDULE_PRIORITY = 0;
+  // Native VIP receive budget for the deliberately unanswered SETUP, not a
+  // USB response-time requirement. Leave time for retry under the 5 ms watchdog.
+  localparam time PEER_BADCRC_DEVICE_TIMEOUT = 50us;
   usb_ocp_dev1_ep0_service_seq peer;
   svt_usb_transfer peer_request;
   bit read_started;
@@ -64,11 +67,23 @@ class usb_ocp_dev1_ep0_host_seq extends usb_ocp_base_host_seq;
   endtask
 
   task body();
+    bit hold_badcrc;
     resolve_host_context(1);
+    hold_badcrc = ocp_cfg.peer_service != null && ocp_cfg.peer_service.mode == "hold_badcrc";
     if ($test$plusargs("usb_ocp_peer_setup_retry")) begin
       if (host_agent.prot == null)
         `uvm_fatal("OCP_SETUP_RETRY", "Peer replay requires the native host protocol")
       setup_retry = usb_ocp_peer_setup_retry_callback::type_id::create("setup_retry");
+      setup_retry.service = ocp_cfg.peer_service;
+      if (setup_retry.service != null) begin
+        if (host_agent.link_mon == null || host_agent.shared_status == null)
+          `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Paired DEV1 service requires the native link monitor and status")
+        setup_retry.service.link_status = host_agent.shared_status;
+        // Publish checked EOP times before the canonical observer snapshots
+        // them for the predictor's one-packet discard.
+        uvm_callbacks#(svt_usb_link_monitor,svt_usb_link_monitor_callback)::add(
+          host_agent.link_mon,setup_retry.service,hold_badcrc ? UVM_PREPEND : UVM_APPEND);
+      end
       void'($value$plusargs("usb_ocp_peer_pid_error_canary=%s",setup_retry.extra_pid_mode));
       if (!(setup_retry.extra_pid_mode inside {"","repeat","unrelated"}) ||
           (setup_retry.extra_pid_mode != "" &&
@@ -78,6 +93,14 @@ class usb_ocp_dev1_ep0_host_seq extends usb_ocp_base_host_seq;
       setup_retry_catcher.control = setup_retry;
       uvm_callbacks#(svt_usb_protocol)::add(host_agent.prot,setup_retry);
       uvm_report_cb::add(host_agent.prot,setup_retry_catcher);
+      if (hold_badcrc) begin
+        if (host_agent.link == null)
+          `uvm_fatal("OCP_PEER_BADCRC", "Missing selected native link reporter")
+        setup_retry_catcher.link_reporter = host_agent.link;
+        uvm_report_cb::add(host_agent.link,setup_retry_catcher);
+        usb_cfg.remote_device_cfg[2].device_timeout =
+          usb_vip_cfg_builder::vip_ps(PEER_BADCRC_DEVICE_TIMEOUT);
+      end
       if (setup_retry.extra_pid_mode != "") begin
         extra_pid_callback = usb_ocp_peer_extra_pid_callback::type_id::create("extra_pid_callback");
         extra_pid_callback.control = setup_retry;
@@ -96,7 +119,12 @@ class usb_ocp_dev1_ep0_host_seq extends usb_ocp_base_host_seq;
       if (!setup_retry.checked)
         `uvm_fatal("OCP_SETUP_RETRY", "Requested peer SETUP replay was not checked")
       uvm_callbacks#(svt_usb_protocol)::delete(host_agent.prot,setup_retry);
+      if (setup_retry.service != null)
+        uvm_callbacks#(svt_usb_link_monitor,svt_usb_link_monitor_callback)::delete(
+          host_agent.link_mon,setup_retry.service);
       uvm_report_cb::delete(host_agent.prot,setup_retry_catcher);
+      if (hold_badcrc)
+        uvm_report_cb::delete(host_agent.link,setup_retry_catcher);
       if (extra_pid_callback != null) begin
         uvm_callbacks#(svt_usb_protocol)::delete(host_agent.prot,extra_pid_callback);
         if (setup_retry.extra_pid_injections != 1)
