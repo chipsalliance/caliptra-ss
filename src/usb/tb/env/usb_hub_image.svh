@@ -187,7 +187,8 @@ class usb_hub_image extends uvm_object;
         !add_match('h23, 1, 0, 'hffe0, 0, 0, 'h40, 0, 'h44) ||
         !add_match('h23, 3, 0, 'hffe0, 0, 'hfc00, 'h40, 0, 'h45) ||
         !add_match('h23, 3, 21, 'hffff, 'h0400, 'hfe00, 'h40, 0, 'h45) ||
-        !add_match('ha3, 12, 5, 'hffff, 0, 0, 'h40, 1, 'h43)) return 0;
+        // LPM ECN 4.10.3 SetAndTestPortFeature: the hub decodes the port and selector (Programmer's Guide 3.2.5.1).
+        !add_match('ha3, 12, 0, 'hffe0, 0, 0, 'h40, 1, 'h43)) return 0;
     // The current ABI's fixed device-link word stores a word index, not a byte pointer.
     words[link_offset / 4] = setup_offset / 4;
     words[setup_offset / 4 + 4 * (entry_count - 1) + 1][7] = 1'b1;

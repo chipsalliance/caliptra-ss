@@ -25,13 +25,15 @@
 //   - ClearPortFeature(PORT_ENABLE): port Disabled (11.5.1.4); C_PORT_ENABLE is
 //     not set by a software disable (11.24.2.7.2.2).
 //   - SetPortFeature(PORT_SUSPEND) while disabled: PORT_SUSPEND stays 0 (11.24.2.7.1.3).
-//   - SetPortFeature(PORT_ENABLE) while disabled: PORT_ENABLE "may be set only as
-//     a result of a SetPortFeature(PORT_RESET) request" (11.24.2.7.1.2), so it
-//     stays 0. A hub that sets it is a deviation.
+//   - SetPortFeature(PORT_ENABLE) while disabled: 11.24.2.7.1.2 says PORT_ENABLE
+//     "may be set only as a result of a SetPortFeature(PORT_RESET) request". The
+//     usb2 uArch (Hub Class State-Changing Requests, chipsalliance/usb2#186)
+//     documents that this hub enables the port without a reset (debug use). The
+//     test checks the documented behavior: PORT_ENABLE = 1, C_PORT_RESET = 0.
+//     ClearPortFeature(PORT_ENABLE) then disables the port again.
 //   - SetPortFeature(PORT_RESET): Resetting then Enabled with C_PORT_RESET = 1
 //     (11.24.2.13), reported in the status-change bitmap (11.12.4), cleared by
 //     ClearPortFeature(C_PORT_RESET).
-// Deviations are logged; with strict = 1 they are fatal at the end.
 class usb_hub_port_enable_host_seq extends usb_hub_status_feature_host_seq;
   `uvm_object_utils(usb_hub_port_enable_host_seq)
 
@@ -41,9 +43,6 @@ class usb_hub_port_enable_host_seq extends usb_hub_status_feature_host_seq;
   localparam bit [15:0] PORT_SUSPEND = 2;
   localparam bit [15:0] PORT_RESET = 4;
   localparam bit [15:0] C_PORT_RESET = 20;
-
-  bit strict;
-  string deviations[$];
 
   function new(string name = "usb_hub_port_enable_host_seq");
     super.new(name);
@@ -107,9 +106,6 @@ class usb_hub_port_enable_host_seq extends usb_hub_status_feature_host_seq;
   endtask
 
   virtual task body();
-    bit [15:0] status;
-    bit [15:0] change;
-
     completed = 0;
     stall_checks = 0;
     validated_transfer_count = 0;
@@ -137,16 +133,11 @@ class usb_hub_port_enable_host_seq extends usb_hub_status_feature_host_seq;
     set_port_feature(CONNECTED_PORT, PORT_SUSPEND, "DISABLED_SET_PORT_SUSPEND");
     check_port(CONNECTED_PORT, "DISABLED_AFTER_PORT_SUSPEND", 1, 0, 0, 0);
 
-    // 11.24.2.7.1.2: only PORT_RESET may set PORT_ENABLE.
+    // Documented hub behavior: PORT_ENABLE without a reset (chipsalliance/usb2#186).
     set_port_feature(CONNECTED_PORT, PORT_ENABLE, "DISABLED_SET_PORT_ENABLE");
-    read_port(CONNECTED_PORT, "DISABLED_AFTER_PORT_ENABLE", status, change);
-    if (status[1] !== 1'b0 || change[4] !== 1'b0) begin
-      deviations.push_back($sformatf("SetPortFeature(PORT_ENABLE) on disabled port %0d: 11.24.2.7.1.2 PORT_ENABLE may be set only by PORT_RESET; observed wPortStatus=%04h wPortChange=%04h",
-        CONNECTED_PORT, status, change));
-      `uvm_info("USB_HUB_PORT", {"DEVIATION ", deviations[$]}, UVM_LOW)
-      clear_port_feature(CONNECTED_PORT, PORT_ENABLE, "DISABLED_CLEAR_PORT_ENABLE_AGAIN");
-      check_port(CONNECTED_PORT, "CONNECTED_DISABLED_AGAIN", 1, 0, 0, 0);
-    end
+    check_port(CONNECTED_PORT, "DISABLED_AFTER_PORT_ENABLE", 1, 1, 0, 0);
+    clear_port_feature(CONNECTED_PORT, PORT_ENABLE, "ENABLED_CLEAR_PORT_ENABLE_AGAIN");
+    check_port(CONNECTED_PORT, "CONNECTED_DISABLED_AGAIN", 1, 0, 0, 0);
 
     // Disabled -> Resetting -> Enabled.
     reset_connected_port("CONNECTED_SET_PORT_RESET");
@@ -156,14 +147,7 @@ class usb_hub_port_enable_host_seq extends usb_hub_status_feature_host_seq;
     check_port(CONNECTED_PORT, "CONNECTED_FINAL", 1, 1, 0, 0);
     check_port(DISCONNECTED_PORT, "DISCONNECTED_FINAL", 0, 0, 0, 0);
 
-    foreach (deviations[i]) begin
-      `uvm_info("USB_HUB_PORT", $sformatf("Deviation %0d: %s", i, deviations[i]), UVM_LOW)
-    end
-    if (strict && deviations.size() != 0) begin
-      `uvm_fatal("USB_HUB_PORT", $sformatf("%0d port enable deviations (see DEVIATION messages)", deviations.size()))
-    end
     completed = validated_transfer_count > 0;
-    `uvm_info("USB_HUB_PORT", $sformatf("Hub port enable checks complete: transfers=%0d deviations=%0d",
-      validated_transfer_count, deviations.size()), UVM_LOW)
+    `uvm_info("USB_HUB_PORT", $sformatf("Hub port enable checks complete: transfers=%0d", validated_transfer_count), UVM_LOW)
   endtask
 endclass
