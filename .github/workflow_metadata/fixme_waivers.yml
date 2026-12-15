@@ -2708,12 +2708,12 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_wdt_independent_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "uvm_warning suppression for CLP_REGRESSION kept; fixing the underlying warnings should be reviewed in a future release."
+  comment: "The warning-suppression calls below this legacy comment are already commented out, and the source notes that warnings were re-enabled. Removing the stale comment is log-configuration cleanup; the active regression setting changes verbosity only."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_wdt_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
-  comment: "uvm_warning suppression for CLP_REGRESSION kept; fixing the underlying warnings should be reviewed in a future release."
+  comment: "The watchdog test's UVM_WARNING suppression calls are disabled in the current source. This stale warning comment can be cleaned up later; the active regression branch retains only the verbosity setting."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_env_configuration.svh"
