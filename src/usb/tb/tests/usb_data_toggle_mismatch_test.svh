@@ -147,8 +147,9 @@ class usb_data_toggle_mismatch_seq extends usb_base_seq;
   endtask
 
   // USB 2.0 8.6.4 / Figure 8-47: the receiver ACKs the mismatched packet.
-  // 8.5.1: NYET means the data was accepted and no room is left for another
-  // wMaxPacketSize packet. Packet C fills the word, so ACK or NYET is legal.
+  // 8.5.1: NYET is HS-only; it reports accepted data with no room for another
+  // wMaxPacketSize packet. Packet C fills the word: accept ACK or NYET at HS,
+  // but require ACK at FS.
   function void check_wire(bit strict_retry_ack);
     svt_usb_packet::pid_name_enum expected_data[3];
     string summary;

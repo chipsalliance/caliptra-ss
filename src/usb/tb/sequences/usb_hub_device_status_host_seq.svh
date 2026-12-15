@@ -15,7 +15,7 @@
 // Standard GetStatus / DEVICE_REMOTE_WAKEUP on the configured hub (USB 2.0
 // 9.4.1, 9.4.5, 9.4.9; Figures 9-4, 9-5, 9-6; Table 9-6):
 //   - GetStatus(device): D0 Self Powered follows the USB_self_powered pin
-//     (tied 1 in usb_top_tb), D1 Remote Wakeup defaults to 0.
+//     (1 unless +usb_bus_powered is set), D1 Remote Wakeup defaults to 0.
 //   - SetFeature / ClearFeature(DEVICE_REMOTE_WAKEUP) set and clear D1; repeating
 //     either request has no further effect.
 //   - ClearFeature of a device feature that cannot be cleared (TEST_MODE) or
