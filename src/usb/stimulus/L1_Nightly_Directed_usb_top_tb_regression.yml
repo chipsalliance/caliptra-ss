@@ -139,6 +139,8 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_test_mode: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_control_read_length_langid: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_control_read_length_langid: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_control_read_length_string64: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_control_read_length_string64: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_request_errors: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_port_request_errors: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_reset: { weight: 100 }

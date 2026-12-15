@@ -132,6 +132,8 @@ contents:
         - ../tests/usb_hs_hub_test_mode.yml
         - ../tests/usb_hs_hub_control_read_length_langid.yml
         - ../tests/usb_fs_hub_control_read_length_langid.yml
+        - ../tests/usb_hs_hub_control_read_length_string64.yml
+        - ../tests/usb_fs_hub_control_read_length_string64.yml
         - ../tests/usb_hs_hub_port_request_errors.yml
         - ../tests/usb_fs_hub_port_request_errors.yml
         - ../tests/usb_hs_hub_port_reset.yml

@@ -185,6 +185,8 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_data_toggle_mismatch                     
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_test_mode                                , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_control_read_length_langid               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_control_read_length_langid               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_control_read_length_string64             , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_control_read_length_string64             , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_request_errors                      , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_port_request_errors                      , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_reset                               , Directed       , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
