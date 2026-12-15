@@ -44,6 +44,9 @@ contents:
         - ../tests/usb_test_k.yml
         - ../tests/usb_test_packet.yml
         - ../tests/usb_test_packet_bypass.yml
+        - ../tests/usb_test_se0_nak_bypass.yml
+        - ../tests/usb_test_k_bypass.yml
+        - ../tests/usb_test_j_bypass.yml
         - ../tests/usb_test_se0_nak.yml
         - ../tests/usb_unsupported_request.yml
         - ../tests/usb_hs_ep0_wlength.yml
@@ -122,3 +125,23 @@ contents:
         - ../tests/usb_hs_init_phy_rand.yml
         - ../tests/usb_hs_sof_frame_number.yml
         - ../tests/usb_fs_sof_frame_number.yml
+        - ../tests/usb_hs_out_handshake.yml
+        - ../tests/usb_fs_out_handshake.yml
+        - ../tests/usb_hs_data_toggle_mismatch.yml
+        - ../tests/usb_fs_data_toggle_mismatch.yml
+        - ../tests/usb_hs_hub_test_mode.yml
+        - ../tests/usb_hs_hub_control_read_length_langid.yml
+        - ../tests/usb_fs_hub_control_read_length_langid.yml
+        - ../tests/usb_hs_hub_port_request_errors.yml
+        - ../tests/usb_fs_hub_port_request_errors.yml
+        - ../tests/usb_hs_hub_port_reset.yml
+        - ../tests/usb_fs_hub_port_reset.yml
+        - ../tests/usb_hs_hub_port_reset_disconnected.yml
+        - ../tests/usb_hs_interrupt_in_handshake.yml
+        - ../tests/usb_fs_interrupt_in_handshake.yml
+        - ../tests/usb_hs_interrupt_in_halt_clear.yml
+        - ../tests/usb_fs_interrupt_in_halt_clear.yml
+        - ../tests/usb_hs_lpm_token.yml
+        - ../tests/usb_fs_lpm_token.yml
+        - ../tests/usb_hs_data_packet_validation.yml
+        - ../tests/usb_fs_data_packet_validation.yml

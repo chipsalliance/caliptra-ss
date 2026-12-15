@@ -334,7 +334,7 @@ typedef struct {
     bool     loopback_armed; // EP1 OUT data copied to EP1 IN and EP1 IN armed
     bool     enumerated;     // has been seen configured at least once
     bool     enum_reported;  // the one-shot "enumerated" log line was printed
-    bool     toggle_reset_pending; // next EP1 OUT arm must carry TR=1|TV=0
+    bool     toggle_reset_pending; // next EP1 OUT arm must carry TR=1
     // Same meaning as toggle_reset_pending but for the IN direction, and it
     // MUST be a separate flag: usb_ep1_out_arm() consumes and clears the OUT
     // flag, and the IN arm always runs later in the same loopback iteration,
@@ -384,13 +384,10 @@ static bool dev1_isolation_violation = false;
 // =============================================================================
 // EP1 DATA TOGGLE OWNERSHIP - read this before touching either arm helper.
 //
-// TR (bit 28) does not clear the toggle, it LOADS it from TV (bit 27):
-//   "When software sets this bit to one, the HW will set the toggle value
-//    equal to the value indicated in the toggle value (TV) bit. For the
-//    control endpoint 0, this is not needed [...] For the other endpoints, the
-//    toggle can only be reset to 0 when the endpoint is reset."
-// Earlier revisions set TR without ever writing TV, so every TR=1 meant "load
-// 0" only by accident. Both helpers below now state TV explicitly.
+// TR (bit 28) resets the toggle to DATA0 (Programmer's Guide 4.2.3, usb2 #199):
+//   "When firmware sets this bit, hardware reset the toggle to the value 0b."
+// There is no toggle value bit; bit 27 is the RF bit and stays 0 on these bulk
+// entries.
 //
 // BOTH directions now use the SAME rule: CONDITIONAL TR, set only where the
 // host genuinely restarts a stream (a bus reset, and SET_CONFIGURATION), and
@@ -415,7 +412,7 @@ static bool dev1_isolation_violation = false;
 //     rescue this: the toggle IS the retry mechanism (USB 2.0 section 8.6).
 //
 //   EP1 IN - CONDITIONAL TR, driven by st->in_toggle_reset_pending.
-//     This was UNCONDITIONAL TR=1 | TV=0 until the host side stopped calling
+//     This was UNCONDITIONAL TR=1 until the host side stopped calling
 //     reconfigure() before every transfer, and the history matters because the
 //     old comment here asserted the opposite rule as settled fact.
 //
@@ -451,13 +448,12 @@ static bool dev1_isolation_violation = false;
 // usb_select_device() must already have selected the target device, so the
 // USB_DEV_* aliases resolve to that controller's aperture.
 static void usb_ep1_out_arm(usb_dev_loopback_state_t *st) {
-    // TR is conditional and TV is always DATA0: the only toggle value the host
-    // ever restarts an OUT stream from is 0 (after a bus reset, and after
+    // TR is conditional and always resets to DATA0: the only toggle value the
+    // host ever restarts an OUT stream from is 0 (after a bus reset, and after
     // SET_CONFIGURATION).
     uint32_t ep1_out = USB_EP_ENTRY_ACTIVE
                      | (st->toggle_reset_pending
-                            ? (USB_EP_ENTRY_TOGGLE_RESET
-                               | USB_EP_ENTRY_TOGGLE_VALUE_DATA0)
+                            ? USB_EP_ENTRY_TOGGLE_RESET
                             : 0u)
                      | USB_EP_ENTRY_NBYTES(USB_BULK_LOOPBACK_BYTES)
                      | USB_EP_ENTRY_ABS_ADDR(USB_DEV_DMA_BASE_ADDR
@@ -500,15 +496,14 @@ static void usb_ep1_loopback_arm_in(usb_dev_loopback_state_t *st) {
     // OWNERSHIP block above.
     ep1_in = USB_EP_ENTRY_ACTIVE
            | (st->in_toggle_reset_pending
-                  ? (USB_EP_ENTRY_TOGGLE_RESET
-                     | USB_EP_ENTRY_TOGGLE_VALUE_DATA0)
+                  ? USB_EP_ENTRY_TOGGLE_RESET
                   : 0u)
            | USB_EP_ENTRY_NBYTES(USB_BULK_LOOPBACK_BYTES)
            | USB_EP_ENTRY_ABS_ADDR(USB_DEV_DMA_BASE_ADDR
                                    + USB_SRAM_EP1_IN_BUF_OFFSET);
     lsu_write_32(USB_DEV_DMA_BASE_ADDR + USB_EP_LIST_EP1_IN_OFFSET, ep1_in);
 
-    VPRINTF(LOW, "MCU: dev%d EP1 IN armed (loopback, TR=%d TV=0)\n",
+    VPRINTF(LOW, "MCU: dev%d EP1 IN armed (loopback, TR=%d)\n",
             usb_get_active_device(), (int)st->in_toggle_reset_pending);
 
     st->in_toggle_reset_pending = false;
@@ -646,7 +641,7 @@ static void usb_service_device(int dev, uint32_t usb_events,
 
             // A bus reset clears the endpoint data toggles in hardware and the
             // host restarts BOTH its toggles from DATA0, so the next arm in
-            // each direction must carry TR=1 | TV=0 to guarantee the two sides
+            // each direction must carry TR=1 to guarantee the two sides
             // agree. Hardware has already zeroed the device-side toggles here,
             // so these loads are belt-and-braces in this particular path - they
             // matter because the same flags also cover the SET_CONFIGURATION
@@ -764,7 +759,7 @@ static void usb_service_device(int dev, uint32_t usb_events,
         && usb_is_connected() && usb_is_configured()) {
         // First arm of a newly configured controller. SET_CONFIGURATION resets
         // the host's toggle expectation to DATA0 in BOTH directions, so the
-        // first arm of each needs TR=1 | TV=0. The IN flag is set here and
+        // first arm of each needs TR=1. The IN flag is set here and
         // consumed later, by the first usb_ep1_loopback_arm_in() of this
         // stream.
         st->toggle_reset_pending    = true;

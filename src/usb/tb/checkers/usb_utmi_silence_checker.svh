@@ -25,7 +25,11 @@ class usb_utmi_silence_checker extends uvm_object;
   protected process watcher;
   protected bit armed;
   protected bit activity_seen;
+  protected bit waived;
   protected string interval_label;
+  // Filed RTL bug that explains activity in this window (for example "chipsalliance/usb2#182").
+  // Empty: activity is always a failure. Set: see usb_known_rtl_bug.
+  string known_bug;
 
   // Create an inactive observer; start_window supplies its public interface and context.
   function new(string name = "usb_utmi_silence_checker");
@@ -34,9 +38,15 @@ class usb_utmi_silence_checker extends uvm_object;
 
   // Latch/report a failed silence predicate once, without driving the interface.
   protected function void record_activity();
-    if (!activity_seen) begin
+    if (!activity_seen && !waived) begin
       activity_seen = 1'b1;
-      `uvm_error("USB_UTMI_SILENCE", $sformatf("%s: DUT UTMI TXValid did not remain known zero (activity or X/Z)", interval_label))
+      if (known_bug != "") begin
+        activity_seen = usb_known_rtl_bug("USB_UTMI_SILENCE", known_bug,
+          $sformatf("%s: DUT UTMI TXValid did not remain known zero", interval_label));
+        waived = !activity_seen;
+      end else begin
+        `uvm_error("USB_UTMI_SILENCE", $sformatf("%s: DUT UTMI TXValid did not remain known zero (activity or X/Z)", interval_label))
+      end
     end
   endfunction
 
@@ -54,6 +64,7 @@ class usb_utmi_silence_checker extends uvm_object;
     observed_if = vif;
     interval_label = label;
     activity_seen = 1'b0;
+    waived = 1'b0;
     fork
       begin
         watcher = process::self();

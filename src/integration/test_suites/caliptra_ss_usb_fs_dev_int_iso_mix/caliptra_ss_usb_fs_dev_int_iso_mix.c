@@ -54,11 +54,11 @@
 //   [30] D     = Disabled
 //   [29] S     = Stall
 //   [28] TR    = Toggle reset
-//   [27] RF/TV = Rate feedback mode / Toggle value
+//   [27] RF    = Rate feedback mode (Reserved on EP0)
 //   [26] T     = Endpoint type: 0 = generic, 1 = periodic
 //   [25:11]    = NBytes
 //   [10:0]     = AddrOffset (buffer byte address >> 6)
-// On every non-control endpoint, in BOTH directions, T and RF/TV together
+// On every non-control endpoint, in BOTH directions, T and RF together
 // identify the type:
 //   T=0, RF=0 : generic bulk endpoint, maxpacket 512 (HS) / 64 (FS)
 //   T=0, RF=1 : interrupt endpoint in rate-feedback mode
@@ -248,7 +248,7 @@ static void usb_int_ep_out_arm(const usb_int_ep_t *ep) {
 }
 
 // Arm an INTERRUPT IN entry (T=1, RF=1), same type encoding as the OUT entry:
-// per Table 911 the type is identified by T and RF/TV on every non-control
+// per Table 911 the type is identified by T and RF on every non-control
 // endpoint, in both directions.
 static void usb_int_ep_in_arm(const usb_int_ep_t *ep) {
     uint32_t entry = USB_EP_ENTRY_ACTIVE

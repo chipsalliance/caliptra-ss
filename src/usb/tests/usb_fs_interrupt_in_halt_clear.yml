@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 9.4.5 and 8.5.4: DEV0 EP1 interrupt IN ClearFeature(ENDPOINT_HALT) toggle reset (TR=1, RF kept at 1, usb2#199) gives NAK and then DATA0.
+---
+seed: 1
+testname: usb_fs_interrupt_in_halt_clear
+plusargs:
+  - '+UVM_TESTNAME=usb_interrupt_in_handshake_test'
+  # Found with DEV0 as the upstream device (hub bypassed), the usb_top_tb default before #1643.
+  - '+usb_hub=0'
+  - '+usb_int_in_scenario=halt_clear'
+  - '+usb_speed=FS'
+  - '+usb_phy_if=RAND'
+  - '+UVM_TIMEOUT=200000000,YES'
