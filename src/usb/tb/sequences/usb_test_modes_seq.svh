@@ -58,6 +58,7 @@ class usb_test_modes_seq extends usb_base_seq;
   localparam logic [3:0] ERROR_SENT_RECEIVED_NAK = 4'h9;
   localparam int unsigned READY_IN_BYTES = 16;
   localparam logic [31:0] READY_IN_BUFFER = 32'h0000_0200;
+  localparam time HUB_ENTRY_LIMIT = 3ms;
   string mode_name;
   time mode_timeout = 100us;
   time line_hold_time = 5us;
@@ -156,6 +157,8 @@ class usb_test_modes_seq extends usb_base_seq;
       set_mode.transfer_timeout = mode_timeout;
       set_mode.start(p_sequencer.host_sequencer, this);
       receiver.start(p_sequencer.host_sequencer.prot_service_sequencer);
+      // USB 2.0 9.4.9 permits entry up to 3 ms after the status stage.
+      if (selector == TEST_SE0_NAK_MODE) #(HUB_ENTRY_LIMIT);
     end else begin
       if (selector == TEST_SE0_NAK_MODE) begin
         endpoint = get_endpoint(1, USB_DIRECTION_IN);

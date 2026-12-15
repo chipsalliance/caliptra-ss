@@ -94,6 +94,7 @@ class usb_hub_test_mode_host_seq extends usb_hub_status_feature_host_seq;
 
   localparam bit [7:0] TEST_SE0_NAK = 8'h03;
   localparam time ENTRY_LIMIT = 3ms;
+  localparam time PROBE_LIMIT = 100us;
 
   bit strict;
   string deviations[$];
@@ -167,7 +168,7 @@ class usb_hub_test_mode_host_seq extends usb_hub_status_feature_host_seq;
             got_nak = 1'b1;
           end
           begin
-            #(ENTRY_LIMIT);
+            #(PROBE_LIMIT);
           end
         join_any
         disable fork;
@@ -264,6 +265,8 @@ class usb_hub_test_mode_host_seq extends usb_hub_status_feature_host_seq;
       deviation($sformatf("SetFeature(TEST_MODE, Test_SE0_NAK): status stage never completed; EP0 IN tokens answered NAK %0d times (9.4.9: test mode follows the status stage)",
         recorder.naks(0)));
     end
+    // Do not consume the ready bitmap before the permitted mode-entry interval.
+    if (!timed_out && recorder.data(0) > data_before) #(ENTRY_LIMIT);
     probe_ep1_nak(recorder);
     uvm_callbacks#(svt_usb_link_monitor)::delete(host_agent.link_mon, recorder);
 
