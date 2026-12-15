@@ -87,6 +87,72 @@ class caliptra_ss_usb_fs_hub_test_mode_test extends caliptra_ss_usb_base_test;
         `uvm_info("build_phase", "Exiting...", UVM_LOW)
     endfunction
 
+    // -------------------------------------------------------------------------
+    // end_of_elaboration_phase: demote the UTMI TxValid-after-idle PHY check.
+    //
+    // Step 7 of the sequence is an ACCEPTED SET_FEATURE(DEVICE, TEST_MODE) with
+    // a valid selector. Once usb_phy_test_mode is non-zero the PIE enters
+    // BUS_EVENT_TEST_MODE, whose drive table forces xcvrselect = 0 and
+    // termselect = 0 (the HS electrical gate). FS idle needs 1/1, so at FS the
+    // full-speed link is torn down by the accepted request - the hazard already
+    // documented in the sequence header and in claude_md/21.
+    //
+    // With the link down the VIP SIE can no longer see a valid FS bus-idle
+    // LineState, so it fires:
+    //   register_fail:USB 2.0 PHYSICAL CHECKS:USB_20_UTMI_PHY_CHECK:
+    //     chk_utmi_txvalid_assertion_after_idle_cond
+    // and even hints "there may be a possibility that your device is
+    // disconnected". That is the consequence this test deliberately provokes,
+    // not a DUT defect.
+    //
+    // Why it only started failing: before usb2 PR #191 (commit 42a59e4) the old
+    // concurrent assignment selected on usb_hubenable_ss fought the
+    // proc_hub_enable_q driver, so with the hub enabled usb_phy_test_mode
+    // resolved to 0xx and the selector never cleanly reached the PHY.
+    // BUS_EVENT_TEST_MODE was therefore never properly entered, the FS link
+    // stayed up and no PHY check fired. #191 removed the stale driver and
+    // applies ep0_phy_test_mode after the status stage, so the selector now
+    // really reaches the PHY. The DUT behaves MORE correctly than before; the
+    // test simply was not shielded against the FS consequence.
+    //
+    // The HS sibling needs no demotion: at HS, BUS_EVENT_TEST_MODE does not
+    // contradict the HS electrical gate, so the link survives.
+    //
+    // SVT checks are NOT suppressible via
+    // uvm_root.set_report_severity_id_override() because SVT fires them through
+    // its own svt_err_check_stats infrastructure, bypassing the UVM report
+    // handler. The supported SVT API is chk_cov_mgr.find() plus
+    // set_default_fail_effect(), and it must run in end_of_elaboration_phase
+    // once the agent hierarchy is built and chk_cov_mgr is populated. Same
+    // pattern as caliptra_ss_usb_dev_reg_rw_test (tdcnn_check) and
+    // caliptra_ss_usb_fs_dev_lpm_l1_test (tdrsmdn_check); only the component
+    // handle differs - this check lives on the remote physical lane, not on the
+    // link. EXPECTED is used rather than disabling the check so that it still
+    // runs and still appears in the check-coverage report.
+    //
+    // Scope: local to this test class only, and run-wide rather than
+    // time-scoped. The only FS traffic before step 7 is plain hub enumeration,
+    // which many other FS tests cover. If this sequence is ever changed so the
+    // accepted SET_FEATURE is no longer the last USB activity, remove this
+    // demotion first, otherwise a real PHY violation would be masked.
+    // -------------------------------------------------------------------------
+    svt_err_check_stats test_mode_phy_chk;
+
+    virtual function void end_of_elaboration_phase(uvm_phase phase);
+        super.end_of_elaboration_phase(phase);
+
+        test_mode_phy_chk = env.host_agent.remote_phys_lane[0].chk_cov_mgr.find(
+                                "chk_utmi_txvalid_assertion_after_idle_cond");
+        if (test_mode_phy_chk == null)
+            `uvm_fatal("end_of_elaboration_phase",
+                "chk_cov_mgr.find(\"chk_utmi_txvalid_assertion_after_idle_cond\") returned null")
+        test_mode_phy_chk.set_default_fail_effect(svt_err_check_stats::EXPECTED);
+
+        `uvm_info("end_of_elaboration_phase",
+            "chk_utmi_txvalid_assertion_after_idle_cond set to EXPECTED: the accepted SET_FEATURE(TEST_MODE) parks the PIE in BUS_EVENT_TEST_MODE, which forces the HS electrical gate and drops the FS link by design. Accept/reject is verdicted on the usb_phy_test_mode probe and on the transfer status, not on the bus.",
+            UVM_LOW)
+    endfunction
+
 endclass
 
 `endif // CALIPTRA_SS_USB_FS_HUB_TEST_MODE_TEST_SV
