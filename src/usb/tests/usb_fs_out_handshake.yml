@@ -21,4 +21,4 @@ plusargs:
   - '+UVM_TESTNAME=usb_out_handshake_test'
   - '+usb_speed=FS'
   # usb2#183 fixed in usb2: run the checks strict.
-  - '+usb_strict_known_rtl_bugs'
+  - '+usb_strict_usb2_behavior'

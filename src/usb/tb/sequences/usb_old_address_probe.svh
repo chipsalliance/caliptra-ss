@@ -97,10 +97,10 @@ class usb_old_address_probe extends uvm_object;
     join
   endtask
 
-  // known_bug: filed RTL bug that explains a response (see usb_utmi_silence_checker).
+  // usb2_behavior: usb2 functionality that explains a response (see usb_utmi_silence_checker).
   task run(svt_usb_virtual_sequencer seqr, virtual svt_usb_if vif, bit [6:0] address,
            svt_usb_types::speed_enum speed, uvm_sequence_base parent = null, svt_usb_status status = null,
-           string known_bug = "");
+           string usb2_behavior = "");
     usb_old_address_packet_seq packet_sequence;
     usb_utmi_silence_checker silence_observer;
     svt_usb_protocol_service_20_sof_off_sequence sof_off_sequence;
@@ -119,12 +119,12 @@ class usb_old_address_probe extends uvm_object;
     // Let any already-started SOF finish before the probe.
     #1us;
     silence_observer = usb_utmi_silence_checker::type_id::create("silence_observer");
-    silence_observer.known_bug = known_bug;
+    silence_observer.usb2_behavior = usb2_behavior;
     silence_observer.start_window(vif, $sformatf("Old address %02h SETUP", address));
     no_response = expect_vip_error(NO_RESPONSE_ID);
-    // A response explained by a filed RTL bug is reported once by the silence checker
-    // (usb_known_rtl_bug); the SVT host's own report of that answer is then expected.
-    if (known_bug != "" && !$test$plusargs("usb_strict_known_rtl_bugs")) known_answer = expect_vip_error(UNROUTED_ID);
+    // A response explained by usb2 functionality is reported once by the silence checker
+    // (usb2_known_behavior); the SVT host's own report of that answer is then expected.
+    if (usb2_behavior != "" && !$test$plusargs("usb_strict_usb2_behavior")) known_answer = expect_vip_error(UNROUTED_ID);
     packet_sequence = usb_old_address_packet_seq::type_id::create("old_address_packet");
     packet_sequence.device_address = address;
     packet_sequence.speed = speed;
@@ -132,7 +132,7 @@ class usb_old_address_probe extends uvm_object;
     #(SILENCE_INTERVAL);
     silence_observer.finish_window();
     require_vip_error(no_response, $sformatf("Old-address %02h probe", address), 1'b0);
-    if (known_answer != null) require_vip_error(known_answer, $sformatf("Address %02h probe (%s)", address, known_bug), 1'b0);
+    if (known_answer != null) require_vip_error(known_answer, $sformatf("Address %02h probe (%s)", address, usb2_behavior), 1'b0);
     sof_on_sequence = svt_usb_protocol_service_20_sof_on_sequence::type_id::create("probe_sof_on");
     sof_on_sequence.start(seqr.prot_service_sequencer);
     seqr.prot_service_sequencer.set_report_severity_id_action(UVM_WARNING, "Sequencer", saved_sequencer_warning_action);

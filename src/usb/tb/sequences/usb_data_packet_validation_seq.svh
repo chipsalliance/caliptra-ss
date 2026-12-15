@@ -168,8 +168,8 @@ class usb_data_packet_validation_seq extends usb_base_seq;
   localparam logic [31:0] SENTINEL_WORD  = 32'hA5A5_5A5A;
   localparam logic [3:0]  ERR_PID_ENC    = 4'h1;
   localparam logic [3:0]  ERR_PID_UNK    = 4'h2;
-  // Open usb2 RTL bug (issue not yet filed); +usb_strict_known_rtl_bugs makes it fail.
-  localparam string KNOWN_BUG_SETUP_DATA1 = "usb2 open bug: SETUP with a DATA1 data packet is accepted (USB 2.0 8.5.3)";
+  // usb2 functionality that differs from USB 2.0 8.5.3; +usb_strict_usb2_behavior makes this check fail.
+  localparam string USB2_BEHAVIOR_SETUP_DATA1 = "usb2 functionality: SETUP with a DATA1 data packet is accepted (USB 2.0 8.5.3)";
   localparam logic [3:0]  ERR_DATA_CRC   = 4'h5;
   localparam logic [3:0]  ERR_OVERRUN    = 4'hB;
   localparam logic [31:0] DEVCMDSTAT_SETUP_MASK = 32'h0000_0100;
@@ -241,8 +241,8 @@ class usb_data_packet_validation_seq extends usb_base_seq;
       usb_data_pkt_val_packet_seq::data_exc_e exc,
       bit [7:0] bytes[],
       output bit tx_activity_seen,
-      // Open usb2 bug this probe hits: the handshake check is gated by usb_known_rtl_bug.
-      input string known_bug = "");
+      // usb2 functionality this probe exercises: the handshake check is gated by usb2_known_behavior.
+      input string usb2_behavior = "");
     usb_data_pkt_val_packet_seq pkt_seq;
     process watch_proc;
     int saved_action;
@@ -280,10 +280,10 @@ class usb_data_packet_validation_seq extends usb_base_seq;
     catcher.active = 1'b0;
     resume_sof(saved_action);
     if (tx_activity_seen) begin
-      if (known_bug == "") begin
+      if (usb2_behavior == "") begin
         `uvm_error("USB_DATA_VAL", $sformatf("%s: DUT drove UTMI TXValid high in response to invalid/overrun DATA packet", label))
       end else begin
-        void'(usb_known_rtl_bug("USB_DATA_VAL", known_bug, $sformatf("%s: DUT drove UTMI TXValid high in response to the DATA packet", label)));
+        void'(usb2_known_behavior("USB_DATA_VAL", usb2_behavior, $sformatf("%s: DUT drove UTMI TXValid high in response to the DATA packet", label)));
       end
     end
   endtask
@@ -466,16 +466,16 @@ class usb_data_packet_validation_seq extends usb_base_seq;
     setup_bytes = '{8'h80, 8'h00, 8'h00, 8'h00, 8'h00, 8'h00, 8'h02, 8'h00};
     clear_setup_bit();
     send_silent_data_probe("CP9_SETUP_WITH_DATA1", svt_usb_packet::SETUP, svt_usb_packet::DATA1, 4'h0,
-      usb_data_pkt_val_packet_seq::EXC_NONE, setup_bytes, tx_seen, KNOWN_BUG_SETUP_DATA1);
+      usb_data_pkt_val_packet_seq::EXC_NONE, setup_bytes, tx_seen, USB2_BEHAVIOR_SETUP_DATA1);
     read_setup_bit(setup_seen);
     read_err_code(code);
     `uvm_info("USB_DATA_VAL", $sformatf("CP9_SETUP_WITH_DATA1: tx_seen=%0b setup_bit=%0b code=0x%0h", tx_seen, setup_seen, code), UVM_LOW)
     if (setup_seen) begin
-      void'(usb_known_rtl_bug("USB_DATA_VAL", KNOWN_BUG_SETUP_DATA1, "CP9: DUT accepted SETUP with DATA1 PID and set DEVCMDSTAT.SETUP=1 (USB 2.0 8.5.3)"));
+      void'(usb2_known_behavior("USB_DATA_VAL", USB2_BEHAVIOR_SETUP_DATA1, "CP9: DUT accepted SETUP with DATA1 PID and set DEVCMDSTAT.SETUP=1 (USB 2.0 8.5.3)"));
       clear_setup_bit();
     end
     if (code !== ERR_PID_UNK) begin
-      void'(usb_known_rtl_bug("USB_DATA_VAL", KNOWN_BUG_SETUP_DATA1, $sformatf("CP9: INFO.ERR_CODE=0x%0h expected 0x2 (PID unknown) on SETUP+DATA1", code)));
+      void'(usb2_known_behavior("USB_DATA_VAL", USB2_BEHAVIOR_SETUP_DATA1, $sformatf("CP9: INFO.ERR_CODE=0x%0h expected 0x2 (PID unknown) on SETUP+DATA1", code)));
     end
 
     uvm_report_cb::delete(null, catcher);

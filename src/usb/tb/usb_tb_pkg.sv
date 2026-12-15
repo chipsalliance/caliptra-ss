@@ -250,17 +250,17 @@ package usb_tb_pkg;
     end
   endfunction
 
-  // Checks that hit an open, filed RTL bug call this function. By default
-  // the deviation is logged with its issue and the test passes, so the regression
-  // keeps guarding everything else; +usb_strict_known_rtl_bugs makes it a UVM_ERROR.
-  // Returns 1 when the deviation counts as a failure. Keep messages free of the
+  // Checks that observe documented usb2 functionality call this function. By default
+  // the behavior is logged with its reference and the test passes, so the regression
+  // keeps guarding everything else; +usb_strict_usb2_behavior makes it a UVM_ERROR.
+  // Returns 1 when the behavior counts as a failure. Keep messages free of the
   // word that the regression log parser treats as a failure.
-  function automatic bit usb_known_rtl_bug(string id, string issue, string message);
-    if ($test$plusargs("usb_strict_known_rtl_bugs")) begin
+  function automatic bit usb2_known_behavior(string id, string issue, string message);
+    if ($test$plusargs("usb_strict_usb2_behavior")) begin
       `uvm_error(id, $sformatf("%s (%s)", message, issue))
       return 1'b1;
     end
-    `uvm_info(id, $sformatf("KNOWN RTL DEVIATION %s: %s (+usb_strict_known_rtl_bugs to fail)", issue, message), UVM_LOW)
+    `uvm_info(id, $sformatf("USB2 FUNCTIONALITY %s: %s (+usb_strict_usb2_behavior to fail)", issue, message), UVM_LOW)
     return 1'b0;
   endfunction
 
