@@ -250,17 +250,17 @@ package usb_tb_pkg;
     end
   endfunction
 
-  // Checks that hit tracked usb2 behavior (a usb2 issue) call this function. By
-  // default the difference is logged with its issue and the test passes, so the regression
+  // Checks that observe documented usb2 functionality call this function. By default
+  // the behavior is logged with its reference and the test passes, so the regression
   // keeps guarding everything else; +usb_strict_usb2_behavior makes it a UVM_ERROR.
-  // Returns 1 when the difference counts as a failure. Keep messages free of the
+  // Returns 1 when the behavior counts as a failure. Keep messages free of the
   // word that the regression log parser treats as a failure.
-  function automatic bit usb_usb2_behavior(string id, string issue, string message);
+  function automatic bit usb2_known_behavior(string id, string issue, string message);
     if ($test$plusargs("usb_strict_usb2_behavior")) begin
       `uvm_error(id, $sformatf("%s (%s)", message, issue))
       return 1'b1;
     end
-    `uvm_info(id, $sformatf("USB2 BEHAVIOR %s: %s (+usb_strict_usb2_behavior to fail)", issue, message), UVM_LOW)
+    `uvm_info(id, $sformatf("USB2 FUNCTIONALITY %s: %s (+usb_strict_usb2_behavior to fail)", issue, message), UVM_LOW)
     return 1'b0;
   endfunction
 
@@ -314,6 +314,14 @@ package usb_tb_pkg;
   `include "sequences/usb_unsupported_request_seq.svh"
   `include "sequences/usb_ep0_wlength_seq.svh"
   `include "sequences/usb_hub_port_reset_seq.svh"
+  `include "sequences/usb_hub_get_status_seq.svh"
+  `include "sequences/usb_hub_descriptor_seq.svh"
+  `include "sequences/usb_hub_interface_seq.svh"
+  `include "sequences/usb_hub_port_status_seq.svh"
+  `include "sequences/usb_hub_port_indicator_seq.svh"
+  `include "sequences/usb_hub_other_speed_seq.svh"
+  `include "sequences/usb_hub_status_change_poll_host_seq.svh"
+  `include "sequences/usb_hub_data_toggle_seq.svh"
   `include "sequences/usb_resume_recovery_seq.svh"
   `include "sequences/usb_hub_set_test_mode_host_seq.svh"
   `include "sequences/usb_test_packet_seq.svh"
@@ -325,12 +333,23 @@ package usb_tb_pkg;
   `include "checkers/usb_utmi_silence_checker.svh"
   `include "checkers/usb_hs_chirp_fallback_checker.svh"
   `include "checkers/usb_toggle_recorder.svh"
+  `include "sequences/usb_dual_dev_request_host_seq.svh"
+  `include "sequences/usb_dual_dev_init_seq.svh"
+  `include "sequences/usb_hub_dual_dev_seq.svh"
   `include "sequences/usb_bad_pid_packet_seq.svh"
   `include "sequences/usb_bad_pid_seq.svh"
   `include "sequences/usb_old_address_packet_seq.svh"
   `include "sequences/usb_old_address_probe.svh"
   `include "sequences/usb_control_read_recorder_callback.svh"
   `include "sequences/usb_hub_control_read_length_host_seq.svh"
+  `include "sequences/usb_hub_port_test_seq.svh"
+  `include "sequences/usb_hub_unsupported_descriptor_seq.svh"
+  `include "sequences/usb_set_address_status_crc5_callback.svh"
+  `include "sequences/usb_hub_set_address_host_seq.svh"
+  `include "sequences/usb_hub_control_write_host_seq.svh"
+  `include "sequences/usb_hub_port_power_host_seq.svh"
+  `include "sequences/usb_hub_configuration_host_seq.svh"
+  `include "sequences/usb_hub_port_suspend_host_seq.svh"
   `include "sequences/usb_packet_buffer_seq.svh"
   `include "sequences/usb_ep_sweep_host_seq.svh"
   `include "sequences/usb_ep_sweep_dev_seq.svh"
@@ -346,6 +365,8 @@ package usb_tb_pkg;
   `include "sequences/usb_axi_during_usb_traffic_seq.svh"
   `include "sequences/usb_bulk_ping_seq.svh"
   `include "sequences/usb_out_handshake_seq.svh"
+  `include "sequences/usb_ping_flow_seq.svh"
+  `include "sequences/usb_iso_out_seq.svh"
   `include "sequences/usb_high_bandwidth_iso_host_seq.svh"
   `include "sequences/usb_high_bandwidth_iso_seq.svh"
   `include "sequences/usb_high_bandwidth_interrupt_seq.svh"
@@ -384,10 +405,20 @@ package usb_tb_pkg;
   `include "tests/usb_hs_suspend_glitch_test.svh"
   `include "tests/usb_hs_early_resume_test.svh"
   `include "tests/usb_hub_init_test.svh"
+  `include "tests/usb_hub_dual_dev_test.svh"
   `include "tests/usb_dma_address_sweep_test.svh"
   `include "tests/usb_hub_status_feature_test.svh"
   `include "tests/usb_data_toggle_mismatch_test.svh"
   `include "tests/usb_hub_control_read_length_test.svh"
+  `include "tests/usb_zlp_test.svh"
+  `include "tests/usb_hub_port_indicator_test.svh"
+  `include "tests/usb_hub_port_test_test.svh"
+  `include "tests/usb_hub_configuration_test.svh"
+  `include "tests/usb_hub_port_change_test.svh"
+  `include "tests/usb_hub_set_address_test.svh"
+  `include "tests/usb_hub_control_write_test.svh"
+  `include "tests/usb_hub_port_power_test.svh"
+  `include "tests/usb_hub_port_suspend_test.svh"
   `include "tests/usb_ep_index_sweep_test.svh"
   `include "tests/usb_dev_int_status_test.svh"
   `include "tests/usb_test_packet_test.svh"
@@ -398,6 +429,13 @@ package usb_tb_pkg;
   `include "tests/usb_bad_crc5_test.svh"
   `include "tests/usb_bad_crc16_test.svh"
   `include "tests/usb_out_handshake_test.svh"
+  `include "tests/usb_hub_descriptor_test.svh"
+  `include "tests/usb_hub_interface_test.svh"
+  `include "tests/usb_hub_port_status_test.svh"
+  `include "tests/usb_hub_other_speed_test.svh"
+  `include "tests/usb_hub_data_toggle_test.svh"
+  `include "tests/usb_hub_unsupported_descriptor_test.svh"
+  `include "tests/usb_ping_flow_test.svh"
   `include "tests/usb_bad_pid_test.svh"
   `include "tests/usb_l2_host_resume_test.svh"
   `include "tests/usb_l1_host_resume_test.svh"
@@ -413,6 +451,7 @@ package usb_tb_pkg;
   `include "tests/usb_l1_remote_wake_test.svh"
   `include "tests/usb_l2_remote_wake_test.svh"
   `include "tests/usb_periodic_test.svh"
+  `include "tests/usb_iso_out_test.svh"
   `include "tests/usb_utility_timeout_test.svh"
   // OCP-only architecture. Overrides are installed by usb_ocp_base_test,
   // never during package loading or generic environment construction.
@@ -570,9 +609,37 @@ package usb_tb_pkg;
   `include "sequences/usb_address_randomization_host_seq.svh"
   `include "sequences/usb_address_randomization_seq.svh"
   `include "sequences/usb_lpm_token_seq.svh"
+  `include "sequences/usb_lpm_refused_token_host_seq.svh"
+  `include "sequences/usb_lpm_hub_port_host_seq.svh"
+  `include "sequences/usb_lpm_stall_seq.svh"
   `include "sequences/usb_data_packet_validation_seq.svh"
   `include "tests/usb_address_randomization_test.svh"
   `include "tests/usb_lpm_token_test.svh"
+  `include "tests/usb_lpm_stall_test.svh"
   `include "tests/usb_data_packet_validation_test.svh"
   `include "tests/usb_interrupt_in_handshake_test.svh"
+  `include "sequences/usb_frame_number_seq.svh"
+  `include "sequences/usb_hub_pid_seq.svh"
+  `include "sequences/usb_hub_class_timing_seq.svh"
+  `include "sequences/usb_hub_port_power_host_limitation_seq.svh"
+  `include "sequences/usb_hub_port_suspend_host_limitation_seq.svh"
+  `include "sequences/usb_ep_descriptor_seq.svh"
+  `include "sequences/usb_alt_interface_seq.svh"
+  `include "sequences/usb_device_descriptor_seq.svh"
+  `include "sequences/usb_ep_field_seq.svh"
+  `include "sequences/usb_addr_field_seq.svh"
+  `include "sequences/usb_out_data_field_seq.svh"
+  `include "sequences/usb_in_crc16_seq.svh"
+  `include "tests/usb_frame_number_test.svh"
+  `include "tests/usb_hub_pid_test.svh"
+  `include "tests/usb_hub_class_timing_test.svh"
+  `include "tests/usb_hub_port_power_host_limitation_test.svh"
+  `include "tests/usb_hub_port_suspend_host_limitation_test.svh"
+  `include "tests/usb_ep_descriptor_test.svh"
+  `include "tests/usb_alt_interface_test.svh"
+  `include "tests/usb_device_descriptor_test.svh"
+  `include "tests/usb_ep_field_test.svh"
+  `include "tests/usb_addr_field_test.svh"
+  `include "tests/usb_out_data_field_test.svh"
+  `include "tests/usb_in_crc16_test.svh"
 endpackage

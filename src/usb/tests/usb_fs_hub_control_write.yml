@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 8.5.3.4, 9.2.7, 9.4.8, 11.24.2.10 hub EP0 control writes: unsupported
+# SetHubDescriptor must STALL in the Data stage; unsupported SetDescriptor must give a
+# Request Error; the next SETUP clears the protocol STALL and descriptors stay unchanged.
+---
+seed: 1
+testname: usb_fs_hub_control_write
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_control_write_test'
+  - '+usb_speed=FS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+UVM_TIMEOUT=200000000,YES'

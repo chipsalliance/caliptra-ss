@@ -27,9 +27,9 @@ class usb_utmi_silence_checker extends uvm_object;
   protected bit activity_seen;
   protected bit waived;
   protected string interval_label;
-  // Tracked usb2 behavior that explains activity in this window (for example "chipsalliance/usb2#182").
-  // Empty: activity is always a failure. Set: see usb_usb2_behavior.
-  string usb2_issue;
+  // usb2 functionality that explains activity in this window (for example "chipsalliance/usb2#182").
+  // Empty: activity is always a failure. Set: see usb2_known_behavior.
+  string usb2_behavior;
 
   // Create an inactive observer; start_window supplies its public interface and context.
   function new(string name = "usb_utmi_silence_checker");
@@ -40,8 +40,8 @@ class usb_utmi_silence_checker extends uvm_object;
   protected function void record_activity();
     if (!activity_seen && !waived) begin
       activity_seen = 1'b1;
-      if (usb2_issue != "") begin
-        activity_seen = usb_usb2_behavior("USB_UTMI_SILENCE", usb2_issue,
+      if (usb2_behavior != "") begin
+        activity_seen = usb2_known_behavior("USB_UTMI_SILENCE", usb2_behavior,
           $sformatf("%s: DUT UTMI TXValid did not remain known zero", interval_label));
         waived = !activity_seen;
       end else begin

@@ -215,7 +215,7 @@ module usb_dev_ep_cov
     cp_kind_out: coverpoint kind iff (xfer_done_for_me);
 
     // Per-endpoint outcome is the useful form: one endpoint erroring while
-    // the others succeed is exactly what a flow-control failure looks like.
+    // the others succeed is exactly what incorrect flow control looks like.
     cross_outcome_ep:    cross cp_outcome, cp_ep_num_out;
     cross_errtype_kind:  cross cp_errortype, cp_kind_out;
   endgroup

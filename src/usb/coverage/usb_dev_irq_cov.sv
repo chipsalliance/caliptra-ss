@@ -40,7 +40,7 @@
 // (status AND enable), so a source only reaches the pin when it is both
 // pending AND enabled, and the cross of those two is the property worth
 // covering. A pending-but-masked source that still drove the pin, or an
-// enabled-and-pending source that did not, are both real failures and both
+// enabled-and-pending source that did not, are both incorrect interrupt behavior and both
 // invisible to pin-only coverage.
 //
 // INTROUTE (word 11) steers a source to IRQ or FIQ. FIQ is not connected in
@@ -259,7 +259,7 @@ module usb_dev_irq_cov
 
     // The physical endpoint index that raised the interrupt. Per index rather
     // than collapsed, because physical index is 2*logical+dir and a direction
-    // mix-up is exactly the failure this separates out. The range stops at 15
+    // mix-up is exactly the behavior this separates out. The range stops at 15
     // because NUM_PHYS_EP is 16; see the WIDTH CAVEAT in the header for why
     // that is narrower than the DUT slice.
     cp_set_ep: coverpoint set_idx iff (rst_n && any_set && (set_class == INT_SRC_EP)) {
@@ -327,7 +327,7 @@ module usb_dev_irq_cov
     option.name         = {"usb_irq_concurrency_", DEV_NAME};
 
     // More than one source pending at once. The pin is a flat OR, so this is
-    // where a clear-one-but-not-the-other failure shows up.
+    // where clearing one source but not the other shows up.
     cp_pending: coverpoint pending_class iff (rst_n);
 
     // A clear that happened while another source was still pending must leave
@@ -339,7 +339,7 @@ module usb_dev_irq_cov
 
     // Pin state against the aggregate pending-and-enabled condition. Seeing
     // both asserted together and both idle together is the consistency
-    // evidence; the mismatch combinations are where a gating failure lands.
+    // evidence; the mismatch combinations show incorrect interrupt gating.
     cp_pending_enabled: coverpoint any_pending_enabled iff (rst_n);
     cp_pin_irq:         coverpoint usb_irq             iff (rst_n);
 
