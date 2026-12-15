@@ -142,21 +142,22 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     recorder.arm(topology.device_address, lose_ack);
     control_read(bmrequesttype, value, index, length, label, done);
     recorder.disarm();
-    // results_status bit 5 = finished on a 0-length Data packet (a normal end).
-    if (done.status !== svt_sequence_item::ACCEPT || (done.results_status & ~RESULTS_ZLP_END) !== 0) begin
-      `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p",
-        label, done.status.name(), done.results_status, recorder.data_sizes))
-    end
-    if (lose_ack && !recorder.ack_invalidated) `uvm_fatal("USB_HUB_CTRL_READ", {label, ": no Data-stage ACK was invalidated"})
-    if (done.completed_payload_bytes() != expected) begin
-      read_check($sformatf("%s: %0d bytes returned, expected min(wLength=%0d, length=%0d)=%0d",
-        label, done.completed_payload_bytes(), length, reference.size(), expected));
-    end
+    // Check the returned bytes first, so corruption is reported even if the transfer then fails.
     for (int unsigned i = 0; i < expected && i < done.completed_payload_bytes(); i++) begin
       if (done.payload.get_byte_val(i) !== reference[i]) begin
         read_check($sformatf("%s: byte %0d=%02h, expected %02h", label, i, done.payload.get_byte_val(i), reference[i]));
         break;
       end
+    end
+    // results_status bit 5 = finished on a 0-length Data packet (a normal end).
+    if (done.status !== svt_sequence_item::ACCEPT || (done.results_status & ~RESULTS_ZLP_END) !== 0) begin
+      `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p handshakes=%p OUT_tokens=%0d",
+        label, done.status.name(), done.results_status, recorder.data_sizes, recorder.handshakes, recorder.out_tokens))
+    end
+    if (lose_ack && !recorder.ack_invalidated) `uvm_fatal("USB_HUB_CTRL_READ", {label, ": no Data-stage ACK was invalidated"})
+    if (done.completed_payload_bytes() != expected) begin
+      read_check($sformatf("%s: %0d bytes returned, expected min(wLength=%0d, length=%0d)=%0d",
+        label, done.completed_payload_bytes(), length, reference.size(), expected));
     end
     total = 0;
     packets = recorder.data_sizes.size();
@@ -164,7 +165,10 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
       // The SVT host retries the IN whose ACK it invalidated; the device must resend
       // the same single Data packet (USB 2.0 8.6.4), then the Status stage completes.
       if (expected > max_packet || packets != 2 || recorder.data_sizes[0] != expected || recorder.data_sizes[1] != expected) begin
-        read_check($sformatf("%s: expected one %0d-byte packet and one retransmission, saw %p", label, expected, recorder.data_sizes));
+        `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: expected one %0d-byte packet and one retransmission, saw %p", label, expected, recorder.data_sizes))
+      end
+      if (recorder.data_pids[0] !== recorder.data_pids[1] || recorder.data_bytes[0] !== recorder.data_bytes[1]) begin
+        `uvm_error("USB_HUB_CTRL_READ", $sformatf("%s: retransmission changed the Data PID or payload", label))
       end
       recorder.data_sizes.delete(0);
       packets = 1;

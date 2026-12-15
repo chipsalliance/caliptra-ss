@@ -18,9 +18,9 @@
 // =============================================================================
 // HS EP-info rate-feedback / descriptor-toggle test (suffix
 // USB_DMA_EPINFO_RATE_FEEDBACK). Runs
-// caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence: five 8-byte BULK OUTs
-// to USBDC0 EP5, each against a firmware-programmed EP5 OUT descriptor that
-// exercises one rate-feedback / toggle-reset leg of usb_dma.m.vhdl.
+// caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence: eleven 8-byte BULK OUTs
+// to USBDC0 EP5. Firmware-programmed descriptors cover ordinary bulk priming,
+// rate-feedback and isolated toggle-reset decode in both descriptor words.
 //
 // endpoint_cfg[1] is re-stamped to EP5 BULK OUT so the anchor used by the
 // sequence matches the requested endpoint (same reason as

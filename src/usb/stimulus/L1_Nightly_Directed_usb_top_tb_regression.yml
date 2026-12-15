@@ -44,6 +44,7 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_dma_address_sweep: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_image_frontdoor_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_image_frontdoor_init: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ulpi_fs_hub_image_frontdoor_init: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_fsm_transitions_native: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_fsm_transitions_general: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_tx_setup: { weight: 100 }

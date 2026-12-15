@@ -37,7 +37,7 @@
 class usb_hub_config_state_host_seq extends usb_hub_status_feature_host_seq;
   `uvm_object_utils(usb_hub_config_state_host_seq)
 
-  localparam byte unsigned SELF_POWERED_STATUS = 8'h01;
+  byte unsigned self_powered_status = byte'(!$test$plusargs("usb_bus_powered"));
 
   function new(string name = "usb_hub_config_state_host_seq");
     super.new(name);
@@ -126,7 +126,7 @@ class usb_hub_config_state_host_seq extends usb_hub_status_feature_host_seq;
     // Address state.
     set_configuration(0, "SET_CONFIGURATION_0");
     get_configuration(0, "GET_CONFIGURATION_ADDRESS");
-    hub_control(8'h80, 0, 0, 0, 2, topology.device_address, "GET_DEVICE_STATUS_ADDRESS", '{SELF_POWERED_STATUS, 8'h00});
+    hub_control(8'h80, 0, 0, 0, 2, topology.device_address, "GET_DEVICE_STATUS_ADDRESS", '{self_powered_status, 8'h00});
     hub_control(8'h82, 0, 0, 16'h0000, 2, topology.device_address, "GET_EP00_STATUS_ADDRESS", zero_status);
     hub_control(8'h82, 0, 0, 16'h0080, 2, topology.device_address, "GET_EP80_STATUS_ADDRESS", zero_status);
     probe_undefined(8'h81, 10, 0, 0, 1, "GET_INTERFACE_0_ADDRESS");

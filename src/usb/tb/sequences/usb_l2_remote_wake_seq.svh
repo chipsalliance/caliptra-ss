@@ -67,8 +67,7 @@ class usb_l2_remote_wake_seq extends usb_resume_recovery_seq;
       hub_enable_sequence.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
       hub_enable_sequence.device_address = p_sequencer.cfg.device_address;
       hub_enable_sequence.device_anchor_index = 0;
-      // usb_top_tb ties USB_self_powered high; the hub ORs it into its device status.
-      hub_enable_sequence.self_powered = 1'b1;
+      hub_enable_sequence.self_powered = !$test$plusargs("usb_bus_powered");
       hub_enable_sequence.control_transfer_timeout = p_sequencer.cfg.control_transfer_timeout;
       hub_enable_sequence.start(p_sequencer.host_sequencer);
       if (!hub_enable_sequence.completed) begin
