@@ -289,6 +289,14 @@ class usb_ocp_scoreboard extends uvm_component;
     epn = model.ocp_get_epn(device);
     if (c.setup[0][7] && c.expected.size() != 0)
       ocp_check_bytes(c.data,c.expected,"standard control response");
+    if (device == 2 && c.setup[0][6:5] === 2'b10) begin
+      bytes_t expected_write;
+      if (model.peer_service == null || model.peer_service.request_mode != "write" ||
+          c.setup !== usb_ocp_peer_service_callback::VENDOR_WRITE_SETUP)
+        `uvm_fatal("OCP_PEER_WRITE", "Unexpected vendor control completion on DEV1")
+      usb_ocp_peer_service_callback::ocp_prepare_write_payload(expected_write);
+      ocp_check_bytes(c.data,expected_write,"DEV1 peer vendor write payload");
+    end
     if (c.setup[1] === 6 && c.setup[0][6:5] === 0) begin
       if (c.setup[3] == 1) begin
         // Initial8-byte discovery has no VID/PID/configuration-count fields.
@@ -597,6 +605,13 @@ class usb_ocp_scoreboard extends uvm_component;
     end
     if (model.checked_replacement_valid[device])
       `uvm_fatal("OCP_SUPERSESSION", "Prior checked prefix was not consumed")
+    if (device == 2 && model.peer_service != null &&
+        model.peer_service.request_mode == "replace") begin
+      if (c.data.size() != 0)
+        `uvm_fatal("OCP_PEER_REPLACE", "Replaced DEV1 SETUP A unexpectedly accepted DATA bytes")
+      if (c.peer_overlap_count[0] != 0)
+        model.dev1_ep0_read_overlap += c.peer_overlap_count[0];
+    end
     model.checked_replacement_bytes[device] = c.data;
     model.checked_replacement_serial[device] = item.transfer_serial;
     model.checked_replacement_valid[device] = 1;
@@ -660,15 +675,22 @@ class usb_ocp_scoreboard extends uvm_component;
       return;
     end
     if (item.results[usb_ocp_event::SERVICE_ABORT_RESULT_BIT] === 1) begin
+      bit dev0_replace_abort;
+      bit dev1_replace_abort;
       allowed_results[usb_ocp_event::SERVICE_ABORT_RESULT_BIT] = 1;
-      if (item.transfer_ok || !model.require_dev0_ep0_replacement || item.endpoint !== 0 ||
-          item.address !== model.address[1] ||
-          !(item.setup[0] inside {8'ha1,8'h21}) ||
-          !(item.setup[2] inside {OCP_CMD_PROT_CAP,OCP_CMD_INDIRECT_FIFO_DATA}) ||
+      dev0_replace_abort = model.require_dev0_ep0_replacement &&
+        item.endpoint === 0 && item.address === model.address[1] &&
+        (item.setup[0] inside {8'ha1,8'h21}) &&
+        (item.setup[2] inside {OCP_CMD_PROT_CAP,OCP_CMD_INDIRECT_FIFO_DATA});
+      dev1_replace_abort = model.peer_service != null &&
+        model.peer_service.request_mode == "replace" &&
+        item.endpoint === 0 && item.address === model.address[2] &&
+        item.setup === usb_ocp_peer_service_callback::GET_CONFIGURATION_SETUP;
+      if (item.transfer_ok || !(dev0_replace_abort || dev1_replace_abort) ||
           (item.results & ~allowed_results) !== 0)
         `uvm_fatal("OCP_SUPERSESSION", "Unexpected native abort or additional transfer failure")
       if (ocp_check_replaced_transfer(item)) return;
-      c = model.control[1];
+      c = model.control[dev1_replace_abort ? 2 : 1];
       if (!c.active || c.address !== item.address || c.setup !== item.setup)
         `uvm_fatal("OCP_SUPERSESSION", "Native abort lacks a pending matching control context")
       if (deferred_transfer_aborts.size() >= 16384)
@@ -842,6 +864,19 @@ class usb_ocp_scoreboard extends uvm_component;
   endfunction
 
   virtual function void ocp_check_replacements();
+    if (model.peer_service != null && model.peer_service.request_mode == "replace") begin
+      if (model.dev1_ep0_replacements != 1 ||
+          model.replacement_crosschecks != 1 ||
+          model.replaced_controls[2].size() != 0 ||
+          model.checked_replacement_valid[2] || deferred_transfer_aborts.size() != 0)
+        `uvm_fatal("OCP_PEER_REPLACE",$sformatf(
+          "DEV1 replacement evidence incomplete: replacements=%0d crosschecks=%0d pending=%0d",
+          model.dev1_ep0_replacements,model.replacement_crosschecks,
+          model.replaced_controls[2].size()))
+      `uvm_info("OCP_PEER_REPLACE",$sformatf(
+        "Checked DEV1 EP0 SETUP replacement: replacements=%0d crosschecks=%0d",
+        model.dev1_ep0_replacements,model.replacement_crosschecks),UVM_NONE)
+    end
     if (!model.require_dev0_ep0_replacement) return;
     if (negative_replacement)
       model.dev0_ep0_write_replacements = 0;

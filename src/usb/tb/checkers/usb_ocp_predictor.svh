@@ -103,6 +103,7 @@ class usb_ocp_predictor extends uvm_object;
   bit require_dev0_ep0_replacement;
   int unsigned dev0_ep0_read_replacements;
   int unsigned dev0_ep0_write_replacements;
+  int unsigned dev1_ep0_replacements;
   int unsigned replacement_crosschecks;
   bytes_t checked_replacement_bytes[3];
   longint unsigned checked_replacement_serial[3];
@@ -175,6 +176,7 @@ class usb_ocp_predictor extends uvm_object;
     require_dev0_ep0_replacement = 0;
     dev0_ep0_read_replacements = 0;
     dev0_ep0_write_replacements = 0;
+    dev1_ep0_replacements = 0;
     replacement_crosschecks = 0;
     checked_replacement_valid = '{default:0};
   endfunction
@@ -396,6 +398,11 @@ class usb_ocp_predictor extends uvm_object;
       if (c.setup[2] === OCP_CMD_PROT_CAP && !recovery_mode_seen)
         `uvm_fatal("OCP_READY", "PROT_CAP before USB-observed Recovery Mode")
     end
+    if (device == 2 && c.setup[0][6:5] === 2'b10) begin
+      if (peer_service == null || peer_service.request_mode != "write" ||
+          c.setup !== usb_ocp_peer_service_callback::VENDOR_WRITE_SETUP)
+        `uvm_fatal("OCP_PEER_WRITE", "Unexpected vendor control request on DEV1")
+    end
   endfunction
 
   function void ocp_accept_setup(int device, usb_ocp_event data);
@@ -406,13 +413,26 @@ class usb_ocp_predictor extends uvm_object;
       `uvm_fatal("OCP_SETUP", "SETUP requires eight DATA0 bytes")
     if (require_dev1_ep0_overlap && device == 2) begin
       // A completed generation can still await its native monitor snapshot.
-      // A new SETUP discards only the unfinished generation's candidates.
+      // A new SETUP discards only the unfinished generation's candidates,
+      // unless this is the selected DEV1 replacement superseding pending A.
       if (c.active && !c.status_acked)
         `uvm_info("OCP_PEER_SETUP_REPLAY",$sformatf(
           "peer=%0d/%0d prior_setup=%0d accepted_setup=%0d previous_completed_setup=%0d old_setup=%p new_setup=%p",
           c.epoch,c.generation,c.status_setup_order,token.order,
           c.previous_completed_setup_order,c.setup,data.bytes),UVM_LOW)
-      if (!c.status_acked) c.peer_overlap_count = '{default:0};
+      if (peer_service != null && peer_service.request_mode == "replace" &&
+          c.active && !c.status_acked && c.address === peer_service.address) begin
+        if (c.setup !== usb_ocp_peer_service_callback::GET_CONFIGURATION_SETUP ||
+            c.data.size() != 0)
+          `uvm_fatal("OCP_PEER_REPLACE", "Replaced DEV1 SETUP A lacked expected pending state")
+        if (replaced_controls[device].size() >= 16384)
+          `uvm_fatal("OCP_SUPERSESSION", "Uncrosschecked replaced-control queue exceeded bound")
+        c.replaced_at = token.order;
+        replaced_controls[device].push_back(c);
+        dev1_ep0_replacements++;
+      end else if (!c.status_acked) begin
+        c.peer_overlap_count = '{default:0};
+      end
       c.active = 0;
       fresh = usb_ocp_base_control::type_id::create("peer_control");
       fresh.epoch = c.epoch;
@@ -672,10 +692,11 @@ class usb_ocp_predictor extends uvm_object;
         usb_time_ps(item.observed_at) != peer_service.data_eop_ps[1])
       return 0;
     foreach (item.bytes[i]) payload[8*i+:8] = item.bytes[i];
-    if (payload !== usb_ocp_peer_service_callback::GET_CONFIGURATION_BYTES) return 0;
+    if (payload !== peer_service.ocp_get_expected_setup_bytes(2)) return 0;
     peer_service.badcrc_predictor_seen = 1;
     `uvm_info("OCP_PEER_BADCRC",$sformatf(
-      "native=%0d attempt=2 predictor discarded DATA0 without SETUP credit",peer_service.native_id),UVM_NONE)
+      "native=%0d request=%s attempt=2 predictor discarded DATA0 without SETUP credit",
+      peer_service.ocp_get_attempt_native_id(2),peer_service.request_mode),UVM_NONE)
     return 1;
   endfunction
 

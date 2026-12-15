@@ -140,6 +140,61 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
     handled = 0;
   endtask
 
+  task ocp_service_peer_vendor_write();
+    logic [31:0] command;
+    logic [31:0] interrupts;
+    logic [31:0] out_entry_word;
+    logic [31:0] out_word0, out_word1;
+    logic [31:0] setup_word0, setup_word1;
+    usb_ep_entry_t out_entry;
+    time deadline;
+    if (device != 2 || peer_service == null || peer_service.request_mode != "write" ||
+        peer_service.write_out_sram_checked)
+      `uvm_fatal("OCP_PEER_WRITE", "Unexpected DEV1 vendor control write service")
+    ocp_write_csr("INTSTAT",ocp_get_mask("INTSTAT","EP0IN"));
+    // Keep EP0 IN disarmed until the OUT data stage is received and verified.
+    write32(memory_target,endpoint_list_base()+8,
+            endpoint_entry(1'b0,1'b0,0,IN_BUFFER));
+    // Pre-fill OUT_BUFFER with a sentinel distinct from the expected payload.
+    write32(memory_target,OUT_BUFFER,32'hdead_beef);
+    write32(memory_target,OUT_BUFFER+4,32'hbeef_dead);
+    write32(memory_target,endpoint_list_base(),
+            endpoint_entry(1'b1,1'b0,8,OUT_BUFFER));
+    ocp_write_command(ocp_get_mask("DEVCMDSTAT","SETUP"));
+    deadline = $time + ocp_cfg.control_transfer_timeout;
+    do begin
+      if (ocp_cfg.stop_requested === 1'b1)
+        `uvm_fatal("OCP_PEER_WRITE", "Teardown during DEV1 vendor write OUT stage")
+      if ($time >= deadline)
+        `uvm_fatal("OCP_PEER_WRITE", "DEV1 vendor write OUT data stage timeout")
+      ocp_read_csr("DEVCMDSTAT",command);
+      if ((command & (ocp_get_mask("DEVCMDSTAT","DRES_C") |
+                      ocp_get_mask("DEVCMDSTAT","SETUP"))) != 0)
+        `uvm_fatal("OCP_PEER_WRITE", "Unexpected reset or SETUP during DEV1 vendor write OUT stage")
+      ocp_read_csr("INTSTAT",interrupts);
+      read32(memory_target,endpoint_list_base(),out_entry_word);
+      out_entry = usb_ep_entry_t'(out_entry_word);
+      if ((interrupts & ocp_get_mask("INTSTAT","EP0OUT")) != 0 &&
+          out_entry.active === 1'b0) begin
+        if (out_entry.nbytes !== 0 || out_entry.stall !== 1'b0)
+          `uvm_fatal("OCP_PEER_WRITE",$sformatf(
+            "DEV1 EP0 OUT writeback incomplete: %s",describe_entry(out_entry)))
+        ocp_write_csr("INTSTAT",ocp_get_mask("INTSTAT","EP0OUT"));
+        break;
+      end
+      #100ns;
+    end while (1);
+    read32(memory_target,OUT_BUFFER,out_word0);
+    read32(memory_target,OUT_BUFFER+4,out_word1);
+    peer_service.ocp_check_write_out_words(out_word0,out_word1);
+    read32(memory_target,SETUP_BUFFER,setup_word0);
+    read32(memory_target,SETUP_BUFFER+4,setup_word1);
+    peer_service.ocp_check_write_post_setup_words(setup_word0,setup_word1);
+    write32(memory_target,endpoint_list_base()+8,
+            endpoint_entry(1'b1,1'b0,0,IN_BUFFER));
+    serviced++;
+  endtask
+
   task ocp_service_setup();
     usb_ocp_base_epn_profile profile;
     logic [31:0] word0;
@@ -165,6 +220,13 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
     if (device == 1 && request_type inside {8'h21,8'ha1}) return;
     ocp_do_check_owned_setup(request_type,request,value,index,length,handled);
     if (handled) return;
+    if (device == 2 && peer_service != null && peer_service.request_mode == "write" &&
+        request_type === 8'h40 &&
+        request === usb_ocp_peer_service_callback::VENDOR_WRITE_BREQUEST &&
+        value === 16'h0000 && index === 16'h0000 && length === 16'h0008) begin
+      ocp_service_peer_vendor_write();
+      return;
+    end
     profile = ocp_cfg.ocp_get_epn_profile(device);
     ocp_write_csr("INTSTAT",ocp_get_mask("INTSTAT","EP0IN"));
     case (request)

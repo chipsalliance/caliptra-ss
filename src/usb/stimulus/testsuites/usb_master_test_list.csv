@@ -62,6 +62,13 @@ $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_fifo_length_error_zero                  
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_fifo_length_error_complete                  , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_mixed_traffic                               , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry                            , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_fast                       , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_hold                       , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_hold_badcrc                , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_write_hold                 , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_write_hold_badcrc          , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_replace_hold               , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
+$CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_replace_hold_badcrc        , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_dev0_local_reset_peer                       , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100   
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_protocol_stall_overlap                      , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100
 $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_reset_reinit                                , Random         , Nightly       , None, L1  , usb_top_tb        , None           , None     , 100

@@ -170,8 +170,8 @@ class usb_ocp_observer extends uvm_component;
     // Other flags, or a non-ACCEPT completion, still fail the host/scoreboard.
     if (peer_service != null && peer_service.mode == "hold_badcrc" &&
         peer_service.badcrc_timeout_seen && peer_service.ack_eop_ps[2] != 0 &&
-        item.vendor_instance == peer_service.native_id && item.endpoint === 0 &&
-        item.address === peer_service.address)
+        item.vendor_instance == peer_service.ocp_get_final_native_id() &&
+        item.endpoint === 0 && item.address === peer_service.address)
       item.expected_device_timeout = 1;
   endfunction
 

@@ -19,6 +19,7 @@ class usb_ocp_dev1_ep0_host_seq extends usb_ocp_base_host_seq;
   // USB response-time requirement. Leave time for retry under the 5 ms watchdog.
   localparam time PEER_BADCRC_DEVICE_TIMEOUT = 50us;
   usb_ocp_dev1_ep0_service_seq peer;
+  usb_ocp_scoreboard scoreboard;
   svt_usb_transfer peer_request;
   bit read_started;
   bit write_started;
@@ -50,7 +51,10 @@ class usb_ocp_dev1_ep0_host_seq extends usb_ocp_base_host_seq;
     peer.observer = observer;
     peer.expected_configuration = configuration_value[2];
     peer.expected_descriptor = device_descriptor_bytes[2];
-    if (kind == 1) peer.setup_retry = setup_retry;
+    if (kind == 1) begin
+      peer.setup_retry = setup_retry;
+      peer.scoreboard = scoreboard;
+    end
     // The native stage notification arms a separate UVM sequence. Wire
     // callbacks, not this fork or notification, must prove actual overlap.
     tr.wait_for_control_transfer_stage(svt_usb_transfer::SETUP_STAGE,1);
@@ -70,6 +74,9 @@ class usb_ocp_dev1_ep0_host_seq extends usb_ocp_base_host_seq;
     bit hold_badcrc;
     resolve_host_context(1);
     hold_badcrc = ocp_cfg.peer_service != null && ocp_cfg.peer_service.mode == "hold_badcrc";
+    if ((hold_badcrc || (ocp_cfg.peer_service != null &&
+         ocp_cfg.peer_service.request_mode != "read")) && scoreboard == null)
+      `uvm_fatal("OCP_PEER_SERVICE", "Missing mandatory peer checker")
     if ($test$plusargs("usb_ocp_peer_setup_retry")) begin
       if (host_agent.prot == null)
         `uvm_fatal("OCP_SETUP_RETRY", "Peer replay requires the native host protocol")

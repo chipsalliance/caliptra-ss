@@ -15,6 +15,7 @@
 class usb_ocp_base_test extends usb_base_test;
   `uvm_component_utils(usb_ocp_base_test)
   string peer_service_mode;
+  string peer_request = "read";
 
   function new(string name = "usb_ocp_base_test", uvm_component parent = null);
     super.new(name,parent);
@@ -24,7 +25,11 @@ class usb_ocp_base_test extends usb_base_test;
   virtual function void configure_env_cfg(usb_env_cfg cfg);
     super.configure_env_cfg(cfg);
     if (peer_service_mode != "") begin
-      cfg.require_phy_if(USB_PHY_UTMI);
+      // Leave RAND unpinned unless an explicit PHY overrides it; default to UTMI.
+      if ($test$plusargs("usb_phy_if=ULPI"))
+        cfg.require_phy_if(USB_PHY_ULPI);
+      else if ($test$plusargs("usb_phy_if=UTMI") || !$test$plusargs("usb_phy_if=RAND"))
+        cfg.require_phy_if(USB_PHY_UTMI);
       cfg.axi_delay_random = 0;
     end
   endfunction
@@ -41,6 +46,9 @@ class usb_ocp_base_test extends usb_base_test;
     int cms_count_profiles = 0;
     int parameter_profiles = 0;
     int parameter_samples = 0;
+    int peer_requests = 0;
+    int peer_write_release_options = 0;
+    int unsigned peer_write_release_us = 5;
     cli = uvm_cmdline_processor::get_inst();
     cli.get_args(args);
     foreach (args[i]) begin
@@ -107,6 +115,30 @@ class usb_ocp_base_test extends usb_base_test;
           "+usb_ocp_peer_service=hold_badcrc": peer_service_mode = "hold_badcrc";
         endcase
       end
+      if (uvm_is_match("+usb_ocp_peer_request*",args[i])) begin
+        string prefix = "+usb_ocp_peer_request=";
+        peer_requests++;
+        if (peer_requests != 1 ||
+            !(args[i] inside {"+usb_ocp_peer_request=read","+usb_ocp_peer_request=write",
+                              "+usb_ocp_peer_request=replace"}))
+          `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Select one peer request: read, write, or replace")
+        peer_request = args[i].substr(prefix.len(),args[i].len()-1);
+      end
+      if (uvm_is_match("+usb_ocp_peer_write_release_us*",args[i])) begin
+        string prefix = "+usb_ocp_peer_write_release_us=";
+        string value;
+        peer_write_release_options++;
+        if (peer_write_release_options != 1 || args[i].len() <= prefix.len() ||
+            args[i].substr(0,prefix.len()-1) != prefix)
+          `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Specify +usb_ocp_peer_write_release_us once with a delay in us")
+        value = args[i].substr(prefix.len(),args[i].len()-1);
+        for (int j = 0; j < value.len(); j++)
+          if (!(value.getc(j) inside {[8'h30:8'h39]}))
+            `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Peer write release latency must be decimal")
+        if (value.len() > 3 || !(value.atoi() inside {[1:100]}))
+          `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Peer write release latency must be 1 to 100 us")
+        peer_write_release_us = value.atoi();
+      end
       if (uvm_is_match("+usb_ocp_l2_fault*",args[i])) begin
         l2_faults++;
         if (get_type_name() != "usb_ocp_suspend_resume_test" || l2_faults != 1 ||
@@ -120,6 +152,10 @@ class usb_ocp_base_test extends usb_base_test;
           `uvm_fatal("OCP_FS_GUARD", "Missing-interface comparison control requires the FS EPN test")
       end
     end
+    if ((peer_requests != 0 && !(peer_service_mode inside {"hold","hold_badcrc"})) ||
+        (peer_write_release_options != 0 && peer_request != "write"))
+      `uvm_fatal("OCP_SETUP_RETRY_GUARD",
+        "+usb_ocp_peer_request requires hold or hold_badcrc, and write owns release latency")
     if (cms_count_profiles != 0 && cms_discovery_profiles != 1)
       `uvm_fatal("OCP_CMS_GUARD", "CMS count programming requires the discovery profile")
     if (get_type_name() == "usb_ocp_unsupported_parameter_test" && parameter_profiles != 1)
@@ -139,12 +175,15 @@ class usb_ocp_base_test extends usb_base_test;
       usb_ocp_base_env_cfg cfg;
       string axi_delay;
       if (!$cast(cfg,env_cfg) || cfg.full_speed || cfg.speed != USB_SPEED_HIGH ||
-          cfg.phy_if != USB_PHY_UTMI)
-        `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Paired DEV1 service requires HS UTMI")
+          (cfg.phy_if_required && cfg.phy_if != cfg.required_phy_if))
+        `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Paired DEV1 service requires HS and must honor any pinned PHY")
       if ($value$plusargs("usb_axi_delay_random=%s",axi_delay) && axi_delay == "1")
         `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Paired DEV1 service requires deterministic AXI delays")
       cfg.peer_service = usb_ocp_peer_service_callback::type_id::create("peer_service");
       cfg.peer_service.mode = peer_service_mode;
+      cfg.peer_service.phy_if = cfg.phy_if;
+      cfg.peer_service.request_mode = peer_request;
+      cfg.peer_service.write_release_delay_ps = usb_time_ps(peer_write_release_us * 1us);
     end
   endfunction
 
@@ -152,11 +191,11 @@ class usb_ocp_base_test extends usb_base_test;
     usb_ocp_base_env ocp_env;
     usb_ocp_base_env_cfg cfg;
     super.connect_phase(phase);
-    if (peer_service_mode != "hold_badcrc") return;
+    if (peer_service_mode != "hold_badcrc" && peer_request == "read") return;
     if (!$cast(cfg,env_cfg) || cfg.peer_service == null ||
         !$cast(ocp_env,env) || ocp_env.observer == null ||
         ocp_env.scoreboard == null || ocp_env.scoreboard.model == null)
-      `uvm_fatal("OCP_PEER_BADCRC", "Missing selected passive observer or predictor")
+      `uvm_fatal("OCP_PEER_SERVICE", "Missing selected passive observer or predictor")
     ocp_env.observer.peer_service = cfg.peer_service;
     ocp_env.scoreboard.model.peer_service = cfg.peer_service;
   endfunction

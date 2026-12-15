@@ -43,6 +43,13 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_fifo_length_error_complete: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_mixed_traffic: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_fast: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_hold: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_hold_badcrc: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_write_hold: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_write_hold_badcrc: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_replace_hold: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_peer_setup_retry_replace_hold_badcrc: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_dev0_local_reset_peer: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_protocol_stall_overlap: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_ocp_reset_reinit: { weight: 100 }
