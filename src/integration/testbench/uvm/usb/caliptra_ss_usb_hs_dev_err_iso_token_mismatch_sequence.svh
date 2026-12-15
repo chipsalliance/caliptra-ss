@@ -87,7 +87,7 @@
 // branch rather than clear_iso_out_pending - iso_out_pending_r survives.
 // Any other PID (DATA0/DATA1/DATA2) on the first packet of a "01"-bucket
 // transfer either marks the transaction as the LAST one (clearing
-// iso_out_pending_r immediately, reproducing the original bug) or is
+// iso_out_pending_r immediately, reproducing the original failure) or is
 // rejected outright as pid_unknown (0x2), not the target packet_unexpected
 // (0x3). MDATA is therefore the only PID that both completes normally and
 // preserves iso_out_pending_r for the mismatched token that follows.

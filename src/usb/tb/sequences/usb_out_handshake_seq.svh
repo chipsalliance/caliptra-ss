@@ -429,7 +429,7 @@ class usb_out_handshake_seq extends usb_base_seq;
     handshake = recorder.first_out_handshake();
     // chipsalliance/usb2#183: the device NAKs this packet when no buffer is armed.
     if (handshake == "NAK") begin
-      if (usb_known_rtl_bug("USB_OUT_HS", "chipsalliance/usb2#183",
+      if (usb_usb2_behavior("USB_OUT_HS", "chipsalliance/usb2#183",
             $sformatf("MISMATCH_NOT_READY: first OUT handshake NAK, Table 8-6 row 3 requires ACK, wire %p", recorder.events))) failures++;
     end else if (handshake != "ACK") begin
       fail($sformatf("MISMATCH_NOT_READY: first OUT handshake %s, expected ACK (Table 8-6 row 3), wire %p", handshake, recorder.events));

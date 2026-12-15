@@ -306,7 +306,7 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
     // LPM_DEV_ADDRESS must match the address the base-sequence enumeration
     // assigns to USBDC0 (step C leaves it at 2). An LPM token to the wrong
     // address is simply ignored by the device, which would show up as "no L1
-    // entry" and look like a DUT bug.
+    // entry" and look like a DUT failure.
     //
     // LPM_HIRD is the host-initiated resume duration. usb_host_pie.m.vhdl
     // decodes it as 50 us + 75 us per step (0 -> 50 us ... 15 -> 1175 us), so a
@@ -329,8 +329,8 @@ class caliptra_ss_usb_fs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
     // (lpm_hird_hw_r <= rxdata(7 downto 4)) and is visible at the hub's own
     // ep0_mem(C_HUB_LPM)(3 downto 0), just not at the device.
     //
-    // So HIRD_HW = 0 in this suite's log is correct and expected, not a DUT
-    // bug and not a reason to retune this constant. Checking a non-zero
+    // So HIRD_HW = 0 in this suite's log is correct and expected usb2
+    // behavior and not a reason to retune this constant. Checking a non-zero
     // HIRD_HW belongs to caliptra_ss_usb_dual_device_hs_hub_port_l1, which
     // reaches the field through the hub request that actually writes it.
     //

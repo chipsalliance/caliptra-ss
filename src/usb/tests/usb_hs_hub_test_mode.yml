@@ -12,4 +12,4 @@ plusargs:
   - '+UVM_TIMEOUT=200000000,YES'
   # usb2#180 fixed in usb2: run the checks strict.
   - '+usb_hub_strict_test_mode=1'
-  - '+usb_strict_known_rtl_bugs'
+  - '+usb_strict_usb2_behavior'

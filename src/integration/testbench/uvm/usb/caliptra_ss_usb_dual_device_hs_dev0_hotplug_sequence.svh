@@ -23,7 +23,7 @@
 //   USBDC1 keeps looping 64-byte bulk OUT -> IN transfers for the whole test.
 //   USBDC0 is cycled through DEV0_HOTPLUG_CYCLES disconnect / reconnect
 //   iterations by the MCU firmware. Any USBDC1 data corruption, NAK storm or
-//   transfer timeout observed across a USBDC0 cycle is a port-isolation bug.
+//   transfer timeout observed across a USBDC0 cycle is a port-isolation failure.
 //
 // WHY THIS WORKS (compound IP structure, ip_xxx_3511_hs_mem_compound_structure)
 //   hub_port_connect(0) <= dev0_usbreg_dev_connect;  -- DEV0 DCON = port 1 conn
@@ -57,8 +57,8 @@
 //   retargeted and reconfigure() is never called after step 2.
 //
 //   This replaced a single-slot design that had to retarget slot 0 and call
-//   reconfigure() before every transfer. That was the cause of a silent
-//   data-toggle bug: reconfigure() rebuilds every endpoint xactor and a fresh
+//   reconfigure() before every transfer. That caused a silent
+//   data-toggle desynchronization: reconfigure() rebuilds every endpoint xactor and a fresh
 //   BULK endpoint restarts at DATA0, so a device mid-stream desynchronises and
 //   USB 2.0 section 8.6 has it discard the next OUT with no completion at all.
 //   See the block comment on the anchor fields below for the measured PIDs.
@@ -171,7 +171,7 @@ class caliptra_ss_usb_dual_device_hs_dev0_hotplug_sequence
     // this test exists to create is skewed by NAK retries. 20 us matches the
     // OUT -> IN settle below and comfortably exceeds the observed re-arm
     // latency. Removing it should slow the test down, never fail it - if it
-    // ever does fail it, the bug is in the firmware's arm path, not here.
+    // ever does fail it, the cause is in the firmware's arm path, not here.
     localparam time         PRE_BULK_OUT_SETTLE    = 20us;
 
     // Settle time between a USBDC1 EP1 BULK OUT completing and the matching
@@ -199,7 +199,7 @@ class caliptra_ss_usb_dual_device_hs_dev0_hotplug_sequence
     // its target by passing one of these as dev_anchor_idx, so no slot is ever
     // retargeted and reconfigure() is never called once bring-up is done.
     //
-    // THIS IS THE FIX FOR A SILENT DATA-TOGGLE BUG. The previous design kept a
+    // THIS KEEPS THE DATA TOGGLES IN SYNC. The previous design kept a
     // single slot and retargeted it before every transfer:
     //
     //     usb_cfg.remote_device_cfg[0].device_address = addr;

@@ -63,7 +63,7 @@
 // (lines 280-282 set hub_port_reset_int and hub_port_enable_int together).
 // Driving ClearPortFeature(PORT_SUSPEND) on a disabled port would latch
 // suspend_change for less than a clock and the poll would see nothing - the
-// test would then look like an RTL bug when it is a stimulus ordering mistake.
+// test would then look like an RTL failure when it is a stimulus ordering mistake.
 //
 // connect_change is the exception. It is set on ANY edge of hub_port_connect
 // (lines 202-203) and is NOT in the force-clear list, so it survives

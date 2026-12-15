@@ -114,13 +114,13 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     end
   endtask
 
-  // Report one failed check of a read; a read that hits a filed RTL bug goes through
-  // usb_known_rtl_bug so the default regression stays green.
-  function void read_check(string known_bug, string message);
-    if (known_bug == "") begin
+  // Report one failed check of a read; a read that hits tracked usb2 behavior goes
+  // through usb_usb2_behavior so the default regression stays green.
+  function void read_check(string usb2_issue, string message);
+    if (usb2_issue == "") begin
       `uvm_error("USB_HUB_CTRL_READ", message)
     end else begin
-      void'(usb_known_rtl_bug("USB_HUB_CTRL_READ", known_bug, message));
+      void'(usb_usb2_behavior("USB_HUB_CTRL_READ", usb2_issue, message));
     end
   endfunction
 
@@ -135,17 +135,17 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     int unsigned packets;
     ending_e ending;
     relation_e relation;
-    string known_bug;
+    string usb2_issue;
     bit payload_matches;
     label = $sformatf("%s_WLENGTH_%0d%s", object.name(), length, lose_ack ? "_LOST_ACK" : "");
     expected = length < reference.size() ? length : reference.size();
     relation = length == 0 ? LEN_ZERO : length < reference.size() ? LEN_LESS :
                length == reference.size() ? LEN_EQUAL : LEN_MORE;
-    // Reads that hit a filed RTL bug (chipsalliance/usb2#176: STALL instead of a ZLP after a
+    // Reads that hit tracked usb2 behavior (chipsalliance/usb2#176: STALL instead of a ZLP after a
     // 64-byte response shorter than wLength; #178: the earlier German entry clamps wLength).
-    known_bug = "";
-    if (object == OBJ_STRING64 && length > 64) known_bug = "chipsalliance/usb2#176";
-    if (object == OBJ_STRING_EN && length > string_de_data.size()) known_bug = "chipsalliance/usb2#178";
+    usb2_issue = "";
+    if (object == OBJ_STRING64 && length > 64) usb2_issue = "chipsalliance/usb2#176";
+    if (object == OBJ_STRING_EN && length > string_de_data.size()) usb2_issue = "chipsalliance/usb2#178";
     recorder.arm(topology.device_address, lose_ack);
     control_read(bmrequesttype, value, index, length, label, done);
     recorder.disarm();
@@ -158,22 +158,22 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
       end
     end
     // results_status bit 5 = finished on a 0-length Data packet (a normal end).
-    if (known_bug == "chipsalliance/usb2#176" && payload_matches && done.status === svt_sequence_item::ABORTED &&
+    if (usb2_issue == "chipsalliance/usb2#176" && payload_matches && done.status === svt_sequence_item::ABORTED &&
         done.results_status === (128'h1 << RESULTS_STALL_BIT) && done.completed_payload_bytes() == 64 &&
         recorder.data_sizes.size() == 1 && recorder.data_sizes[0] == 64 && recorder.data_pids[0] == svt_usb_packet::DATA1 &&
         recorder.out_tokens == 0 && recorder.handshakes.size() != 0 && recorder.handshakes[$] == "IN->STALL") begin
-      read_check(known_bug, $sformatf("%s: Data-stage IN STALL after the complete 64-byte descriptor", label));
+      read_check(usb2_issue, $sformatf("%s: Data-stage IN STALL after the complete 64-byte descriptor", label));
       return;
     end
     // The #176 waiver covers only the exact STALL signature above.
-    if (known_bug == "chipsalliance/usb2#176") known_bug = "";
+    if (usb2_issue == "chipsalliance/usb2#176") usb2_issue = "";
     if (done.status !== svt_sequence_item::ACCEPT || (done.results_status & ~RESULTS_ZLP_END) !== 0) begin
       `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p handshakes=%p OUT_tokens=%0d",
         label, done.status.name(), done.results_status, recorder.data_sizes, recorder.handshakes, recorder.out_tokens))
     end
     if (lose_ack && !recorder.ack_invalidated) `uvm_fatal("USB_HUB_CTRL_READ", {label, ": no Data-stage ACK was invalidated"})
     if (done.completed_payload_bytes() != expected) begin
-      read_check(known_bug, $sformatf("%s: %0d bytes returned, expected min(wLength=%0d, length=%0d)=%0d",
+      read_check(usb2_issue, $sformatf("%s: %0d bytes returned, expected min(wLength=%0d, length=%0d)=%0d",
         label, done.completed_payload_bytes(), length, reference.size(), expected));
     end
     total = 0;
@@ -193,35 +193,35 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     foreach (recorder.data_sizes[i]) begin
       total += recorder.data_sizes[i];
       if (recorder.data_sizes[i] > max_packet) begin
-        read_check(known_bug, $sformatf("%s: Data packet %0d has %0d bytes > wMaxPacketSize %0d", label, i, recorder.data_sizes[i], max_packet));
+        read_check(usb2_issue, $sformatf("%s: Data packet %0d has %0d bytes > wMaxPacketSize %0d", label, i, recorder.data_sizes[i], max_packet));
       end
       if (i + 1 < packets && recorder.data_sizes[i] != max_packet) begin
-        read_check(known_bug, $sformatf("%s: non-final Data packet %0d has %0d bytes", label, i, recorder.data_sizes[i]));
+        read_check(usb2_issue, $sformatf("%s: non-final Data packet %0d has %0d bytes", label, i, recorder.data_sizes[i]));
       end
     end
     if (length != 0 && total != expected) begin
-      read_check(known_bug, $sformatf("%s: Data packets carry %0d bytes, expected %0d: %p", label, total, expected, recorder.data_sizes));
+      read_check(usb2_issue, $sformatf("%s: Data packets carry %0d bytes, expected %0d: %p", label, total, expected, recorder.data_sizes));
     end
     if (length == 0) begin
       // No Data stage: the Status stage is IN and the device returns one zero-length packet.
       ending = END_NO_DATA;
       if (packets != 1 || recorder.data_sizes[0] != 0 || recorder.out_tokens != 0) begin
-        read_check(known_bug, $sformatf("%s: wLength 0 needs only an IN Status ZLP, saw data=%p OUT tokens=%0d",
+        read_check(usb2_issue, $sformatf("%s: wLength 0 needs only an IN Status ZLP, saw data=%p OUT tokens=%0d",
           label, recorder.data_sizes, recorder.out_tokens));
       end
     end else if (expected == length) begin
       ending = END_AT_WLENGTH;
       if (packets != (expected + max_packet - 1) / max_packet) begin
-        read_check(known_bug, $sformatf("%s: Data stage at wLength needs %0d packets, saw %p",
+        read_check(usb2_issue, $sformatf("%s: Data stage at wLength needs %0d packets, saw %p",
           label, (expected + max_packet - 1) / max_packet, recorder.data_sizes));
       end
     end else begin
       if (packets == 0 || recorder.data_sizes[packets - 1] >= max_packet) begin
-        read_check(known_bug, $sformatf("%s: Data stage shorter than wLength must end with a short packet: %p", label, recorder.data_sizes));
+        read_check(usb2_issue, $sformatf("%s: Data stage shorter than wLength must end with a short packet: %p", label, recorder.data_sizes));
       end
       ending = expected % max_packet == 0 ? END_ZERO_LENGTH_PACKET : END_SHORT_PACKET;
       if (ending == END_ZERO_LENGTH_PACKET && (packets == 0 || recorder.data_sizes[packets - 1] != 0)) begin
-        read_check(known_bug, $sformatf("%s: %0d-byte structure needs a zero-length packet: %p", label, expected, recorder.data_sizes));
+        read_check(usb2_issue, $sformatf("%s: %0d-byte structure needs a zero-length packet: %p", label, expected, recorder.data_sizes));
       end
     end
     sampled_object = object;

@@ -25,4 +25,4 @@ plusargs:
   - '+usb_phy_if=RAND'
   # usb2#177 fixed in usb2: run the checks strict.
   - '+usb_hub_strict'
-  - '+usb_strict_known_rtl_bugs'
+  - '+usb_strict_usb2_behavior'
