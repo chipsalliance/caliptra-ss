@@ -84,14 +84,13 @@ endclass
 //   test_mode     9.4.9 SetFeature(TEST_MODE); HS only; loads usb_hub_image_test_mode
 //                 (usb_hub_test_mode_host_seq).
 //   status_change 11.12 Status Change endpoint (usb_hub_status_change_host_seq).
+// config_state, port_enable and status_change check the hub behavior that the
+// usb2 uArch documents (chipsalliance/usb2#185, #186, #187).
 // Known design deviations are logged as "DEVIATION" and do not fail the test.
 // These plusargs make them fatal:
 //   +usb_hub_status_check_wlength=1  GetHubStatus wLength 2 (usb2#162, documented behavior)
 //   +usb_hub_strict_port_errors=1    port 0 requests (usb2#177)
-//   +usb_hub_strict_config_state=1   Address-state requests (usb2#185)
-//   +usb_hub_strict_port_enable=1    SetPortFeature(PORT_ENABLE) (usb2#186)
 //   +usb_hub_strict_test_mode=1      test mode entry (usb2#180)
-//   +usb_hub_strict_status_change=1  zero bitmap instead of NAK (usb2#187)
 class usb_hub_status_feature_test extends usb_hub_init_test;
   `uvm_component_utils(usb_hub_status_feature_test)
 
@@ -147,21 +146,9 @@ class usb_hub_status_feature_test extends usb_hub_init_test;
     end else if (scenario == "device_status") begin
       host_sequence = usb_hub_device_status_host_seq::type_id::create("host_sequence");
     end else if (scenario == "config_state") begin
-      usb_hub_config_state_host_seq config_sequence;
-
-      config_sequence = usb_hub_config_state_host_seq::type_id::create("host_sequence");
-      if ($value$plusargs("usb_hub_strict_config_state=%d", value)) begin
-        config_sequence.strict = value != 0;
-      end
-      host_sequence = config_sequence;
+      host_sequence = usb_hub_config_state_host_seq::type_id::create("host_sequence");
     end else if (scenario == "port_enable") begin
-      usb_hub_port_enable_host_seq port_enable_sequence;
-
-      port_enable_sequence = usb_hub_port_enable_host_seq::type_id::create("host_sequence");
-      if ($value$plusargs("usb_hub_strict_port_enable=%d", value)) begin
-        port_enable_sequence.strict = value != 0;
-      end
-      host_sequence = port_enable_sequence;
+      host_sequence = usb_hub_port_enable_host_seq::type_id::create("host_sequence");
     end else if (scenario == "test_mode") begin
       usb_hub_test_mode_host_seq test_mode_sequence;
 
@@ -171,13 +158,7 @@ class usb_hub_status_feature_test extends usb_hub_init_test;
       end
       host_sequence = test_mode_sequence;
     end else if (scenario == "status_change") begin
-      usb_hub_status_change_host_seq status_change_sequence;
-
-      status_change_sequence = usb_hub_status_change_host_seq::type_id::create("host_sequence");
-      if ($value$plusargs("usb_hub_strict_status_change=%d", value)) begin
-        status_change_sequence.strict = value != 0;
-      end
-      host_sequence = status_change_sequence;
+      host_sequence = usb_hub_status_change_host_seq::type_id::create("host_sequence");
     end else begin
       host_sequence = usb_hub_status_feature_host_seq::type_id::create("host_sequence");
     end

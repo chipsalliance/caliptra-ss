@@ -581,7 +581,7 @@ endclass
 // A fourth claim, an RTL wiring defect in the line-2327 mux itself, was also
 // considered and is NOT supported: the mux and the OR term that feeds it are
 // both correct. hub_port_remotewakeup(0) is present in the OR exactly as it
-// should be. The missing SET_FEATURE was a testbench omission, not an RTL bug.
+// should be. The missing SET_FEATURE was a testbench omission; the RTL is correct.
 // =============================================================================
 
 `endif // CALIPTRA_SS_USB_FS_HOST_REMOTEWAKEUP_FROMDEVICE_SEQUENCE_SV

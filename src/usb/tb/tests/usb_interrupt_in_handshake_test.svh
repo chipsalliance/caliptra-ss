@@ -589,7 +589,7 @@ class usb_interrupt_in_handshake_seq extends usb_base_seq;
     end
 
     // 1. Nothing armed: NAK.
-    write_endpoint_entry(ep1_in, endpoint_entry(1'b0, 1'b0, 0, BUFFER_OFFSET));
+    write_endpoint_entry(ep1_in, int_entry(1'b0, 1'b0, 0));
     probe("IN_NOT_ARMED", probe_seq);
     responses = recorder.responses.size();
     if (responses == 0 || recorder.responses[responses - 1] != "NAK" || probe_seq.data.size() != 0) begin

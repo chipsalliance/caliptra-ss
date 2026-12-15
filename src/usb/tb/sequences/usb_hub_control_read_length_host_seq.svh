@@ -23,11 +23,14 @@
 // - USB 2.0 8.6.4: if the host ACK of the last Data packet is lost, a retried IN
 //   gets the same packet again. (8.5.3.3, Status without a retry, is not reachable:
 //   the SVT host always retries after invalidating its own ACK.)
-// The 64-byte (exactly wMaxPacketSize) object needs the string64 hub image.
+// Programmer's Guide 3.2.1 rule 5 limits every hub descriptor response to 63
+// bytes, so no hub response is a multiple of wMaxPacketSize (64) and the
+// zero-length-packet ending is not reachable. The longest legal string (62 bytes)
+// needs the string62 hub image.
 class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
   `uvm_object_utils(usb_hub_control_read_length_host_seq)
 
-  typedef enum {OBJ_DEVICE, OBJ_CONFIGURATION, OBJ_HUB, OBJ_STRING64, OBJ_LANGID, OBJ_STRING_DE, OBJ_STRING_EN} object_e;
+  typedef enum {OBJ_DEVICE, OBJ_CONFIGURATION, OBJ_HUB, OBJ_STRING62, OBJ_LANGID, OBJ_STRING_DE, OBJ_STRING_EN} object_e;
   typedef enum {LEN_ZERO, LEN_LESS, LEN_EQUAL, LEN_MORE} relation_e;
   typedef enum {END_NO_DATA, END_AT_WLENGTH, END_SHORT_PACKET, END_ZERO_LENGTH_PACKET} ending_e;
 
@@ -37,8 +40,8 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
   localparam bit [127:0] RESULTS_ZLP_END = 128'h20;
   localparam int unsigned RESULTS_STALL_BIT = 4;
 
-  bit string64;
-  byte unsigned string64_data[$];
+  bit string62;
+  byte unsigned string62_data[$];
   // Two-language string image (usb_hub_image_langid).
   bit langid;
   byte unsigned langid_data[$];
@@ -56,7 +59,9 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     option.per_instance = 1;
     object_cp: coverpoint sampled_object;
     relation_cp: coverpoint sampled_relation;
-    ending_cp: coverpoint sampled_ending;
+    ending_cp: coverpoint sampled_ending {
+      ignore_bins no_aligned_hub_descriptor = {END_ZERO_LENGTH_PACKET};
+    }
     lost_ack_cp: coverpoint sampled_lost_ack;
     object_x_relation: cross object_cp, relation_cp {
       ignore_bins zero_only_device = binsof(relation_cp) intersect {LEN_ZERO} && !binsof(object_cp) intersect {OBJ_DEVICE};
@@ -114,14 +119,9 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     end
   endtask
 
-  // Report one failed check of a read; a read that hits a filed RTL bug goes through
-  // usb_known_rtl_bug so the default regression stays green.
-  function void read_check(string known_bug, string message);
-    if (known_bug == "") begin
-      `uvm_error("USB_HUB_CTRL_READ", message)
-    end else begin
-      void'(usb_known_rtl_bug("USB_HUB_CTRL_READ", known_bug, message));
-    end
+  // Report one failed check of a read.
+  function void read_check(string message);
+    `uvm_error("USB_HUB_CTRL_READ", message)
   endfunction
 
   // Read `length` bytes of a descriptor whose full content is `reference` and check
@@ -135,38 +135,28 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     int unsigned packets;
     ending_e ending;
     relation_e relation;
-    string known_bug;
     label = $sformatf("%s_WLENGTH_%0d%s", object.name(), length, lose_ack ? "_LOST_ACK" : "");
     expected = length < reference.size() ? length : reference.size();
     relation = length == 0 ? LEN_ZERO : length < reference.size() ? LEN_LESS :
                length == reference.size() ? LEN_EQUAL : LEN_MORE;
-    // Reads that hit a filed RTL bug (chipsalliance/usb2#176: STALL instead of a ZLP after a
-    // 64-byte response shorter than wLength; #178: the earlier German entry clamps wLength).
-    known_bug = "";
-    if (object == OBJ_STRING64 && length > 64) known_bug = "chipsalliance/usb2#176";
-    if (object == OBJ_STRING_EN && length > string_de_data.size()) known_bug = "chipsalliance/usb2#178";
     recorder.arm(topology.device_address, lose_ack);
     control_read(bmrequesttype, value, index, length, label, done);
     recorder.disarm();
-    // results_status bit 5 = finished on a 0-length Data packet (a normal end).
-    if (known_bug != "" && done.status === svt_sequence_item::ABORTED && done.results_status[RESULTS_STALL_BIT] === 1'b1) begin
-      read_check(known_bug, $sformatf("%s: Data stage STALLed, data_packets=%p", label, recorder.data_sizes));
-      return;
+    for (int unsigned i = 0; i < expected && i < done.completed_payload_bytes(); i++) begin
+      if (done.payload.get_byte_val(i) !== reference[i]) begin
+        `uvm_error("USB_HUB_CTRL_READ", $sformatf("%s: byte %0d=%02h, expected %02h", label, i, done.payload.get_byte_val(i), reference[i]))
+        break;
+      end
     end
+    // results_status bit 5 = finished on a 0-length Data packet (a normal end).
     if (done.status !== svt_sequence_item::ACCEPT || (done.results_status & ~RESULTS_ZLP_END) !== 0) begin
-      `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p",
-        label, done.status.name(), done.results_status, recorder.data_sizes))
+      `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p handshakes=%p OUT_tokens=%0d",
+        label, done.status.name(), done.results_status, recorder.data_sizes, recorder.handshakes, recorder.out_tokens))
     end
     if (lose_ack && !recorder.ack_invalidated) `uvm_fatal("USB_HUB_CTRL_READ", {label, ": no Data-stage ACK was invalidated"})
     if (done.completed_payload_bytes() != expected) begin
-      read_check(known_bug, $sformatf("%s: %0d bytes returned, expected min(wLength=%0d, length=%0d)=%0d",
+      read_check($sformatf("%s: %0d bytes returned, expected min(wLength=%0d, length=%0d)=%0d",
         label, done.completed_payload_bytes(), length, reference.size(), expected));
-    end
-    for (int unsigned i = 0; i < expected && i < done.completed_payload_bytes(); i++) begin
-      if (done.payload.get_byte_val(i) !== reference[i]) begin
-        read_check(known_bug, $sformatf("%s: byte %0d=%02h, expected %02h", label, i, done.payload.get_byte_val(i), reference[i]));
-        break;
-      end
     end
     total = 0;
     packets = recorder.data_sizes.size();
@@ -174,7 +164,10 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
       // The SVT host retries the IN whose ACK it invalidated; the device must resend
       // the same single Data packet (USB 2.0 8.6.4), then the Status stage completes.
       if (expected > max_packet || packets != 2 || recorder.data_sizes[0] != expected || recorder.data_sizes[1] != expected) begin
-        read_check(known_bug, $sformatf("%s: expected one %0d-byte packet and one retransmission, saw %p", label, expected, recorder.data_sizes));
+        `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: expected one %0d-byte packet and one retransmission, saw %p", label, expected, recorder.data_sizes))
+      end
+      if (recorder.data_pids[0] !== recorder.data_pids[1] || recorder.data_bytes[0] !== recorder.data_bytes[1]) begin
+        `uvm_error("USB_HUB_CTRL_READ", $sformatf("%s: retransmission changed the Data PID or payload", label))
       end
       recorder.data_sizes.delete(0);
       packets = 1;
@@ -182,35 +175,35 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     foreach (recorder.data_sizes[i]) begin
       total += recorder.data_sizes[i];
       if (recorder.data_sizes[i] > max_packet) begin
-        read_check(known_bug, $sformatf("%s: Data packet %0d has %0d bytes > wMaxPacketSize %0d", label, i, recorder.data_sizes[i], max_packet));
+        read_check($sformatf("%s: Data packet %0d has %0d bytes > wMaxPacketSize %0d", label, i, recorder.data_sizes[i], max_packet));
       end
       if (i + 1 < packets && recorder.data_sizes[i] != max_packet) begin
-        read_check(known_bug, $sformatf("%s: non-final Data packet %0d has %0d bytes", label, i, recorder.data_sizes[i]));
+        read_check($sformatf("%s: non-final Data packet %0d has %0d bytes", label, i, recorder.data_sizes[i]));
       end
     end
     if (length != 0 && total != expected) begin
-      read_check(known_bug, $sformatf("%s: Data packets carry %0d bytes, expected %0d: %p", label, total, expected, recorder.data_sizes));
+      read_check($sformatf("%s: Data packets carry %0d bytes, expected %0d: %p", label, total, expected, recorder.data_sizes));
     end
     if (length == 0) begin
       // No Data stage: the Status stage is IN and the device returns one zero-length packet.
       ending = END_NO_DATA;
       if (packets != 1 || recorder.data_sizes[0] != 0 || recorder.out_tokens != 0) begin
-        read_check(known_bug, $sformatf("%s: wLength 0 needs only an IN Status ZLP, saw data=%p OUT tokens=%0d",
+        read_check($sformatf("%s: wLength 0 needs only an IN Status ZLP, saw data=%p OUT tokens=%0d",
           label, recorder.data_sizes, recorder.out_tokens));
       end
     end else if (expected == length) begin
       ending = END_AT_WLENGTH;
       if (packets != (expected + max_packet - 1) / max_packet) begin
-        read_check(known_bug, $sformatf("%s: Data stage at wLength needs %0d packets, saw %p",
+        read_check($sformatf("%s: Data stage at wLength needs %0d packets, saw %p",
           label, (expected + max_packet - 1) / max_packet, recorder.data_sizes));
       end
     end else begin
       if (packets == 0 || recorder.data_sizes[packets - 1] >= max_packet) begin
-        read_check(known_bug, $sformatf("%s: Data stage shorter than wLength must end with a short packet: %p", label, recorder.data_sizes));
+        read_check($sformatf("%s: Data stage shorter than wLength must end with a short packet: %p", label, recorder.data_sizes));
       end
       ending = expected % max_packet == 0 ? END_ZERO_LENGTH_PACKET : END_SHORT_PACKET;
       if (ending == END_ZERO_LENGTH_PACKET && (packets == 0 || recorder.data_sizes[packets - 1] != 0)) begin
-        read_check(known_bug, $sformatf("%s: %0d-byte structure needs a zero-length packet: %p", label, expected, recorder.data_sizes));
+        read_check($sformatf("%s: %0d-byte structure needs a zero-length packet: %p", label, expected, recorder.data_sizes));
       end
     end
     sampled_object = object;
@@ -279,10 +272,10 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
     check_read(OBJ_DEVICE, 8'h80, 16'h0100, 0, device_ref, 18, 1'b1);
     check_read(OBJ_CONFIGURATION, 8'h80, 16'h0200, 0, configuration_ref, 255, 1'b1);
     check_read(OBJ_DEVICE, 8'h80, 16'h0100, 0, device_ref, 18);
-    if (string64) begin
-      if (string64_data.size() != 64) `uvm_fatal("USB_HUB_CTRL_READ", "string64 reference must be 64 bytes")
-      sweep(OBJ_STRING64, 8'h80, 16'h0301, 16'h0409, string64_data, '{1, 63, 64, 65, 128, 255, MAX_WLENGTH});
-      check_read(OBJ_STRING64, 8'h80, 16'h0301, 16'h0409, string64_data, 64, 1'b1);
+    if (string62) begin
+      if (string62_data.size() != 62) `uvm_fatal("USB_HUB_CTRL_READ", "string62 reference must be 62 bytes")
+      sweep(OBJ_STRING62, 8'h80, 16'h0301, 16'h0409, string62_data, '{1, 61, 62, 63, 64, 65, 128, 255, MAX_WLENGTH});
+      check_read(OBJ_STRING62, 8'h80, 16'h0301, 16'h0409, string62_data, 62, 1'b1);
     end
 
     if (langid) begin

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_fs_in_crc16
+plusargs:
+  - '+UVM_TESTNAME=usb_in_crc16_test'
+  - '+usb_speed=FS'
+  - '+UVM_TIMEOUT=200000000,YES'

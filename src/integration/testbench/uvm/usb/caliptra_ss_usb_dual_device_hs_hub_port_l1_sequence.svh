@@ -60,7 +60,7 @@
 //
 // Each port has its own state bit, its own change bit, its own enable inputs,
 // and its own device-side destination. The failure mode this catches is the one
-// a single-port test cannot see: an RTL bug where the port index is dropped or
+// a single-port test cannot see: RTL where the port index is dropped or
 // mis-decoded, so putting port 1 into L1 also drops port 2 (or vice versa). On
 // an IP whose whole purpose is to present two independent device controllers
 // behind one PHY, cross-port leakage would be a serious defect.

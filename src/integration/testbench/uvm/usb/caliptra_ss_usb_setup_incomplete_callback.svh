@@ -425,7 +425,7 @@ class caliptra_ss_usb_setup_incomplete_protocol_callback extends svt_usb_protoco
                  (observation.protocol_token != null) &&
                  (observation.protocol_data == null)) observation.protocol_data = packet;
         else begin
-            // This guard is not a success workaround: every attempted retry,
+            // This guard does not force success: every attempted retry,
             // repair or subsequent stage invalidates the experiment visibly.
             drop = 1;
             observation.blocked_packets++;

@@ -28,24 +28,35 @@ is the toggle clear.
 Endpoint: EP5 OUT (physical index 10). EPBUFCFG stays single-buffered, so
 EPINUSE is controlled only by firmware.
 
-| Leg | Buffer | Descriptor | Host PID |
-|---|---|---|---|
-| 0 | 0 | TR=0 T=0 RF=1 | DATA0 |
-| 1 | 0 | TR=1 bit27=1 | DATA0 |
-| 2 | 1 | TR=0 T=0 RF=1 | DATA0 |
-| 3 | 1 | TR=1 bit27=1 | DATA0 |
-| 4 | 1 | TR=1 bit27=0 | DATA0 |
+| Leg | Buffer | Descriptor | Host PID | Final EPTOGGLE[10] |
+|---|---|---|---|---|
+| 0 | 0 | Ordinary bulk prime | DATA0 | 1 |
+| 1 | 0 | TR=0 T=0 RF=1 | DATA0 | 0 |
+| 2 | 0 | Ordinary bulk prime | DATA0 | 1 |
+| 3 | 0 | TR=1 bit27=1 | DATA0 | 0 |
+| 4 | 1 | Ordinary bulk prime | DATA0 | 1 |
+| 5 | 1 | TR=0 T=0 RF=1 | DATA0 | 0 |
+| 6 | 1 | Ordinary bulk prime | DATA0 | 1 |
+| 7 | 1 | TR=1 bit27=1 | DATA0 | 0 |
+| 8 | 1 | Ordinary bulk prime | DATA0 | 1 |
+| 9 | 1 | TR=1 bit27=0 | DATA0 | 1 |
+| 10 | 0 | TR=1 bit27=0 | DATA0 | 1 |
 
-Every descriptor fetch resets the device toggle to DATA0: rate-feedback mode
-clears it, and TR always resets it to DATA0 regardless of bit 27 (usb2 #199).
-The VIP carries a running bulk OUT toggle that flips on every ACK, so the
-sequence resets the host EP5 OUT sequence bit to DATA0 before each leg. Every
-packet is therefore consumed, and each leg must complete on both sides.
+Five ordinary bulk legs prime the device toggle to DATA1 before reset probes.
+Leg 9 also leaves DATA1 and thus primes leg 10. The final two probes use TR
+without RF, so RF cannot hide a missing TR decode in either descriptor word.
+TR clears to DATA0 regardless of bit 27 in the pinned RTL
+(chipsalliance/usb2#199). The host resets its EP5 OUT sequence bit to DATA0
+before every eight-byte packet.
 
-If a reset path did not act, the device would ACK the packet and silently
-discard it (`usb_pie.m.vhdl:2746-2760`). Active would then never clear, and
-the firmware leg counter would stall. That shows up as a firmware FAIL plus a
-missing completion on the next leg, not as a silent pass.
+Firmware publishes a leg-qualified marker in `GENERIC_OUTPUT_WIRES_1` after
+the descriptor and EPINUSE writes and readback. The host requires that marker
+within 1 ms before each packet; it does not rely on a fixed inter-packet gap.
+
+A missing required reset can make the device ACK and discard DATA0 as a
+retransmission. Firmware then cannot complete all legs and fails. Any following
+host leg also times out waiting for its ready marker. A missing final completion
+still fails firmware, even though no host leg follows it.
 
 ## Not stimulated: lines 334, 356, 357
 
@@ -66,21 +77,22 @@ parts at all.
 | `caliptra_ss_usb_hs_dev_epinfo_rate_feedback.c` | Arms each leg (descriptor plus EPINUSE), checks Active, payload and EPTOGGLE. Verdict is FAIL-only. |
 | `caliptra_ss_usb_hs_dev_epinfo_rate_feedback.yml` | `+UVM_TESTNAME=caliptra_ss_usb_hs_dev_epinfo_rate_feedback_test` |
 | `cptra_bringup.c` | Symlink to `../libs/usb/bringup/cptra_bringup.c` |
-| `.../uvm/usb/caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence.svh` | Five BULK OUTs; each must complete |
+| `.../uvm/usb/caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence.svh` | Eleven BULK OUTs; each waits for firmware readiness and must complete |
 | `.../uvm/usb/caliptra_ss_usb_hs_dev_epinfo_rate_feedback_test.svh` | `endpoint_cfg[1]` re-stamped to EP5 BULK OUT |
 
-## Status
+## Run checks
 
-**Code and docs only: not compiled or simulated.** First-run checks:
+Each run must complete all eleven legs without firmware FAIL messages or UVM
+errors/fatals. The commands below use Playbook's `sim.log`; use `vcs_sim.log`
+for the direct Makefile simulation target.
 
 ```
-grep 'RF leg' mcu_console.log        # 5 x "armed" + 5 x "done", no FAIL
-grep '^UVM_ERROR' vcs_sim.log        # must be EMPTY (no report catcher)
-grep 'USB_DMA_EPINFO_RATE_FEEDBACK' svt_debug.transcript
+rg 'RF leg' mcu_console.log        # 11 x "armed" + 11 x "done", no FAIL
+rg '^UVM_(ERROR|FATAL)' sim.log     # final counts must both be zero
+rg 'USB_DMA_EPINFO_RATE_FEEDBACK' sim.log
 ```
 
-The per-leg `EPTOGGLE[10]` values are derived from reading the RTL and are only
-reported, not asserted. Confirm them on the first run, then decide whether to
-turn them into checks.
+Firmware asserts the table's final `EPTOGGLE[10]` value for every leg. A mismatch
+fails the test; it is not report-only.
 
 <!-- File contains AI-generated response based on internal company sources -->

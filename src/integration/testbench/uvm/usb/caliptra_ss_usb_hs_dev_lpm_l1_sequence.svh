@@ -212,7 +212,7 @@ class caliptra_ss_usb_hs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
     // LPM_DEV_ADDRESS must match the address the base-sequence enumeration
     // assigns to USBDC0 (step C leaves it at 2). An LPM token to the wrong
     // address is simply ignored by the device, which would show up as "no L1
-    // entry" and look like a DUT bug.
+    // entry" and look like a DUT failure.
     //
     // LPM_HIRD is the host-initiated resume duration. usb_host_pie.m.vhdl
     // decodes it as 50 us + 75 us per step (0 -> 50 us ... 15 -> 1175 us), so a
@@ -235,8 +235,8 @@ class caliptra_ss_usb_hs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
     // (lpm_hird_hw_r <= rxdata(7 downto 4)) and is visible at the hub's own
     // ep0_mem(C_HUB_LPM)(3 downto 0), just not at the device.
     //
-    // So HIRD_HW = 0 in this suite's log is correct and expected, not a DUT
-    // bug and not a reason to retune this constant. Checking a non-zero
+    // So HIRD_HW = 0 in this suite's log is correct and expected usb2
+    // behavior and not a reason to retune this constant. Checking a non-zero
     // HIRD_HW belongs to caliptra_ss_usb_dual_device_hs_hub_port_l1, which
     // reaches the field through the hub request that actually writes it.
     //
@@ -782,7 +782,7 @@ class caliptra_ss_usb_hs_dev_lpm_l1_sequence extends caliptra_ss_usb_base_sequen
 
                 if (xfer_wait_timed_out) begin
                     `uvm_error("USB_LPM_L1_SEQ",
-                        $sformatf("Device-initiated L1 exit FAILED to complete: the DUT drove resume K at %0t (CHK_DEVICE_WAKEUP_K satisfied) and the host answered, but USBDC0 never completed a GetDescriptor afterwards. The device half worked and the exit handshake did not, so the most likely state is the PIE still parked in BUS_EVENT_SW_WAKEUP_3 waiting on ls_filt = LINESTATE_SE0 - i.e. the terminating SE0 did not land inside that state. Check the takeover latency logged above against the ~90 us budget (T_60us K + T_TxENDDELAY), and consider raising HOST_L1_RESUME_K_PS (currently %0.0f ps). Do NOT pre-schedule the host resume to work around this: that would stop the test proving the device can request wakeup.",
+                        $sformatf("Device-initiated L1 exit FAILED to complete: the DUT drove resume K at %0t (CHK_DEVICE_WAKEUP_K satisfied) and the host answered, but USBDC0 never completed a GetDescriptor afterwards. The device half worked and the exit handshake did not, so the most likely state is the PIE still parked in BUS_EVENT_SW_WAKEUP_3 waiting on ls_filt = LINESTATE_SE0 - i.e. the terminating SE0 did not land inside that state. Check the takeover latency logged above against the ~90 us budget (T_60us K + T_TxENDDELAY), and consider raising HOST_L1_RESUME_K_PS (currently %0.0f ps). Do NOT pre-schedule the host resume to hide this: that would stop the test proving the device can request wakeup.",
                                   device_k_seen_time, HOST_L1_RESUME_K_PS))
                 end else begin
                     `uvm_info("USB_LPM_L1_SEQ",

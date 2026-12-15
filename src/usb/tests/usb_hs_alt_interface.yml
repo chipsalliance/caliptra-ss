@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+---
+seed: 1
+testname: usb_hs_alt_interface
+plusargs:
+  - '+UVM_TESTNAME=usb_alt_interface_test'
+  - '+usb_speed=HS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'

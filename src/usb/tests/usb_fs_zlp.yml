@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 5.8.3 / 8.4.4: zero-length packets on DEV0 EP1 bulk IN and OUT.
+---
+seed: 1
+testname: usb_fs_zlp
+plusargs:
+  - '+UVM_TESTNAME=usb_zlp_test'
+  - '+usb_speed=FS'
+  - '+usb_phy_if=RAND'
+  - '+UVM_TIMEOUT=200000000,YES'

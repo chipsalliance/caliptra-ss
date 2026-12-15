@@ -26,6 +26,12 @@ class usb_test_modes_test extends usb_base_test;
     super.build_phase(phase);
   endfunction
 
+  virtual function void validate_scenario_cfg(usb_env_cfg cfg);
+    string mode;
+    super.validate_scenario_cfg(cfg);
+    if (cfg.hub_enabled && $value$plusargs("usb_test_mode=%s", mode) && mode == "TEST_SE0_NAK") test_timeout = 10ms;
+  endfunction
+
   task run_phase(uvm_phase phase);
     usb_test_modes_seq sequence_handle;
 

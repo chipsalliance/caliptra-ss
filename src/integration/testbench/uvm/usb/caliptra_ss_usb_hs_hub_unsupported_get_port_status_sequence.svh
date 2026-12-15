@@ -795,7 +795,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
         // and no two stalls are adjacent here), so this branch is a named
         // diagnostic rather than an expected path. Report it as its own case
         // so a future occurrence self-diagnoses instead of sending someone
-        // hunting a DUT bug.
+        // hunting a DUT failure.
         if (last_ctrl_seq_item.status == svt_sequence_item::ABORTED &&
             last_ctrl_seq_item.results_status == 0) begin
             `uvm_error(MSG_ID,

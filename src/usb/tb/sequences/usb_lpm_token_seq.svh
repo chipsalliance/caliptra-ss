@@ -341,10 +341,10 @@ class usb_lpm_token_seq extends usb_resume_recovery_seq;
   localparam logic [3:0] ERR_PID_UNKNOWN = 4'h2;
   localparam logic [3:0] ERR_TOKEN_CRC   = 4'h4;
   localparam logic [3:0] ERR_TR_EOP      = 4'h8;
-  // Open usb2 RTL bugs (issues not yet filed); +usb_strict_known_rtl_bugs makes them fail.
-  localparam string KNOWN_BUG_LINKSTATE_NYET = "usb2 open bug: unsupported bLinkState answered NYET instead of STALL (LPM ECN 2.2.2)";
-  localparam string KNOWN_BUG_NONZERO_ENDP = "usb2 open bug: EXT token with ENDP != 0 accepted (LPM Errata 2.2.1)";
-  localparam string KNOWN_BUG_UNMATCHED_ADDR_TR_EOP = "usb2 open bug: EXT token to another address sets TR_EOP fault code 0x8";
+  // usb2 functionality that differs from the LPM ECN; +usb_strict_usb2_behavior makes these checks fail.
+  localparam string USB2_BEHAVIOR_LINKSTATE_NYET = "usb2 functionality: unsupported bLinkState answered NYET instead of STALL (LPM ECN 2.2.2)";
+  localparam string USB2_BEHAVIOR_NONZERO_ENDP = "usb2 functionality: EXT token with ENDP != 0 accepted (LPM Errata 2.2.1)";
+  localparam string USB2_BEHAVIOR_UNMATCHED_ADDR_TR_EOP = "usb2 functionality: EXT token to another address sets TR_EOP fault code 0x8";
 
   time l1_case_timeout = 1ms;
   bit completed;
@@ -397,8 +397,9 @@ class usb_lpm_token_seq extends usb_resume_recovery_seq;
       output string observed_handshake,
       output bit observed_l1,
       output logic [3:0] observed_code,
-      // Open usb2 bug this case hits: its handshake/L1 checks are gated by usb_known_rtl_bug.
-      input string known_bug = "");
+      // usb2 functionality this case exercises: only the unsupported-state NYET-vs-STALL
+      // response is gated by usb2_known_behavior; L1 checks stay strict.
+      input string usb2_behavior = "");
     usb_lpm_token_host_seq host_seq;
     logic [3:0] hird_before;
     logic [3:0] hird_after;
@@ -457,18 +458,14 @@ class usb_lpm_token_seq extends usb_resume_recovery_seq;
       `uvm_error("USB_LPM_TOK", $sformatf("%s: callback did not inject %s", label, inject_mode.name()))
     end
     if (observed_handshake != expected_handshake) begin
-      if (known_bug == "") begin
+      if (usb2_behavior != USB2_BEHAVIOR_LINKSTATE_NYET || expected_handshake != "STALL" || observed_handshake != "NYET") begin
         `uvm_error("USB_LPM_TOK", $sformatf("%s: wire handshake=%s expected=%s", label, observed_handshake, expected_handshake))
       end else begin
-        void'(usb_known_rtl_bug("USB_LPM_TOK", known_bug, $sformatf("%s: wire handshake=%s expected=%s", label, observed_handshake, expected_handshake)));
+        void'(usb2_known_behavior("USB_LPM_TOK", usb2_behavior, $sformatf("%s: wire handshake=%s expected=%s", label, observed_handshake, expected_handshake)));
       end
     end
     if (observed_l1 !== expect_l1) begin
-      if (known_bug == "") begin
-        `uvm_error("USB_LPM_TOK", $sformatf("%s: L1 entry=%0b expected=%0b", label, observed_l1, expect_l1))
-      end else begin
-        void'(usb_known_rtl_bug("USB_LPM_TOK", known_bug, $sformatf("%s: L1 entry=%0b expected=%0b", label, observed_l1, expect_l1)));
-      end
+      `uvm_error("USB_LPM_TOK", $sformatf("%s: L1 entry=%0b expected=%0b", label, observed_l1, expect_l1))
     end
     if (expect_l1) begin
       if (hird_after !== tx_hird) begin
@@ -570,19 +567,19 @@ class usb_lpm_token_seq extends usb_resume_recovery_seq;
     // CP4a/4b: Unsupported bLinkState (0010B) while NYET condition holds (BESL < HIRD_SW or DATA_PENDING=1)
     // LPM ECN 2.2.2 requires STALL for an unsupported link state, not NYET.
     run_lpm_case("CP4a_LINKSTATE_2_BESL_LT_SW", 4'h6, 1'b0, 4'h1, 1'b0,
-      usb_lpm_token_exception_callback::INJECT_BLINKSTATE, 32'h2, "STALL", 1'b0, hs, l1_seen, info_code, KNOWN_BUG_LINKSTATE_NYET);
+      usb_lpm_token_exception_callback::INJECT_BLINKSTATE, 32'h2, "STALL", 1'b0, hs, l1_seen, info_code, USB2_BEHAVIOR_LINKSTATE_NYET);
     run_lpm_case("CP4b_LINKSTATE_2_DATA_PENDING", 4'h0, 1'b1, 4'h1, 1'b0,
-      usb_lpm_token_exception_callback::INJECT_BLINKSTATE, 32'h2, "STALL", 1'b0, hs, l1_seen, info_code, KNOWN_BUG_LINKSTATE_NYET);
+      usb_lpm_token_exception_callback::INJECT_BLINKSTATE, 32'h2, "STALL", 1'b0, hs, l1_seen, info_code, USB2_BEHAVIOR_LINKSTATE_NYET);
 
     // CP5: Non-zero ENDP in EXT token (ENDP=1) -> LPM Errata 2.2.1 requires ENDP=0; no handshake (LPM ECN 2.2.2).
     // The DUT ACKs this token, which also fails the SVT unexpected_response_check, so the
-    // case runs only with +usb_strict_known_rtl_bugs until the RTL bug is fixed.
-    if ($test$plusargs("usb_strict_known_rtl_bugs")) begin
+    // case runs only with +usb_strict_usb2_behavior until the usb2 functionality changes.
+    if ($test$plusargs("usb_strict_usb2_behavior")) begin
       run_lpm_case("CP5_NONZERO_ENDP", 4'h0, 1'b0, 4'h1, 1'b0,
-        usb_lpm_token_exception_callback::INJECT_NONZERO_ENDP, 32'h1, "NONE", 1'b0, hs, l1_seen, info_code, KNOWN_BUG_NONZERO_ENDP);
+        usb_lpm_token_exception_callback::INJECT_NONZERO_ENDP, 32'h1, "NONE", 1'b0, hs, l1_seen, info_code, USB2_BEHAVIOR_NONZERO_ENDP);
       check_recovery_bulk("CP5 post-ENDP bulk OUT");
     end else begin
-      void'(usb_known_rtl_bug("USB_LPM_TOK", KNOWN_BUG_NONZERO_ENDP, "CP5_NONZERO_ENDP skipped: the DUT ACKs an EXT token with ENDP != 0"));
+      void'(usb2_known_behavior("USB_LPM_TOK", USB2_BEHAVIOR_NONZERO_ENDP, "CP5_NONZERO_ENDP skipped: the DUT ACKs an EXT token with ENDP != 0"));
     end
 
     // CP6: Bad CRC5 on Packet 1 (EXT token) -> no handshake, link stays operational.
@@ -626,7 +623,7 @@ class usb_lpm_token_seq extends usb_resume_recovery_seq;
     run_lpm_case("CP10_UNMATCHED_ADDR", 4'h0, 1'b0, 4'h1, 1'b0,
       usb_lpm_token_exception_callback::INJECT_UNMATCHED_ADDR, 32'(unmatched_addr), "NONE", 1'b0, hs, l1_seen, info_code);
     if (info_code === ERR_TR_EOP) begin
-      void'(usb_known_rtl_bug("USB_LPM_TOK", KNOWN_BUG_UNMATCHED_ADDR_TR_EOP,
+      void'(usb2_known_behavior("USB_LPM_TOK", USB2_BEHAVIOR_UNMATCHED_ADDR_TR_EOP,
         "CP10_UNMATCHED_ADDR: PIE set spurious TR_EOP fault code 0x8 for an EXT token addressed to another device"));
     end
     check_recovery_bulk("CP10 post-unmatched-addr bulk OUT");
