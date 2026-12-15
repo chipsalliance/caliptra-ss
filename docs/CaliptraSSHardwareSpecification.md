@@ -3,7 +3,7 @@
 </div>
 
 <h1 align="center"> Caliptra Subsystem Hardware Specification </h1>
-<h3 align="center"> Version 2.2.0-rc1 (Release Candidate) </h3>
+<h3 align="center"> Version 2.2.0 </h3>
 
 - [Scope](#scope)
   - [Document Version](#document-version)
@@ -151,6 +151,7 @@ This document defines technical specifications for a subsystem design utilizing 
 | Apr 30th, 2025  |   v1p0-rc1         | Initial release candidate of Caliptra Gen 2.0 Subsystem Documents.<br>Specifcations updated with:<br> - Updated details on component features (MCU mailbox, MCU trace buffer, MCI error aggregation, FC fuse zeroization)<br> - Details on design connectivity with top-level ports<br> - Port and register updates  |
 | Oct 12th, 2025  |   v2p1             | Final release of Caliptra Subsystem 2.1 |
 | Nov 13th, 2026  |   v2.2.0-rc1       | Release candidate documentation for Caliptra Subsystem 2.2.0; see the [release notes](../Release_Notes.md) for pinned dependencies and known issues. |
+| Dec 15th, 2026  |   v2.2.0           | Final release documentation for Caliptra Subsystem 2.2.0. |
 
 </div>
 
@@ -206,14 +207,11 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 - This widget should have accessibility in manufacturing and debug mode over JTAG (can be exposed using the same JTAG interface as Caliptra 1.0). Ensure through validation that no asset can be read using this widget in those modes.
 
 3. Expand manuf flow register to include UDS programming request steps
-4. SOC Key Release HW (Required for OCP Lock flow too) - 2.1 Note: Was implemented for OCP LOCK but didnt follow SOC KV implementation requirement below
+4. SoC Key Release HW for OCP L.O.C.K.
 
-- Separate SOC Key Vault must be implemented (it is a separate structure from the current Caliptra KV).
-- In at least one configuration, the SOC KV must be implemented as an SRAM that is external and configurable by the SOC OR or an internal configurable SOC KV structure. If this is achievable within the Caliptra 2.0 milestone, only one of these would be the chosen implementation and configuration. This will be a design decision based on effort & schedule.
-- If implemented as a SRAM, data written and read into the SOC KV SRAM is decrypted & encrypted so that SOC DFT or other side channels cannot exfilterate the data.
-- Caliptra FW will indicate to the SOC KV Release HW to release the key by supplying the key handle to read from.
-- Destination address to which the key must be written to is programmed by the Caliptra FW into AXI MGR DMA HW.
-- SOC KV must have the same attributes as Caliptra internal KV. Additionally, it must also have an attribute of read-once and clear.
+- Caliptra Core AXI DMA transfers the MEK from Key Vault slot 23 to the SoC destination specified by `cptra_ss_strap_key_release_base_addr_i`, with the size specified by `cptra_ss_strap_key_release_key_size_i`.
+- Key release is allowed only after Caliptra ROM sets `SS_OCP_LOCK_CTRL.LOCK_IN_PROGRESS`; the destination and size must match the strapped values. See [Caliptra Core Key Release](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraHardwareSpecification.md#key-release).
+- A separate SoC Key Vault is not implemented inside Caliptra Subsystem. SoC-side key storage is the integrator's responsibility, including access control, DFT/side-channel protection, and read-once-and-clear semantics.
 
 ### Caliptra 2.2 HW requirements (Subsystem Support)
 
@@ -239,6 +237,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
    architecture, its ROM power-on KAT, and the write-once AHB lock.
 
 2. Shall upgrade ABR to the latest source (ABR 3.0)
+3. Shall include dual-core lockstep (DCLS) for the Caliptra Core VeeR EL2.
 
 ### Caliptra 2.0/2.1 HW requirements (Not subsystem related)
 
@@ -248,8 +247,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 ### Caliptra Potential Future HW Features
 
 1. Parity support on AXI-SUB & MGR
-2. Dual core lock step for VeeR EL2 on Caliptra core
-3. MCU VeeR Data caching
+2. MCU VeeR Data caching
 
 ### MCU HW requirements
 
@@ -272,7 +270,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 - **Note:** Because each SOC integration model is different, AXI interconnect is NOT implemented by the subsystem but subsystem must validate using an AXI interconnect VIP to ensure all the components operate per the flows documented in this specification.
 - For the VIP interconnect configuration, all subtractively decoded transactions are sent towards SoC. AXI interconnect & Subsystem is validated with the assumption that all of them are running on the same clock domain.
 
-2. To be documented: AXI-USERID requirements
+2. AXI USER identities, propagation, and access filtering must follow the [AXI interconnect integration requirements](CaliptraSSIntegrationSpecification.md#connecting-axi-interconnect).
 
 #### MCU SRAM
 
@@ -1871,7 +1869,7 @@ MCI provides DMI access via MCU TAP and a DEBUG AXI USER address for debug acces
 
 #### MCI DMI
 
-**NOTE: DMI access to MBOX0/1 is not enabled in Caliptra 2.0. This will be enabled in future Caliptra versions**
+**NOTE: DMI access to MBOX0/1 is not supported in Caliptra Subsystem 2.2.0. Addresses 0x50-0x57 are reserved; access the MCU mailboxes over AXI instead.**
 ![](images/MCI-DMI-Interface.png)
 
 The DMI port on MCU is a dedicated interface that is controlled via the MCU TAP interface. MCI provides two services when it comes to DMI:
@@ -1916,14 +1914,14 @@ Illegal accesses will result in writes being dropped and reads returning 0.
 
 | Register Name | DMI Address | Access Type | Debug Locked Access | Debug Unlock Access |
 | :---- | :---- | :---- | :---- | :---- |
-| **NOT ENABLED IN 2.0** MBOX0\_DLEN | 0x50 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX0\_DOUT | 0x51 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX0\_STATUS | 0x52 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX0\_DIN | 0x53 | WO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_DLEN | 0x54 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_DOUT | 0x55 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_STATUS | 0x56 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_DIN | 0x57 | WO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_DLEN | 0x50 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_DOUT | 0x51 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_STATUS | 0x52 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_DIN | 0x53 | WO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_DLEN | 0x54 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_DOUT | 0x55 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_STATUS | 0x56 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_DIN | 0x57 | WO | Yes |  |
 | MCU\_SRAM\_ADDR | 0x58 | RW |  | Yes |
 | MCU\_SRAM\_DATA | 0x59 | RW |  | Yes |
 | MCU\_TRACE\_STATUS | 0x5A | RO |  | Yes |

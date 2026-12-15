@@ -7,6 +7,7 @@ USB streaming boot support, security hardening, and integration spec updates sin
 
 ### 1. Caliptra Core
 - VeeR dual-core lockstep (DCLS), with enable sampled at reset deassertion
+- Fault-injection hardening for FSMs
 - Area-optimized HMAC-SHA-384/512 using one masked SHA-512 datapath, a 192-bit masking-seed interface, and explicit INIT/NEXT/LAST sequencing
 - Key Vault key-length checks and reset/zeroization hardening; AES sideload-key masking improvements
 - Manufacturing CSR HMAC key lock to prevent key use after the ROM-to-FMC handoff
@@ -40,12 +41,14 @@ USB streaming boot support, security hardening, and integration spec updates sin
 - USB 2.0 virtual hub with two downstream devices: MCU-owned DEV0 and SoC-owned DEV1
 - DEV0 OCP Recovery over EP0 with an Indirect FIFO consumed by Caliptra over AXI
 - USB recovery selection, interrupts, packet-memory interfaces, and AXI USER filtering
-- Full sign-off of RDC and CDC is completed
-- Full regression testplan and coverage sign-off
+- UTMI and ULPI SDR PHY interfaces with replaceable synchronization/clock cells and scan-clock selection
+- Full sign-off of RDC, CDC, synthesis, and lint completed
+- Full regression testplan and coverage review/sign-off completed
 
 ### Integration spec updates
 - Named integration/trademark requirements and exemption-request guidance
 - Clarified AXI USER isolation, USB access rules, clock/reset timing, CDC/RDC, and memory/fuse integration
+- Added MCU SRAM sink modport for SoC memory-wrapper integration
 
 ### Validation updates
 - Added USB hub/device/recovery/access-control, entropy, and boot-FSM tests
