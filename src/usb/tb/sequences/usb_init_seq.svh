@@ -282,8 +282,8 @@ class usb_init_seq extends usb_base_seq;
   endfunction
 
   // USB 2.0 9.4.1/9.4.5/9.4.9: wIndex names the endpoint (bit 7 direction, bits 3:0
-  // number). Only configured bulk endpoints carry the Halt feature here: interrupt
-  // entries use bit 27 as RF (PG 4.2.3), so the TV=0 toggle reset would change their type.
+  // number). Only configured bulk endpoints carry the Halt feature in this device
+  // model; usb_interrupt_in_handshake_test checks the interrupt endpoint halt clear.
   function usb_endpoint_cfg halt_feature_endpoint(logic [15:0] index);
     usb_endpoint_cfg endpoint;
     if (current_configuration == 0 || index[15:8] != 0 || index[6:4] != 0 || index[3:0] == 0) begin
@@ -298,7 +298,7 @@ class usb_init_seq extends usb_base_seq;
 
   // USB 2.0 9.4.5: a halted endpoint returns STALL, and ClearFeature(ENDPOINT_HALT)
   // always reinitializes the data toggle to DATA0. PG 4.2.3: STALL is sent only while
-  // Active=0, and TR loads TV into the hardware toggle on the next endpoint access.
+  // Active=0, and TR resets the hardware toggle to DATA0 on the next endpoint access.
   // EPINUSE selects the entry hardware uses next, so only that entry gets TR; a TR
   // left on the other entry of a double-buffered endpoint would restart at DATA0 again.
   task apply_endpoint_halt(usb_endpoint_cfg endpoint, bit halt);
@@ -319,9 +319,6 @@ class usb_init_seq extends usb_base_seq;
       entry.stall = halt;
       if (!halt) begin
         entry.toggle_reset = buffer_select == selected;
-        if (buffer_select == selected) begin
-          entry.toggle_value = 1'b0;
-        end
       end
       write_endpoint_entry(endpoint, entry, buffer_select);
     end
@@ -358,10 +355,10 @@ class usb_init_seq extends usb_base_seq;
   // remains unsupported. applied is true only after all required writes complete.
   // USB 2.0 9.1.1.5/9.4.5: bus reset, SetConfiguration and SetInterface clear Halt,
   // and a configuration event restores DATA0. Guide 5 uses the halt-clear
-  // procedure (TR=1, TV=0 on the EPINUSE-selected entry, as apply_endpoint_halt);
+  // procedure (TR=1 on the EPINUSE-selected entry, as apply_endpoint_halt);
   // bus reset already cleared the hardware toggle, so TR is set only for a
-  // bulk endpoint still at DATA1, and any other bulk TR is cleared. Periodic
-  // entries use bit 27 as RF, so a periodic toggle reset is unsupported.
+  // bulk endpoint still at DATA1, and any other bulk TR is cleared. This model
+  // resets only bulk toggles; an interrupt endpoint still at DATA1 is unsupported.
   task update_generic_endpoint_policy(byte unsigned configuration, byte unsigned alternate, output bit applied);
     bit endpoints_enabled;
     logic [31:0] toggles;
@@ -406,9 +403,6 @@ class usb_init_seq extends usb_base_seq;
           // Only the selected entry may hold a pending reset; a stale TR on the
           // other entry would reset the toggle again after its first packet.
           updated.toggle_reset = reset_toggle && buffer_select == selected;
-          if (updated.toggle_reset) begin
-            updated.toggle_value = 1'b0;
-          end
         end
         if (updated === entry) begin
           continue;

@@ -115,8 +115,7 @@ static void usb_err_ep1_out_arm(bool first_arm) {
                      | USB_EP_ENTRY_NBYTES(USB_ERR_EP1_BUF_BYTES)
                      | USB_EP_ENTRY_ADDR(USB_SRAM_EP1_OUT_BUF_OFFSET);
     if (first_arm)
-        ep1_out |= USB_EP_ENTRY_TOGGLE_RESET
-                 | USB_EP_ENTRY_TOGGLE_VALUE_DATA0;
+        ep1_out |= USB_EP_ENTRY_TOGGLE_RESET;
     lsu_write_32(USB_DMA_BASE_ADDR + USB_EP_LIST_EP1_OUT_OFFSET, ep1_out);
 }
 

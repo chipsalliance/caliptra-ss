@@ -13,15 +13,16 @@
 // limitations under the License.
 
 // Enters USB 2.0 Section 7.1.20 electrical test modes (TEST_J, TEST_K, and
-// TEST_SE0_NAK) via CSR-directed DEVCMDSTAT.PHY_TEST_MODE programming and
-// verifies them using the Synopsys SVT USB VIP's built-in test-mode receiver
-// sequences, status notifications, and protocol/physical checks.
+// TEST_SE0_NAK) and verifies them using the Synopsys SVT USB VIP's built-in
+// test-mode receiver sequences, status notifications, and protocol/physical checks.
 //
-// Scope note: These are CSR-directed electrical-output tests. Because
-// usb_init_seq's EP0 responder only services the standard enumeration requests,
-// the target test mode is selected directly through DEVCMDSTAT.PHY_TEST_MODE
-// after enumeration rather than via a valid EP0 SET_FEATURE(TEST_MODE) control
-// transfer (protocol-entry compliance is outside the scope of this sequence).
+// Mode entry follows the owner of the upstream port (usb2 uArch: PHY test mode
+// comes from the Hub when HUB_EN = 1, from DEV0 when the Hub is bypassed):
+// - Hub enabled: SetFeature(TEST_MODE) to the hub (USB 2.0 9.4.9); TEST_SE0_NAK
+//   is probed with an IN to the hub status-change endpoint EP1.
+// - Hub bypassed: DEV0 DEVCMDSTAT.PHY_TEST_MODE, because usb_init_seq's EP0
+//   responder only services the standard enumeration requests; TEST_SE0_NAK is
+//   probed with a bulk IN to DEV0 EP1.
 //
 // Relies on the Synopsys SVT USB VIP's built-in
 // svt_usb_protocol_service_20_receive_test_mode_data and
@@ -57,6 +58,8 @@ class usb_test_modes_seq extends usb_base_seq;
   localparam logic [3:0] ERROR_SENT_RECEIVED_NAK = 4'h9;
   localparam int unsigned READY_IN_BYTES = 16;
   localparam logic [31:0] READY_IN_BUFFER = 32'h0000_0200;
+  localparam time HUB_ENTRY_LIMIT = 3ms;
+  localparam time HUB_PROBE_LIMIT = 1ms;
   string mode_name;
   time mode_timeout = 100us;
   time line_hold_time = 5us;
@@ -73,6 +76,7 @@ class usb_test_modes_seq extends usb_base_seq;
     svt_usb_protocol_service_20_sof_off_sequence sof_off;
     svt_usb_protocol_service_20_receive_test_mode_data receiver;
     usb_test_mode_nak_host_seq in_probe;
+    usb_hub_set_test_mode_host_seq set_mode;
     usb_endpoint_cfg endpoint;
     usb_ep_entry_t entry;
     process observer;
@@ -82,9 +86,16 @@ class usb_test_modes_seq extends usb_base_seq;
     logic [31:0] command;
     logic [31:0] mode_mask;
     logic [31:0] mode_value;
+    time probe_timeout;
     bit mode_observed;
+    bit hub_path;
 
     completed = 1'b0;
+    // With the hub enabled the hub owns the upstream port, so the host selects the
+    // test mode with SetFeature(TEST_MODE) to the hub; DEV0 DEVCMDSTAT.PHY_TEST_MODE
+    // drives the PHY only when the hub is bypassed (usb2 uArch).
+    hub_path = p_sequencer.cfg.hub_enabled;
+    probe_timeout = hub_path ? HUB_PROBE_LIMIT : mode_timeout;
     mode_observed = 1'b0;
     receiver = svt_usb_protocol_service_20_receive_test_mode_data::type_id::create("receiver");
     case (mode_name)
@@ -117,6 +128,15 @@ class usb_test_modes_seq extends usb_base_seq;
     if (phy_status == null || phy_status.NOTIFY_PHYSICAL_USB_20_LINESTATE_CHANGE == null) begin
       `uvm_fatal("USB_TEST_MODES", "Native remote-PHY line-state observation is unavailable")
     end
+    if (hub_path && selector == TEST_SE0_NAK_MODE) begin
+      usb_hub_init_host_seq prepare_change;
+      prepare_change = usb_hub_init_host_seq::type_id::create("prepare_change");
+      prepare_change.topology = p_sequencer.cfg;
+      prepare_change.control_endpoint = p_sequencer.cfg.ep0_out_cfg;
+      prepare_change.operation = usb_hub_init_host_seq::PREPARE_TEST_MODE_CHANGE;
+      prepare_change.start(p_sequencer.host_sequencer, this);
+      if (!prepare_change.completed) `uvm_fatal("USB_TEST_MODES", "Hub change precondition did not complete")
+    end
     // SVT's built-in svt_dropping_response_report_catcher passes a slash-less
     // ".*" pattern to uvm_re_match(), which UVM 1800.2 routes to uvm_glob_match()
     // where "." is literal. Suppress "Sequencer" warnings here to restore SVT's
@@ -132,15 +152,27 @@ class usb_test_modes_seq extends usb_base_seq;
     end
     mode_mask = ral_field_mask(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.PHY_TEST_MODE);
     mode_value = ral_field_value(p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT.PHY_TEST_MODE, selector);
-    if (selector == TEST_SE0_NAK_MODE) begin
-      endpoint = get_endpoint(1, USB_DIRECTION_IN);
-      check_buffer_clear_of_endpoint_list("SE0_NAK ready IN", READY_IN_BUFFER, READY_IN_BYTES);
-      fill_endpoint_buffer(READY_IN_BUFFER, READY_IN_BYTES, 32'h5a96_3cc3);
-      arm_endpoint(endpoint, READY_IN_BYTES, READY_IN_BUFFER, entry);
+    if (hub_path) begin
+      // SVT example order: SetFeature(TEST_MODE), then the VIP test-mode receive state.
+      set_mode = usb_hub_set_test_mode_host_seq::type_id::create("set_mode");
+      set_mode.device_address = p_sequencer.cfg.device_address;
+      set_mode.selector = 8'(selector);
+      set_mode.transfer_timeout = mode_timeout;
+      set_mode.start(p_sequencer.host_sequencer, this);
+      receiver.start(p_sequencer.host_sequencer.prot_service_sequencer);
+      // USB 2.0 9.4.9 permits entry up to 3 ms after the status stage.
+      if (selector == TEST_SE0_NAK_MODE) #(HUB_ENTRY_LIMIT);
+    end else begin
+      if (selector == TEST_SE0_NAK_MODE) begin
+        endpoint = get_endpoint(1, USB_DIRECTION_IN);
+        check_buffer_clear_of_endpoint_list("SE0_NAK ready IN", READY_IN_BUFFER, READY_IN_BYTES);
+        fill_endpoint_buffer(READY_IN_BUFFER, READY_IN_BYTES, 32'h5a96_3cc3);
+        arm_endpoint(endpoint, READY_IN_BYTES, READY_IN_BUFFER, entry);
+      end
+      receiver.start(p_sequencer.host_sequencer.prot_service_sequencer);
+      ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
+      command = (command & ~mode_mask) | mode_value;
     end
-    receiver.start(p_sequencer.host_sequencer.prot_service_sequencer);
-    ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
-    command = (command & ~mode_mask) | mode_value;
 
     // The vendor example waits for J/K or checks IN/NAK in receiver mode:
     // sequences/class_svt_usb_20_hs_30_na_test_mode_phy_system_virtual_sequence.html.
@@ -148,6 +180,8 @@ class usb_test_modes_seq extends usb_base_seq;
       begin
         observer = process::self();
         if (selector != TEST_SE0_NAK_MODE) begin
+          // On the hub path the mode starts with the status stage, before this observer.
+          mode_observed = phy_status.physical_usb_20_linestate === expected_line;
           while (!mode_observed) begin
             phy_status.NOTIFY_PHYSICAL_USB_20_LINESTATE_CHANGE.wait_trigger();
             mode_observed = phy_status.physical_usb_20_linestate === expected_line;
@@ -160,27 +194,36 @@ class usb_test_modes_seq extends usb_base_seq;
         watchdog = process::self();
         // Give the outer watchdog margin beyond in_probe's transfer_timeout so
         // the inner host sequence timeout fires first if the probe stalls.
-        watchdog_timeout = (selector == TEST_SE0_NAK_MODE) ? (mode_timeout + 20us) : mode_timeout;
+        watchdog_timeout = (selector == TEST_SE0_NAK_MODE) ? (probe_timeout + 20us) : mode_timeout;
         #(watchdog_timeout);
         `uvm_fatal("USB_TEST_MODES", $sformatf("No native DUT %s observation within %0t", mode_name, watchdog_timeout))
       end
     join_none
     `uvm_info("USB_TEST_MODES", $sformatf("Native receiver armed; selecting DUT %s", mode_name), UVM_LOW)
-    init_sequence.write_devcmdstat(command);
+    if (!hub_path) init_sequence.write_devcmdstat(command);
     if (selector == TEST_SE0_NAK_MODE) begin
-      ral_write32("INFO", p_sequencer.reg_model.combo.dev0_csr.INFO, 32'h0);
       in_probe = usb_test_mode_nak_host_seq::type_id::create("in_probe");
-      in_probe.device_address = p_sequencer.cfg.init_device_address(0);
-      in_probe.target_endpoint = endpoint;
-      in_probe.payload_byte_count = READY_IN_BYTES;
-      in_probe.transfer_timeout = mode_timeout;
-      in_probe.start(p_sequencer.host_sequencer, this);
-      if (!in_probe.completed) `uvm_fatal("USB_TEST_MODES", "Native IN/NAK probe did not complete")
-      wait_for_sie_error_code(
-        ERROR_SENT_RECEIVED_NAK,
-        p_sequencer.cfg.transfer_timeout,
-        "TEST_SE0_NAK IN token"
-      );
+      in_probe.transfer_timeout = probe_timeout;
+      if (hub_path) begin
+        // The hub answers IN tokens to its status-change endpoint with NAK (7.1.20).
+        in_probe.device_address = p_sequencer.cfg.device_address;
+        in_probe.hub_status_probe = 1'b1;
+        in_probe.payload_byte_count = 1;
+        in_probe.start(p_sequencer.host_sequencer, this);
+        if (!in_probe.completed) `uvm_fatal("USB_TEST_MODES", "Native hub EP1 IN/NAK probe did not complete")
+      end else begin
+        ral_write32("INFO", p_sequencer.reg_model.combo.dev0_csr.INFO, 32'h0);
+        in_probe.device_address = p_sequencer.cfg.init_device_address(0);
+        in_probe.target_endpoint = endpoint;
+        in_probe.payload_byte_count = READY_IN_BYTES;
+        in_probe.start(p_sequencer.host_sequencer, this);
+        if (!in_probe.completed) `uvm_fatal("USB_TEST_MODES", "Native IN/NAK probe did not complete")
+        wait_for_sie_error_code(
+          ERROR_SENT_RECEIVED_NAK,
+          p_sequencer.cfg.transfer_timeout,
+          "TEST_SE0_NAK IN token"
+        );
+      end
       mode_observed = 1'b1;
     end
     wait (mode_observed);
@@ -217,11 +260,19 @@ class usb_test_modes_seq extends usb_base_seq;
         )
       end
     end
-    ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
-    if ((command & mode_mask) !== mode_value) begin
-      `uvm_fatal("USB_TEST_MODES", "DUT test-mode selector did not remain programmed")
+    if (hub_path) begin
+      // DEV0 PHY_TEST_MODE is not the hub-mode control; it must stay unprogrammed.
+      ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
+      if ((command & mode_mask) !== 32'h0) begin
+        `uvm_fatal("USB_TEST_MODES", "DEV0 PHY_TEST_MODE changed in hub mode")
+      end
+    end else begin
+      ral_read32("DEVCMDSTAT", p_sequencer.reg_model.combo.dev0_csr.DEVCMDSTAT, command);
+      if ((command & mode_mask) !== mode_value) begin
+        `uvm_fatal("USB_TEST_MODES", "DUT test-mode selector did not remain programmed")
+      end
     end
-    if (selector == TEST_SE0_NAK_MODE) begin
+    if (selector == TEST_SE0_NAK_MODE && !hub_path) begin
       logic [2:0] reserved_modes[3] = '{3'd5, 3'd6, 3'd7};
 
       read_endpoint_entry(endpoint, entry);
@@ -251,6 +302,10 @@ class usb_test_modes_seq extends usb_base_seq;
     end
     completed = 1'b1;
     // An upstream-facing port exits test mode by power cycle, not mode switching.
-    `uvm_info("USB_TEST_MODES", $sformatf("%s observed through native VIP facilities; ending this fresh-device run", mode_name), UVM_LOW)
+    if (hub_path) begin
+      `uvm_info("USB_TEST_MODES", $sformatf("%s observed through native VIP facilities (hub SetFeature(TEST_MODE)); ending this fresh-device run", mode_name), UVM_LOW)
+    end else begin
+      `uvm_info("USB_TEST_MODES", $sformatf("%s observed through native VIP facilities (DEV0 DEVCMDSTAT.PHY_TEST_MODE); ending this fresh-device run", mode_name), UVM_LOW)
+    end
   endtask
 endclass

@@ -122,7 +122,7 @@ class caliptra_ss_usb_hs_dev1_global_suspend_L2_sequence extends caliptra_ss_usb
     // G_SIM_CHIRP_TIMERS=0 the device uses the spec value of 3.072 ms, which is
     // longer than this ceiling, so the wait would time out before the DUT could
     // physically react and CHK_SUSPEND_SEEN would fail for a reason that is not
-    // a DUT bug. If this test is ever run against a spec-timer build, raise
+    // a DUT failure. If this test is ever run against a spec-timer build, raise
     // this ceiling above 3.072 ms first.
     localparam realtime SUSPEND_DWELL = 2ms;
 

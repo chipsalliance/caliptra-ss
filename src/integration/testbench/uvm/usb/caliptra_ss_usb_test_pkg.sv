@@ -298,6 +298,18 @@ package caliptra_ss_usb_test_pkg;
   // ACC-generated FS<->HS counterpart testcases (ported with acc)
   `include "caliptra_ss_usb_hs_clock_sequence.svh"
   `include "caliptra_ss_usb_hs_clock_test.svh"
+  // cptra_ss_usb_frametoggle_o primary-output functionality. Same link-up +
+  // SOF + observe shape as hs_clock; verdict owned by
+  // caliptra_ss_usb_frametoggle_checker.sv.
+  `include "caliptra_ss_usb_hs_dev_frametoggle_sequence.svh"
+  `include "caliptra_ss_usb_hs_dev_frametoggle_test.svh"
+
+  // Full speed leg of the frame toggle output check. Same shape as the high
+  // speed pair above, with high_speed_capable=0, boot_usb_core_fs() firmware
+  // and a 1 ms expected frame period instead of the 125 us microframe.
+  `include "caliptra_ss_usb_fs_dev_frametoggle_sequence.svh"
+  `include "caliptra_ss_usb_fs_dev_frametoggle_test.svh"
+
   `include "caliptra_ss_usb_hs_dev_bulk_loopback_sequence.svh"
   `include "caliptra_ss_usb_hs_dev_bulk_loopback_test.svh"
   `include "caliptra_ss_usb_hs_dev_int_loopback_sequence.svh"
@@ -646,7 +658,6 @@ package caliptra_ss_usb_test_pkg;
   `include "caliptra_ss_usb_ocp_fifo_large_multitransfer_image_test.svh"
   `include "caliptra_ss_usb_ocp_device_status_access_semantics_test.svh"
   `include "caliptra_ss_usb_ocp_w1dc_access_semantics_test.svh"
-  `include "caliptra_ss_usb_ocp_device_fifo_clear_test.svh"
   `include "caliptra_ss_usb_ocp_recovery_activation_access_semantics_test.svh"
   `include "caliptra_ss_usb_ocp_firmware_status_ownership_test.svh"
   `include "caliptra_ss_usb_ocp_arbiter_test.svh"

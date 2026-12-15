@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# USB 2.0 9.4.6 / 9.2.6.3 hub SetAddress state transitions after hub INIT:
+# same address, new address, address zero (Default state), Default to Default,
+# Default to Address, and SetAddress aborted before its Status stage.
+---
+seed: 1
+testname: usb_hs_hub_set_address
+plusargs:
+  - '+UVM_TESTNAME=usb_hub_set_address_test'
+  - '+usb_speed=HS'
+  - '+usb_hub=1'
+  - '+usb_active_devices=3'
+  - '+UVM_TIMEOUT=200000000,YES'

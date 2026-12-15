@@ -286,7 +286,7 @@ module usb_dev_link_cov
     }
 
     // Entering suspend while the clock is still force-requested is the
-    // classic bring-up bug: the link reports suspend but the PLL never stops,
+    // classic bring-up failure: the link reports suspend but the PLL never stops,
     // so the power saving never happens. Recorded at the entry edge because
     // the level afterwards says nothing about the entry.
     cp_needclk_at_entry: coverpoint force_needclk_at_l2_entry

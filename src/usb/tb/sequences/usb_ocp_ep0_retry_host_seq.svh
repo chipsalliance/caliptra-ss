@@ -90,9 +90,48 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     end
   endfunction
 
+  function bit ocp_check_retry_selection(int device, bit host_to_device,
+      logic [15:0] value);
+    return device == 1 && mode != "control" &&
+      (status_probe || read_probe ||
+       ((mode inside {"both","write"}) && !write_selected &&
+        (nak_mode != "out" || write_offset == fifo_depth) &&
+        value == OCP_CMD_INDIRECT_FIFO_DATA && host_to_device));
+  endfunction
+
+  virtual task ocp_do_check_control(int device, logic [7:0] bm, logic [7:0] request,
+      logic [15:0] value, logic [15:0] index, logic [15:0] length,
+      bytes_t write_data, output bytes_t read_data,
+      input bit expect_replacement = 0, input bit expect_protocol_stall = 0);
+    int unsigned next_sof;
+    if (ocp_check_retry_selection(device,!bm[7],value)) begin
+      if (!packet_callback.checking_sof || packet_callback.stopped)
+        `uvm_fatal("OCP_EP0_RETRY_SOF", "Selected retry has no active SOF admission")
+      // Start the selected CONTROL after a real SOF, rather than spending
+      // its unchanged watchdog queued behind the microframe EOF guard.
+      next_sof = packet_callback.sof_count+1;
+      fork
+        begin
+          fork
+            begin wait (packet_callback.sof_count >= next_sof); end
+            begin #(packet_callback.SOF_PERIOD+packet_callback.SOF_TOLERANCE+
+                    packet_callback.SOF_OBSERVATION_TIMEOUT); end
+          join_any
+          disable fork;
+        end
+      join
+      if (packet_callback.sof_count < next_sof)
+        `uvm_fatal("OCP_EP0_RETRY_SOF", "Selected retry lacks a fresh transmitted SOF")
+    end
+    super.ocp_do_check_control(device,bm,request,value,index,length,
+      write_data,read_data,expect_replacement,expect_protocol_stall);
+  endtask
+
   virtual function void ocp_configure_control_request(svt_usb_transfer tr, int device);
     usb_ocp_ep0_retry_control::retry_kind_e kind;
-    if (device != 1 || mode == "control") return;
+    if (!ocp_check_retry_selection(device,
+        tr.setup_data_bmrequesttype_dir == svt_usb_types::HOST_TO_DEVICE,
+        tr.setup_data_w_value)) return;
     retry.status_probe = status_probe;
     if (status_probe) begin
       retry.ocp_configure_request(tr,usb_ocp_ep0_retry_control::WRITE_RETRY);
@@ -101,13 +140,10 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     if (read_probe)
       kind = mode == "read_status" ? usb_ocp_ep0_retry_control::READ_STATUS_RETRY :
                                     usb_ocp_ep0_retry_control::READ_RETRY;
-    else if ((mode inside {"both","write"}) && !write_selected &&
-             (nak_mode != "out" || write_offset == fifo_depth) &&
-             tr.setup_data_w_value == OCP_CMD_INDIRECT_FIFO_DATA &&
-             tr.setup_data_bmrequesttype_dir == svt_usb_types::HOST_TO_DEVICE) begin
+    else begin
       kind = usb_ocp_ep0_retry_control::WRITE_RETRY;
       write_selected = 1;
-    end else return;
+    end
     retry.ocp_configure_request(tr,kind);
   endfunction
 
@@ -209,6 +245,12 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     foreach (data[i])
       if (repeated[i] !== data[i])
         `uvm_fatal("OCP_EP0_RETRY_READ", "Retried PROT_CAP differs from preceding protocol discovery")
+  endtask
+
+  virtual task ocp_do_sof(bit on);
+    if (!on) packet_callback.ocp_wait_check_sof_deadline();
+    packet_callback.ocp_check_sof_window(on);
+    super.ocp_do_sof(on);
   endtask
 
   function void ocp_check_scenario_options();
@@ -398,7 +440,13 @@ class usb_ocp_ep0_retry_host_seq extends usb_ocp_base_host_seq;
     uvm_report_cb::add(host_agent.prot,timeout_catcher);
     uvm_callbacks#(svt_usb_link_monitor,svt_usb_link_monitor_callback)::add(
       host_agent.link_mon,packet_callback);
-    super.body();
+    fork
+      packet_callback.ocp_poll_check_sof();
+      begin
+        super.body();
+        packet_callback.stopped = 1;
+      end
+    join
     uvm_callbacks#(svt_usb_protocol)::delete(host_agent.prot,protocol_callback);
     uvm_report_cb::delete(host_agent.prot,timeout_catcher);
     uvm_callbacks#(svt_usb_link_monitor,svt_usb_link_monitor_callback)::delete(

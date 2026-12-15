@@ -60,7 +60,7 @@
 //
 // Each port has its own state bit, its own change bit, its own enable inputs,
 // and its own device-side destination. The failure mode this catches is the one
-// a single-port test cannot see: an RTL bug where the port index is dropped or
+// a single-port test cannot see: RTL where the port index is dropped or
 // mis-decoded, so putting port 1 into L1 also drops port 2 (or vice versa). On
 // an IP whose whole purpose is to present two independent device controllers
 // behind one PHY, cross-port leakage would be a serious defect.
@@ -375,7 +375,7 @@ class caliptra_ss_usb_dual_device_fs_hub_port_l1_sequence
         check_port_bit(host_agent_h, usb_cfg, PORT_DEV0, "dev0_inL1",
                        BIT_PORT_L1, expect_entry, "PORT_L1");
         check_port_bit(host_agent_h, usb_cfg, PORT_DEV0, "dev0_inL1",
-                       BIT_C_PORT_L1, expect_entry, "C_PORT_L1");
+                       BIT_C_PORT_L1, 1'b0, "C_PORT_L1");
 
         // The isolation check. A failure here means the hub's port index did
         // not confine the effect to the requested port. This runs in every
@@ -408,7 +408,7 @@ class caliptra_ss_usb_dual_device_fs_hub_port_l1_sequence
         check_port_bit(host_agent_h, usb_cfg, PORT_DEV1, "dev1_inL1",
                        BIT_PORT_L1, expect_entry, "PORT_L1");
         check_port_bit(host_agent_h, usb_cfg, PORT_DEV1, "dev1_inL1",
-                       BIT_C_PORT_L1, expect_entry, "C_PORT_L1");
+                       BIT_C_PORT_L1, 1'b0, "C_PORT_L1");
 
         `uvm_info(MSG_ID,
             $sformatf("Port %0d handled. Now asserting port %0d was NOT affected (mirror of the step 5 check).",

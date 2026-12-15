@@ -12,7 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Issues a single bulk IN probe during TEST_SE0_NAK mode, verifies the native
+// Issues a single bulk IN probe (or, with hub_status_probe, an interrupt IN to
+// the hub status-change endpoint EP1) during TEST_SE0_NAK mode, verifies the native
 // NAK handshake via host_agent.prot.NOTIFY_20_HOST_RX_PACKET
 // (others/class_svt_usb_protocol.html), and retires the transfer cleanly via
 // svt_usb_protocol_service_abort_current_transfer_sequence
@@ -27,6 +28,8 @@ class usb_test_mode_nak_host_seq extends usb_host_base_seq;
   bit [6:0] device_address;
   int unsigned payload_byte_count;
   time transfer_timeout = 100us;
+  // With the hub enabled the hub owns the upstream port in test mode, so probe its EP1.
+  bit hub_status_probe = 1'b0;
 
   function new(string name = "usb_test_mode_nak_host_seq");
     super.new(name);
@@ -49,13 +52,15 @@ class usb_test_mode_nak_host_seq extends usb_host_base_seq;
     string failure_reason;
 
     completed = 1'b0;
-    if (target_endpoint == null || !target_endpoint.anchor_index_valid ||
+    if (hub_status_probe) begin
+      if (payload_byte_count == 0) `uvm_fatal(report_id(), "A nonzero payload size is required")
+    end else if (target_endpoint == null || !target_endpoint.anchor_index_valid ||
         target_endpoint.direction != USB_DIRECTION_IN ||
         target_endpoint.transfer_type != USB_TRANSFER_TYPE_BULK || payload_byte_count == 0) begin
       `uvm_fatal(report_id(), "A valid bulk IN endpoint and nonzero payload size are required")
     end
     resolve_host_context();
-    endpoint_number = 4'(target_endpoint.ep_number);
+    endpoint_number = hub_status_probe ? 4'd1 : 4'(target_endpoint.ep_number);
     request_transfer = svt_usb_transfer::type_id::create("test_mode_in");
     begin_transfer_watch("TEST_SE0_NAK IN probe", transfer_timeout);
     // A protocol transfer supplies the routing context needed to accept NAK.
@@ -81,14 +86,29 @@ class usb_test_mode_nak_host_seq extends usb_host_base_seq;
     join_none
     start_item(request_transfer, -1, p_sequencer.xfer_sequencer);
     request_transfer.cfg = usb_cfg;
-    request_transfer.fix_anchors(device_anchor(device_address), target_endpoint.anchor_index, 0);
-    if (!request_transfer.randomize() with {
-          xfer_type == svt_usb_transfer::BULK_IN_TRANSFER;
-          device_address == local::device_address;
-          endpoint_number == local::endpoint_number;
-          payload_intended_byte_count == local::payload_byte_count;
-        }) begin
-      `uvm_fatal(report_id(), "Unable to randomize the native test-mode IN transfer")
+    if (hub_status_probe) begin
+      request_transfer.reasonable_start_uframe_bus_interval.constraint_mode(0);
+      if (!request_transfer.randomize() with {
+            xfer_type == svt_usb_transfer::INTERRUPT_IN_TRANSFER;
+            device_address == local::device_address;
+            endpoint_number == local::endpoint_number;
+            payload_intended_byte_count == local::payload_byte_count;
+            aligned_transfer_ends_with_zero_length == 0;
+            start_uframe_bus_interval == -1;
+            end_uframe_bus_interval == -1;
+          }) begin
+        `uvm_fatal(report_id(), "Unable to randomize the hub EP1 test-mode IN transfer")
+      end
+    end else begin
+      request_transfer.fix_anchors(device_anchor(device_address), target_endpoint.anchor_index, 0);
+      if (!request_transfer.randomize() with {
+            xfer_type == svt_usb_transfer::BULK_IN_TRANSFER;
+            device_address == local::device_address;
+            endpoint_number == local::endpoint_number;
+            payload_intended_byte_count == local::payload_byte_count;
+          }) begin
+        `uvm_fatal(report_id(), "Unable to randomize the native test-mode IN transfer")
+      end
     end
     finish_item(request_transfer);
     get_response(response, request_transfer.get_transaction_id());
@@ -106,7 +126,7 @@ class usb_test_mode_nak_host_seq extends usb_host_base_seq;
     expected_results[1] = 1'b1;
     if (!nak_observed || completed_transfer.status !== svt_sequence_item::ABORTED ||
         completed_transfer.results_status !== expected_results ||
-        completed_transfer.xfer_type !== svt_usb_transfer::BULK_IN_TRANSFER ||
+        completed_transfer.xfer_type !== (hub_status_probe ? svt_usb_transfer::INTERRUPT_IN_TRANSFER : svt_usb_transfer::BULK_IN_TRANSFER) ||
         completed_transfer.device_address !== device_address ||
         completed_transfer.endpoint_number !== endpoint_number) begin
       `uvm_fatal(report_id(), $sformatf("IN probe failed: NAK=%0b status=%s results=0x%0h",
