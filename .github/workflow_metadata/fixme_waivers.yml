@@ -494,6 +494,16 @@
   comment: "This register has a hardware implemented constant value and is exercised in firmware tests. Clean up the cp after 2.2"
   ok_for_release: 2.2
   owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
+  text: "        SOC_STEPPING_ID_cp : coverpoint SOC_STEPPING_ID; // FIXME"
+  comment: "The generated SOC_STEPPING_ID coverpoint needs binning review for the integration-supplied stepping value. Refining that model is deferred coverage maintenance, not missing register functionality."
+  ok_for_release: 2.2
+  owner: "Caleb Whitehead"
+- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
+  text: "        CPTRA_GENERATION_cp : coverpoint CPTRA_GENERATION; // FIXME"
+  comment: "The generated CPTRA_GENERATION value coverpoint exists; its generation-value binning/review note is coverage-model maintenance. This waiver does not change RTL or claim all generated value bins are meaningful release targets."
+  ok_for_release: 2.2
+  owner: "Caleb Whitehead"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_top.sv"
   text: "always_comb soc_ifc_reg_hwif_in.intr_block_rf.error_internal_intr_r.error_internal_sts.hwset           = 1'b0; // TODO"
   comment: "No known error trigger to implement; will clean up after 2.2"
@@ -2623,57 +2633,57 @@
 # Owner: Kiran Upadhyayula
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/project_benches/kv/tb/sequences/src/kv_rand_lock_test_sequence.svh"
   text: "        kv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
-  comment: "The KV sequence runs lock and reset scenarios, but cycle-accurate stalling versus register-model lock updates remains follow-up. The approved waiver covers that prediction/timing limitation, not complete collision coverage."
+  comment: "Stalling reads or lock_wr updates in the reg model needs new sequence support."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
   text: "            //TODO: how can writes be delayed by a clock to mimic design?"
-  comment: "The KV RAL predictor updates on the observed transaction rather than reproducing a one-cycle DUT write latency. Adding delayed prediction is approved model-fidelity work; exact-cycle collisions remain outside this waiver's checking claim."
+  comment: "Delaying predicted writes by a clock to match design timing needs reg-predictor rework."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
   text: "            //TODO: Revisit lock and clear condition"
-  comment: "The predictor already gates updates using lock_wr, lock_use, and clear-secrets state. Refining the combined lock/clear model is deferred; this waiver does not claim every simultaneous lock/clear corner case is independently predicted."
+  comment: "Lock and clear prediction conditions need a dedicated KV predictor review."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
   text: "    trans_h.error = rw.status; //TODO - confirm?"
-  comment: "The KV reg2bus adapter retains the existing UVM register-status to transaction-error assignment. Clarifying or refining that status conversion is approved adapter follow-up, not evidence that all error encodings have been qualified."
+  comment: "Mapping of rw.status to KV read error needs confirmation against the read interface."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/interface_packages/kv_read_pkg/src/kv_read2reg_adapter.svh"
   text: "    trans_h.last = 0; //TODO - add function in adapter_functions to calculate last dword"
-  comment: "The KV reg2bus adapter models individual word reads and leaves LAST at zero. Adding entry-end metadata calculation is deferred model work; this adapter is not credited with independent LAST-sideband checking."
+  comment: "Helper to compute last dword for KV read adapter not yet implemented."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/project_benches/pv/tb/sequences/src/pv_rand_lock_test_sequence.svh"
   text: "        pv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
-  comment: "The PV sequence exercises lock and reset flows, while stalling reads against RAL lock-update timing remains deferred. This is an approved prediction/timing coverage limitation, not a claim that every lock/read collision is checked."
+  comment: "Stalling reads or lock_wr updates in the reg model needs new sequence support."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
   text: "   //TODO: Add coverage classes for each of the maps"
-  comment: "The generated PV RAL includes AHB-map coverage but does not define equivalent coverage classes for every map. Expanding those coverage models is approved DV follow-up beyond 2.2."
+  comment: "Per-map coverage classes for the PV reg model are a coverage enhancement."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
   text: "      //TODO add coverage for the other maps"
-  comment: "The PV RAL instantiates AHB-map coverage while the SHA512 read map lacks equivalent map coverage. Adding that coverage is deferred; the waiver does not treat the additional map as covered."
+  comment: "Coverage for additional PV reg maps is a coverage enhancement."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
   text: "    t_expected.last = t_received.last; //TODO fix last flag logic"
-  comment: "The PV predictor computes expected read data but copies LAST from the observed transaction. Independent end-of-entry LAST prediction is an approved checker gap for 2.2 and is not represented as completed checking."
+  comment: "PV predictor last-flag logic to be reworked; currently mirrors the received value."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
   text: "            //TODO: how can writes be delayed by a clock to mimic design?"
-  comment: "PV RAL prediction currently updates on the observed write instead of modeling an extra DUT clock of write latency. Adding delayed prediction is deferred DV model-fidelity work."
+  comment: "Delaying predicted writes by a clock to match design timing needs reg-predictor rework."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/interface_packages/pv_read_pkg/src/pv_read2reg_adapter.svh"
   text: "    trans_h.last = 0; //TODO - is this ok?"
-  comment: "The PV reg2bus adapter emits individual word reads with LAST fixed at zero. Clarifying or generating entry-end metadata is approved adapter follow-up; no independent LAST validation is claimed."
+  comment: "PV read adapter last flag to be reviewed together with the PV predictor last-flag rework."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_error_handling/caliptra_isr.h"
@@ -2681,24 +2691,9 @@
   comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
-- filename: "src/integration/test_suites/smoke_test_error_handling/smoke_test_error_handling.c"
-  text: "volatile uint32_t * mci_error0_intr_en  = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R; //TODO: confirm"
-  comment: "The interrupt-enable pointer uses the generated MCI ERROR0_INTR_EN_R address. The remaining confirmation note is test-code maintenance; replacing it is not required for the approved 2.2 error-injection flow."
-  ok_for_release: 2.2
-  owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_wdt/caliptra_isr.h"
   text: "//     TODO:"
   comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
-  ok_for_release: 2.2
-  owner: "Kiran Upadhyayula"
-- filename: "src/integration/test_suites/smoke_test_wdt/smoke_test_wdt.c"
-  text: "volatile uint32_t * soc_intr_en         = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R; //TODO: confirm"
-  comment: "The watchdog test enables the MCI ERROR0 watchdog timeout bits through the generated register address. The pointer-confirmation note does not identify a different required address; cleanup is deferred beyond 2.2."
-  ok_for_release: 2.2
-  owner: "Kiran Upadhyayula"
-- filename: "src/integration/test_suites/smoke_test_wdt/smoke_test_wdt.c"
-  text: "    // init_interrupts(); //TODO"
-  comment: "The test explicitly programs watchdog interrupt enables and the MCU NMI vector immediately above this commented helper call. Refactoring initialization through a shared helper is deferred; this waiver does not establish coverage of every ordinary interrupt path."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "src/integration/test_suites/smoke_test_wdt_rst/caliptra_isr.h"
@@ -2706,19 +2701,9 @@
   comment: "nice-to-have fix, not needed for 2.2. Should be improved in future release."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
-- filename: "src/integration/test_suites/smoke_test_wdt_rst/smoke_test_wdt_rst.c"
-  text: "volatile uint32_t * soc_intr_en         = (uint32_t *) SOC_MCI_TOP_MCI_REG_INTR_BLOCK_RF_ERROR0_INTR_EN_R; //TODO: confirm"
-  comment: "The reset-oriented watchdog test uses the generated MCI ERROR0 interrupt-enable address and watchdog timeout masks. The confirmation comment is retained as approved test maintenance for 2.2."
-  ok_for_release: 2.2
-  owner: "Kiran Upadhyayula"
-- filename: "src/integration/test_suites/smoke_test_wdt_rst/smoke_test_wdt_rst.c"
-  text: "    // init_interrupts(); //TODO"
-  comment: "This reset test explicitly sets watchdog interrupt enables and the MCU NMI vector before its reset-count flow. The commented common initialization call is deferred cleanup, not evidence that all interrupt initialization cases are qualified."
-  ok_for_release: 2.2
-  owner: "Kiran Upadhyayula"
 - filename: "src/integration/testbench/caliptra_ss_top_tb_services.sv"
   text: "        //TODO: randomly select which error bit to force for more complete testing"
-  comment: "MCI error injection currently forces a selected error indication. Randomizing which error bit is forced would broaden fault-injection stimulus; that additional coverage is explicitly deferred beyond 2.2."
+  comment: "Randomizing the forced error bit is a test enhancement; the fixed bit covers the flow."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_wdt_independent_test.svh"
@@ -2733,27 +2718,17 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_env_configuration.svh"
   text: "    `uvm_info(\"COVERAGE_MODEL_REVIEW\", \"TODO: A covergroup has been constructed which may need review because of either generation or re-generation with merging.  Please note that configuration variables added as a result of re-generation and merging are not automatically added to the covergroup.  Remove this warning after the covergroup has been reviewed.\", UVM_MEDIUM)"
-  comment: "The generated KV configuration-covergroup review reminder is DV maintenance. Reviewing its generated/merged coverage model and removing the message are deferred; this waiver does not establish coverage completeness."
+  comment: "UVMF coverage-review reminder kept until the KV env covergroup is reviewed."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
   text: "      //TODO: resetting debug_scan_mode needed?"
-  comment: "The KV predictor already clears the combined debug/scan state when neither input is active. Revisiting reset ordering and factoring around that logic is approved predictor maintenance for 2.2."
-  ok_for_release: 2.2
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
-  text: "        CPTRA_GENERATION_cp : coverpoint CPTRA_GENERATION; // FIXME"
-  comment: "The generated CPTRA_GENERATION value coverpoint exists; its generation-value binning/review note is coverage-model maintenance. This waiver does not change RTL or claim all generated value bins are meaningful release targets."
-  ok_for_release: 2.2
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
-  text: "        SOC_STEPPING_ID_cp : coverpoint SOC_STEPPING_ID; // FIXME"
-  comment: "The generated SOC_STEPPING_ID coverpoint needs binning review for the integration-supplied stepping value. Refining that model is deferred coverage maintenance, not missing register functionality."
+  comment: "Expected debug_scan_mode behavior on reset in KV predictor needs confirmation."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_axi_sha_acc_dis_tb.sv"
   text: "  //TODO add dlen variable"
-  comment: "The SHA access-control test already checks the programmed DLEN value of one. Making that literal a reusable variable would generalize the test, not add the currently implemented access-permission check."
+  comment: "Variable dlen for the SHA accelerator access-disable test is a test enhancement."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/decompose/rtl/decompose_ctrl.sv"
@@ -2768,7 +2743,7 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/decompose/tb/decompose_tb.sv"
   text: "            //TODO: enable below check. genblk needs naming for this to work"
-  comment: "An additional internal usehint comparison is commented out because its generate-block hierarchy needs naming. Re-enabling that white-box comparison is an approved checker gap; the disabled comparison is not counted as coverage."
+  comment: "Check needs a named generate block before it can be enabled."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/makehint/rtl/hintgen.sv"
@@ -2813,27 +2788,27 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "    //TODO: review this assumption. For now, assuming we wait until entire round on both read and write side is done"
-  comment: "The controller conservatively waits for both read and write rounds to finish before advancing. Overlapping rounds for higher performance is optional optimization and is deferred."
+  comment: "NTT round handshake assumption to be reviewed for high-performance mode."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "    //TODO: can WR_WAIT state be removed? fsm can finish all 64 addr in WR_MEM state?"
-  comment: "WR_WAIT is implemented to drain buffered butterfly outputs. Removing or merging that state is a performance/FSM optimization, not missing output-drain behavior."
+  comment: "WR_WAIT state removal is a performance optimization."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "    incr_rounds      = arc_WR_MEM_WR_STAGE | arc_WR_WAIT_WR_STAGE; //TODO: revisit for high-perf mode (if we go with above opt)"
-  comment: "Round counting currently advances on the implemented write-stage transition arcs. Revising it is conditional on a future high-performance scheduling change and is not needed for the current 2.2 schedule."
+  comment: "incr_rounds to be revisited if the high-performance optimization is adopted."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
   text: "//TODO: add assertions for:"
-  comment: "An additional assertion that NTT and INTT buffer-write enables are mutually exclusive is deferred verification work. This waiver does not claim that proposed property is already implemented."
+  comment: "NTT controller assertions to be added in a future release."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_defines_pkg.sv"
   text: "//TODO: tb has issue with enums in top level ports. For now, using this workaround"
-  comment: "Numeric mode localparams are already used to avoid the bench's enum-port compatibility issue. Replacing that working representation with enum/struct ports is deferred interface cleanup."
+  comment: "Workaround for TB enum-port tool issue; revisit"
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_defines_pkg.sv"
@@ -2848,7 +2823,7 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_top.sv"
   text: "    assign mem_wr_req.rd_wr_en = !pwo_mode ? (mem_wren_mux ? RW_WRITE : RW_IDLE) //TODO convert mem_wren_mux to rw enum"
-  comment: "The write-enable Boolean is already translated explicitly to RW_WRITE or RW_IDLE at the memory interface. Changing the intermediate signal to an enum is type/style cleanup, not missing write qualification."
+  comment: "Converting mem_wren_mux to rw enum is an RTL code-quality cleanup."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/tb/ntt_ram_tdp_file.sv"
@@ -2868,7 +2843,7 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sigdecode_h/rtl/sigdecode_h.sv"
   text: "    //TODO: look into remaining_zero - to save some latency, we can save y[w-1:0] as we read them and"
-  comment: "The proposed remaining-zero tracking would allow earlier exit and reduce signature-hint decode latency. The existing full processing flow is retained; early termination is optional performance work."
+  comment: "sigdecode_h latency optimization."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sigdecode_h/rtl/sigdecode_h_ctrl.sv"
@@ -2883,12 +2858,12 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sk_decode/rtl/skdecode_ctrl.sv"
   text: "        //TODO add error conditions"
-  comment: "The secret-key write FSM's additional abnormal-flow transitions remain deferred work. This is an approved controller error-handling limitation, not a claim that every malformed-input termination case is complete."
+  comment: "skdecode error conditions to be defined."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sk_decode/rtl/skdecode_top.sv"
   text: "// is stopped. An error interrupt must be set (TODO: by HLC?) to notify RV core"
-  comment: "The decoder already exports skdecode_error from its latched coefficient-error indication at completion. Clarifying higher-level interrupt ownership is deferred integration documentation; the waiver does not establish every interrupt-propagation case."
+  comment: "Error interrupt ownership (HLC vs block) to be defined."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/sk_decode/rtl/skdecode_top.sv"
@@ -2898,42 +2873,42 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "    //TODO knupadhy: make op only reset or normal op (single and multi will be processed in same task)"
-  comment: "The HMAC driver already dispatches reset, HMAC384, HMAC512, and reset-during-operation cases. Combining single/multi-block operation selectors is a driver API refactor, not missing 2.2 stimulus implementation."
+  comment: "HMAC in-driver BFM op restructuring is a TB refactor."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "The HMAC driver retains fixed 130-iteration status-read waits because READY data is on the output-agent interface. Replacing those waits with feedback-driven synchronization is approved DV follow-up; timing sensitivity is not claimed eliminated."
+  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "The HMAC driver retains fixed 130-iteration status-read waits because READY data is on the output-agent interface. Replacing those waits with feedback-driven synchronization is approved DV follow-up; timing sensitivity is not claimed eliminated."
+  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "      repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "The HMAC driver retains fixed 130-iteration status-read waits because READY data is on the output-agent interface. Replacing those waits with feedback-driven synchronization is approved DV follow-up; timing sensitivity is not claimed eliminated."
+  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "The HMAC driver retains fixed 130-iteration status-read waits because READY data is on the output-agent interface. Replacing those waits with feedback-driven synchronization is approved DV follow-up; timing sensitivity is not claimed eliminated."
+  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "  repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "The HMAC driver retains fixed 130-iteration status-read waits because READY data is on the output-agent interface. Replacing those waits with feedback-driven synchronization is approved DV follow-up; timing sensitivity is not claimed eliminated."
+  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "      repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "The HMAC driver retains fixed 130-iteration status-read waits because READY data is on the output-agent interface. Replacing those waits with feedback-driven synchronization is approved DV follow-up; timing sensitivity is not claimed eliminated."
+  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "The HMAC driver retains fixed 130-iteration status-read waits because READY data is on the output-agent interface. Replacing those waits with feedback-driven synchronization is approved DV follow-up; timing sensitivity is not claimed eliminated."
+  comment: "Status polling needs hrdata_i in the in-driver BFM; fixed delay is used for now."
   ok_for_release: 2.2
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/submodules/adams-bridge/src/ntt_top/rtl/ntt_ctrl.sv"
