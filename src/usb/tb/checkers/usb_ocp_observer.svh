@@ -39,6 +39,7 @@ class usb_ocp_observer extends uvm_component;
   longint unsigned axi_retires[4];
   longint unsigned sof_serial;
   usb_ocp_base_service_callback service_callback;
+  usb_ocp_peer_service_callback peer_service;
   usb_ocp_suspend_link_callback l2_link_callback;
   localparam int unsigned QUEUE_LIMIT = 16384;
   // Optional passive fanout for non-OCP consumers; legacy queues remain default.
@@ -165,6 +166,13 @@ class usb_ocp_observer extends uvm_component;
 
   virtual function void ocp_configure_transfer_snapshot(
       svt_usb_transfer xfer, usb_ocp_event item);
+    // The native result may retain the receive timeout after a clean retry.
+    // Other flags, or a non-ACCEPT completion, still fail the host/scoreboard.
+    if (peer_service != null && peer_service.mode == "hold_badcrc" &&
+        peer_service.badcrc_timeout_seen && peer_service.ack_eop_ps[2] != 0 &&
+        item.vendor_instance == peer_service.ocp_get_final_native_id() &&
+        item.endpoint === 0 && item.address === peer_service.address)
+      item.expected_device_timeout = 1;
   endfunction
 
   function void ocp_capture_transfer(svt_usb_transfer xfer);

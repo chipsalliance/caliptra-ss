@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+---
+seed: 1
+testname: usb_ocp_peer_setup_retry_write_hold_badcrc
+plusargs:
+  - '+UVM_TESTNAME=usb_ocp_dev1_ep0_overlap_test'
+  - '+usb_ocp_cov'
+  # Hold DEV1 vendor-write SETUP service across a bad-CRC retry and into the OUT data stage.
+  - '+usb_ocp_peer_setup_retry=immediate'
+  - '+usb_phy_if=RAND'
+  - '+usb_ocp_peer_service=hold_badcrc'
+  - '+usb_ocp_peer_request=write'
