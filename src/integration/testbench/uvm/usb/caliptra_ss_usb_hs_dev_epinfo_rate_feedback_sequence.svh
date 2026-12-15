@@ -27,16 +27,18 @@
 // one 8-byte BULK OUT per leg and check that each one completes.
 //
 //   leg  buffer  descriptor bits     host PID
-//   even legs: ordinary bulk DATA0 priming, using the following probe's buffer
+//   even legs 0-8: ordinary bulk DATA0 priming, using the following probe's buffer
 //   1    0       TR=0 T=0 RF=1       DATA0
 //   3    0       TR=1 bit27=1        DATA0
 //   5    1       TR=0 T=0 RF=1       DATA0
 //   7    1       TR=1 bit27=1        DATA0
 //   9    1       TR=1 bit27=0        DATA0
+//   10   0       TR=1 bit27=0        DATA0
 //
-// An ordinary bulk DATA0 priming leg precedes each reset probe. Firmware checks
-// that it advanced EPTOGGLE to DATA1 before arming the reset descriptor.
-// The reset probe then sends DATA0 and must be consumed, not just ACKed.
+// Ordinary bulk DATA0 legs prime probes 1, 3, 5, 7 and 9 to DATA1. Firmware
+// checks EPTOGGLE before arming each reset descriptor. Leg 9's checked DATA1
+// completion primes leg 10. The final two probes isolate TR from rate-feedback
+// in both descriptor words: DATA0 must be consumed, not just ACKed.
 //
 // VERDICT. Each leg must complete (ACCEPT). The firmware independently checks
 // the received payload and Active, and fails the run with TB_CMD_TEST_FAIL
@@ -60,7 +62,7 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
     localparam int          RF_EP        = 5;
     localparam int          RF_DEV_ADDR  = 2;
     localparam int unsigned RF_LEG_BYTES = 8;
-    localparam int          RF_NUM_LEGS  = 10;
+    localparam int          RF_NUM_LEGS  = 11;
     localparam bit [31:0]   RF_READY_MAGIC = 32'h52460000;
     localparam time         RF_READY_TIMEOUT = 1ms;
     protected virtual caliptra_ss_usb_legacy_ep0_observer_if observer_vif;
@@ -126,7 +128,7 @@ class caliptra_ss_usb_hs_dev_epinfo_rate_feedback_sequence extends caliptra_ss_u
         string                leg_names[RF_NUM_LEGS] = '{
             "prime_buf0_rf", "buf0_rate_feedback", "prime_buf0_tr", "buf0_toggle_reset_bit27_1",
             "prime_buf1_rf", "buf1_rate_feedback", "prime_buf1_tr1", "buf1_toggle_reset_bit27_1",
-            "prime_buf1_tr0", "buf1_toggle_reset_bit27_0"};
+            "prime_buf1_tr0", "buf1_toggle_reset_bit27_0", "buf0_toggle_reset_bit27_0"};
 
         host_agent_h  = resolve_host_agent();
         shared_status = resolve_shared_status();

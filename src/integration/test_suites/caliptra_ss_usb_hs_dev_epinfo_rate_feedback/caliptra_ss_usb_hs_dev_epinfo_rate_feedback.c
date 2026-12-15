@@ -26,22 +26,25 @@
 // EPINUSE before each leg.
 //
 // LEGS
-//   even legs: ordinary bulk DATA0 priming, using the following probe's buffer
+//   even legs 0-8: ordinary bulk DATA0 priming, using the following probe's buffer
 //   leg 1  buffer 0, TR=0 T=0 RF=1   rate-feedback mode
 //   leg 3  buffer 0, TR=1 bit27=1    toggle reset
 //   leg 5  buffer 1, TR=0 T=0 RF=1   rate-feedback mode
 //   leg 7  buffer 1, TR=1 bit27=1    toggle reset
 //   leg 9  buffer 1, TR=1 bit27=0    toggle reset
+//   leg 10 buffer 0, TR=1 bit27=0    toggle reset, primed by leg 9 completion
 // Lines 334, 356 and 357 need buffer 1 AND endpoint 0, which cannot happen
 // (EP0 only reaches the upper word through a SETUP, which takes the earlier
 // branch at line 278, and usb_reg_if.m.vhdl:234 ties the EP0 EPINUSE bits to
 // '0'). They are waived, not stimulated - see claude_md note 40.
 //
-// DATA PID. Before each reset probe, an ordinary bulk DATA0 packet primes
-// EP5 OUT to DATA1, checked through EPTOGGLE. The following descriptor fetch
-// must reset it to DATA0: rate-feedback clears it, and TR currently resets it
-// to DATA0 regardless of bit 27 (usb2 #199). A no-op reset then leaves DATA1,
-// so the DATA0 probe is discarded and cannot complete the firmware leg.
+// DATA PID. Ordinary bulk DATA0 packets prime EP5 OUT to DATA1 before probes
+// 1, 3, 5, 7 and 9, checked through EPTOGGLE. Leg 9's DATA1 completion supplies
+// that precondition for leg 10. The next descriptor fetch must reset to DATA0:
+// rate-feedback clears it, and TR currently resets it regardless of bit 27
+// (usb2 #199). Probes 9 and 10 clear bit 27, so the rate-feedback path cannot
+// hide a missing TR reset in either descriptor word. Without that reset,
+// DATA0 is discarded and the firmware leg cannot complete.
 //
 // ENDPOINT. EP5 OUT: hardware backed (USB_C_DEV0_NBPHYSEP = 28), touched by
 // no other test, and zeroed by usb_boot(). Physical endpoint index = 2*5 = 10,
@@ -79,7 +82,7 @@
 
 // One short HS bulk packet per leg. Must match the UVM sequence.
 #define USB_RF_LEG_BYTES                 8u
-#define USB_RF_NUM_LEGS                  10u
+#define USB_RF_NUM_LEGS                  11u
 #define USB_RF_READY_MAGIC               0x52460000u
 
 // Bit 27 is the RF bit (Programmer's Guide 4.2.3): with TR=0 and T=0 on a
@@ -103,8 +106,8 @@ typedef struct {
     const char *name;
 } rf_leg_t;
 
-// Each even leg is ordinary bulk, which must advance DATA0 to DATA1.
-// Each odd leg is the reset probe; only the final probe advances after reset.
+// Even legs 0-8 prime DATA1; odd legs probe reset. Both final TR-only probes
+// advance to DATA1 after reset, so leg 9 also primes the buffer-0 leg 10.
 static const rf_leg_t rf_legs[USB_RF_NUM_LEGS] = {
     { 0u, 0u,                                                            1u,
       "prime buf0 rate-feedback to DATA1" },
@@ -126,6 +129,8 @@ static const rf_leg_t rf_legs[USB_RF_NUM_LEGS] = {
       "prime buf1 toggle reset bit27=0 to DATA1" },
     { 1u, USB_EP_ENTRY_TOGGLE_RESET,                                        1u,
       "buf1 TR=1 bit27=0 toggle reset" },
+    { 0u, USB_EP_ENTRY_TOGGLE_RESET,                                        1u,
+      "buf0 TR=1 bit27=0 toggle reset" },
 };
 
 static uint32_t rf_desc_addr(uint32_t buf) {
