@@ -156,17 +156,20 @@ bool body(void) {
         success = false;
     }
 
-    // Predict the error code. It should be 2 (MacroEccCorrError) on a correctable error but an
-    // uncorrectable error will actually cause an FSM fault, which causes all three bits of the
-    // error code to go high (giving 7).
+    // Predict the error code. It should be 2 (MacroEccCorrError) on a correctable error. On an
+    // uncorrectable error, the TB injects into every locked partition, so whichever partition
+    // first reads back the bad word reports 3 (MacroEccUncorrError) and the resulting FSM
+    // escalation drives the remaining partitions to 7 (all three bits of the error code). The
+    // selected partition may be either of those.
     unsigned exp_err_code = is_correctable ? 2 : 7;
     uint32_t err_code = lsu_read_32(SOC_OTP_CTRL_ERR_CODE_RF_ERR_CODE_0 + 0x4*partition.index);
     VPRINTF(LOW, "INFO: OTP_CTRL_ERR_CODE for partition %d is %d after injecting %s fault.\n",
             partition.index, err_code, err_desc);
 
-    if (err_code != exp_err_code) {
-        VPRINTF(LOW, "ERROR: After %s error, the error code register has %d but we expect %d.\n",
-                err_desc, err_code, exp_err_code);
+    bool err_code_ok = (err_code == exp_err_code) || (!is_correctable && err_code == 3);
+    if (!err_code_ok) {
+        VPRINTF(LOW, "ERROR: After %s error, the error code register has %d but we expect %s.\n",
+                err_desc, err_code, is_correctable ? "2" : "3 or 7");
         success = false;
     }
 
@@ -185,7 +188,7 @@ void main (void) {
     if (test_passed) {
         VPRINTF(LOW, "INFO: Test passed.\n");
     } else {
-        VPRINTF(LOW, "INFO: Test failed.\n");
+        handle_error("ERROR: Test failed.\n");
     }
 
     mcu_sleep(160);

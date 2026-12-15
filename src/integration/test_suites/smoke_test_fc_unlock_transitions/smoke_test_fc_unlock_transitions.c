@@ -100,7 +100,7 @@ bool iterate_test_unlock_states(void) {
 
     if (!write_tokens(CPTRA_SS_TEST_UNLOCK_TOKEN_1)) return false;
 
-    for (unsigned tgt_state = TEST_LOCKED0; state <= TEST_UNLOCKED2; state++) {
+    for (unsigned tgt_state = TEST_LOCKED0; tgt_state <= TEST_UNLOCKED2; tgt_state++) {
         VPRINTF(LOW, "LC_CTRL: transition to %d state\n", tgt_state);
 
         // The lifecycle states are TEST_UNLOCKED0, TEST_LOCKED0, ... and we
@@ -123,6 +123,8 @@ bool iterate_test_unlock_states(void) {
         // Now perform the transition
         if (!transition_state_check(tgt_state, token_ptr)) return false;
     }
+
+    return true;
 }
 
 void main (void) {
