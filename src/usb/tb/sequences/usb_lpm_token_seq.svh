@@ -397,7 +397,7 @@ class usb_lpm_token_seq extends usb_resume_recovery_seq;
       output string observed_handshake,
       output bit observed_l1,
       output logic [3:0] observed_code,
-      // Open usb2 bug this case hits: its handshake/L1 checks are gated by usb_known_rtl_bug.
+      // Only the known unsupported-state NYET-vs-STALL response is waivable; L1 checks stay strict.
       input string known_bug = "");
     usb_lpm_token_host_seq host_seq;
     logic [3:0] hird_before;

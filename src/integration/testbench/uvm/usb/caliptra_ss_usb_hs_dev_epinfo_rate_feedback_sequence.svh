@@ -42,11 +42,9 @@
 //
 // VERDICT. Each leg must complete (ACCEPT). The firmware independently checks
 // the received payload and Active, and fails the run with TB_CMD_TEST_FAIL
-// otherwise. A set/clear path that did not act would make the device ACK and
-// DISCARD the packet as a retransmission: the host still sees ACCEPT, but the
-// firmware sees no completion, its leg counter stalls, and the NEXT leg here
-// is never consumed - so a broken leg shows up as a firmware FAIL and as a
-// timeout on the following leg, not as a silent pass.
+// otherwise. A missing required reset can make the device ACK and DISCARD
+// DATA0 as a retransmission. Firmware then cannot complete all legs and fails;
+// any following host leg also times out waiting for its firmware-ready marker.
 //
 // No report catcher is needed: every packet gets a real ACK and nothing is
 // expected to time out, so UVM_ERROR must be 0.
