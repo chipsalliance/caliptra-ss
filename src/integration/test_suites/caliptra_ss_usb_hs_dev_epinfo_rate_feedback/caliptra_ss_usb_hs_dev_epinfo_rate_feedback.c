@@ -19,36 +19,30 @@
 // third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_dma.m.vhdl. This
 // integration builds usb_dma with RAM_DATAWIDTH = 64, so each EP-list read
 // returns two descriptor words and epinfo_addr(2) selects which one is decoded:
-//   lower word, buffer 0 (lines 366-397)  bits 28/27/26 = TR / TV-RF / T
-//   upper word, buffer 1 (lines 332-363)  bits 60/59/58 = TR / TV-RF / T
+//   lower word, buffer 0 (lines 366-397)  bits 28/27/26 = TR / RF / T
+//   upper word, buffer 1 (lines 332-363)  bits 60/59/58 = TR / RF / T
 // epinfo_addr(2) is '1' when the endpoint's EPINUSE bit is set
 // (usb_dma.m.vhdl:1167-1169), so firmware chooses the decoded word by writing
 // EPINUSE before each leg.
 //
-// TARGET LINES AND THE LEG THAT HITS THEM
-//   leg 0  buffer 0, TR=0 T=0 RF=1  rate-feedback mode  -> 386, 387
-//   leg 1  buffer 0, TR=1 TV=1      set toggle          -> 376
-//   leg 2  buffer 1, TR=0 T=0 RF=1  rate-feedback mode  -> 352, 353
-//   leg 3  buffer 1, TR=1 TV=1      set toggle          -> 341, 342, 346
-//   leg 4  buffer 1, TR=1 TV=0      clear toggle        -> 341, 344, 346
+// LEGS
+//   leg 0  buffer 0, TR=0 T=0 RF=1   rate-feedback mode
+//   leg 1  buffer 0, TR=1 bit27=1    toggle reset
+//   leg 2  buffer 1, TR=0 T=0 RF=1   rate-feedback mode
+//   leg 3  buffer 1, TR=1 bit27=1    toggle reset
+//   leg 4  buffer 1, TR=1 bit27=0    toggle reset
 // Lines 334, 356 and 357 need buffer 1 AND endpoint 0, which cannot happen
 // (EP0 only reaches the upper word through a SETUP, which takes the earlier
 // branch at line 278, and usb_reg_if.m.vhdl:234 ties the EP0 EPINUSE bits to
 // '0'). They are waived, not stimulated - see claude_md note 40.
 //
-// WHY THIS LEG ORDER. Each leg's descriptor fetch re-establishes the device
-// data toggle before the DATA packet is checked (TR loads TV, rate-feedback
-// mode clears it, usb_reg_if.m.vhdl:259-262). The host carries a running bulk
-// OUT toggle that flips on every ACK, so starting from DATA0 it sends
-// DATA0, DATA1, DATA0, DATA1, DATA0 for legs 0..4. The legs are ordered so the
-// device toggle set at each fetch equals that PID:
-//   leg 0 RF clears -> 0 = DATA0   leg 1 TV=1 -> 1 = DATA1
-//   leg 2 RF clears -> 0 = DATA0   leg 3 TV=1 -> 1 = DATA1
-//   leg 4 TV=0      -> 0 = DATA0
-// so every packet is consumed and every leg completes. That makes the
-// received payload the verdict: if a set/clear path did not act, the PID would
-// mismatch, the device would ACK and DISCARD the packet (usb_pie.m.vhdl:
-// 2746-2760), Active would never clear and the leg would time out here.
+// DATA PID. Each leg's descriptor fetch resets the device data toggle to
+// DATA0: rate-feedback mode clears it, and TR always resets it to DATA0
+// regardless of bit 27 (usb2 #199). The host sequence resets its EP5 OUT
+// sequence bit to DATA0 before each leg, so every packet is consumed and every
+// leg completes. That makes the received payload the verdict: if a reset path
+// did not act, the PID would mismatch, the device would ACK and DISCARD the
+// packet, Active would never clear and the leg would time out here.
 //
 // ENDPOINT. EP5 OUT: hardware backed (USB_C_DEV0_NBPHYSEP = 28), touched by
 // no other test, and zeroed by usb_boot(). Physical endpoint index = 2*5 = 10,
@@ -88,10 +82,8 @@
 #define USB_RF_LEG_BYTES                 8u
 #define USB_RF_NUM_LEGS                  5u
 
-// Bit 27 read as the rate-feedback selector: with TR=0 and T=0 on a non-zero
-// endpoint, RF=1 selects rate-feedback mode (usb_dma.m.vhdl:347 / 381). It is
-// the same physical bit as USB_EP_ENTRY_TOGGLE_VALUE_DATA1; the separate name
-// states which meaning each leg relies on.
+// Bit 27 is the RF bit (Programmer's Guide 4.2.3): with TR=0 and T=0 on a
+// non-zero endpoint, RF=1 selects rate-feedback mode (usb_dma.m.vhdl:347 / 381).
 #define USB_EP_ENTRY_RATE_FEEDBACK       (1u << 27)
 
 volatile char* stdout = (char *)SOC_MCI_TOP_MCI_REG_DEBUG_OUT;
@@ -106,26 +98,25 @@ static uint32_t total_errors = 0;
 
 typedef struct {
     uint32_t    buf;             // 0 = lower word / buffer 0, 1 = upper word
-    uint32_t    mode_bits;       // TR / TV-RF / T bits of the descriptor
+    uint32_t    mode_bits;       // TR / RF / T bits of the descriptor
     uint32_t    expect_toggle;   // EPTOGGLE bit expected after completion
     const char *name;
 } rf_leg_t;
 
 // expect_toggle is reported, not asserted. It follows from usb_dma.m.vhdl:
-// the fetch sets/clears the toggle, and on completion it is flipped only when
-// (T=0 and RF/TV=0) or (T=1 and RF/TV=1) (lines 573-581 / 650-657), i.e. only
-// on leg 4.
+// the fetch resets the toggle to DATA0, and on completion it is flipped only
+// when (T=0 and RF=0) or (T=1 and RF=1), i.e. only on leg 4.
 static const rf_leg_t rf_legs[USB_RF_NUM_LEGS] = {
     { 0u, USB_EP_ENTRY_RATE_FEEDBACK,                                       0u,
-      "buf0 rate-feedback (386-387)" },
-    { 0u, USB_EP_ENTRY_TOGGLE_RESET | USB_EP_ENTRY_TOGGLE_VALUE_DATA1,      1u,
-      "buf0 TR=1 TV=1 set toggle (376)" },
+      "buf0 rate-feedback" },
+    { 0u, USB_EP_ENTRY_TOGGLE_RESET | USB_EP_ENTRY_RATE_FEEDBACK,           0u,
+      "buf0 TR=1 bit27=1 toggle reset" },
     { 1u, USB_EP_ENTRY_RATE_FEEDBACK,                                       0u,
-      "buf1 rate-feedback (352-353)" },
-    { 1u, USB_EP_ENTRY_TOGGLE_RESET | USB_EP_ENTRY_TOGGLE_VALUE_DATA1,      1u,
-      "buf1 TR=1 TV=1 set toggle (341-342, 346)" },
-    { 1u, USB_EP_ENTRY_TOGGLE_RESET | USB_EP_ENTRY_TOGGLE_VALUE_DATA0,      1u,
-      "buf1 TR=1 TV=0 clear toggle (341, 344, 346)" },
+      "buf1 rate-feedback" },
+    { 1u, USB_EP_ENTRY_TOGGLE_RESET | USB_EP_ENTRY_RATE_FEEDBACK,           0u,
+      "buf1 TR=1 bit27=1 toggle reset" },
+    { 1u, USB_EP_ENTRY_TOGGLE_RESET,                                        1u,
+      "buf1 TR=1 bit27=0 toggle reset" },
 };
 
 static uint32_t rf_desc_addr(uint32_t buf) {

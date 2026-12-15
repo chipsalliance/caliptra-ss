@@ -2318,11 +2318,6 @@
   comment: "Requests to disabled or nonexistent endpoints are outside the supported Hub use cases for 2.2. Remove the TODO after 2.2."
   ok_for_release: 2.2
   owner: "dharamvir-nxp"
-- filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep0_handler.m.vhdl"
-  text: "          -- TODO : how to generate a stall on an endpoint that is disabled and which cannot be masked by SETUP_MASK bits ???"
-  comment: "Requests to disabled or nonexistent endpoints are outside the supported Hub use cases for 2.2. Remove the TODO after 2.2."
-  ok_for_release: 2.2
-  owner: "dharamvir-nxp"
 - filename: "third_party/usb2/src/usb_hub_composite_device/RTL/RTL/usb_ep_config_handler.m.vhdl"
   text: "          -- TODO : Add code to clear active bit if it was still set !!"
   comment: "Clearing the buffer while the endpoint is active is outside the supported use cases for 2.2. Remove the TODO after 2.2."
@@ -2333,13 +2328,6 @@
   comment: "The Hub does not use double buffering. Remove this waiver when the USB2 pin includes the comment cleanup."
   ok_for_release: 2.2
   owner: "dharamvir-nxp"
-
-# Owner: Durgesh Pattamatta
-- filename: "third_party/usb2/docs/USB2_Programmers_Guide.md"
-  text: "TODO: This diagram will be updated with more accurate AXI interfaces (Will show 4 independent AXI interfaces for SOC side of integration)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Durgesh Pattamatta"
 
 # Owner: Emre Karabulut
 - filename: "src/fuse_ctrl/dv/env/otp_ctrl_env_cov.sv"
@@ -3397,10 +3385,3 @@
   comment: "Shared interrupt register template question; error status and counters stay on the hard reset. Changing the incrementor pulse reset is not required for release 2.2."
   ok_for_release: 2.2
   owner: "Mojtaba Bisheh Niasar"
-
-# Owner: paolopiscopo
-- filename: "src/integration/testbench/caliptra_ss_top_tb.sv"
-  text: "        .cptra_ss_usb_frametoggle_o     (), // FIXME:owner=paolopiscopo: NXP DV add functionality"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "paolopiscopo"

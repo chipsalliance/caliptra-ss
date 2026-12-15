@@ -301,37 +301,38 @@ static inline uint32_t usb_event_vector_take(volatile uint32_t *event_vector) {
 //
 // Added by the hub IP release that also moved C_HUB_CS from word 15 to word
 // 12. The hub DEVICE descriptor bcdUSB is now 0x0210 so the hub advertises
-// LPM, and the ROM answers GET_DESCRIPTOR(BOS) from this block:
+// LPM, and the hub EP0 hardware answers GET_DESCRIPTOR(BOS) from this block:
 //
 //   word0 @ +0x140 = bLength 0x05 | bDescriptorType 0x0F (BOS) <<8 |
 //                    wTotalLength 0x000C <<16
 //   word1 @ +0x144 = bNumDeviceCaps 0x01 | cap bLength 0x07 <<8 |
 //                    cap bDescriptorType 0x10 (DEVICE_CAPABILITY) <<16 |
 //                    cap bDevCapabilityType 0x02 (USB 2.0 Extension) <<24
-//   word2 @ +0x148 = bmAttributes 0x0000_0002 (LPM supported)
+//   word2 @ +0x148 = bmAttributes 0x0000_0006 (bit1 LPM supported,
+//                    bit2 BESL and Alternate HIRD supported). Set to X"06"
+//                    by usb_ep0_hub_descr.m.vhdl:252; usb2 commit ed2f0b8
+//                    raised it from X"02" to enable the BESL format.
 //
 // Descriptor block placement is unchanged for every pre-existing block
 // (CONFIGURATION +0x40, HUB +0x80, DEVICE_QUALIFIER +0xC0,
 // OTHER_SPEED_CONFIGURATION +0x100); BOS was appended at +0x140 and only the
 // SETUP match table moved (word 80 -> word 96, +0x180).
+//
+// This block deliberately has NO address or value macros. Unlike the HUB
+// class descriptor (USB_HUB_DESC_HUB_WORD1, written by
+// usb_hub_init_and_connect() in usb.c), the BOS block is answered by the
+// hub with no firmware participation, so there is nothing for firmware to
+// program. An earlier revision defined seven
+// unused BOS macros here plus four unused descriptor-type encodings; they
+// were deleted rather than corrected because their stale bmAttributes value
+// of 0x00000002 would have silently removed the BESL capability the moment
+// anyone wired them up. Do not restore them without a real caller. The
+// expected wire values live in the testbench check_bos_descriptor().
 // -------------------------------------------------------------------------
-#define USB_HUB_DESC_BOS_BASE        (USB_HUB_DESC_DEVICE_BASE + 0x140u)
-#define USB_HUB_DESC_BOS_WORD0       (USB_HUB_DESC_BOS_BASE + 0x00u)
-#define USB_HUB_DESC_BOS_WORD1       (USB_HUB_DESC_BOS_BASE + 0x04u)
-#define USB_HUB_DESC_BOS_WORD2       (USB_HUB_DESC_BOS_BASE + 0x08u)
-#define USB_HUB_DESC_BOS_WORD0_VAL   0x000C0F05u
-#define USB_HUB_DESC_BOS_WORD1_VAL   0x02100701u
-#define USB_HUB_DESC_BOS_WORD2_VAL   0x00000002u
 
 // Hub SETUP match table base (hub table word 96, base +0x180). Moved from
 // word 80 by the BOS descriptor insertion.
 #define USB_HUB_SETUP_TABLE_BASE     (USB_HUB_DESC_DEVICE_BASE + 0x180u)
-
-// BOS descriptor type and USB 2.0 Extension device-capability encodings.
-#define USB_DESC_BOS                       0x0Fu
-#define USB_DESC_DEVICE_CAPABILITY         0x10u
-#define USB_DEV_CAP_TYPE_USB2_EXTENSION    0x02u
-#define USB_BOS_USB2_EXT_LPM_MASK          (1u << 1)
 
 // -------------------------------------------------------------------------
 // Legacy EP0 observer telemetry (MCI generic-wire handshake). Retained from
@@ -399,20 +400,11 @@ typedef struct {
 #define USB_EP_ENTRY_ACTIVE       (1u << 31)
 #define USB_EP_ENTRY_DISABLED     (1u << 30)
 #define USB_EP_ENTRY_STALL        (1u << 29)
-// TR bit (bit 28) - Toggle Reset. Per the register documentation:
-//   "When software sets this bit to one, the HW will set the toggle value
-//    equal to the value indicated in the toggle value (TV) bit. For the
-//    control endpoint 0, this is not needed to be used because the hardware
-//    resets the endpoint toggle to one for both directions when a setup token
-//    is received. For the other endpoints, the toggle can only be reset to 0
-//    when the endpoint is reset."
-//
-// TR is therefore a LOAD, not a clear: it copies bit 27 (TV) into the
-// endpoint's data toggle. TR=1 with TV=0 loads DATA0, TR=1 with TV=1 loads
-// DATA1, and TR=0 leaves the hardware's own alternation untouched. Always pair
-// TR with an explicit TV (USB_EP_ENTRY_TOGGLE_VALUE_DATA0 /
-// USB_EP_ENTRY_TOGGLE_VALUE_DATA1) so the loaded value is stated rather than
-// inherited from whatever happens to be in the entry word.
+// TR bit (bit 28) - Toggle Reset. Per Programmer's Guide 4.2.3 (usb2 #199):
+//   "When firmware sets this bit, hardware reset the toggle to the value 0b."
+// TR=0 leaves the hardware's own alternation untouched. There is no toggle
+// value bit: bit 27 is Reserved on EP0 entries and is the RF bit on generic
+// entries, so a TR word must keep the endpoint's normal T/RF type bits.
 //
 // The RTL latches it straight out of the entry word the DMA engine fetches
 // (usb_ep_config_handler.m.vhdl):
@@ -435,7 +427,7 @@ typedef struct {
 //   bulk IN    a host that builds each IN transfer as an independent object
 //              (for example the SVT VIP, which has no cross-transfer toggle
 //              state) expects DATA0 at the start of every transfer, so every
-//              IN arm needs TR=1 | TV=0.
+//              IN arm needs TR=1.
 // Single-transfer tests can leave TR clear, since a bus reset already zeroes
 // the toggle (reg_ep_toggle_value is cleared on sync_busreset in
 // usb_reg_if.m.vhdl).
@@ -443,7 +435,7 @@ typedef struct {
 // T bit (bit 26) - Endpoint Type:
 //   0 = Generic (bulk / rate-feedback interrupt)
 //   1 = Periodic. The RF bit then selects isochronous vs interrupt.
-// RF bit (bit 27) - Rate Feedback / Toggle Value:
+// RF bit (bit 27) - Rate Feedback Mode:
 //   When T=1: 0 = Isochronous (max packet <= 1024 bytes in HS)
 //             1 = Interrupt
 // To arm an isochronous endpoint set USB_EP_ENTRY_TYPE_PERIODIC and
@@ -454,15 +446,6 @@ typedef struct {
 #define USB_EP_ENTRY_TYPE_PERIODIC (1u << 26)
 #define USB_EP_ENTRY_RF_ISO        (0u)
 #define USB_EP_ENTRY_RF_INT        (1u << 27)
-// TV bit (bit 27) - Toggle Value. This is the SAME physical bit as RF above;
-// the hardware interprets it as the rate-feedback selector only for periodic
-// endpoints (T=1) and as the toggle value for generic/bulk endpoints (T=0).
-// It is meaningful only together with USB_EP_ENTRY_TOGGLE_RESET, which loads
-// it into the endpoint's data toggle. DATA0 is deliberately spelled out as a
-// zero-valued macro so an arm can state which value it is loading instead of
-// relying on the bit being absent.
-#define USB_EP_ENTRY_TOGGLE_VALUE_DATA0 (0u)
-#define USB_EP_ENTRY_TOGGLE_VALUE_DATA1 (1u << 27)
 #define USB_EP_ENTRY_NBYTES(n)    (((uint32_t)(n) & 0x7FFFu) << 11)
 // USB_EP_ENTRY_ADDR(off) - AddrOffset field [10:0] from a MEM-base-relative
 // byte offset. This is the correct form on this RTL: the SRAM is a dedicated

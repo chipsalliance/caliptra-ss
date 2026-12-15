@@ -13,8 +13,8 @@ two descriptor words. `epinfo_addr(2)` selects the word that is decoded. It is
 
 | Bit, buffer 0 / buffer 1 | Field | Effect in READ_EPINFO |
 |---|---|---|
-| 28 / 60 | TR | toggle reset: load TV |
-| 27 / 59 | TV / RF | TV when TR = 1; RF when TR = 0 |
+| 28 / 60 | TR | toggle reset to DATA0 (usb2 #199) |
+| 27 / 59 | RF | rate feedback (T = 0) or interrupt/isochronous (T = 1) |
 | 26 / 58 | T | periodic |
 
 When TR = 0, T = 0, RF = 1 and the endpoint is not EP0, the decode enters
@@ -28,20 +28,21 @@ is the toggle clear.
 Endpoint: EP5 OUT (physical index 10). EPBUFCFG stays single-buffered, so
 EPINUSE is controlled only by firmware.
 
-| Leg | Buffer | Descriptor | Lines | Host PID |
-|---|---|---|---|---|
-| 0 | 0 | TR=0 T=0 RF=1 | 386, 387 | DATA0 |
-| 1 | 0 | TR=1 TV=1 | 376 | DATA1 |
-| 2 | 1 | TR=0 T=0 RF=1 | 352, 353 | DATA0 |
-| 3 | 1 | TR=1 TV=1 | 341, 342, 346 | DATA1 |
-| 4 | 1 | TR=1 TV=0 | 341, 344, 346 | DATA0 |
+| Leg | Buffer | Descriptor | Host PID |
+|---|---|---|---|
+| 0 | 0 | TR=0 T=0 RF=1 | DATA0 |
+| 1 | 0 | TR=1 bit27=1 | DATA0 |
+| 2 | 1 | TR=0 T=0 RF=1 | DATA0 |
+| 3 | 1 | TR=1 bit27=1 | DATA0 |
+| 4 | 1 | TR=1 bit27=0 | DATA0 |
 
-The VIP carries a running bulk OUT toggle that flips on every ACK, because
-nothing calls `reconfigure()` after enumeration. The legs are ordered so that
-the toggle each descriptor fetch sets equals the PID the host sends. Every
+Every descriptor fetch resets the device toggle to DATA0: rate-feedback mode
+clears it, and TR always resets it to DATA0 regardless of bit 27 (usb2 #199).
+The VIP carries a running bulk OUT toggle that flips on every ACK, so the
+sequence resets the host EP5 OUT sequence bit to DATA0 before each leg. Every
 packet is therefore consumed, and each leg must complete on both sides.
 
-If a set/clear path did not act, the device would ACK the packet and silently
+If a reset path did not act, the device would ACK the packet and silently
 discard it (`usb_pie.m.vhdl:2746-2760`). Active would then never clear, and
 the firmware leg counter would stall. That shows up as a firmware FAIL plus a
 missing completion on the next leg, not as a silent pass.

@@ -22,6 +22,13 @@ class usb_test_packet_test extends usb_base_test;
     test_timeout = 2ms;
   endfunction
 
+  // In hub mode the host selects the test mode with SetFeature(TEST_MODE) to the hub,
+  // so the hub image must carry that match entry (usb_hub_image_test_mode).
+  virtual function void build_phase(uvm_phase phase);
+    usb_hub_image::type_id::set_type_override(usb_hub_image_test_mode::get_type());
+    super.build_phase(phase);
+  endfunction
+
   task run_phase(uvm_phase phase);
     usb_test_packet_seq test_packet_sequence;
 

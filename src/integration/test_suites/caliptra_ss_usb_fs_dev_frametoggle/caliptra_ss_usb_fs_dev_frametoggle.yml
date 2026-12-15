@@ -1,0 +1,28 @@
+seed: 1
+testname: caliptra_ss_usb_fs_dev_frametoggle
+pre-exec: |
+  set -eu
+  echo "Running pre_exec for test caliptra_ss_usb_fs_dev_frametoggle"
+  make -f $CALIPTRA_SS_ROOT/tools/scripts/Makefile \
+       TESTNAME=caliptra_ss_usb_fs_dev_frametoggle \
+       CALIPTRA_TESTNAME=cptra_bringup \
+       CALIPTRA_AUX=soc_ifc_ss \
+       mcu_program.hex \
+       cptra_program.hex
+plusargs:
+  # caliptra_ss_usb_frametoggle_checker.sv is wholly inert without
+  # +usb_frametoggle_check, and the expected toggle period must match the
+  # negotiated link speed: 1000 us for a full speed frame (this test),
+  # 125 us for a high speed microframe.
+  #
+  # The same two switches are also carried by
+  # caliptra_ss_usb_fs_dev_frametoggle.mk, which the Makefile includes for this
+  # TESTNAME only. Both copies are needed and must stay in sync: the yml list
+  # is what run_caliptra_test.py hands to simv, while the .mk fragment covers
+  # the Makefile / regression invocation path. Dropping them here leaves a
+  # standalone run with the checker disabled, i.e. a test that proves nothing.
+  - '+UVM_TESTNAME=caliptra_ss_usb_fs_dev_frametoggle_test'
+  - '+usb_frametoggle_check=1'
+  - '+usb_frametoggle_period_us=1000'
+
+# File contains AI-generated response based on internal company sources

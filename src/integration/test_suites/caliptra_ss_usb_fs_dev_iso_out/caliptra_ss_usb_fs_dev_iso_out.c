@@ -48,16 +48,16 @@
 //   [30] D     = Disabled
 //   [29] S     = Stall
 //   [28] TR    = Toggle reset
-//   [27] RF/TV = Rate feedback mode / Toggle value
+//   [27] RF    = Rate feedback mode (Reserved on EP0)
 //   [26] T     = Endpoint type: 0 = generic, 1 = periodic
 //   [25:11]    = NBytes
 //   [10:0]     = AddrOffset (buffer byte address >> 6)
 //
-// How T and RF/TV combine, per Table 911. The distinction is by ENDPOINT
+// How T and RF combine, per Table 911. The distinction is by ENDPOINT
 // NUMBER, not by direction:
-//   - Control endpoint 0 only: RF/TV is the toggle value, applied when TR is
-//     set. T and RF/TV carry no type information on EP0.
-//   - All non-control endpoints (both IN and OUT): T and RF/TV together
+//   - Control endpoint 0 only: T and bit 27 are Reserved and carry no type
+//     information. TR resets the toggle to 0 (usb2 #199).
+//   - All non-control endpoints (both IN and OUT): T and RF together
 //     identify the endpoint type.
 //       T=0, RF=0 : generic bulk endpoint, maxpacket 512 (HS) / 64 (FS)
 //       T=0, RF=1 : interrupt endpoint in rate-feedback mode
@@ -66,13 +66,13 @@
 //
 // An earlier version of this comment claimed bit 26 was the data Toggle bit on
 // IN entries and that TYPE_PERIODIC must not be set on them. That was wrong on
-// both counts: the toggle value is RF/TV (bit 27) and it applies only to EP0,
-// and leaving T=0 on EP2 IN does not make the entry type-neutral - it declares
+// both counts: there is no toggle bit in the entry (TR resets the toggle to
+// 0, usb2 #199), and leaving T=0 on EP2 IN does not make the entry type-neutral - it declares
 // a generic BULK endpoint, which in FS caps the packet at 64 bytes. That is
 // what truncated every 512-byte ISO IN packet at byte 64. Confirmed against
 // usb_dma.m.vhdl: the descriptor decode qualifies only on
 // sync_sieint_epinfo_epnr = "0000" (EP0) with no direction term, drives
-// epinfo_periodic from bit 26 and epinfo_rf_tv from bit 27, and selects
+// epinfo_periodic from bit 26 and epinfo_rf_tv (RF) from bit 27, and selects
 // var_maxpacket = 64 for FS when periodic = 0.
 
 
@@ -247,7 +247,7 @@ static uint32_t usb_ep2_out_read(void) {
 // Pattern: byte[i] = 255 - ((i + round_base) % 256).
 //
 // The entries are armed as isochronous (T=1, RF=0), exactly like EP2 OUT. See
-// the Table 911 notes in the file header: T and RF/TV identify the endpoint
+// the Table 911 notes in the file header: T and RF identify the endpoint
 // type on every non-control endpoint, in both directions. Leaving T=0 here
 // declared a generic bulk endpoint, which caps an FS packet at 64 bytes and
 // truncated all 512-byte ISO IN transfers at byte 64.

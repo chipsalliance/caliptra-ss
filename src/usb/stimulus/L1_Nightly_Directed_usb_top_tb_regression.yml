@@ -51,6 +51,9 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_k: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_packet: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_packet_bypass: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_se0_nak_bypass: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_k_bypass: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_j_bypass: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_test_se0_nak: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_unsupported_request: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_ep0_wlength: { weight: 100 }
@@ -129,3 +132,23 @@ contents:
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_init_phy_rand: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_sof_frame_number: { weight: 100 }
         $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_sof_frame_number: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_out_handshake: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_out_handshake: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_data_toggle_mismatch: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_data_toggle_mismatch: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_test_mode: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_control_read_length_langid: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_control_read_length_langid: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_request_errors: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_port_request_errors: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_reset: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_hub_port_reset: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_hub_port_reset_disconnected: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_in_handshake: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_in_handshake: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_interrupt_in_halt_clear: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_interrupt_in_halt_clear: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_lpm_token: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_lpm_token: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_hs_data_packet_validation: { weight: 100 }
+        $CALIPTRA_SS_ROOT/src/usb/tests/usb_fs_data_packet_validation: { weight: 100 }
