@@ -6,15 +6,17 @@ _*Release Date: 2026/12/15*_
 USB streaming boot support, security hardening, and integration spec updates since 2.1.
 
 ### 1. Caliptra Core
-- VeeR dual-core lockstep (DCLS), memory address-integrity checks, and DCCM write-readback
-- Shared masked HMAC-SHA-384/512 engine with updated seed and command interface (area/latency optimization)
-- Key Vault boot-policy enforcement, key-length checks, and zeroization fixes; AES key masking enhancements
-- Hardware ICCM SHA-384 measurement
-- Explicit ECC/ML-DSA verification status
-- Dual-iTRNG entropy combiner
-- DMA command limit increased to 2 GiB, with route-specific limits; response-tracking, mailbox ECC, and AXI access fixes
-- Adams Bridge upgraded to v3.0-rc1
-- Fixed security-state propagation after manufacturing/production debug unlock
+- VeeR dual-core lockstep (DCLS), with enable sampled at reset deassertion
+- Area-optimized HMAC-SHA-384/512 using one masked SHA-512 datapath, a 192-bit masking-seed interface, and explicit INIT/NEXT/LAST sequencing
+- Key Vault key-length checks and reset/zeroization hardening; AES sideload-key masking improvements
+- Manufacturing CSR HMAC key lock to prevent key use after the ROM-to-FMC handoff
+- Hardware ICCM SHA-384 measurement with PCR4/PCR5 updates
+- Explicit ECC/ML-DSA signature verification-pass status
+- Dual-iTRNG SHA3-384 entropy combiner; updated entropy-source and health-test register map
+- DMA transfer limit increased to 2 GiB, subject to route-specific limits; write-response tracking, mailbox ECC, and AXI access-control fixes
+- Mandatory SHA512 zeroization and updated PCR hash-extend/signing command sequencing
+- Register-based stash-measurement deposit, with one implemented slot in subsystem mode
+- Adams Bridge upgraded to v3.0.0 ([Release Notes](https://github.com/chipsalliance/adams-bridge/blob/v3.0.0/Release_Notes.md))
 
 ### 2. I3C
 - Updated I3C to v1p6 with recovery FIFO/PEC, CCC, IBI, and reset/error-handling improvements
