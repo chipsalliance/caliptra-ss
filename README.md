@@ -50,7 +50,7 @@ GCC:
 
 CDC:
  - Questa CDC
-   - `2023.4_3 5762808 linux_x86_64 29-Feb-2024`
+   - `2025.1_1`
 
 RDC:
  - Real Intent Meridian
