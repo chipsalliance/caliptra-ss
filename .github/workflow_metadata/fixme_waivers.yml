@@ -2472,16 +2472,6 @@
   owner: "Emre Karabulut"
 
 # Owner: Harry Callahan
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/caliptra_top_bench.yaml"
-  text: "      #TODO ADD JTAG, I3C agents"
-  comment: "Stale 2023 UVMF bench TODO (I3C is not in caliptra core; JTAG is covered by jtagdpi directed tests). Comment is being deleted in caliptra-rtl - remove this waiver in the future with the submodule bump."
-  ok_for_release: 2.2
-  owner: "Harry Callahan"
-- filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/caliptra_top_environment.yaml"
-  text: "      #TODO ADD JTAG, I3C agents"
-  comment: "Stale 2023 UVMF bench TODO (I3C is not in caliptra core; JTAG is covered by jtagdpi directed tests). Comment is being deleted in caliptra-rtl - remove this waiver in the future with the submodule bump."
-  ok_for_release: 2.2
-  owner: "Harry Callahan"
 - filename: "third_party/caliptra-rtl/tools/dv-classes/csr_utils/csr_utils_pkg.sv"
   text: "    // TODO: need to remove the frontdoor to switch back to the default,"
   comment: "Vendored unmodified from upstream OpenTitan; TODO belongs to upstream. Not required for 2.2 - will be updated in the future when re-synced with OpenTitan."
@@ -2656,16 +2646,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
-  text: "#      - name: soc_ifc_sb_ahb_ap TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/pv_util_comp_predictor.yaml"
-  text: "#      - name: soc_ifc_sb_apb_ap TODO"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/project_benches/pv/tb/sequences/src/pv_rand_lock_test_sequence.svh"
   text: "        pv_wr_rd_lock_seq.start(top_configuration.vsqr); //TODO: figure out how to stall reads or stall lock_wr updates in reg model"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -2677,22 +2657,7 @@
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
-  text: "      uvm_reg_map ahb_map; //TODO: needed?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/registers/pv_reg_model_top_pkg.sv"
   text: "      //TODO add coverage for the other maps"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_environment.svh"
-  text: "      qvip_ahb_lite_slave_subenv.ahb_lite_slave_0.ap[\"burst_transfer\"].connect(ahb_reg_predictor.bus_in); //TODO burst transfer?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_predictor.svh"
-  text: "  //TODO: Add to predictor class level param inputs?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
@@ -2702,37 +2667,7 @@
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
-  text: "            //Read val_reg - TODO: needed?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_reg_predictor.svh"
   text: "            //TODO: how can writes be delayed by a clock to mimic design?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "  bit wait_for_scoreboard_empty; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "  event entry_received; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "// TASK: wait_for_scoreboard_drain FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "       @entry_received; // FIXME"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/pcrvault/uvmf_pv/uvmf_template_output/verification_ip/environment_packages/pv_env_pkg/src/pv_scoreboard.svh"
-  text: "// FUNCTION: phase_ready_to_end FIXME"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
@@ -2786,31 +2721,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/doe/rtl/doe_cbc.sv"
-  text: "//TODO: flow_done also?"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/integration/asserts/caliptra_top_sva.sv"
-  text: "  // localparam KV_SUCCESS = 0; //TODO: resolve pkg warning during build"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/integration/rtl/caliptra_top.sv"
-  text: "     //TODO: pwrgood"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_ecc_flow1_kv_ocp_progress/smoke_test_ecc_flow1_kv_ocp_progress.c"
-  text: "        uint8_t seed_inject_cmd = 0xac; //0x80 + (seed_kv_id & 0x7); //TODO: change"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/smoke_test_mldsa_kat/smoke_test_mldsa_kat.c"
-  text: "    //     sign_rnd[7-i] = mldsa_sign_rnd[i]; //TODO: add byte swap - not doing now to save sim time"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/integration/uvmf_caliptra_top/uvmf_template_output/project_benches/caliptra_top/tb/tests/src/caliptra_top_wdt_independent_test.svh"
   text: "  // FIXME this disables uvm_warning messages! We should fix the warnings, but for"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -2831,21 +2741,6 @@
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
-  text: "  //         //TODO: add reset check"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_predictor.svh"
-  text: "  //         //end TODO: add reset check"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/keyvault/uvmf_kv/uvmf_template_output/verification_ip/environment_packages/kv_env_pkg/src/kv_reg_predictor.svh"
-  text: "            //TODO: Can write to regs during debug mode. Remove check after updating sequences"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/rtl/soc_ifc_reg_covergroups.svh"
   text: "        CPTRA_GENERATION_cp : coverpoint CPTRA_GENERATION; // FIXME"
   comment: "Existing finding at baseline; temporarily waived for owner review."
@@ -2858,11 +2753,6 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/soc_ifc/tb/soc_ifc_axi_sha_acc_dis_tb.sv"
   text: "  //TODO add dlen variable"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/soc_ifc/uvmf_soc_ifc/uvmf_template_output/verification_ip/environment_packages/soc_ifc_env_pkg/src/soc_ifc_predictor.svh"
-  text: "                            p_soc_ifc_rm.soc_ifc_reg_rm.CPTRA_HW_ERROR_FATAL.nmi_pin.predict(1'b1, -1, UVM_PREDICT_READ, UVM_PREDICT, p_soc_ifc_AHB_map); //TODO: use default map?"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
@@ -3013,16 +2903,6 @@
   owner: "Kiran Upadhyayula"
 - filename: "third_party/caliptra-rtl/src/hmac/uvmf_2022/uvmf_template_output/verification_ip/interface_packages/HMAC_in_pkg/src/HMAC_in_driver_bfm.sv"
   text: "repeat(130) begin //TODO knupadhy: need to figure out how to poll for status in the in driver bfm (needs hrdata_i input which is connected to out agent not the in agent)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
-  text: "    // TODO other init tasks? (interrupts later)"
-  comment: "Existing finding at baseline; temporarily waived for owner review."
-  ok_for_release: 2.1
-  owner: "Kiran Upadhyayula"
-- filename: "third_party/caliptra-rtl/src/integration/test_suites/caliptra_top/caliptra_top.c"
-  text: "    //Check the reset reason FIXME (as soc_ifc fn)"
   comment: "Existing finding at baseline; temporarily waived for owner review."
   ok_for_release: 2.1
   owner: "Kiran Upadhyayula"
