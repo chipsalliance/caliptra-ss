@@ -165,6 +165,8 @@ class usb_hub_control_read_length_host_seq extends usb_hub_init_host_seq;
       read_check(known_bug, $sformatf("%s: Data-stage IN STALL after the complete 64-byte descriptor", label));
       return;
     end
+    // The #176 waiver covers only the exact STALL signature above.
+    if (known_bug == "chipsalliance/usb2#176") known_bug = "";
     if (done.status !== svt_sequence_item::ACCEPT || (done.results_status & ~RESULTS_ZLP_END) !== 0) begin
       `uvm_fatal("USB_HUB_CTRL_READ", $sformatf("%s: transfer status=%s results=0x%0h data_packets=%p handshakes=%p OUT_tokens=%0d",
         label, done.status.name(), done.results_status, recorder.data_sizes, recorder.handshakes, recorder.out_tokens))
