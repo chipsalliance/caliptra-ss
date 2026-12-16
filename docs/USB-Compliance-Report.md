@@ -64,7 +64,7 @@ entries by test identifier and preserves the verifier's reported verdicts.
 
 | PDF report | Summary page |
 | --- | ---: |
-| [Chapter 9 Tests — Hub (redacted PDF)](USB-Compliance-Report-files/Chapter-9-USB2-Hub-redacted.pdf) | 13 |
-| [Chapter 9 Tests — Dev0 (redacted PDF)](USB-Compliance-Report-files/Chapter-9-USB2-Dev0-redacted.pdf) | 207 |
-| [Chapter 9 Tests — Dev1 (redacted PDF)](USB-Compliance-Report-files/Chapter-9-USB2-Dev1-redacted.pdf) | 207 |
-| [Hub Tests (redacted PDF)](USB-Compliance-Report-files/Hub-Tests-USB2-redacted.pdf) | 6 |
+| [Chapter 9 Tests — Hub](USB-Compliance-Report-files/Chapter-9-USB2-Hub.pdf) | 13 |
+| [Chapter 9 Tests — Dev0](USB-Compliance-Report-files/Chapter-9-USB2-Dev0.pdf) | 207 |
+| [Chapter 9 Tests — Dev1](USB-Compliance-Report-files/Chapter-9-USB2-Dev1.pdf) | 207 |
+| [Hub Tests](USB-Compliance-Report-files/Hub-Tests-USB2.pdf) | 6 |
