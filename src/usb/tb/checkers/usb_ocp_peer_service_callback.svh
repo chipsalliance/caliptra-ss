@@ -69,13 +69,17 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
   // A microframe SOF may legally separate the first ACK from the retry SETUP.
   bit anchor_sof_seen;
   time anchor_sof_eop_ps = 0;
+  // Set when the retry gap is requested relative to the first ACK; the native
+  // EOF admission guard then precludes a SOF before that retry.
+  bit retry_scheduled;
+  time sof_expected_sop_ps = 0;
   bit badcrc_injected, badcrc_timeout_seen, badcrc_predictor_seen;
   bit badcrc_pending_sram_checked, badcrc_final_sram_checked;
   // DUT packet-SRAM port writes to the DEV1 SETUP word. Identical retry bytes
   // make SRAM contents alone blind to a write of the CRC-bad DATA0.
   virtual usb_packet_memory_monitor_if sram_vif;
   logic [31:0] setup_sram_word;
-  int unsigned badcrc_setup_writes_at_eop;
+  int unsigned setup_writes_before_first_data, badcrc_setup_writes_before_data;
   bit badcrc_sram_write_checked;
   bit silence_closed, silence_tx_target;
   bit final_sram_checked;
@@ -248,6 +252,25 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       pkt.device_address,pkt.ept_num,usb_time_ps($realtime)))
   endfunction
 
+  // Snapshot SETUP-word writes as each selected DATA0 starts on the wire, so a
+  // write made while the CRC-bad packet is still being received is not absorbed
+  // into the baseline. The first SETUP must already have been written.
+  function void ocp_check_badcrc_sram_baseline();
+    int unsigned writes;
+    if (sram_vif == null)
+      `uvm_fatal("OCP_PEER_BADCRC", "Missing DEV1 packet-SRAM write monitor")
+    writes = sram_vif.get_write_count(setup_sram_word);
+    if (wire_attempt == 1) begin
+      setup_writes_before_first_data = writes;
+    end else if (wire_attempt == 2) begin
+      if (writes <= setup_writes_before_first_data)
+        `uvm_fatal("OCP_PEER_BADCRC",$sformatf(
+          "First SETUP was not written to DEV1 SETUP SRAM word 0x%0h before the CRC-bad DATA0 started: before_first=%0d now=%0d",
+          setup_sram_word,setup_writes_before_first_data,writes))
+      badcrc_setup_writes_before_data = writes;
+    end
+  endfunction
+
   function bit ocp_check_is_transaction_token(svt_usb_packet pkt);
     // PING opens a transaction despite its Special PID (USB 2.0 Table 8-1).
     return (pkt.pid_type == svt_usb_packet::TOKEN && pkt.pid_name !== svt_usb_packet::SOF) ||
@@ -260,6 +283,7 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     if (pkt == null) `uvm_fatal("OCP_PEER_WIRE", "Missing link TX packet")
     if (wire_state == WRITE_DATA_STATUS) return;
     if (wire_state == WAIT_DATA0 && pkt.pid_name === svt_usb_packet::DATA0) begin
+      if (mode == "hold_badcrc") ocp_check_badcrc_sram_baseline();
       wire_state = DATA0_EOP;
       return;
     end
@@ -297,10 +321,10 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       if (!badcrc_pending_sram_checked)
         `uvm_fatal("OCP_PEER_BADCRC", "Missing pending SRAM sample before the clean retry")
       // USB 2.0 8.5.3: the CRC-bad DATA0 is ignored, so it must not reach packet SRAM.
-      if (sram_vif.get_write_count(setup_sram_word) != badcrc_setup_writes_at_eop)
+      if (sram_vif.get_write_count(setup_sram_word) != badcrc_setup_writes_before_data)
         `uvm_fatal("OCP_PEER_BADCRC",$sformatf(
-          "DUT wrote DEV1 SETUP SRAM word 0x%0h for the CRC-bad DATA0: writes_at_eop=%0d now=%0d",
-          setup_sram_word,badcrc_setup_writes_at_eop,sram_vif.get_write_count(setup_sram_word)))
+          "DUT wrote DEV1 SETUP SRAM word 0x%0h for the CRC-bad DATA0: writes_before_data=%0d now=%0d",
+          setup_sram_word,badcrc_setup_writes_before_data,sram_vif.get_write_count(setup_sram_word)))
       `uvm_info("OCP_PEER_BADCRC",$sformatf(
         "native=%0d request=%s attempt=2 no DUT response to CRC-bad SETUP",
         ocp_get_attempt_native_id(2),request_mode),UVM_NONE)
@@ -546,9 +570,6 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         if (!badcrc_injected || pkt.get_crc16_val(1) !== BADCRC_VALUE)
           `uvm_fatal("OCP_PEER_BADCRC", "Link TX EOP did not report the selected invalid CRC16")
         // USB 2.0 8.5.3 and 8.7.1 Table 8-8: discard and send no handshake.
-        if (sram_vif == null)
-          `uvm_fatal("OCP_PEER_BADCRC", "Missing DEV1 packet-SRAM write monitor")
-        badcrc_setup_writes_at_eop = sram_vif.get_write_count(setup_sram_word);
         silence_closed = 0;
         silence_tx_target = 1;
         wire_state = WAIT_SILENCE;
@@ -748,10 +769,10 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     if (!before_clean_retry) final_sram_checked = 1;
     if (mode == "hold_badcrc" && !before_clean_retry) begin
       // The clean retry must be written, distinguishing it from the identical pending bytes.
-      if (sram_vif.get_write_count(setup_sram_word) <= badcrc_setup_writes_at_eop)
+      if (sram_vif.get_write_count(setup_sram_word) <= badcrc_setup_writes_before_data)
         `uvm_fatal("OCP_PEER_BADCRC",$sformatf(
-          "Clean retry DATA0 was not written to DEV1 SETUP SRAM word 0x%0h: writes_at_eop=%0d now=%0d",
-          setup_sram_word,badcrc_setup_writes_at_eop,sram_vif.get_write_count(setup_sram_word)))
+          "Clean retry DATA0 was not written to DEV1 SETUP SRAM word 0x%0h: writes_before_data=%0d now=%0d",
+          setup_sram_word,badcrc_setup_writes_before_data,sram_vif.get_write_count(setup_sram_word)))
       badcrc_sram_write_checked = 1;
     end
     if (mode == "hold_badcrc") begin
