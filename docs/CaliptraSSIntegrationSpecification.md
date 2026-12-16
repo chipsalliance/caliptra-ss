@@ -3242,6 +3242,8 @@ MCU firmware must follow these rules for DEV0 `DCON` and `DEV_EN`:
 
 1. MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together, in the same register write. DEV0 must never have `DCON = 1` while `DEV_EN = 0`.
 2. Cold boot ([MCU FW Boot Update](#mcu-fw-boot-update)): MCU runtime firmware may disconnect DEV0 and connect it again, to present descriptors with capabilities that MCU ROM does not have.
+
+   a. MCU is brought up before DEV1 FW, and it shall do this update before DEV1 FW is running.  
 3. Warm reset ([MCU Warm Reset FW Update](#mcu-warm-reset-fw-update)): the USB reset (`cptra_ss_rst_b_o`) clears `HUB_DCON`, DEV0 `DCON`, and DEV1 `DCON`. MCU firmware must initialize and connect the hub and DEV0 again.
 4. Hitless update ([MCU Hitless FW Update](#mcu-hitless-fw-update)) or any other MCU-only reset: MCU firmware must not disconnect DEV0. New DEV0 descriptors are allowed only through a hub port 1 reset, as specified in [USB2 Programmer's Guide section 7.1](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#71-device-0-attachment-and-address-continuity).
 
@@ -3570,6 +3572,7 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_USB_4         | USB                   | `PHY_MODE` must be programmed once after reset, before `HUB_DCON` is set, and must not change after that. See [USB PHY Mode Selection](#usb-phy-mode-selection). <br><br>Introduced in v2.2. | Functionality |
 | CSS_USB_5         | USB                   | DEV0 `DCON` and `DEV_EN` must be set and cleared together in the same register write. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_USB_6         | USB                   | During a hitless update or any other MCU-only reset, MCU firmware must not disconnect DEV0. New DEV0 descriptors are allowed only through a hub port 1 reset. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect). <br><br>Introduced in v2.2. | Threat Model |
+| CSS_USB_7         | USB                   | MCU is brought out of reset before DEV1 FW and shall do its cold boot runtime FW reconfiguration of USB before DEV1 FW is brought up. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect)| Threat Model |
 | CSS_Mem_1         | Caliptra Subsystem    | SRAMs must be instantiated outside of the Caliptra Subsystem boundary and connected via memory export interfaces. <br><br>Introduced in [v2.0, line 638](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L638). | Functionality |
 | CSS_Mem_2         | Caliptra Subsystem    | All entries in SRAM must be initialized to 0 value prior to deasserting `cptra_ss_rst_b_i` during cold reset. <br><br>Introduced in [v2.0, line 645](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L645). | Functionality |
 | CSS_Mem_3         | MCI                   | MCU SRAM size must be a minimum of 4KB and maximum of 2MB, configured via `MCU_SRAM_SIZE_KB` parameter. <br><br>Introduced in [v2.0, line 1379](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L1379). | Functionality |
