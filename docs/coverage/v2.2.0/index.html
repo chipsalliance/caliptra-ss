@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-kL32jHCQRql9dZyD0UXoed3xcwc7b1RMASOFRIqtAk0='; base-uri 'none'">
+<title>Caliptra Coverage - v2.2.0</title>
+<style>
+body { margin: 16px; background: white; color: #24292f; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+h2 { margin: 20px 0 8px; font-size: 15px; font-weight: 600; }
+p { margin: 0; color: #57606a; }
+.table-scroll { box-sizing: border-box; width: fit-content; max-width: 100%; overflow-x: auto; border: 1px solid #d0d7de; border-radius: 4px; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 12px; border-bottom: 1px solid #e3e7ec; text-align: right; white-space: nowrap; }
+thead th { background: #f3f5f7; color: #57606a; font-size: 12px; font-weight: 600; }
+thead th[aria-sort] { color: #24292f; }
+thead button { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+thead button::after { display: inline-block; width: 1em; color: #6e7781; content: ""; }
+th[aria-sort="ascending"] button::after { content: "\2191"; }
+th[aria-sort="descending"] button::after { content: "\2193"; }
+thead button:focus-visible { outline: 2px solid #6e7781; outline-offset: 2px; border-radius: 2px; }
+tbody th { font-weight: normal; }
+tbody tr:last-child > * { border-bottom: 0; }
+.name { text-align: left; font-family: monospace; }
+.root { font-weight: bold; background: #edf1f5; }
+.root th { font-weight: bold; }
+.child:nth-child(odd) { background: #f8f9fb; }
+.child:hover { background: #eef2f6; }
+.child .name { padding-left: 28px; }
+@media print { .table-scroll { overflow: visible; } }
+</style>
+</head>
+<body>
+<h1>Caliptra Coverage - v2.2.0</h1>
+<p>Date: 2026-12-16 06:25:55</p>
+<h2>Code Coverage</h2>
+<div class="table-scroll">
+<table id="hierarchy">
+  <thead><tr><th scope="col" class="name" aria-sort="ascending"><button type="button">NAME</button></th><th scope="col"><button type="button">SCORE</button></th><th scope="col"><button type="button">LINE</button></th><th scope="col"><button type="button">TOGGLE</button></th><th scope="col"><button type="button">FSM</button></th><th scope="col"><button type="button">BRANCH</button></th><th scope="col"><button type="button">ASSERT</button></th></tr></thead>
+  <tbody><tr data-name="caliptra_ss_top" class="root" data-root="true"><th scope="row" class="name">caliptra_ss_top</th><td>96.74</td><td>98.24</td><td>95.13</td><td>95.03</td><td>97.29</td><td>100.00</td></tr>
+<tr data-name="caliptra_top_dut" class="child"><th scope="row" class="name">caliptra_top_dut</th><td>97.34</td><td>98.59</td><td>95.99</td><td>95.60</td><td>98.00</td><td>100.00</td></tr>
+<tr data-name="i3c" class="child"><th scope="row" class="name">i3c</th><td>100.00</td><td>--</td><td>100.00</td><td>--</td><td>--</td><td>--</td></tr>
+<tr data-name="mci_top_i" class="child"><th scope="row" class="name">mci_top_i</th><td>98.61</td><td>98.50</td><td>98.91</td><td>100.00</td><td>98.43</td><td>--</td></tr>
+<tr data-name="mcu_rom_i" class="child"><th scope="row" class="name">mcu_rom_i</th><td>100.00</td><td>--</td><td>100.00</td><td>--</td><td>--</td><td>--</td></tr>
+<tr data-name="rvtop_wrapper" class="child"><th scope="row" class="name">rvtop_wrapper</th><td>99.30</td><td>--</td><td>99.30</td><td>--</td><td>--</td><td>--</td></tr>
+<tr data-name="u_lc_ctrl" class="child"><th scope="row" class="name">u_lc_ctrl</th><td>96.87</td><td>99.51</td><td>93.39</td><td>100.00</td><td>98.93</td><td>--</td></tr>
+<tr data-name="u_otp_ctrl" class="child"><th scope="row" class="name">u_otp_ctrl</th><td>93.81</td><td>98.76</td><td>91.85</td><td>100.00</td><td>99.44</td><td>--</td></tr>
+<tr data-name="usb_core_i" class="child"><th scope="row" class="name">usb_core_i</th><td>88.23</td><td>93.32</td><td>78.87</td><td>92.90</td><td>86.39</td><td>100.00</td></tr></tbody>
+</table>
+</div>
+<h2>Group Coverage</h2>
+<div class="table-scroll">
+<table id="groups">
+  <thead><tr><th scope="col">SCORE</th><th scope="col">INST SCORE</th></tr></thead>
+  <tbody><tr><td>54.00</td><td>96.29</td></tr></tbody>
+</table>
+</div>
+<script>
+"use strict";
+const table = document.getElementById("hierarchy");
+const body = table.tBodies[0];
+const headers = Array.from(table.tHead.rows[0].cells);
+const rows = Array.from(body.querySelectorAll("tr.child"));
+const compare = (left, right) => left < right ? -1 : left > right ? 1 : 0;
+headers.forEach((header, index) => {
+  header.querySelector("button").addEventListener("click", () => {
+    const direction = header.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+    const order = direction === "ascending" ? 1 : -1;
+    rows.sort((left, right) => {
+      const first = left.cells[index].textContent.trim();
+      const second = right.cells[index].textContent.trim();
+      if ((first === "--" || second === "--") && first !== second) {
+        return first === "--" ? 1 : -1;
+      }
+      const comparison = first === second ? 0 : index === 0
+        ? compare(first, second) : compare(Number(first), Number(second));
+      return order * comparison || compare(left.dataset.name, right.dataset.name);
+    });
+    headers.forEach(item => item.removeAttribute("aria-sort"));
+    header.setAttribute("aria-sort", direction);
+    rows.forEach(row => body.appendChild(row));
+  });
+});
+</script>
+</body>
+</html>
