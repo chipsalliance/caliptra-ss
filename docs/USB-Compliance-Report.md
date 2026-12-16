@@ -41,25 +41,25 @@ entries by test identifier and preserves the verifier's reported verdicts.
 
 ## Hub Tests
 
-| Hub test | Port 1 entries | Port 2 entries |
-| --- | ---: | ---: |
-| Global Suspend and Remote Wakeup | 2 | 2 |
-| Port Remote Wakeup | 2 | 2 |
-| Global Suspend and Ignore Connect | 1 | 1 |
-| Port Reset Suspended Port | 1 | 1 |
-| Port Resume | 1 | 1 |
-| Port Reset Device Connected | 1 | 1 |
-| Global Suspend and Unacknowledged Connect Remote Wakeup | 1 | 1 |
-| Port Power On & Off | 1 | 1 |
-| Global Suspend and Disconnect Device | 1 | 1 |
-| Port Hot Plug | 1 | 1 |
-| Port Disable The Enabled Port | 1 | 1 |
-| Port Detach Device Enabled | 1 | 1 |
-| Global Suspend and Connect Device | 1 | 1 |
-| Port Power Off Suspend Port | 1 | 1 |
-| Port Detach Device Suspended | 1 | 1 |
-| Global Suspend and Ignore Disconnect | 1 | 1 |
-| **Total (all marked Passed; all skipped)** | **18** | **18** |
+| Hub test | Entries per port | Port 1 verifier result | Port 2 verifier result |
+| --- | ---: | --- | --- |
+| Global Suspend and Remote Wakeup | 2 | Passed | Passed |
+| Port Remote Wakeup | 2 | Passed | Passed |
+| Global Suspend and Ignore Connect | 1 | Passed | Passed |
+| Port Reset Suspended Port | 1 | Passed | Passed |
+| Port Resume | 1 | Passed | Passed |
+| Port Reset Device Connected | 1 | Passed | Passed |
+| Global Suspend and Unacknowledged Connect Remote Wakeup | 1 | Passed | Passed |
+| Port Power On & Off | 1 | Passed | Passed |
+| Global Suspend and Disconnect Device | 1 | Passed | Passed |
+| Port Hot Plug | 1 | Passed | Passed |
+| Port Disable The Enabled Port | 1 | Passed | Passed |
+| Port Detach Device Enabled | 1 | Passed | Passed |
+| Global Suspend and Connect Device | 1 | Passed | Passed |
+| Port Power Off Suspend Port | 1 | Passed | Passed |
+| Port Detach Device Suspended | 1 | Passed | Passed |
+| Global Suspend and Ignore Disconnect | 1 | Passed | Passed |
+| **Total entries** | **18** | | |
 
 ## Downloadable reports
 
