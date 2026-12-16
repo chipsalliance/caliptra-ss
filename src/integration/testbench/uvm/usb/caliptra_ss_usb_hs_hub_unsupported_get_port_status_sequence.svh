@@ -41,31 +41,56 @@
 // 1. LINE NUMBERING (read this before changing any step)
 // -----------------------------------------------------------------------------
 //
-// The requested target lines were given in the OLD usb2 numbering, which is
-// 9 lines behind today's file (a GEN_HIRD_ARRAY block was inserted at the top).
-// Mapped against the current file and against the merged coverage report:
+// Line numbers in this file's comments drift with every usb2 bump, and the
+// drift is NOT a fixed constant. It was +9 for two consecutive requests (a
+// GEN_HIRD_ARRAY block inserted at the top), which produced a tempting "+9
+// rule" - and then usb2 PR #196 (commit dfab484) added roughly 38 lines and
+// split every class-request arm in two, breaking it. ALWAYS re-derive line
+// numbers by grepping the compiled file (the third_party/usb2 copy); never
+// apply a remembered offset.
 //
-//   requested  current  process                 arm
-//   128        137      PROC_CLASS_STALL        else --ClearHubFeature  null
-//   161        170      PROC_CLASS_STALL        else --SetHubFeature    null
-//   214        223      PROC_REQUEST_HANDLING   ClearPortFeature bad port  null
-//   228        237      PROC_REQUEST_HANDLING   ClearPortFeature accepted no-op
-//
-// Never trust a requested line number for this file: map it against the merged
-// coverage report first.
+// All citations below were re-derived against usb2 1eb90ac (post-#196).
 //
 // -----------------------------------------------------------------------------
-// 2. MEASURED: those four arms were ALREADY COVERED when this test was written
+// 2. WHAT #196 DID TO THIS TEST'S TARGET ARMS (MEASURED)
 // -----------------------------------------------------------------------------
 //
-// The merge of 2026-11-26 reports 137 / 170 / 223 / 237 at 1/1, closed by
-// caliptra_ss_usb_hs_hub_class_req_invalid (note 39), which ran and PASSED in
-// that nightly. An older merged report still showed them as holes, which is
-// the stale artefact note 39 was written against.
+// This test was originally written to hold four arms that the 2026-11-26
+// merge had already closed via caliptra_ss_usb_hs_hub_class_req_invalid
+// (note 39): the old `else --ClearHubFeature null` and
+// `else --SetHubFeature null` arms plus two ClearPortFeature arms.
 //
-// This test therefore re-covers them INDEPENDENTLY - no table patch, its own
-// parent - and additionally targets the two branch holes that really were
-// still open, see section 4.
+// usb2 #196 DELETED the first two. It split the shared class opcodes into
+// hub-recipient and port-recipient forms
+//
+//   0x40 ClearHubFeature   0x44 ClearPortFeature
+//   0x41 SetHubFeature     0x45 SetPortFeature
+//   0x42 GetHubStatus      0x46 GetPortStatus
+//
+// (usb_ep_config_hub_pkg.p.vhdl), re-pointed the port SETUP rows at the new
+// opcodes (usb_ep0_hub_descr.m.vhdl: FFFF4042 -> FFFF4046, FFE04040 ->
+// FFE04044, FFE04041 -> FFE04045), and replaced the old
+// `else --ClearHubFeature/SetHubFeature null` arms with
+// `ep0_class_stall <= '1'`. A PORT request with wIndex 0 now STALLs, which is
+// correct per USB 2.0 section 11.24.2.
+//
+// The hub-itself no-op behaviour now lives in DEDICATED arms:
+//   C_CLASS_REQ_CLEAR_FEATURE_HUB  :117-118 (stall side)  :238-239 (action)
+//   C_CLASS_REQ_GET_STATUS_HUB     :150-151               :284-286
+//   C_CLASS_REQ_SET_FEATURE_HUB    :159-160               :294-295
+// and reaching them REQUIRES bmRequestType recipient DEVICE, not OTHER - see
+// the class_req() header. Steps 2, 6 and 8 were fixed accordingly; before the
+// fix they failed with ABORTED / results_status 0x10 in the 2026-12-15
+// nightly.
+//
+// KNOWN GAP, deliberately not covered here: #196 also created two NEW arms,
+// the port-recipient `else -> ep0_class_stall <= '1'` at :146-147 (Clear) and
+// :186-187 (Set), reached by a port-recipient Set/ClearFeature with wIndex 0.
+// Adding two such legs would close them; that is a separate extension and is
+// out of scope for this test as it stands.
+//
+// The two real branch holes in section 4 survived #196 unchanged apart from
+// their line numbers, so this test's coverage intent is intact.
 //
 // -----------------------------------------------------------------------------
 // 3. TWO FILTERS SIT BETWEEN THE HOST AND usb_app_hw_hub (MEASURED)
@@ -73,7 +98,7 @@
 //
 // a) The hub SETUP-match table (usb_ep0_hub_descr.m.vhdl:362-365 for
 //    GetHubPortStatus) compares wIndex with mask 0xFFFC. Port 3 PASSES the
-//    table and is stalled by the hub decoder at line 142; ports 4..255 fall
+//    table and is stalled by the hub decoder at :153-156; ports 4..255 fall
 //    off the table and are stalled one level EARLIER by usb_ep0_handler
 //    (205-207 / 239-241), so they add no usb_app_hw_hub coverage. Steps 1..3
 //    deliberately exercise all three cases so the two stall layers are
@@ -91,7 +116,7 @@
 // -----------------------------------------------------------------------------
 //
 // Hole 1 - ClearPortFeature(PORT_L1) with hub_port_l1_int already 0
-//   usb_app_hw_hub.m.vhdl:243-247
+//   usb_app_hw_hub.m.vhdl:266-269
 //
 //     when 10 =>                                  --Port_L1
 //       hub_port_l1_int(var_port)  <= '0';
@@ -105,7 +130,7 @@
 //   put into L1, which takes the inner guard FALSE leg and its MISSING_ELSE.
 //
 // Hole 2 - SetAndTestPortFeature(PORT_L1) with the LPM condition FALSE
-//   usb_app_hw_hub.m.vhdl:305-315
+//   usb_app_hw_hub.m.vhdl:330-341
 //
 //     if wValue = 10 and hub_port_enable_int(var_port) = '1' then
 //       if hub_lpm_sup(var_port) = '1' and
@@ -220,7 +245,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
     localparam bit [15:0] WINDEX_HUB_ITSELF = 16'h0000;
 
     // First ILLEGAL port number that still PASSES the SETUP-table wIndex mask
-    // 0xFFFC, so it reaches the hub decoder and is stalled there (line 142).
+    // 0xFFFC, so it reaches the hub decoder and is stalled there (:153-156).
     localparam bit [15:0] PORT_BAD_3 = 16'h0003;
 
     // Illegal port numbers that are rejected one level earlier, by
@@ -246,15 +271,17 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
 
     // wValue that is in neither accepted selector list, so PROC_CLASS_STALL
     // rejects it. Also not equal to 10, which is what the SET_AND_TEST stall
-    // condition at lines 174-177 tests.
-    // MEASURED against the four case statements in usb_app_hw_hub.m.vhdl:
-    //   PROC_CLASS_STALL      Clear accepts 0,1,2,3,4,8,9,10,16..23  (115-130)
-    //   PROC_CLASS_STALL      Set   accepts 0,1,2,3,4,8,9,16..22     (150-163)
-    //   PROC_REQUEST_HANDLING Clear handles the same 16 values       (227-255)
-    //   PROC_REQUEST_HANDLING Set   handles the same 14 values       (272-294)
+    // condition at :190-194 tests.
+    // MEASURED against the four case statements in usb_app_hw_hub.m.vhdl
+    // (re-derived after usb2 #196 split each one into a hub and a port form;
+    // only the PORT forms carry a selector list):
+    //   PROC_CLASS_STALL      Clear accepts 0,1,2,3,4,8,9,10,16..23  (124-141)
+    //   PROC_CLASS_STALL      Set   accepts 0,1,2,3,4,8,9,16..22     (166-181)
+    //   PROC_REQUEST_HANDLING Clear handles the same 16 values       (246-281)
+    //   PROC_REQUEST_HANDLING Set   handles the same 14 values       (302-327)
     // 5 and 11 are absent from ALL FOUR, so each one takes the
-    // `when others` arm in both the stall process (134 / 167) and the action
-    // process (257 / 295). Do NOT substitute 23 (C_PORT_L1) or 10 (PORT_L1)
+    // `when others` arm in both the stall process (144 / 184) and the action
+    // process (279-280 / 325-326). Do NOT substitute 23 (C_PORT_L1) or 10 (PORT_L1)
     // here: both are ACCEPTED by Clear, so they would silently stop testing
     // the reject path. Re-derive from the RTL before changing these.
     localparam bit [15:0] FEAT_UNSUPPORTED   = 16'h0005; // 5
@@ -357,7 +384,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
         // ---------------------------------------------------------------------
 
         // Step 1: the headline case. GetPortStatus compares the FULL
-        // wIndex[15:0] (line 141), unlike Clear/SetPortFeature which compare
+        // wIndex[15:0] (:154-155), unlike Clear/SetPortFeature which compare
         // only wIndex[7:0]. Port 3 > C_HUB_NB_PORTS so the decoder stalls it,
         // and PROC_REQUEST_HANDLING takes the line-264 MISSING_ELSE because
         // data_index is only latched for a port that exists.
@@ -369,20 +396,22 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                      "GetPortStatus_badPort3");
         check_setup_stalled(XFER_MUST_STALL, "GetPortStatus_badPort3",
                             {"wIndex[15:0] exceeds C_HUB_NB_PORTS, ",
-                             "usb_app_hw_hub.m.vhdl:141-142"});
+                             "usb_app_hw_hub.m.vhdl:153-156"});
 
         // Step 2: SEPARATOR and discriminator. GetHubStatus is the SAME
-        // bRequest with wIndex 0, which selects the hub itself and IS
-        // supported. It proves step 1 was rejected for the port number rather
-        // than because GetStatus is broken, and it takes the data_index <= 0
-        // leg at lines 262-263.
-        step(2, "SEPARATOR: GetHubStatus (same bRequest, wIndex 0 = the hub) - must COMPLETE");
+        // bRequest with wIndex 0, but it must be sent with recipient DEVICE
+        // (bmRequestType 0xA0, row :358), NOT OTHER - since usb2 #196 a
+        // port-recipient GetStatus with wIndex 0 STALLs at :153-156. It proves
+        // step 1 was rejected for the port number rather than because
+        // GetStatus is broken, and it takes the C_CLASS_REQ_GET_STATUS_HUB
+        // data_index leg at :284-286.
+        step(2, "SEPARATOR: GetHubStatus (same bRequest, recipient DEVICE, wIndex 0 = the hub) - must COMPLETE");
         class_req_in(host_agent_h, usb_cfg, BREQ_GET_STATUS,
                      16'h0000, WINDEX_HUB_ITSELF, STATUS_LEN,
-                     "GetHubStatus_valid");
+                     "GetHubStatus_valid", svt_usb_types::BMREQ_DEVICE);
         check_setup_stalled(XFER_MUST_COMPLETE, "GetHubStatus_valid",
-                            {"wIndex 0 selects the hub itself, which is supported, ",
-                             "usb_app_hw_hub.m.vhdl:262-263"});
+                            {"recipient DEVICE with wIndex 0 is GetHubStatus, which is supported, ",
+                             "usb_app_hw_hub.m.vhdl:284-286"});
         report_status_word("GetHubStatus_valid", 0, 4);
 
         // Step 3: one past the mask. Port 4 fails the SETUP-table comparison
@@ -420,26 +449,31 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
 
         // ---------------------------------------------------------------------
         // Steps 6-9: the hub-itself feature requests (ACCEPTED no-ops, the
-        // `else --ClearHubFeature / SetHubFeature` null arms at 137 and 170)
-        // alternating with the UNSUPPORTED feature selectors that must stall.
+        // dedicated C_CLASS_REQ_CLEAR_FEATURE_HUB / _SET_FEATURE_HUB arms that
+        // usb2 #196 created at :117-118 / :159-160) alternating with the
+        // UNSUPPORTED feature selectors that must stall.
         //
-        // wValue must be 0 on the hub-itself legs because those rows carry a
-        // wValue mask of 0xFFFE, so only 0 and 1 match the row at all.
+        // The hub-itself legs MUST use bmRequestType recipient DEVICE - see
+        // the class_req() header. wValue must be 0 on them because those rows
+        // carry a wValue mask of 0xFFFE, so only 0 and 1 match the row at all.
         // ---------------------------------------------------------------------
 
-        // Step 6: SEPARATOR + target 136-137.
-        step(6, "SEPARATOR: ClearHubFeature(C_HUB_LOCAL_POWER) wIndex 0 - must COMPLETE as a no-op");
+        // Step 6: SEPARATOR + target the C_CLASS_REQ_CLEAR_FEATURE_HUB arms
+        // (:117-118 stall side, :238-239 action side). Recipient must be
+        // DEVICE (bmRequestType 0x20, row :370); with OTHER this is a port
+        // request and wIndex 0 now STALLs at :146-147.
+        step(6, "SEPARATOR: ClearHubFeature(C_HUB_LOCAL_POWER) recipient DEVICE wIndex 0 - must COMPLETE as a no-op");
         class_req(host_agent_h, usb_cfg, BREQ_CLEAR_FEATURE,
                   FEAT_HUB_LOCAL_POWER, WINDEX_HUB_ITSELF, 16'h0000,
-                  "ClearHubFeature_hubItself");
+                  "ClearHubFeature_hubItself", svt_usb_types::BMREQ_DEVICE);
         check_setup_stalled(XFER_MUST_COMPLETE, "ClearHubFeature_hubItself",
                             {"the hub-itself form is accepted and has no effect, ",
-                             "usb_app_hw_hub.m.vhdl:136-137"});
+                             "usb_app_hw_hub.m.vhdl:117-118 and :238-239"});
 
         // Step 7: ClearPortFeature with a feature selector that is in NEITHER
         // accepted list. One request covers two arms: PROC_CLASS_STALL raises
-        // the stall at its `when others` (line 134) and PROC_REQUEST_HANDLING
-        // takes its own `when others => null` (line 257) in the same cycle.
+        // the stall at its `when others` (:143-144) and PROC_REQUEST_HANDLING
+        // takes its own `when others => null` (:279-280) in the same cycle.
         step(7, $sformatf({"ClearPortFeature with UNSUPPORTED wValue %0d on valid port %0d ",
                            "- must STALL"}, FEAT_UNSUPPORTED, PORT_OK));
         class_req(host_agent_h, usb_cfg, BREQ_CLEAR_FEATURE,
@@ -447,18 +481,21 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "ClearPortFeature_badValue");
         check_setup_stalled(XFER_MUST_STALL, "ClearPortFeature_badValue",
                             {"wValue is in neither ClearPortFeature list, stall at ",
-                             "usb_app_hw_hub.m.vhdl:133-134 and no action at :256-257"});
+                             "usb_app_hw_hub.m.vhdl:143-144 and no action at :279-280"});
 
-        // Step 8: SEPARATOR + target 169-170.
-        step(8, "SEPARATOR: SetHubFeature(C_HUB_LOCAL_POWER) wIndex 0 - must COMPLETE as a no-op");
+        // Step 8: SEPARATOR + target the C_CLASS_REQ_SET_FEATURE_HUB arms
+        // (:159-160 stall side, :294-295 action side). Recipient must be
+        // DEVICE (bmRequestType 0x20, row :382); with OTHER this is a port
+        // request and wIndex 0 now STALLs at :186-187.
+        step(8, "SEPARATOR: SetHubFeature(C_HUB_LOCAL_POWER) recipient DEVICE wIndex 0 - must COMPLETE as a no-op");
         class_req(host_agent_h, usb_cfg, BREQ_SET_FEATURE,
                   FEAT_HUB_LOCAL_POWER, WINDEX_HUB_ITSELF, 16'h0000,
-                  "SetHubFeature_hubItself");
+                  "SetHubFeature_hubItself", svt_usb_types::BMREQ_DEVICE);
         check_setup_stalled(XFER_MUST_COMPLETE, "SetHubFeature_hubItself",
                             {"the hub-itself form is accepted and has no effect, ",
-                             "usb_app_hw_hub.m.vhdl:169-170"});
+                             "usb_app_hw_hub.m.vhdl:159-160 and :294-295"});
 
-        // Step 9: the Set-side mirror of step 7, covering lines 167 and 295.
+        // Step 9: the Set-side mirror of step 7, covering :183-184 and :325-326.
         step(9, $sformatf({"SetPortFeature with UNSUPPORTED wValue %0d on valid port %0d ",
                            "- must STALL"}, FEAT_UNSUPPORTED, PORT_OK));
         class_req(host_agent_h, usb_cfg, BREQ_SET_FEATURE,
@@ -466,7 +503,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "SetPortFeature_badValue");
         check_setup_stalled(XFER_MUST_STALL, "SetPortFeature_badValue",
                             {"wValue is in neither SetPortFeature list, stall at ",
-                             "usb_app_hw_hub.m.vhdl:166-167 and no action at :294-295"});
+                             "usb_app_hw_hub.m.vhdl:183-184 and no action at :325-326"});
 
         // ---------------------------------------------------------------------
         // Steps 10-15: accepted no-op port features alternating with bad-port
@@ -474,10 +511,10 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
         //
         // PORT_POWER is the chosen no-op selector because this hub has only
         // embedded ports, so power is fixed on (hub_status bit 8 is hardwired
-        // to '1', line 391) and touching it cannot disturb anything.
+        // to '1', :422) and touching it cannot disturb anything.
         // ---------------------------------------------------------------------
 
-        // Step 10: SEPARATOR + the long accepted-no-action arm at line 237.
+        // Step 10: SEPARATOR + the long accepted-no-action arm at :247-257.
         step(10, $sformatf({"SEPARATOR: ClearPortFeature(PORT_POWER) on valid port %0d ",
                             "- must COMPLETE and do nothing"}, PORT_OK));
         class_req(host_agent_h, usb_cfg, BREQ_CLEAR_FEATURE,
@@ -485,21 +522,21 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "ClearPortFeature_portPower_noop");
         check_setup_stalled(XFER_MUST_COMPLETE, "ClearPortFeature_portPower_noop",
                             {"an accepted selector with no action, ",
-                             "usb_app_hw_hub.m.vhdl:227-237"});
+                             "usb_app_hw_hub.m.vhdl:247-257"});
 
         // Step 11: ClearPortFeature on the bad port. PROC_CLASS_STALL raises
-        // the stall (line 112) and PROC_REQUEST_HANDLING takes its own `null`
-        // arm at line 223 in the same cycle.
+        // the stall (:121-122) and PROC_REQUEST_HANDLING takes its own `null`
+        // arm at :241-243 in the same cycle.
         step(11, $sformatf({"ClearPortFeature(C_PORT_CONNECTION) on UNSUPPORTED port %0d ",
                             "- must STALL and change no port state"}, PORT_BAD_3));
         class_req(host_agent_h, usb_cfg, BREQ_CLEAR_FEATURE,
                   FEAT_C_PORT_CONNECTION, PORT_BAD_3, 16'h0000,
                   "ClearPortFeature_badPort3");
         check_setup_stalled(XFER_MUST_STALL, "ClearPortFeature_badPort3",
-                            {"wIndex[7:0] exceeds C_HUB_NB_PORTS, stall at :111-112 ",
-                             "and the no-action arm at :222-223"});
+                            {"wIndex[7:0] exceeds C_HUB_NB_PORTS, stall at :121-122 ",
+                             "and the no-action arm at :241-243"});
 
-        // Step 12: SEPARATOR + the Set-side accepted-no-action arm at line 284.
+        // Step 12: SEPARATOR + the Set-side accepted-no-action arm at :303-315.
         step(12, $sformatf({"SEPARATOR: SetPortFeature(PORT_POWER) on valid port %0d ",
                             "- must COMPLETE and do nothing"}, PORT_OK));
         class_req(host_agent_h, usb_cfg, BREQ_SET_FEATURE,
@@ -507,9 +544,9 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "SetPortFeature_portPower_noop");
         check_setup_stalled(XFER_MUST_COMPLETE, "SetPortFeature_portPower_noop",
                             {"an accepted selector with no action, ",
-                             "usb_app_hw_hub.m.vhdl:272-284"});
+                             "usb_app_hw_hub.m.vhdl:303-315"});
 
-        // Step 13: the Set-side bad port, covering the `null` arm at line 268.
+        // Step 13: the Set-side bad port, covering the `null` arm at :297-299.
         // PORT_RESET is deliberate: the stall means NO reset is issued, so the
         // negative result is also that USBDC0 sees no bus reset.
         step(13, $sformatf({"SetPortFeature(PORT_RESET) on UNSUPPORTED port %0d - must STALL ",
@@ -518,8 +555,8 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   FEAT_PORT_RESET, PORT_BAD_3, 16'h0000,
                   "SetPortFeature_badPort3");
         check_setup_stalled(XFER_MUST_STALL, "SetPortFeature_badPort3",
-                            {"wIndex[7:0] exceeds C_HUB_NB_PORTS, stall at :146-147 ",
-                             "and the no-action arm at :267-268"});
+                            {"wIndex[7:0] exceeds C_HUB_NB_PORTS, stall at :163-164 ",
+                             "and the no-action arm at :297-299"});
 
         // Step 14: SEPARATOR. A legal GetPortStatus also shows wPortChange, so
         // if step 13 had wrongly reset the port it is visible right here.
@@ -543,13 +580,13 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "ClearPortFeature_badValueB");
         check_setup_stalled(XFER_MUST_STALL, "ClearPortFeature_badValueB",
                             {"wValue is in neither ClearPortFeature list, ",
-                             "usb_app_hw_hub.m.vhdl:133-134"});
+                             "usb_app_hw_hub.m.vhdl:143-144"});
 
         // ---------------------------------------------------------------------
         // Steps 16-22: the L1 branch holes. THIS ORDER IS LOAD BEARING.
         //
         // Step 16 enables port 1, which is the outer precondition of the
-        // SET_AND_TEST handler (line 306). Steps 17-18 take the two uncovered
+        // SET_AND_TEST handler (:336-338). Steps 17-18 take the two uncovered
         // inner legs. Step 22 disables the port again so no state is left
         // behind. See header section 4. Steps 17 and 18 are both COMPLETE legs
         // so there is nothing to bracket between them.
@@ -564,12 +601,12 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "SetPortFeature_portEnable");
         check_setup_stalled(XFER_MUST_COMPLETE, "SetPortFeature_portEnable",
                             {"PORT_ENABLE is an accepted SetPortFeature selector, ",
-                             "usb_app_hw_hub.m.vhdl:285-286"});
+                             "usb_app_hw_hub.m.vhdl:316-317"});
 
         // Step 17: BRANCH HOLE 1. The port has never been put into L1, so
         // hub_port_l1_int is 0 and the inner `if hub_port_l1_int = '1'` guard
-        // at line 245 must take its FALSE leg: the L1 change bit must NOT be
-        // set. PORT_L1 is an accepted ClearPortFeature selector (line 122), so
+        // at :268 must take its FALSE leg: the L1 change bit must NOT be
+        // set. PORT_L1 is an accepted ClearPortFeature selector (:132), so
         // the request itself completes.
         step(17, $sformatf({"BRANCH HOLE: ClearPortFeature(PORT_L1) on port %0d which is ",
                             "NOT in L1 - must COMPLETE and must NOT set the L1 change bit"},
@@ -579,10 +616,10 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "ClearPortFeature_portL1_notInL1");
         check_setup_stalled(XFER_MUST_COMPLETE, "ClearPortFeature_portL1_notInL1",
                             {"PORT_L1 is an accepted ClearPortFeature selector and the ",
-                             "inner guard must be FALSE, usb_app_hw_hub.m.vhdl:243-247"});
+                             "inner guard must be FALSE, usb_app_hw_hub.m.vhdl:266-269"});
 
         // Step 18: BRANCH HOLE 2. SetAndTestPortFeature(PORT_L1) on the now
-        // ENABLED port 1. The outer condition at line 305-306 is TRUE, so the
+        // ENABLED port 1. The outer condition at :336-338 is TRUE, so the
         // handler evaluates the inner LPM condition at 307-309 - and because
         // this is a hub-only test, hub_lpm_sup(0) (= dev0_lpm_sup) is 0, so
         // that condition is FALSE and the uncovered leg is taken: no L1 entry,
@@ -597,7 +634,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
         // first revision of this test failed exactly that way.
         //
         // The byte is reported, not asserted. hub_l1_status would be
-        // C_LPM_STALL (0x30, line 406) with hub_lpm_sup = 0, but it is
+        // C_LPM_STALL (0x30, :75 and :438) with hub_lpm_sup = 0, but it is
         // selected by data_index, which latches on the same ep0_setupdone edge
         // that starts this transfer, so the byte actually on the wire is the
         // pre-update entry (measured: 0x00). Pinning it would couple this test
@@ -610,7 +647,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                      "SetAndTestPortFeature_lpmUnsupported");
         check_setup_stalled(XFER_MUST_COMPLETE, "SetAndTestPortFeature_lpmUnsupported",
                             {"legal port and wValue 10, but hub_lpm_sup is 0 so the inner ",
-                             "LPM condition must be FALSE, usb_app_hw_hub.m.vhdl:305-315"});
+                             "LPM condition must be FALSE, usb_app_hw_hub.m.vhdl:330-341"});
         report_status_word("SetAndTestPortFeature_lpmUnsupported", PORT_OK, 1);
 
         // Step 19: the SET_AND_TEST stall condition, THIRD ORed term - the port
@@ -626,7 +663,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                      "SetAndTestPortFeature_badValue");
         check_setup_stalled(XFER_MUST_STALL, "SetAndTestPortFeature_badValue",
                             {"the feature selector is not PORT_L1, ",
-                             "usb_app_hw_hub.m.vhdl:174-177"});
+                             "usb_app_hw_hub.m.vhdl:190-194"});
 
         // Step 20: SEPARATOR.
         step(20, $sformatf("SEPARATOR: LEGAL GetPortStatus(port %0d) - must COMPLETE", PORT_OK));
@@ -640,14 +677,14 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
         // Step 21: the SET_AND_TEST stall condition, FIRST ORed term -
         // wIndex[3:0] = 0. There is no "hub itself" form of SetAndTest, so
         // port 0 is illegal for it even though wValue IS PORT_L1. This is the
-        // complement of step 19 and covers the other term at line 174.
+        // complement of step 19 and covers the other term at :191.
         step(21, "SetAndTestPortFeature(PORT_L1) with port number 0 - must STALL");
         class_req_in(host_agent_h, usb_cfg, BREQ_SET_AND_TEST_FEATURE,
                      FEAT_PORT_L1, WINDEX_HUB_ITSELF, L1_STATUS_LEN,
                      "SetAndTestPortFeature_port0");
         check_setup_stalled(XFER_MUST_STALL, "SetAndTestPortFeature_port0",
                             {"wIndex[3:0] = 0 is illegal for SetAndTest, ",
-                             "usb_app_hw_hub.m.vhdl:174"});
+                             "usb_app_hw_hub.m.vhdl:191"});
 
         // Step 22: SEPARATOR, and give the port back. Without this the enable
         // bit set by step 16 would outlive the sequence.
@@ -658,7 +695,7 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                   "ClearPortFeature_portEnable_restore");
         check_setup_stalled(XFER_MUST_COMPLETE, "ClearPortFeature_portEnable_restore",
                             {"PORT_ENABLE is an accepted ClearPortFeature selector, ",
-                             "usb_app_hw_hub.m.vhdl:238-239"});
+                             "usb_app_hw_hub.m.vhdl:258-259"});
 
         // ---------------------------------------------------------------------
         // Step 23: the final control leg.
@@ -688,9 +725,29 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
     // -------------------------------------------------------------------------
     // HOST_TO_DEVICE hub class request with no data stage (Set / Clear).
     //
-    // bmRequestType recipient is OTHER, which is what addresses a downstream
-    // PORT as well as, with wIndex 0, the hub itself - the same encoding the
-    // working port-suspend and status-change tests use.
+    // The bmRequestType RECIPIENT selects hub-itself versus per-port, and the
+    // two are NOT interchangeable. Measured SETUP rows in
+    // usb_ep0_hub_descr.m.vhdl (word A, low byte = bmRequestType):
+    //
+    //   ClearHubFeature      :370  0x20  HOST_TO_DEVICE / CLASS / DEVICE
+    //   ClearHubPortFeature  :376  0x23  HOST_TO_DEVICE / CLASS / OTHER
+    //   SetHubFeature        :382  0x20  HOST_TO_DEVICE / CLASS / DEVICE
+    //   SetHubPortFeature    :390  0x23  HOST_TO_DEVICE / CLASS / OTHER
+    //   GetHubStatus         :358  0xA0  DEVICE_TO_HOST / CLASS / DEVICE
+    //   GetHubPortStatus     :364  0xA3  DEVICE_TO_HOST / CLASS / OTHER
+    //
+    // This helper therefore DEFAULTS to OTHER for the per-port legs and the
+    // hub-itself legs must pass BMREQ_DEVICE explicitly.
+    //
+    // Historical note, worth keeping: this used to say "recipient is OTHER,
+    // which addresses a downstream PORT as well as, with wIndex 0, the hub
+    // itself". That was true only because usb2 conflated the two. Before PR
+    // #196 (commit dfab484) a single opcode served both recipients, so an
+    // OTHER-recipient request with wIndex 0 matched the PORT row and the RTL
+    // then treated wIndex 0 as the hub-itself form. #196 split the opcodes
+    // (0x40/0x41/0x42 hub, 0x44/0x45/0x46 port) and made port requests with
+    // wIndex 0 STALL, which is correct per USB 2.0 section 11.24.2. Addressing
+    // the hub through OTHER is now simply wrong.
     // -------------------------------------------------------------------------
     task class_req(svt_usb_agent         host_agent_h,
                    svt_usb_configuration usb_cfg,
@@ -698,16 +755,17 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                    bit [15:0]            wvalue,
                    bit [15:0]            windex,
                    bit [15:0]            wlength,
-                   string                label);
+                   string                label,
+                   bit [7:0]             recip = svt_usb_types::BMREQ_OTHER);
         `uvm_info(MSG_ID,
             $sformatf({"%s: issuing CLASS OUT bRequest=0x%02h wValue=0x%04h ",
-                       "wIndex=0x%04h wLength=0x%04h to addr %0d."},
-                      label, brequest, wvalue, windex, wlength, HUB_ADDR),
+                       "wIndex=0x%04h wLength=0x%04h recipient=%0d to addr %0d."},
+                      label, brequest, wvalue, windex, wlength, recip, HUB_ADDR),
             UVM_LOW)
         do_control_xfer(
             .bm_request_type_dir  (svt_usb_types::HOST_TO_DEVICE),
             .bm_request_type_type (svt_usb_types::CLASS),
-            .bm_request_type_recip(svt_usb_types::BMREQ_OTHER),
+            .bm_request_type_recip(recip),
             .brequest_val         (brequest),
             .wvalue               (wvalue),
             .windex               (windex),
@@ -725,6 +783,9 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
     // SetAndTestPortFeature is a control READ in USB 2.0 section 11.24.2.13:
     // it returns the port L1 status byte, which is why it is issued here
     // rather than through class_req() above.
+    //
+    // Same recipient rule as class_req(): defaults to OTHER for the per-port
+    // legs, and GetHubStatus must pass BMREQ_DEVICE. See the table above.
     // -------------------------------------------------------------------------
     task class_req_in(svt_usb_agent         host_agent_h,
                       svt_usb_configuration usb_cfg,
@@ -732,16 +793,17 @@ class caliptra_ss_usb_hs_hub_unsupported_get_port_status_sequence
                       bit [15:0]            wvalue,
                       bit [15:0]            windex,
                       bit [15:0]            wlength,
-                      string                label);
+                      string                label,
+                      bit [7:0]             recip = svt_usb_types::BMREQ_OTHER);
         `uvm_info(MSG_ID,
             $sformatf({"%s: issuing CLASS IN bRequest=0x%02h wValue=0x%04h ",
-                       "wIndex=0x%04h wLength=0x%04h to addr %0d."},
-                      label, brequest, wvalue, windex, wlength, HUB_ADDR),
+                       "wIndex=0x%04h wLength=0x%04h recipient=%0d to addr %0d."},
+                      label, brequest, wvalue, windex, wlength, recip, HUB_ADDR),
             UVM_LOW)
         do_control_xfer(
             .bm_request_type_dir  (svt_usb_types::DEVICE_TO_HOST),
             .bm_request_type_type (svt_usb_types::CLASS),
-            .bm_request_type_recip(svt_usb_types::BMREQ_OTHER),
+            .bm_request_type_recip(recip),
             .brequest_val         (brequest),
             .wvalue               (wvalue),
             .windex               (windex),

@@ -331,6 +331,13 @@ module usb_top_tb;
     .cfg_i('0)
   );
 
+  usb_packet_memory_monitor_if dev1_memory_monitor (
+    .clk(bus_clk),
+    .req(dev1_memory_request),
+    .write(~dev1_memory_write_enable_n),
+    .word_addr(32'(dev1_memory_address))
+  );
+
   // --------------------------------------------------------------------------
   // Device under test
   // --------------------------------------------------------------------------
@@ -490,17 +497,17 @@ module usb_top_tb;
       `uvm_fatal("USB_TOP", $sformatf("+usb_axi_clk_mhz=%0d is below +usb_axi_clk_min_mhz=%0d",
                                     frequency_mhz, min_mhz))
     end
-    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns forced=%0b min=%0dMHz",
-                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns, forced, min_mhz), UVM_LOW)
     if ($test$plusargs("usb_ocp_warm_reset_60mhz")) begin
       if (!$value$plusargs("UVM_TESTNAME=%s",selected_test) ||
           selected_test != "usb_ocp_warm_reset_test")
         `uvm_fatal("USB_TOP", "The warm-reset clock profile requires its owning test")
+      if ((forced && frequency_mhz != 60) || min_mhz > 60)
+        `uvm_fatal("USB_TOP", "The warm-reset 60 MHz profile conflicts with +usb_axi_clk_mhz/+usb_axi_clk_min_mhz")
       frequency_mhz = 60;
       half_period = USB_PHY_CLOCK_HALF_PERIOD;
     end
-    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns",
-                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns), UVM_LOW)
+    `uvm_info("USB_TOP", $sformatf("AXI clock selected: nominal=%0dMHz period=%0.3fns phase_offset=%0.3fns forced=%0b min=%0dMHz",
+                                 frequency_mhz, 2.0 * half_period / 1ns, phase_offset / 1ns, forced, min_mhz), UVM_LOW)
     #(phase_offset);
     forever #(half_period) bus_clk = ~bus_clk;
   end
@@ -680,6 +687,7 @@ module usb_top_tb;
     uvm_config_db#(virtual usb_hub_image_control_if)::set(null, "*.env.hub_image_access", "control_vif", hub_image_control);
     uvm_config_db#(virtual usb_bus_reset_if)::set(null, "*.env", "bus_reset_vif", bus_reset_ctrl);
     uvm_config_db#(virtual usb_ocp_fsm_observation_if)::set(null, "*", "ocp_fsm_vif", ocp_fsm_observation);
+    uvm_config_db#(virtual usb_packet_memory_monitor_if)::set(null, "*", "dev1_memory_monitor_vif", dev1_memory_monitor);
     uvm_config_db#(usb_combo_filter_vif_t)::set(null, "*.env", "combo_filter_vif", combo_filter_if);
     uvm_config_db#(usb_dev1_filter_vif_t)::set(null, "*.env", "dev1_filter_vif", dev1_filter_if);
     run_test();

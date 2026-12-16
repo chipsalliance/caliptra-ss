@@ -27,6 +27,8 @@ class usb_hub_data_toggle_host_seq extends usb_hub_status_change_poll_host_seq;
 
   localparam bit [15:0] ENDPOINT_HALT = 16'd0;
   localparam bit [15:0] EP81 = 16'h0081;
+  // svt_usb_transfer results_status bit 4: transfer ended by a STALL handshake.
+  localparam int unsigned RESULTS_STALL_BIT = 4;
 
   string last_data_pid;
 
@@ -35,11 +37,15 @@ class usb_hub_data_toggle_host_seq extends usb_hub_status_change_poll_host_seq;
   endfunction
 
   // One EP81h poll; returns the DUT packet PIDs in order (DATA0, DATA1, NAK, STALL).
-  task poll_pids(string label, output string pids[$]);
+  // A data poll must complete as an accepted one-byte transfer; expect_stall polls
+  // must end with a STALL handshake. Only an accepted poll updates last_data_pid.
+  task poll_pids(string label, output string pids[$], input bit expect_stall = 1'b0);
     svt_usb_transfer transfer;
     process observer;
     time remaining;
     string seen[$];
+    bit accepted;
+    bit stalled;
 
     #(2 * frame_period());
     transfer = svt_usb_transfer::type_id::create(label);
@@ -61,12 +67,21 @@ class usb_hub_data_toggle_host_seq extends usb_hub_status_change_poll_host_seq;
     run_owned_transfer(transfer, label, remaining);
     observer.kill();
     pids = seen;
+    `uvm_info("USB_HUB_DATA_TOGGLE", $sformatf("%s: DUT PIDs %p, transfer status %s", label, seen, transfer.status.name()), UVM_LOW)
+    accepted = transfer.status === svt_sequence_item::ACCEPT && transfer.completed_payload_bytes() === 1 && transfer.payload != null;
+    stalled = transfer.status === svt_sequence_item::ABORTED && transfer.results_status[RESULTS_STALL_BIT] === 1'b1;
+    checks++;
+    if (expect_stall ? !stalled : !accepted) begin
+      failures++;
+      `uvm_error("USB_HUB_DATA_TOGGLE", $sformatf("%s: expected %s, status=%s results=0x%0h bytes=%0d", label,
+        expect_stall ? "STALL" : "accepted one-byte transfer", transfer.status.name(), transfer.results_status, transfer.completed_payload_bytes()))
+      return;
+    end
     foreach (seen[i]) begin
-      if (seen[i] inside {"DATA0", "DATA1"}) begin
+      if (accepted && seen[i] inside {"DATA0", "DATA1"}) begin
         last_data_pid = seen[i];
       end
     end
-    `uvm_info("USB_HUB_DATA_TOGGLE", $sformatf("%s: DUT PIDs %p, transfer status %s", label, seen, transfer.status.name()), UVM_LOW)
   endtask
 
   // Poll until the last DUT data PID is DATA0, so the next one would be DATA1.
@@ -82,7 +97,7 @@ class usb_hub_data_toggle_host_seq extends usb_hub_status_change_poll_host_seq;
 
   task expect_first(string label, string expected);
     string pids[$];
-    poll_pids(label, pids);
+    poll_pids(label, pids, expected == "STALL");
     checks++;
     if (pids.size() == 0 || pids[0] != expected) begin
       failures++;
