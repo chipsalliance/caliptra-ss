@@ -18,7 +18,7 @@ This branch contains Caliptra Subsystem **2.2.0**. See the [release notes](Relea
 Prior official releases are available at: https://github.com/chipsalliance/caliptra-ss/releases<br>
 Documentation for any consumed release must be pulled from the corresponding release branch, not from `main`.
 Releases are published as a tag with downloadable assets.
-Starting with 2.2.0, Caliptra Subsystem publishes immutable GitHub official releases: after a release is published, GitHub prevents changes to its assets and to the associated tag. The risk described in https://github.com/chipsalliance/caliptra-rtl/issues/471 therefore no longer applies, and integrators may consume these releases from either the release assets or the associated tag.
+Starting with 2.2.0, Caliptra Subsystem publishes immutable GitHub official releases: after a release is published, GitHub prevents changes to its assets and to the associated tag. This addresses the risk described in https://github.com/chipsalliance/caliptra-rtl/issues/471, but GitHub-generated source archives still omit Git submodule contents and are not complete source bundles. For a complete source tree, check out the associated release tag and run `git submodule update --init --recursive`. Downloadable bundles may be used if they include the submodules at the commits pinned by the release tag.
 Official releases published before 2.2.0 are not immutable. For those releases, pull the code from the repository at the associated tag instead of downloading the release assets.
 
 ## **Tools Used** ##
