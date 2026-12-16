@@ -2082,7 +2082,7 @@ Use the matching `HUB_FIFO_WORDS` configuration in the RDL when determining the 
 
 | Policy group | Protected resources | Ownership / usage |
 |:-------------|:--------------------|:------------------|
-| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub, sets initial Recovery register values, handles `DEVICE_RESET`, and reports fatal errors in `DEVICE_STATUS`; after Caliptra is online, Caliptra DMA updates the other Recovery registers and drains the recovery FIFO |
+| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub, sets initial Recovery register values, handles `DEVICE_RESET`, and reports fatal errors in `DEVICE_STATUS`; after Caliptra is online, Caliptra DMA updates the Recovery registers for initial discovery and manages the Streaming Boot flow through INDIRECT FIFO operations. |
 | DEV1 | DEV1 CSR and DEV1 memory AXI interfaces | A designated SoC firmware agent owns DEV1; MCU access is optional |
 
 All identities in an allowlist receive the same filter-level read/write authorization across that group. The [integration requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering) specify which identities the SoC must authorize.
