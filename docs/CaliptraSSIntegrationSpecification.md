@@ -3242,8 +3242,10 @@ MCU firmware must follow these rules for DEV0 `DCON` and `DEV_EN`:
 
 1. MCU firmware must set DEV0 `DCON` and `DEV_EN` together and clear them together, in the same register write. DEV0 must never have `DCON = 1` while `DEV_EN = 0`.
 2. Cold boot ([MCU FW Boot Update](#mcu-fw-boot-update)): MCU runtime firmware may disconnect DEV0 and connect it again, to present descriptors with capabilities that MCU ROM does not have.
-3. Warm reset ([MCU Warm Reset FW Update](#mcu-warm-reset-fw-update)): the USB reset (`cptra_ss_rst_b_o`) clears `HUB_DCON`, DEV0 `DCON`, and DEV1 `DCON`. MCU firmware must initialize and connect the hub and DEV0 again.
-4. Hitless update ([MCU Hitless FW Update](#mcu-hitless-fw-update)) or any other MCU-only reset: MCU firmware must not disconnect DEV0. New DEV0 descriptors are allowed only through a hub port 1 reset, as specified in [USB2 Programmer's Guide section 7.1](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#71-device-0-attachment-and-address-continuity).
+
+   a. MCU is brought up before DEV1 FW, and it shall do this update before DEV1 FW is running.  
+4. Warm reset ([MCU Warm Reset FW Update](#mcu-warm-reset-fw-update)): the USB reset (`cptra_ss_rst_b_o`) clears `HUB_DCON`, DEV0 `DCON`, and DEV1 `DCON`. MCU firmware must initialize and connect the hub and DEV0 again.
+5. Hitless update ([MCU Hitless FW Update](#mcu-hitless-fw-update)) or any other MCU-only reset: MCU firmware must not disconnect DEV0. New DEV0 descriptors are allowed only through a hub port 1 reset, as specified in [USB2 Programmer's Guide section 7.1](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#71-device-0-attachment-and-address-continuity).
 
 ### USB Recovery Bring-up and Error Handling
 
