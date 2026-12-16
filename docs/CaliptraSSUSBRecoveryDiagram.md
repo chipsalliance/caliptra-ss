@@ -450,7 +450,7 @@ sequenceDiagram
             FW->>USB: Publish failure in RECOVERY_STATUS and DEVICE_STATUS
             Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)
             USB-->>Agent: Failure status (RECOVERY_STATUS=0xC, 0xD, or 0xF)
-            Note over Agent: Recovery failed; the session does not reach final completion
+            Note over Agent: Recovery failed, and the session ends without final completion
         end
         FW->>FW: Activate / restart through trust anchor and launch stage
         FW->>USB: Publish next-stage request or success in RECOVERY_STATUS
