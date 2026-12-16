@@ -60,8 +60,6 @@ entries by test identifier and preserves the verifier's reported verdicts.
 | Port Detach Device Suspended | 1 | Passed | Passed |
 | Global Suspend and Ignore Disconnect | 1 | Passed | Passed |
 
-**Total: 36 entries (18 per port).**
-
 ## Downloadable reports
 
 | PDF report | Summary page |
