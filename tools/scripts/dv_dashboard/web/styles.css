@@ -1,0 +1,460 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* ==========================================================================
+   OpenTitan DVSim Report Stylesheet (modeled directly on util/dvsim/style.css)
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #ffffff;
+  color: #111111;
+  font-family: "Trebuchet MS", Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Core OpenTitan .results container */
+.results {
+  width: 92%;
+  max-width: 1220px;
+  padding: 20px 32px 48px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* Title & Metadata Header */
+.title-block {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.results h1 {
+  margin: 4px 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #3D1067;
+  letter-spacing: 0.01em;
+}
+
+.results h2.section-heading {
+  margin: 24px 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #3D1067;
+  text-align: center;
+}
+
+.results h3 {
+  margin: 2px 0 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #444444;
+}
+
+.results h3.subsection-heading {
+  margin: 18px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #3D1067;
+  text-align: center;
+}
+
+.meta-lines {
+  font-size: 13px;
+  color: #333333;
+  line-height: 1.6;
+}
+
+.meta-lines strong {
+  color: #111111;
+}
+
+.detail-links {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.ot-rule {
+  border: 0;
+  border-top: 1px solid #dddddd;
+  margin: 14px 0 16px;
+}
+
+a {
+  color: #3D1067;
+  text-decoration: underline;
+}
+
+a:hover {
+  color: #6a1fb0;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  background-color: #f4f4f6;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* Subtle Controls Bar */
+.controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 auto 8px;
+  width: 100%;
+  font-size: 12.5px;
+}
+
+.controls-left,
+.controls-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ot-input,
+.ot-select {
+  font-family: "Trebuchet MS", Arial, Helvetica, sans-serif;
+  font-size: 12.5px;
+  padding: 5px 9px;
+  border: 1px solid #cccccc;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #222222;
+}
+
+.ot-input:focus,
+.ot-select:focus {
+  outline: none;
+  border-color: #3D1067;
+}
+
+.ot-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: #333333;
+  user-select: none;
+}
+
+.ot-check input {
+  accent-color: #3D1067;
+  cursor: pointer;
+}
+
+.ot-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  font-family: "Trebuchet MS", Arial, Helvetica, sans-serif;
+  font-size: 12.5px;
+  background-color: #f4f4f6;
+  color: #3D1067;
+  border: 1px solid #cccccc;
+  border-radius: 3px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ot-btn:hover {
+  background-color: #eae4f2;
+  border-color: #3D1067;
+}
+
+.ot-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: #3D1067;
+  text-decoration: underline;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ot-link-btn:hover {
+  color: #6a1fb0;
+}
+
+/* OpenTitan DVSim Table Styling */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.results table.ot-table {
+  width: 100%;
+  margin: 8px auto 16px;
+  border: 1px solid #e0e0e0;
+  border-collapse: collapse;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.results table.ot-table th {
+  padding: 11px 8px;
+  background-color: #3D1067;
+  text-transform: uppercase;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  border: 1px solid #e5e5e5;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.results table.ot-table th.sortable {
+  cursor: pointer;
+}
+
+.results table.ot-table th.sortable:hover {
+  background-color: #511887;
+}
+
+.sort-ind {
+  display: inline-block;
+  width: 10px;
+  font-size: 10px;
+  margin-left: 2px;
+}
+
+.results table.ot-table td {
+  border: 1px solid #e5e5e5;
+  padding: 8px 9px;
+  white-space: nowrap;
+}
+
+.results table.ot-table td.col-name,
+.results table.ot-table th.col-name {
+  text-align: left;
+  padding-left: 12px;
+}
+
+.results table.ot-table tbody tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+
+.results table.ot-table tbody tr:hover {
+  background-color: #ece6f3;
+}
+
+.results table.ot-table tfoot tr td {
+  font-weight: 700;
+  border-top: 2px solid #3D1067;
+  background-color: #f4f1f8;
+}
+
+/* Compact toggle hides Line/Branch/Cond/Toggle/FSM columns */
+table.ot-table.compact-mode .col-detail {
+  display: none;
+}
+
+.ip-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: #3D1067;
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ip-link:hover {
+  color: #6a1fb0;
+}
+
+.row-badge {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 2px;
+  vertical-align: middle;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.badge-fail {
+  background-color: #fce8e6;
+  color: #c5221f;
+  border: 1px solid #f6aea9;
+}
+
+/* ==========================================================================
+   Exact OpenTitan util/dvsim/style.css 11-step Color Encoding (.cna, .c0-.c10)
+   ========================================================================== */
+.cna { color: #000000; background-color: #f8f8f8 !important; }
+.c0  { color: #ffffff; background-color: #EF5757 !important; }
+.c1  { color: #ffffff; background-color: #EF6D57 !important; }
+.c2  { color: #000000; background-color: #EF8357 !important; }
+.c3  { color: #000000; background-color: #EF9957 !important; }
+.c4  { color: #000000; background-color: #EFAF57 !important; }
+.c5  { color: #000000; background-color: #EFC557 !important; }
+.c6  { color: #000000; background-color: #EFDB57 !important; }
+.c7  { color: #000000; background-color: #ECEF57 !important; }
+.c8  { color: #000000; background-color: #D6EF57 !important; }
+.c9  { color: #000000; background-color: #C0EF57 !important; }
+.c10 { color: #000000; background-color: #57EF57 !important; }
+
+/* Color Scale Legend */
+.color-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 14px auto 12px;
+  font-size: 11.5px;
+}
+
+.color-legend .legend-label {
+  font-weight: 700;
+  margin-right: 8px;
+  color: #333333;
+}
+
+.color-legend span:not(.legend-label) {
+  display: inline-block;
+  min-width: 40px;
+  text-align: center;
+  padding: 3px 6px;
+  border: 1px solid #e0e0e0;
+  font-weight: 700;
+}
+
+.footnote {
+  text-align: center;
+  font-size: 12px;
+  color: #555555;
+  max-width: 960px;
+  margin: 10px auto 0;
+  line-height: 1.6;
+}
+
+.empty-msg {
+  text-align: center;
+  padding: 24px;
+  color: #555555;
+}
+
+/* Detail View (Per-IP Report) */
+.breadcrumb-bar {
+  margin-bottom: 10px;
+}
+
+.back-link {
+  font-size: 13px;
+}
+
+.cg-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.cg-summary-text {
+  font-size: 12.5px;
+  color: #444444;
+  font-weight: 700;
+}
+
+.trend-box {
+  border: 1px solid #e0e0e0;
+  padding: 12px 16px;
+  background-color: #fafafa;
+  margin: 8px auto 16px;
+}
+
+.trend-legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.trend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.trend-svg {
+  width: 100%;
+  max-width: 820px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.failures-box {
+  border: 1px solid #e0e0e0;
+  padding: 12px 16px;
+  background-color: #fafafa;
+  font-size: 13px;
+}
+
+.failures-none {
+  text-align: center;
+  color: #137333;
+  font-weight: 700;
+}
+
+.notes-box {
+  margin-top: 16px;
+  border: 1px solid #e0e0e0;
+  background-color: #f8f6fb;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: #333333;
+}
+
+@media (max-width: 760px) {
+  .results {
+    width: 100%;
+    padding: 14px 12px 32px;
+  }
+}

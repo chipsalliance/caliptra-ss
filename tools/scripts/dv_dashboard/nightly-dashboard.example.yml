@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Example snippet illustrating how nightly-runner.yml can feed the dashboard.
+# NOT committed to caliptra-ss yet; review hosting choice (dedicated gh-pages
+# branch/repo vs. GCS vs. unified Pages workflow with doc-gen.yml) before merging.
+name: Nightly DVSim Regressions & Dashboard
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * *'
+
+jobs:
+  dvsim-matrix:
+    name: DVSIM (${{ matrix.ip }})
+    runs-on: [caliptra-ss]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ip: spi_host
+            display_name: "SPI Host (spi_host_axi)"
+            dut: spi_host_axi
+            stage: V2S
+            cfg: src/spi_host/dv/spi_host_sim_cfg.hjson
+            waiver: src/spi_host/config/cov_waivers.el
+            testplan: https://github.com/chipsalliance/caliptra-ss/blob/main/src/spi_host/dv/doc/spi_host_testplan.md
+          # Uncomment once PR #1312 lands:
+          # - ip: uart
+          #   display_name: "UART"
+          #   dut: uart
+          #   stage: V2
+          #   cfg: src/uart/dv/uart_sim_cfg.hjson
+          #   waiver: ""
+          #   testplan: ""
+
+    steps:
+      - name: Setup repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Nix environment
+        run: |
+          nix flake update --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl"
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --quiet --command true
+
+      - name: Run DVSim nightly with coverage
+        id: dvsim
+        continue-on-error: true
+        run: |
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --command bash -c "
+              export PATH=/usr/bin:/bin:\$PATH
+              dvsim ${{ matrix.cfg }} -t vcs -i nightly --cov --scratch-root \"\$PWD/dvsim_scratch\"
+            " | tee dvsim_stdout.log
+
+      - name: Extract normalized IP metrics JSON
+        if: always()
+        run: |
+          mkdir -p dashboard_artifacts/${{ matrix.ip }}
+          URG_DIR=$(find dvsim_scratch -type d -name cov_report | head -n 1 || true)
+          DVSIM_JSON=$(find dvsim_scratch -type f -name 'results*.json' | head -n 1 || true)
+          ARGS=(
+            --ip "${{ matrix.ip }}"
+            --display-name "${{ matrix.display_name }}"
+            --dut "${{ matrix.dut }}"
+            --stage "${{ matrix.stage }}"
+            --repo-dir "$PWD"
+            --output "dashboard_artifacts/${{ matrix.ip }}.json"
+          )
+          [ -n "$URG_DIR" ] && ARGS+=(--urg-dir "$URG_DIR")
+          [ -n "$DVSIM_JSON" ] && ARGS+=(--dvsim-results "$DVSIM_JSON")
+          [ -n "${{ matrix.waiver }}" ] && ARGS+=(--waiver-file "${{ matrix.waiver }}")
+          [ -n "${{ matrix.testplan }}" ] && ARGS+=(--testplan-url "${{ matrix.testplan }}")
+          [ "${{ steps.dvsim.outcome }}" != "success" ] && ARGS+=(--job-failed)
+          python3 tools/scripts/dv_dashboard/extract_urg_dvsim.py "${ARGS[@]}"
+
+      - name: Upload IP summary artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dv-metrics-${{ matrix.ip }}
+          path: dashboard_artifacts/${{ matrix.ip }}.json
+
+      - name: Propagate regression status
+        if: steps.dvsim.outcome != 'success'
+        run: exit 1
+
+  publish-dashboard:
+    name: Aggregate & Build DV Dashboard
+    needs: [dvsim-matrix]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download per-IP metrics JSONs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dv-metrics-*
+          merge-multiple: true
+          path: collected_metrics/
+
+      - name: Build static dashboard + Markdown summary
+        run: |
+          mkdir -p collected_metrics
+          python3 tools/scripts/dv_dashboard/build_dashboard.py \
+            --ip-dir collected_metrics \
+            --output-dir dist_dashboard
+
+      - name: Upload dashboard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dv-dashboard-site
+          path: dist_dashboard/
+      # Next step: deploy dist_dashboard/ to chosen target (dedicated gh-pages repo/branch or GCS)
