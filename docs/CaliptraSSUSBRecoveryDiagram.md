@@ -7,7 +7,7 @@ uses these actors:
 |---|---|
 | Recovery Agent (Host) | Enumerates the USB device, discovers recovery capabilities, pushes each streaming boot image, requests activation, and monitors status. |
 | Recovery Device (USB Core) | Implements USB device EP0, services claimed OCP Recovery commands in hardware, buffers image data, reports status, and signals image availability. |
-| Device Firmware (MCU) | Brings up the USB device controller, installs the USB/OCP-recovery descriptors, completes standard USB enumeration, and coordinates initial capabilities, identity, and status with Caliptra. |
+| Device Firmware (MCU) | Brings up the USB device controller, installs the USB/OCP-recovery descriptors, completes standard USB enumeration, and coordinates initial capabilities, identity, and status with Caliptra. Handles `DEVICE_RESET` requests and reports fatal errors in `DEVICE_STATUS`. |
 | Device Firmware (Caliptra) | Once online, finalizes `PROT_CAP`/`DEVICE_ID`/`DEVICE_STATUS`, drains published image batches, then processes images after activation is requested, updates recovery state, and boots each accepted image. |
 
 ## Scope and interpretation
@@ -24,8 +24,10 @@ uses these actors:
   installation, and standard enumeration, and programs the initial (pre-Caliptra)
   contents of the OCP Recovery registers under platform policy before
   connection. Once Caliptra comes online it finalizes that
-  configuration and takes over all recovery-specific register updates,
-  consumption, and activation. Hardware services claimed OCP commands; the
+  configuration and takes over recovery-specific register updates,
+  consumption, and activation. MCU still handles `DEVICE_RESET` requests
+  and reports fatal errors in `DEVICE_STATUS`.
+  Hardware services claimed OCP commands; the
   MCU services notified legacy requests, not each host OCP command. See the
   [OCP Recovery programming guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#ocp-recovery-programming)
   for controller bring-up, enumeration, and Recovery programming, and the
@@ -238,15 +240,17 @@ uses these actors:
 40. **Device Firmware [Caliptra]:** Set
     `RECOVERY_STATUS.DeviceRecoveryStatus=0x2` (Booting recovery image).
 
-41. **Device Firmware [Caliptra]:** Process the complete image, perform the
-    required integrity, authenticity, anti-rollback, and placement checks, then
-    perform the platform activation or restart through the immutable trust
-    anchor and launch the selected stage. A management reset may implement
-    activation if it meets the required recovery behavior. Publish the stage
-    result, then acknowledge via DMA by writing `0x0F` to the W1C
-    `ACTIVATE_REC_IMG` byte; writing zero would preserve the request. Keep
-    `CMS` and `REC_IMG_SEL` unchanged and coordinate with host writes. The
-    running stage may prepare hardware or storage for a later recovery image.
+41. **Device Firmware [Caliptra]:** Process the complete image and perform the
+    required integrity, authenticity, anti-rollback, and placement checks.
+    Then acknowledge via DMA by writing `0x0F` to the W1C `ACTIVATE_REC_IMG`
+    byte, whether the checks pass or fail; writing zero would preserve the
+    request. Keep `CMS` and `REC_IMG_SEL` unchanged and coordinate with host
+    writes. If the checks fail, publish the failure in `RECOVERY_STATUS` and
+    `DEVICE_STATUS`. If they pass, perform the platform activation or restart
+    through the immutable trust anchor and launch the selected stage. Publish
+    a next-stage request or success only after the activation succeeds (steps
+    44 and 46). The running stage may prepare hardware or storage for a later
+    recovery image.
 
 42. **Recovery Device [USB Core]:** Keep the OCP Recovery EP0 interface
     responsive across the activation/restart so the Recovery Agent can observe
@@ -272,8 +276,8 @@ uses these actors:
     device firmware image has been transferred, accepted, activated, and
     booted.
 
-46. **Device Firmware [Caliptra], final stage successful:** The stage result
-    published in step 41 is `RECOVERY_STATUS=0x3` (Recovery successful). While
+46. **Device Firmware [Caliptra], final stage successful:** After the final
+    stage is activated, set `RECOVERY_STATUS=0x3` (Recovery successful). While
     the recovery image is running, `DEVICE_STATUS=0x5` (Running Recovery Image)
     is the defined intermediate device state.
 
@@ -441,9 +445,15 @@ sequenceDiagram
         FW->>FW: Poll DMA STATUS0.IMAGE_ACTIVATED (stored request)
         FW->>USB: RECOVERY_STATUS=0x2 (Booting recovery image)
         FW->>FW: Process and authenticate recovery image stage
-        FW->>FW: Activate / restart through trust anchor and launch stage
-        FW->>USB: Publish stage result in RECOVERY_STATUS
         FW->>USB: DMA write ACTIVATE_REC_IMG=0x0F (W1C), retain CMS and image selection
+        break Authentication fails
+            FW->>USB: Publish failure in RECOVERY_STATUS and DEVICE_STATUS
+            Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)
+            USB-->>Agent: Failure status (RECOVERY_STATUS=0xC, 0xD, or 0xF)
+            Note over Agent: Recovery failed, and the session ends without final completion
+        end
+        FW->>FW: Activate / restart through trust anchor and launch stage
+        FW->>USB: Publish next-stage request or success in RECOVERY_STATUS
         Note over USB: OCP Recovery EP0 remains responsive during activation / restart
         loop Poll within advertised max response time
             Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)

@@ -1,11 +1,11 @@
 # Caliptra Subsystem Overview
-_*Last Update: 2026/11/13*_
+_*Last Update: 2026/12/15*_
 
 HW Design Collateral for Caliptra Subsystem, which comprises Caliptra RoT IP and additional infrastructure to support manufacturer custom controls.
 
-## Current Release Candidate
+## Current Release
 
-This branch prepares Caliptra Subsystem **2.2.0-rc1**, not a final release. See the [release notes](Release_Notes.md) for a summary of release changes. Remaining qualification and release approvals are tracked in the [2.2.0 release signoff checklist](https://github.com/chipsalliance/caliptra-ss/issues/1488).
+This branch contains Caliptra Subsystem **2.2.0**. See the [release notes](Release_Notes.md) for a summary of release changes and the [2.2.0 release signoff checklist](https://github.com/chipsalliance/caliptra-ss/issues/1488) for qualification records.
 
 ## Project Links
 
@@ -17,8 +17,9 @@ This branch prepares Caliptra Subsystem **2.2.0-rc1**, not a final release. See 
 ## **Release Consumption and Integration** ##
 Prior official releases are available at: https://github.com/chipsalliance/caliptra-ss/releases<br>
 Documentation for any consumed release must be pulled from the corresponding release branch, not from `main`.
-Releases are published as a tag, and also contain downloadable assets (which should not be used).
-Instead of downloading the assets attached to the published release, integrators should consume Caliptra Subsystem releases by pulling code from the repository at the associated tag, due to https://github.com/chipsalliance/caliptra-rtl/issues/471.
+Releases are published as a tag with downloadable assets.
+Starting with 2.2.0, Caliptra Subsystem publishes immutable GitHub official releases: after a release is published, GitHub prevents changes to its assets and to the associated tag. This addresses the risk described in https://github.com/chipsalliance/caliptra-rtl/issues/471, but GitHub-generated source archives still omit Git submodule contents and are not complete source bundles. For a complete source tree, check out the associated release tag and run `git submodule update --init --recursive`. Downloadable bundles may be used if they include the submodules at the commits pinned by the release tag.
+Official releases published before 2.2.0 are not immutable. For those releases, pull the code from the repository at the associated tag instead of downloading the release assets.
 
 ## **Tools Used** ##
 
