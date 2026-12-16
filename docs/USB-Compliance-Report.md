@@ -59,7 +59,8 @@ entries by test identifier and preserves the verifier's reported verdicts.
 | Port Power Off Suspend Port | 1 | Passed | Passed |
 | Port Detach Device Suspended | 1 | Passed | Passed |
 | Global Suspend and Ignore Disconnect | 1 | Passed | Passed |
-| **Total entries** | **18** | | |
+
+**Total: 36 entries (18 per port).**
 
 ## Downloadable reports
 
