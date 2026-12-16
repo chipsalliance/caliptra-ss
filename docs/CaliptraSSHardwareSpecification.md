@@ -181,7 +181,7 @@ Caliptra owns the recovery interface (peripheral independent) and Caliptra is TH
 
 6. Fuse controller for provisioning Caliptra fuses -> IFP (In-field programmable) fusing is performed by MCU RT; SW partition fuses in fuse controller are managed by MCU (ROM or RT); Caliptra HW is responsible for reading the secret fuses (Caliptra ROM, MCU ROM or any other SOC ROM or any RT FW should NOT have access to read the secret fuses in production).
 7. Recovery stack must be implemented. Please refer to I3C and USB recovery section for more details and references.
-OCP Recovery registers implemented in I3C and USB must follow the security filtering requirements specified in the recovery implementation spec (eg. MCU can ONLY access subset of the recovery registers as defined by the recovery implementation).
+MCU has access to the OCP Recovery registers in I3C and USB. MCU uses this access to set initial placeholder values, such as `PROT_CAP`, `DEVICE_ID`, and `DEVICE_STATUS`, and to manage `DEVICE_STATUS` and `DEVICE_RESET`.
 8. Supports silicon t0 boot to load and run required FW across chiplets.
 9. OCP recovery stack is implemented in Caliptra for Caliptra-subsystem-mode
 10. MCU SRAM (or part of the SRAM that is mapped for Code/Data execution) should be readable/writeable ONLY by Caliptra until Caliptra gives permission to MCU to use it.
@@ -289,7 +289,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 2. Spec 1.1.1 aligned, but only with optional features that are required per PCIe ECN # <>
 3. AXI Sub must be supported.
 4. UserID to MCU and Caliptra
-5. MCU access lock for I3C recovery and data (FIFO) registers until recovery flow is completed. In other words, MCU ROM must not impact the data flow into Recovery IFC registers.
+5. AXI USER filtering on the I3C AXI subordinate. When filtering is enabled, only the MCU and Caliptra DMA identities can access the I3C registers. I3C does not lock MCU out of the recovery registers. See [I3C AXI USER Filtering](CaliptraSSIntegrationSpecification.md#i3c-axi-user-filtering).
 Stretch Goal (Met in 2.0/2.1): DMA data payload back to destination (Caliptra)
 
 #### Fuse Controller
@@ -361,8 +361,10 @@ sequenceDiagram
     end
     RA->>USB: Request image activation
     USB-->>CP: Indicate activation request
-    CP->>CP: Authenticate and activate according to firmware policy
-    CP->>USB: Publish result and acknowledge activation with a W1C write
+    CP->>CP: Authenticate the image according to firmware policy
+    CP->>USB: Acknowledge activation with a W1C write
+    CP->>USB: Publish result
+    CP->>CP: Activate according to firmware policy
     RA->>USB: Poll recovery status
 ```
 
@@ -399,11 +401,10 @@ activation request when `RECOVERY_CTRL.ACTIVATE_REC_IMG` holds `0x0f`, and
 firmware acknowledges that request by writing `0x0f` to the field.
 USB does not enforce the MCU access subset of
 [architectural requirement 7](#caliptra-subsystem-architectural-requirements)
-in hardware. Every identity authorized on the Combo interface, including MCU,
-has the same access to all Recovery registers. This includes
-`INDIRECT_FIFO_DATA` reads, which remove image DWORDs, and writes to
-`INDIRECT_FIFO_CTRL` and `CALIPTRA_CTRL` (see
-[Ownership and access](#ownership-and-access)).
+in hardware. Every authorized identity, including MCU, has the same access to
+all Recovery registers. This includes `INDIRECT_FIFO_DATA` reads, which remove
+image DWORDs, and `INDIRECT_FIFO_CTRL` writes. On USB, it also includes
+`CALIPTRA_CTRL` writes (see [Ownership and access](#ownership-and-access)).
 
 OCP Recovery v1.1 section 9.2 defines `RECOVERY_CTRL.ACTIVATE_REC_IMG` and
 `DEVICE_RESET.RESET_CTRL` as requests that the device clears. On USB, a
@@ -2076,7 +2077,7 @@ Use the matching `HUB_FIFO_WORDS` configuration in the RDL when determining the 
 
 | Policy group | Protected resources | Ownership / usage |
 |:-------------|:--------------------|:------------------|
-| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub; Caliptra DMA accesses Recovery registers and drains the recovery FIFO |
+| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub, sets initial Recovery register values, and manages `DEVICE_RESET`; Caliptra DMA accesses Recovery registers and drains the recovery FIFO |
 | DEV1 | DEV1 CSR and DEV1 memory AXI interfaces | A designated SoC firmware agent owns DEV1; MCU access is optional |
 
 All identities in an allowlist receive the same filter-level read/write authorization across that group. The [integration requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering) specify which identities the SoC must authorize.

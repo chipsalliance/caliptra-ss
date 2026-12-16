@@ -3513,7 +3513,7 @@ Synthesis has been performed at CALIPTRA_SS_WRAPPER level which encompasses the 
 - *caliptra_ss_top*
 - Memories instantiated outside using tech specific macros
 
-Design converges at 400MHz 0.72V using an industry standard, advanced technology node as of 2026 December.
+Design converges at 400MHz using a 28nm technology node as of 2026 December. Additional details will be made available on GitHub by participating companies that are willing to publish their results.
 
 ## Recommended LINT rules
 
@@ -3578,6 +3578,7 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_USB_5         | USB                   | DEV0 `DCON` and `DEV_EN` must be set and cleared together in the same register write. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_USB_6         | USB                   | During a hitless update or any other MCU-only reset, MCU firmware must not disconnect DEV0. New DEV0 descriptors are allowed only through a hub port 1 reset. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_USB_7         | USB                   | MCU is brought out of reset before DEV1 FW and shall do its cold boot runtime FW reconfiguration of USB before DEV1 FW is brought up. See [USB DEV0 Enable and Connect](#usb-dev0-enable-and-connect)| Threat Model |
+| CSS_USB_7         | USB                   | A USB bus reset, DEV0 port reset, or DEV0 disconnect that occurs while a Caliptra DMA read of `INDIRECT_FIFO_DATA` is incomplete can block the Combo AXI interface until a Caliptra Subsystem reset. The Caliptra watchdog then expires and Caliptra reports a fatal error. MCU firmware can hang when it accesses the Combo interface to report the error in `DEVICE_STATUS`. The SoC must handle this condition as a Caliptra Subsystem fatal error; see [Caliptra Subsystem error handling flow](#caliptra-subsystem-error-handling-flow) and the [Programmer's Guide](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#axi-access-and-diagnostics). <br><br>Introduced in v2.2. | Functionality |
 | CSS_Mem_1         | Caliptra Subsystem    | SRAMs must be instantiated outside of the Caliptra Subsystem boundary and connected via memory export interfaces. <br><br>Introduced in [v2.0, line 638](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L638). | Functionality |
 | CSS_Mem_2         | Caliptra Subsystem    | All entries in SRAM must be initialized to 0 value prior to deasserting `cptra_ss_rst_b_i` during cold reset. <br><br>Introduced in [v2.0, line 645](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L645). | Functionality |
 | CSS_Mem_3         | MCI                   | MCU SRAM size must be a minimum of 4KB and maximum of 2MB, configured via `MCU_SRAM_SIZE_KB` parameter. <br><br>Introduced in [v2.0, line 1379](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L1379). | Functionality |

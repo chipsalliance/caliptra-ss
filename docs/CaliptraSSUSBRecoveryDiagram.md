@@ -238,15 +238,16 @@ uses these actors:
 40. **Device Firmware [Caliptra]:** Set
     `RECOVERY_STATUS.DeviceRecoveryStatus=0x2` (Booting recovery image).
 
-41. **Device Firmware [Caliptra]:** Process the complete image, perform the
-    required integrity, authenticity, anti-rollback, and placement checks, then
-    perform the platform activation or restart through the immutable trust
-    anchor and launch the selected stage. A management reset may implement
-    activation if it meets the required recovery behavior. Publish the stage
-    result, then acknowledge via DMA by writing `0x0F` to the W1C
-    `ACTIVATE_REC_IMG` byte; writing zero would preserve the request. Keep
-    `CMS` and `REC_IMG_SEL` unchanged and coordinate with host writes. The
-    running stage may prepare hardware or storage for a later recovery image.
+41. **Device Firmware [Caliptra]:** Process the complete image and perform the
+    required integrity, authenticity, anti-rollback, and placement checks.
+    Then acknowledge via DMA by writing `0x0F` to the W1C `ACTIVATE_REC_IMG`
+    byte; writing zero would preserve the request. Keep `CMS` and
+    `REC_IMG_SEL` unchanged and coordinate with host writes. After the
+    acknowledgment, publish the stage result. Then perform the platform
+    activation or restart through the immutable trust anchor and launch the
+    selected stage. A management reset may implement activation if it meets
+    the required recovery behavior. The running stage may prepare hardware or
+    storage for a later recovery image.
 
 42. **Recovery Device [USB Core]:** Keep the OCP Recovery EP0 interface
     responsive across the activation/restart so the Recovery Agent can observe
@@ -441,9 +442,9 @@ sequenceDiagram
         FW->>FW: Poll DMA STATUS0.IMAGE_ACTIVATED (stored request)
         FW->>USB: RECOVERY_STATUS=0x2 (Booting recovery image)
         FW->>FW: Process and authenticate recovery image stage
-        FW->>FW: Activate / restart through trust anchor and launch stage
-        FW->>USB: Publish stage result in RECOVERY_STATUS
         FW->>USB: DMA write ACTIVATE_REC_IMG=0x0F (W1C), retain CMS and image selection
+        FW->>USB: Publish stage result in RECOVERY_STATUS
+        FW->>FW: Activate / restart through trust anchor and launch stage
         Note over USB: OCP Recovery EP0 remains responsive during activation / restart
         loop Poll within advertised max response time
             Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)
