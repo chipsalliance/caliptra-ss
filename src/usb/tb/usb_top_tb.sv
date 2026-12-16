@@ -501,7 +501,7 @@ module usb_top_tb;
       if (!$value$plusargs("UVM_TESTNAME=%s",selected_test) ||
           selected_test != "usb_ocp_warm_reset_test")
         `uvm_fatal("USB_TOP", "The warm-reset clock profile requires its owning test")
-      if (forced || min_mhz > 60)
+      if ((forced && frequency_mhz != 60) || min_mhz > 60)
         `uvm_fatal("USB_TOP", "The warm-reset 60 MHz profile conflicts with +usb_axi_clk_mhz/+usb_axi_clk_min_mhz")
       frequency_mhz = 60;
       half_period = USB_PHY_CLOCK_HALF_PERIOD;
