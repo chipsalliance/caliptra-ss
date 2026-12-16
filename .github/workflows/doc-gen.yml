@@ -101,7 +101,7 @@ jobs:
           cp -R src/integration/docs/soc_address_map_html /tmp/pages-docs/v2_0/regs
           find /tmp/pages-docs
 
-      - name: Upload artifacts for main
+      - name: Upload artifacts for v2.0
         uses: actions/upload-artifact@v4
         with:
           name: pages_v2_0
@@ -144,7 +144,7 @@ jobs:
           cp -R src/integration/docs/soc_address_map_html /tmp/pages-docs/v2_1/regs
           find /tmp/pages-docs
 
-      - name: Upload artifacts for main
+      - name: Upload artifacts for v2.1
         uses: actions/upload-artifact@v4
         with:
           name: pages_v2_1
