@@ -221,12 +221,13 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     `uvm_info("OCP_PEER_ANCHOR",$sformatf(
       "%s native=%0d ack_eop_ps=%0d link_end_ps=%0d requested_gap_ps=%0d",
       mode,native_id,ack_eop_ps[0],anchor_ps,target_sop_ps-anchor_ps-eop_offset_ps),UVM_NONE)
+    retry_scheduled = 1;
     return real'(target_sop_ps-anchor_ps-eop_offset_ps);
   endfunction
 
   // After an intervening SOF the retry follows a host packet, so the same-source
-  // gap applies. Keep the retry SOP at or after the modeled target when possible;
-  // return 0 to keep the VIP default when the target already lies inside the minimum gap.
+  // gap applies. Request it explicitly: the retry SOP is then expected at the
+  // modeled target, or one minimum host gap after SOF if that is later.
   function real ocp_get_sof_retry_delay_ps();
     time target_sop_ps, eop_offset_ps, min_gap_ps, gap_ps;
     if (wire_state != ACK_ANCHOR || !anchor_sof_seen || anchor_sof_eop_ps == 0)
@@ -237,11 +238,13 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     eop_offset_ps = usb_time_ps(VIP_IPD_EOP_BITS * HS_BIT);
     min_gap_ps = usb_time_ps(HS_TX_TX_MIN_BITS * HS_BIT);
     anchor_ps = anchor_sof_eop_ps;
-    if (anchor_sof_eop_ps + eop_offset_ps + min_gap_ps >= target_sop_ps) return 0;
-    gap_ps = target_sop_ps - anchor_sof_eop_ps - eop_offset_ps;
+    if (anchor_sof_eop_ps + eop_offset_ps + min_gap_ps >= target_sop_ps) gap_ps = min_gap_ps;
+    else gap_ps = target_sop_ps - anchor_sof_eop_ps - eop_offset_ps;
+    sof_expected_sop_ps = anchor_sof_eop_ps + eop_offset_ps + gap_ps;
+    retry_scheduled = 1;
     `uvm_info("OCP_PEER_ANCHOR",$sformatf(
-      "%s native=%0d sof_eop_ps=%0d requested_same_source_gap_ps=%0d",
-      mode,native_id,anchor_sof_eop_ps,gap_ps),UVM_NONE)
+      "%s native=%0d sof_eop_ps=%0d requested_same_source_gap_ps=%0d expected_retry_sop_ps=%0d",
+      mode,native_id,anchor_sof_eop_ps,gap_ps,sof_expected_sop_ps),UVM_NONE)
     return real'(gap_ps);
   endfunction
 
@@ -292,6 +295,10 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
     if (wire_state == ACK_ANCHOR && pkt.pid_name === svt_usb_packet::SOF) begin
       if (anchor_sof_seen)
         `uvm_fatal("OCP_PEER_ANCHOR", "More than one SOF between the first ACK and the retry SETUP")
+      // A retry admitted before EOF fits ahead of the SOF, so this would make
+      // its requested gap meaningless.
+      if (retry_scheduled)
+        `uvm_fatal("OCP_PEER_ANCHOR", "SOF preceded a retry SETUP already scheduled from the first ACK")
       anchor_sof_seen = 1;
       return;
     end
@@ -352,18 +359,27 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
         comparison_failed = 1;
         `uvm_error("OCP_PEER_REPLACE", "Replacement SETUP B did not follow SETUP A ACK")
       end
+    end else if (anchor_sof_seen) begin
+      // The requested same-source gap fixes the retry SOP after SOF. Allow the
+      // one modeled EOP length in either direction, since only the opposite-
+      // source gap model was characterized, plus one HS bit.
+      if (sof_expected_sop_ps == 0 ||
+          sop_ps[1] + usb_time_ps(VIP_IPD_EOP_BITS * HS_BIT) + SOP_TOLERANCE_PS < sof_expected_sop_ps ||
+          sop_ps[1] > sof_expected_sop_ps + usb_time_ps(VIP_IPD_EOP_BITS * HS_BIT) + SOP_TOLERANCE_PS) begin
+        comparison_failed = 1;
+        `uvm_error("OCP_PEER_TIMING",$sformatf(
+          "Retry after SOF outside its requested slot: phy_if=%s retry_sop_ps=%0d expected_sop_ps=%0d sof_eop_ps=%0d interval_ps=%0d",
+          phy_if.name(),sop_ps[1],sof_expected_sop_ps,anchor_sof_eop_ps,spacing_ps))
+      end else
+        `uvm_info("OCP_PEER_TIMING",$sformatf(
+          "%s request=%s native=%0d retry followed SOF eop_ps=%0d retry_sop_ps=%0d expected_sop_ps=%0d interval_ps=%0d",
+          mode,request_mode,native_id,anchor_sof_eop_ps,sop_ps[1],sof_expected_sop_ps,spacing_ps),UVM_NONE)
     end else if (spacing_ps < RETRY_TARGET_PS - SOP_TOLERANCE_PS ||
-        (!anchor_sof_seen && spacing_ps > RETRY_TARGET_PS + SOP_TOLERANCE_PS)) begin
+        spacing_ps > RETRY_TARGET_PS + SOP_TOLERANCE_PS) begin
       comparison_failed = 1;
       `uvm_error("OCP_PEER_TIMING",$sformatf(
-        "Modeled SETUP SOP interval outside the directed tolerance: phy_if=%s interval_ps=%0d target_ps=%0d delta_ps=%0d tolerance_ps=%0d sof_eop_ps=%0d",
-        phy_if.name(),spacing_ps,RETRY_TARGET_PS,longint'(spacing_ps)-longint'(RETRY_TARGET_PS),SOP_TOLERANCE_PS,
-        anchor_sof_eop_ps))
-    end else if (anchor_sof_seen) begin
-      // A retry admitted after the microframe boundary may exceed the target, never precede it.
-      `uvm_info("OCP_PEER_TIMING",$sformatf(
-        "%s request=%s native=%0d retry followed SOF eop_ps=%0d interval_ps=%0d (no upper bound)",
-        mode,request_mode,native_id,anchor_sof_eop_ps,spacing_ps),UVM_NONE)
+        "Modeled SETUP SOP interval outside the directed tolerance: phy_if=%s interval_ps=%0d target_ps=%0d delta_ps=%0d tolerance_ps=%0d",
+        phy_if.name(),spacing_ps,RETRY_TARGET_PS,longint'(spacing_ps)-longint'(RETRY_TARGET_PS),SOP_TOLERANCE_PS))
     end
     foreach (clears[i]) begin
       if (w1c_busy[i] || (ocp_hold_enabled() ?

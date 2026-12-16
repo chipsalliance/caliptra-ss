@@ -202,11 +202,8 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
           if (setup_tokens == 2 && !ocp_is_replace_mode()) begin
             if (!service.anchor_sof_seen)
               packet.inter_pkt_usb_20_diff_source_delay = service.ocp_get_retry_delay_ps();
-            else begin
-              real sof_gap_ps;
-              sof_gap_ps = service.ocp_get_sof_retry_delay_ps();
-              if (sof_gap_ps > 0) packet.inter_pkt_usb_20_same_source_delay = sof_gap_ps;
-            end
+            else
+              packet.inter_pkt_usb_20_same_source_delay = service.ocp_get_sof_retry_delay_ps();
           end
         end else if (setup_tokens >= 2 && !immediate_retry) begin
           // Directed host backoff lets software service the original SETUP.
