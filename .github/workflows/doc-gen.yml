@@ -53,7 +53,10 @@ jobs:
       - name: Stage coverage snapshots
         run: |
           mkdir -p /tmp/pages-docs/coverage
-          cp -R docs/coverage/. /tmp/pages-docs/coverage/
+          printf '%s\n' 'Coverage snapshots are published here when available.' > /tmp/pages-docs/coverage/index.html
+          if [ -d docs/coverage ]; then
+            cp -R docs/coverage/. /tmp/pages-docs/coverage/
+          fi
 
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@v4
