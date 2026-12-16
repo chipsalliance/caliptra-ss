@@ -254,6 +254,8 @@ By performing these design and verification tasks, the integrator ensures that t
 |[usb_and_icg.sv](https://github.com/chipsalliance/usb2/blob/main/src/usb_hub_composite_device/RTL/RTL/usb_and_icg.sv)|Replace with a technology-specific clock gater. Modifying this file is not necessary if integrators define `USB_USER_AND_ICG` as the name of their clock-gate module, with ports `clk`, `clk_disable`, `te`, and `clk_cg`. `te` is an active-high test enable that forces the clock on; it is tied low in RTL and is connected by DFT scan insertion. See CSS_Tech_8.|
 |[src/integration/rtl/caliptra_ss_includes.svh](../src/integration/rtl/caliptra_ss_includes.svh)|Modify the parameter `CPTRA_SS_ROM_SIZE_KB` to define the correct size of the MCU ROM in integrated design. No other parameters in this file are permitted to be modified. |
 
+Other file modifications that are explicitly permitted are defined in [SoC Integration Requirements](#soc-integration-requirements) or, in the context of CDC analysis, in [Known Issues](#known-issues).
+
 Subsystem builds define `css_mcu0_RV_PRIM_RST_MUX2_IMPL` as
 `caliptra_prim_rst_mux2` in `caliptra_ss_includes.svh`. The MCU RTL package depends
 on `caliptra_ss_top_defines` so this mapping is established before the wrapper is
@@ -279,7 +281,7 @@ insertion must connect the test enable of each technology clock gate.
 It is mandatory that any build processes used (e.g. simulation, lint, synthesis) define the Verilog macro `CALIPTRA_MODE_SUBSYSTEM`, as described in the [Caliptra Core Integration Specification](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraIntegrationSpecification.md). This ensures that Caliptra provides all Subsystem-related features and configuration. Example build scripts provided in the Caliptra Subsystem repository (such as [Makefile](../tools/scripts/Makefile)) demonstrate how this might be performed.
 
 ## Prohibited RTL modifications
-All other modifications to Caliptra Subsystem RTL are prohibited. Caliptra Subsystem must be integrated with the source code as-is. In case any filename collisions are encountered, integrators are advised to use a synthesis flow that permits standalone or out-of-context synthesis flows on Caliptra Subsystem. Integrators must not modify Caliptra Subsystem RTL filenames, module references, function names, or any other applicable code to resolve filename collisions.
+All modifications to Caliptra Subsystem RTL other than those explicitly mentioned above are prohibited. Caliptra Subsystem must be integrated with the source code as-is. In case any filename collisions are encountered, integrators are advised to use a synthesis flow that permits standalone or out-of-context synthesis flows on Caliptra Subsystem. Integrators must not modify Caliptra Subsystem RTL filenames, module references, function names, or any other applicable code to resolve filename collisions.
 
 ## Design Considerations
 
