@@ -938,7 +938,7 @@ package usb_combo_ral_pkg;
 
         virtual function void build();
             this.FIFO_SIZE = new("FIFO_SIZE");
-            this.FIFO_SIZE.configure(this, 32, 0, "RO", 1, 'h0, 1, 1, 0);
+            this.FIFO_SIZE.configure(this, 32, 0, "RO", 1, 'h40, 1, 1, 0);
         endfunction : build
     endclass : usb_combo__recovery__INDIRECT_FIFO_STATUS_3
 
@@ -952,7 +952,7 @@ package usb_combo_ral_pkg;
 
         virtual function void build();
             this.MAX_TRANSFER_SIZE = new("MAX_TRANSFER_SIZE");
-            this.MAX_TRANSFER_SIZE.configure(this, 32, 0, "RO", 1, 'h0, 1, 1, 0);
+            this.MAX_TRANSFER_SIZE.configure(this, 32, 0, "RO", 1, 'h40, 1, 1, 0);
         endfunction : build
     endclass : usb_combo__recovery__INDIRECT_FIFO_STATUS_4
 
@@ -1343,13 +1343,27 @@ package usb_combo_ral_pkg;
 
         virtual function void build();
             this.BESL_HW = new("BESL_HW");
-            this.BESL_HW.configure(this, 4, 0, "RW", 1, 'h0, 1, 1, 0);
+            this.BESL_HW.configure(this, 4, 0, "RO", 1, 'h0, 0, 1, 0);
             this.BESL_SW = new("BESL_SW");
             this.BESL_SW.configure(this, 4, 4, "RW", 0, 'h0, 1, 1, 0);
             this.RESERVED_HIGH = new("RESERVED_HIGH");
             this.RESERVED_HIGH.configure(this, 24, 8, "RW", 0, 'h0, 1, 1, 0);
         endfunction : build
     endclass : usb_combo__hub__LPM
+
+    // Reg - usb_combo.hub.DESCRIPTOR_MID
+    class usb_combo__hub__DESCRIPTOR_MID extends uvm_reg;
+        rand uvm_reg_field DATA;
+
+        function new(string name = "usb_combo__hub__DESCRIPTOR_MID");
+            super.new(name, 32, UVM_NO_COVERAGE);
+        endfunction : new
+
+        virtual function void build();
+            this.DATA = new("DATA");
+            this.DATA.configure(this, 32, 0, "RW", 0, 'h0, 1, 1, 0);
+        endfunction : build
+    endclass : usb_combo__hub__DESCRIPTOR_MID
 
     // Reg - usb_combo.hub.ULPIDEBUG
     class usb_combo__hub__ULPIDEBUG extends uvm_reg;
@@ -1359,6 +1373,7 @@ package usb_combo_ral_pkg;
         rand uvm_reg_field PHY_RDATA;
         rand uvm_reg_field PHY_RW;
         rand uvm_reg_field PHY_ACCESS;
+        rand uvm_reg_field RESERVED;
         rand uvm_reg_field PHY_MODE;
 
         function new(string name = "usb_combo__hub__ULPIDEBUG");
@@ -1378,6 +1393,8 @@ package usb_combo_ral_pkg;
             this.PHY_RW.configure(this, 1, 24, "RW", 0, 'h0, 1, 1, 0);
             this.PHY_ACCESS = new("PHY_ACCESS");
             this.PHY_ACCESS.configure(this, 1, 25, "RW", 1, 'h0, 1, 1, 0);
+            this.RESERVED = new("RESERVED");
+            this.RESERVED.configure(this, 5, 26, "RW", 0, 'h0, 1, 1, 0);
             this.PHY_MODE = new("PHY_MODE");
             this.PHY_MODE.configure(this, 1, 31, "RW", 0, 'h0, 1, 1, 0);
         endfunction : build
@@ -1404,6 +1421,7 @@ package usb_combo_ral_pkg;
         rand usb_combo__hub__DESCRIPTOR_LOW DESCRIPTOR_LOW;
         rand usb_combo__hub__CONTROL CONTROL;
         rand usb_combo__hub__LPM LPM;
+        rand usb_combo__hub__DESCRIPTOR_MID DESCRIPTOR_MID;
         rand usb_combo__hub__ULPIDEBUG ULPIDEBUG;
         rand usb_combo__hub__DESCRIPTOR_HIGH DESCRIPTOR_HIGH;
 
@@ -1427,6 +1445,11 @@ package usb_combo_ral_pkg;
 
             this.LPM.build();
             this.default_map.add_reg(this.LPM, 'h34);
+            this.DESCRIPTOR_MID = new("DESCRIPTOR_MID");
+            this.DESCRIPTOR_MID.configure(this);
+
+            this.DESCRIPTOR_MID.build();
+            this.default_map.add_reg(this.DESCRIPTOR_MID, 'h38);
             this.ULPIDEBUG = new("ULPIDEBUG");
             this.ULPIDEBUG.configure(this);
 

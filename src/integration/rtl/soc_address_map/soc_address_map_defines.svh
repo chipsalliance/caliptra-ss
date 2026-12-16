@@ -68,6 +68,7 @@
 `define SOC_USB_COMBO_HUB_DESCRIPTOR_LOW_END_ADDR                                                   (32'h2000102f)
 `define SOC_USB_COMBO_HUB_CONTROL                                                                   (32'h20001030)
 `define SOC_USB_COMBO_HUB_LPM                                                                       (32'h20001034)
+`define SOC_USB_COMBO_HUB_DESCRIPTOR_MID                                                            (32'h20001038)
 `define SOC_USB_COMBO_HUB_ULPIDEBUG                                                                 (32'h2000103c)
 `define SOC_USB_COMBO_HUB_DESCRIPTOR_HIGH_BASE_ADDR                                                 (32'h20001040)
 `define SOC_USB_COMBO_HUB_DESCRIPTOR_HIGH_END_ADDR                                                  (32'h2000130f)
