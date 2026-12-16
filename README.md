@@ -12,6 +12,7 @@ This branch contains Caliptra Subsystem **2.2.0**. See the [release notes](Relea
 [caliptra-ss](https://github.com/chipsalliance/caliptra-ss)<BR>
 [Caliptra Subsystem v2.0 Example Register Map](https://chipsalliance.github.io/caliptra-ss/v2_0/regs/?p=)<BR>
 [Caliptra Subsystem v2.1 Example Register Map](https://chipsalliance.github.io/caliptra-ss/v2_1/regs/?p=)<BR>
+[Caliptra Subsystem v2.2 Example Register Map](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=)<BR>
 [Caliptra Subsystem Example Register Map (main branch)](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=)<BR>
 
 ## **Release Consumption and Integration** ##
