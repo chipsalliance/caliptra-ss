@@ -66,7 +66,7 @@ jobs:
                    -o -name "*.py"                   \
                    -o -name "pr_timestamp"           \
                  \)                                  \
-                 ! -path "docs/coverage/*"           \
+                 ! -path "*docs/coverage/*"          \
                  ! -name "fixme_waivers.yml"         \
                  ! -path "*.github/workflows/*"      \
                  ! -path "*.git/*" |                 \
