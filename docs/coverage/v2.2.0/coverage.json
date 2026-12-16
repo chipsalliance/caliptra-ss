@@ -1,0 +1,229 @@
+{
+  "bench": "caliptra-ss",
+  "configuration": "Subsystem",
+  "exclusions": {
+    "errors": {},
+    "exclusion_warnings": 2909,
+    "files": [
+      {
+        "name": "aligned_caliptra_top_ss_mode_review.el",
+        "sha256": null
+      },
+      {
+        "name": "aligned_caliptra_top_ss_mode_tb_unr_fsm.el",
+        "sha256": null
+      },
+      {
+        "name": "aligned_caliptra_top_ss_mode_tb_unr_line_cond.el",
+        "sha256": null
+      },
+      {
+        "name": "aligned_caliptra_top_ss_mode_tb_unr_toggle.el",
+        "sha256": null
+      },
+      {
+        "name": "aligned_caliptra_top_ss_mode_tb_unr_branch.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_top_ss_mode_grp.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_top_tb_unr_fsm.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_top_tb_unr_line_cond.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_top_tb_unr_toggle.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_top_tb_unr_branch.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_lc_ctrl_v2p1.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_lc_ctrl_v2p2.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_fuse_ctrl_v2p2.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_i3c_v2p2.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_mcu_v2p1.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_mci_v2p2.el",
+        "sha256": null
+      },
+      {
+        "name": "caliptra_ss_mci_v2p2_toolscope.el",
+        "sha256": null
+      },
+      {
+        "name": "usb_hub_compound_2026_12_15_mod.el",
+        "sha256": null
+      },
+      {
+        "name": "usb_hub_ocp_recovery_2026_12_15.el",
+        "sha256": null
+      }
+    ],
+    "refreshed": false,
+    "warnings": {
+      "CMR-EIID": 90,
+      "LCA_FEATURES_ENABLED": 1,
+      "UCAPI-CSM": 180,
+      "UCAPI-DUP-TESTS": 105013,
+      "UCAPI-EL-EIBI": 1,
+      "UCAPI-EL-EIVI": 2,
+      "UCAPI-EL-ICI": 55,
+      "UCAPI-EL-ICV": 14,
+      "UCAPI-EL-INVBLK": 1,
+      "UCAPI-EL-INVINST": 6,
+      "UCAPI-EL-INVMQI": 2720,
+      "UCAPI-EL-INVSIG": 23,
+      "UCAPI-EL-MCM": 87,
+      "UCAPI-HIER-IUEIHCF": 2,
+      "UCAPI-MERGE-CCDF": 1,
+      "UCAPI-SNF": 1,
+      "UCAPI-TRM-TCDNF": 1
+    }
+  },
+  "functional": {
+    "instance": 96.29,
+    "type": 54.0,
+    "verification_plan": 75.49
+  },
+  "generated_utc": "2026-12-16T06:35:03+00:00",
+  "hierarchy": {
+    "children": [
+      {
+        "metrics": {
+          "ASSERT": 100.0,
+          "BRANCH": 98.0,
+          "FSM": 95.6,
+          "LINE": 98.59,
+          "SCORE": 97.34,
+          "TOGGLE": 95.99
+        },
+        "name": "caliptra_top_dut"
+      },
+      {
+        "metrics": {
+          "ASSERT": null,
+          "BRANCH": null,
+          "FSM": null,
+          "LINE": null,
+          "SCORE": 100.0,
+          "TOGGLE": 100.0
+        },
+        "name": "i3c"
+      },
+      {
+        "metrics": {
+          "ASSERT": null,
+          "BRANCH": 98.43,
+          "FSM": 100.0,
+          "LINE": 98.5,
+          "SCORE": 98.61,
+          "TOGGLE": 98.91
+        },
+        "name": "mci_top_i"
+      },
+      {
+        "metrics": {
+          "ASSERT": null,
+          "BRANCH": null,
+          "FSM": null,
+          "LINE": null,
+          "SCORE": 100.0,
+          "TOGGLE": 100.0
+        },
+        "name": "mcu_rom_i"
+      },
+      {
+        "metrics": {
+          "ASSERT": null,
+          "BRANCH": null,
+          "FSM": null,
+          "LINE": null,
+          "SCORE": 99.3,
+          "TOGGLE": 99.3
+        },
+        "name": "rvtop_wrapper"
+      },
+      {
+        "metrics": {
+          "ASSERT": null,
+          "BRANCH": 98.93,
+          "FSM": 100.0,
+          "LINE": 99.51,
+          "SCORE": 96.87,
+          "TOGGLE": 93.39
+        },
+        "name": "u_lc_ctrl"
+      },
+      {
+        "metrics": {
+          "ASSERT": null,
+          "BRANCH": 99.44,
+          "FSM": 100.0,
+          "LINE": 98.76,
+          "SCORE": 93.81,
+          "TOGGLE": 91.85
+        },
+        "name": "u_otp_ctrl"
+      },
+      {
+        "metrics": {
+          "ASSERT": 100.0,
+          "BRANCH": 86.39,
+          "FSM": 92.9,
+          "LINE": 93.32,
+          "SCORE": 88.23,
+          "TOGGLE": 78.87
+        },
+        "name": "usb_core_i"
+      }
+    ],
+    "metrics": {
+      "ASSERT": 100.0,
+      "BRANCH": 97.29,
+      "FSM": 95.03,
+      "LINE": 98.24,
+      "SCORE": 96.74,
+      "TOGGLE": 95.13
+    },
+    "name": "caliptra_ss_top"
+  },
+  "max_depth": 1,
+  "merged_inputs": 2,
+  "plan_sha256": null,
+  "project": "Caliptra",
+  "release": "v2.2.0",
+  "report_date": "2026-12-16 06:25:55",
+  "report_sha256": {
+    "dashboard.txt": "b64718b6ac6156bc2a9e92eb1b517c84a2b7b1e628a9fe7583d0d30673bcbcf5",
+    "hierarchy.txt": "278daeb873c157eaae544df155b518d7b750a876d1ae32c604043a86366b0b51"
+  },
+  "report_source": "published-nightly",
+  "revision": null,
+  "revision_evidence": "not-recorded",
+  "schema_version": 1,
+  "status": "release",
+  "tool_version": "Y-2026.03-SP1"
+}
