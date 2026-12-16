@@ -15,6 +15,8 @@
 class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_check_error;
   `uvm_object_utils(usb_ocp_peer_setup_retry_callback)
   localparam time SETUP_RETRY_GAP = 32us;
+  // Bounded deferral covering the modeled firmware's pre-arm SRAM writes.
+  localparam time WRITE_PREARM_OUT_DELAY = 5us;
   // USB 2.0 8.3.1/Table 8-1: ACK PID 0010 has complement 1101.
   localparam bit [3:0] ACK_PID_CHECK = 4'b1101;
   bit configured;
@@ -159,6 +161,17 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
       expected_error_armed = 0;
       pending_setup = packet.pid_name == svt_usb_packet::SETUP &&
         packet.device_address === address && packet.ept_num === 0;
+      // Hold the first vendor-write data-stage OUT until firmware has pre-armed
+      // EP0 OUT; a host may defer its next transaction (USB 2.0 8.5.1). An
+      // unarmed NAK would switch the host to PING (8.5.1.1) before arming.
+      if (service != null && service.request_mode == "write" &&
+          packet.pid_name === svt_usb_packet::OUT && packet.device_address === address &&
+          packet.ept_num === 0 && service.write_out_armed_ps == 0) begin
+        packet.inter_pkt_usb_20_diff_source_delay = usb_vip_cfg_builder::vip_ps(WRITE_PREARM_OUT_DELAY);
+        `uvm_info("OCP_PEER_WRITE",$sformatf(
+          "native=%0d deferred first data-stage OUT by %0t until EP0 OUT pre-arm",
+          service.native_id,WRITE_PREARM_OUT_DELAY),UVM_NONE)
+      end
       if (pending_setup) begin
         if (transaction == null)
           `uvm_fatal("OCP_SETUP_RETRY", "Peer SETUP lacks native transaction context")

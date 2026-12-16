@@ -391,6 +391,13 @@ class usb_ocp_peer_service_callback extends svt_usb_link_monitor_callback;
       write_status_data_seen = 0;
       if (write_tx_target && pkt.pid_name === svt_usb_packet::SETUP)
         `uvm_fatal("OCP_PEER_WRITE", "Unexpected DEV1 SETUP before vendor write STATUS completed")
+      // The deferred first OUT must meet an armed endpoint; otherwise an unarmed
+      // NAK moves the host to PING and the armed OUT/DATA1 proof cannot occur.
+      if (write_tx_target && pkt.pid_name === svt_usb_packet::OUT && clear_ps[1] == 0 &&
+          (write_out_armed_ps == 0 || write_token_eop_ps <= write_out_armed_ps))
+        `uvm_fatal("OCP_PEER_WRITE",$sformatf(
+          "First DEV1 data-stage OUT ended at_ps=%0d before EP0 OUT pre-arm (armed_ps=%0d)",
+          write_token_eop_ps,write_out_armed_ps))
       return;
     end
     if (!write_tx_target) return;
