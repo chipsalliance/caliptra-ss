@@ -21,6 +21,7 @@ USB streaming boot support, security hardening, and integration spec updates sin
 
 ### 2. I3C
 - Updated I3C to v1p6 with recovery FIFO/PEC, CCC, IBI, and reset/error-handling improvements
+- New MCI `HW_CAPABILITIES.STREAMING_BOOT_SELECT` resets to USB. For I3C or AXI streaming boot, MCU ROM must select I3C at boot.
 
 ### 3. Life Cycle Controller (LCC)
 - Exposed lifecycle state validity, volatile RAW-unlock success, and escalation/check interfaces
@@ -48,7 +49,6 @@ USB streaming boot support, security hardening, and integration spec updates sin
 ### Integration spec updates
 - Named integration/trademark requirements and exemption-request guidance
 - Clarified AXI USER isolation, USB access rules, clock/reset timing, CDC/RDC, and memory/fuse integration
-- Added MCU SRAM sink modport for SoC memory-wrapper integration
 
 ### Validation updates
 - Added USB hub/device/recovery/access-control, entropy, and boot-FSM tests

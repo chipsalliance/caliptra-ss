@@ -181,7 +181,7 @@ Caliptra owns the recovery interface (peripheral independent) and Caliptra is TH
 
 6. Fuse controller for provisioning Caliptra fuses -> IFP (In-field programmable) fusing is performed by MCU RT; SW partition fuses in fuse controller are managed by MCU (ROM or RT); Caliptra HW is responsible for reading the secret fuses (Caliptra ROM, MCU ROM or any other SOC ROM or any RT FW should NOT have access to read the secret fuses in production).
 7. Recovery stack must be implemented. Please refer to I3C and USB recovery section for more details and references.
-MCU has access to the OCP Recovery registers in I3C and USB. MCU uses this access to set initial placeholder values, such as `PROT_CAP`, `DEVICE_ID`, and `DEVICE_STATUS`, and to manage `DEVICE_STATUS` and `DEVICE_RESET`.
+MCU has access to the OCP Recovery registers in I3C and USB. Before Caliptra firmware is online, MCU sets initial placeholder values, such as `PROT_CAP`, `DEVICE_ID`, and `DEVICE_STATUS`. After Caliptra firmware is online, Caliptra owns the Recovery register updates to facilitate the Streaming Boot flow. MCU still handles `DEVICE_RESET` requests, and MCU reports fatal errors in `DEVICE_STATUS`.
 8. Supports silicon t0 boot to load and run required FW across chiplets.
 9. OCP recovery stack is implemented in Caliptra for Caliptra-subsystem-mode
 10. MCU SRAM (or part of the SRAM that is mapped for Code/Data execution) should be readable/writeable ONLY by Caliptra until Caliptra gives permission to MCU to use it.
@@ -363,8 +363,12 @@ sequenceDiagram
     USB-->>CP: Indicate activation request
     CP->>CP: Authenticate the image according to firmware policy
     CP->>USB: Acknowledge activation with a W1C write
-    CP->>USB: Publish result
-    CP->>CP: Activate according to firmware policy
+    alt Authentication fails
+        CP->>USB: Publish failure status
+    else Authentication passes
+        CP->>CP: Activate according to firmware policy
+        CP->>USB: Publish next-stage request or success
+    end
     RA->>USB: Poll recovery status
 ```
 
@@ -399,9 +403,8 @@ They do not imply identical physical base addresses, host protocols, optional
 commands, diagnostics, or access side effects. Both transports report an
 activation request when `RECOVERY_CTRL.ACTIVATE_REC_IMG` holds `0x0f`, and
 firmware acknowledges that request by writing `0x0f` to the field.
-USB does not enforce the MCU access subset of
-[architectural requirement 7](#caliptra-subsystem-architectural-requirements)
-in hardware. Every authorized identity, including MCU, has the same access to
+Neither transport enforces per-register ownership in hardware. Every
+authorized identity, including MCU, has the same access to
 all Recovery registers. This includes `INDIRECT_FIFO_DATA` reads, which remove
 image DWORDs, and `INDIRECT_FIFO_CTRL` writes. On USB, it also includes
 `CALIPTRA_CTRL` writes (see [Ownership and access](#ownership-and-access)).
@@ -538,7 +541,7 @@ SOC\_IFC includes a hardware-assist block that is capable of initiating DMA tran
 
 Caliptra arms transfers by populating a transaction descriptor to the AXI DMA CSR block via register writes over the internal AHB bus. Once armed, the DMA will autonomously issue AXI transactions to the SoC until the requested data movement is completed. The DMA uses an internal FIFO to buffer transfer data. For any transfer using AXI Writes (Write Route is not disabled), the DMA waits until sufficient data is available in the FIFO before initiating any AXI write requests.
 
-When arming the engine, Caliptra firmware is expected to have information about available AXI addresses that are legal for DMA usage. The DMA can facilitate transfer requests with 64-bit addresses. DMA AXI Manager logic automatically breaks larger transfer sizes into multiple valid AXI burst transfers (max 4KiB size), and legally traverses 4KiB address boundaries. The DMA AXI Manager supports a maximum transfer size of 1MiB in total. FIXED AXI bursts are allowed, to facilitate a FIFO-like operation on either read or write channels.
+When arming the engine, Caliptra firmware is expected to have information about available AXI addresses that are legal for DMA usage. The DMA can facilitate transfer requests with 64-bit addresses. DMA AXI Manager logic automatically breaks larger transfer sizes into multiple valid AXI burst transfers (max 4KiB size), and legally traverses 4KiB address boundaries. The DMA AXI Manager supports a maximum transfer size of 2 GiB in total. A transfer that uses the mailbox as its source or destination is limited to the mailbox size. A key release from the Key Vault must transfer exactly the configured key-release size. The DMA rejects a command that does not meet these limits. FIXED AXI bursts are allowed, to facilitate a FIFO-like operation on either read or write channels.
 
 ![](./images/Caliptra-AXI-DMA.png)
 
@@ -2077,7 +2080,7 @@ Use the matching `HUB_FIFO_WORDS` configuration in the RDL when determining the 
 
 | Policy group | Protected resources | Ownership / usage |
 |:-------------|:--------------------|:------------------|
-| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub, sets initial Recovery register values, and manages `DEVICE_RESET`; Caliptra DMA accesses Recovery registers and drains the recovery FIFO |
+| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub, sets initial Recovery register values, handles `DEVICE_RESET`, and reports fatal errors in `DEVICE_STATUS`; after Caliptra is online, Caliptra DMA updates the other Recovery registers and drains the recovery FIFO |
 | DEV1 | DEV1 CSR and DEV1 memory AXI interfaces | A designated SoC firmware agent owns DEV1; MCU access is optional |
 
 All identities in an allowlist receive the same filter-level read/write authorization across that group. The [integration requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering) specify which identities the SoC must authorize.
