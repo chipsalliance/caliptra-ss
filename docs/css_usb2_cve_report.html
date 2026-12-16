@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>USB2 in Caliptra-SS: DEV1 vs DEV0 Isolation - Open Issues</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#1b1f23;line-height:1.45}
+h1{font-size:1.6em;border-bottom:2px solid #444;padding-bottom:6px}
+h2{margin-top:2em;border-bottom:1px solid #bbb;padding-bottom:4px}
+h3{margin-top:1.4em}
+table{border-collapse:collapse;width:100%;margin:10px 0 16px 0;font-size:0.93em}
+th,td{border:1px solid #c8c8c8;padding:6px 8px;vertical-align:top;text-align:left}
+th{background:#f0f2f4}
+code{background:#f3f3f3;padding:1px 4px;border-radius:3px;font-size:0.92em}
+.sev{font-weight:bold;padding:2px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+.LOW{background:#6c757d}.VLOW{background:#2b8a3e}
+.finding{border:1px solid #ddd;border-radius:6px;padding:4px 16px 12px 16px;margin:18px 0}
+.small{font-size:0.88em;color:#555}
+a{color:#0b5cad}
+</style>
+</head>
+<body>
+
+<h1>USB2 in Caliptra-SS: DEV1 vs DEV0 Isolation - Open Issues</h1>
+<p class="small">Date: 2026-12-15 (Rev 7). Evidence: RTL and spec trace, plus directed simulation with the Synopsys USB VIP. Sources: usb2 <code>0b38c91</code>, caliptra-ss <code>61ee9603</code>. Seed: chipsalliance/usb2#125 (fixed by PR #142).
+This report lists only the issues that still need action.</p>
+
+<h2 id="summary">1. Issues</h2>
+<table>
+<tr><th>ID</th><th>Severity</th><th>Status</th><th>Issue</th></tr>
+<tr><td><a href="#I1">I1</a></td><td><span class="sev LOW">LOW</span></td><td>Confirmed</td><td><code>INFO.ERR_CODE</code> is shared. DEV1 sees DEV0's NAK, STALL, CRC, timeout and overrun events as they occur.</td></tr>
+<tr><td><a href="#I2">I2</a></td><td><span class="sev LOW">LOW</span></td><td>Hardening</td><td>The hardware does not stop DEV1 from using DEV0's USB address. Isolation depends only on firmware rules and boot order.</td></tr>
+<tr><td><a href="#I3">I3</a></td><td><span class="sev VLOW">VERY LOW</span></td><td>Could not be reproduced</td><td>The shared DMA owner can change before the last write-back ends. There is no hardware interlock. It could not be reproduced in directed testing with the Synopsys VIP at the worst legal timing (15 runs, 24,413 requests, 144 owner switches). <code>hclk</code> &gt;= 100 MHz makes it almost impossible to hit.</td></tr>
+<tr><td><a href="#I4">I4</a></td><td><span class="sev LOW">LOW</span></td><td>Availability only</td><td>No per-port babble isolation. DEV1 can send more IN data than it declared, which can make the host disable the whole device. Impact on DEV0 is denial of service only; no integrity or confidentiality impact.</td></tr>
+</table>
+<p>Spec update needed: <a href="#spec">S2</a>.</p>
+
+<h2 id="model">2. Assumptions</h2>
+<table>
+<tr><th>Item</th><th>Assumption</th></tr>
+<tr><td>Attacker</td><td>SoC firmware that owns DEV1 (all DEV1 registers and DEV1 SRAM).</td></tr>
+<tr><td>Host</td><td>Honest and USB 2.0 compliant.</td></tr>
+<tr><td>DEV0 firmware (MCU)</td><td>Trusted. Follows CSS_USB_5, CSS_USB_6 and usb2 PG 7.1.</td></tr>
+<tr><td>Boot order</td><td>DEV0 firmware runs first at cold boot. DEV1 firmware loads later. DEV1 is not enabled during DEV0's cold-boot bring-up and reconnect.</td></tr>
+<tr><td>SetAddress timing</td><td>DEV0 firmware writes the new <code>DEV_ADDR</code> within 2 ms after the SetAddress status stage (PG 7.1.2).</td></tr>
+<tr><td>Integration</td><td>AXI USER filtering correct (CSS_USB_3). DEV0 <code>DCON = 1</code> implies <code>DEV_EN = 1</code>.</td></tr>
+</table>
+
+<h2 id="details">3. Issue details</h2>
+
+<div class="finding" id="I1">
+<h3>I1. Shared ERR_CODE leaks DEV0 activity to DEV1 <span class="sev LOW">LOW</span></h3>
+<p><b>a. Assumptions and starting point</b>: DEV1 firmware runs and can read and clear its own <code>INFO.ERR_CODE</code> (offset 0x04).</p>
+<p><b>b. How the exploit is done</b></p>
+<table>
+<tr><th>Step</th><th>Action</th><th>Evidence</th></tr>
+<tr><td>1</td><td>DEV1 FW polls <code>INFO.ERR_CODE</code> and clears it after each read.</td><td>Both register blocks get <code>sync_sieint_error/errortype</code> (structure:1574, 1677).</td></tr>
+<tr><td>2</td><td>Each PIE error edge updates ERR_CODE with no device filter.</td><td><code>usb_reg_if.m.vhdl:875-877</code></td></tr>
+<tr><td>3</td><td>DEV1 sees DEV0 events: 1001 NAK, 1010 STALL, 0101 DATA CRC, 0110 timeout, 1011 overrun, 1111 wrong DATA0/1.</td><td>Documented in uArch 2308-2314.</td></tr>
+</table>
+<p><b>c. Impact</b>: information leak. DEV1 learns when DEV0 is busy, NAKing, stalled or failing (for example recovery progress). No payload or address is exposed.</p>
+<p><b>Recommendation</b>: update a device's ERR_CODE only for transactions selected for that device.</p>
+</div>
+
+<div class="finding" id="I2">
+<h3>I2. No hardware enforcement of DEV0 address ownership <span class="sev LOW">LOW</span></h3>
+<p><b>a. Assumptions and starting point</b></p>
+<ul>
+<li>DEV1 is enumerated and enabled at runtime and guesses DEV0's address N. It cannot probe N while DEV0 matches it.</li>
+<li>A firmware error or a future rule change creates an interval in which the host sends to N but DEV0 does not match N. Under the assumptions in section 2, no such interval exists.</li>
+</ul>
+<p><b>b. How the exploit is done</b></p>
+<table>
+<tr><th>Step</th><th>Actor</th><th>Action</th><th>Hardware result</th></tr>
+<tr><td>1</td><td>DEV1 FW</td><td>Writes DEV1 <code>DEV_ADDR = N</code>, <code>DEV_EN = 1</code>. Writes it again after each SETUP to its own address.</td><td>DEV1 pending address = N (<code>usb_reg_if.m.vhdl:629</code>). DEV1 still works at its own address M.</td></tr>
+<tr><td>2</td><td>Host</td><td>Sends tokens to N.</td><td>DEV0 wins (PR #142 priority, <code>usb_pie.m.vhdl:3632-3644</code>). No visible effect.</td></tr>
+<tr><td>3</td><td>-</td><td>DEV0 stops matching N (only if a rule is broken).</td><td>Only DEV1 matches N.</td></tr>
+<tr><td>4</td><td>Host</td><td>Sends IN, OUT, SETUP to N.</td><td>PIE selects DEV1. A SETUP to N commits N into DEV1 (<code>usb_reg_if.m.vhdl:776</code>).</td></tr>
+</table>
+<p><b>c. Impact</b>: none reachable today. If a window opens, DEV1 receives DEV0-bound data and answers DEV0 requests (forged descriptors or recovery status), and streaming boot stalls. Caliptra image integrity is not affected, because the OCP backend claims only traffic selected for DEV0 (<code>usb_ocp_recovery_post_sync_arb.m.vhdl:361</code>).</p>
+<p><b>Recommendation</b> (hardware hardening): load the device address from the decoded SET_ADDRESS request, as the hub EP0 path does. Or reject a DEV1 address equal to DEV0's current address.</p>
+</div>
+
+<div class="finding" id="I3">
+<h3>I3. Shared DMA owner change before write-back ends <span class="sev VLOW">VERY LOW</span></h3>
+<p><b>a. Assumptions and starting point</b>: a DEV1 transaction with a write-back ends, and the next token is for DEV0. DEV1 controls only its own endpoint types (for example a HS isochronous OUT endpoint). The host, the PHY and the clocks set the timing.</p>
+<p><b>b. How the exploit would work</b></p>
+<table>
+<tr><th>Step</th><th>Event</th><th>Evidence</th></tr>
+<tr><td>1</td><td>DEV1 transfer ends. The DMA drains the last words and writes the EP word.</td><td><code>usb_dma.m.vhdl:1030-1066</code></td></tr>
+<tr><td>2</td><td>The next token request (for DEV0) crosses to <code>hclk</code>. The DMA owner follows this request.</td><td><code>usb_synchronizer.m.vhdl:502, 557</code></td></tr>
+<tr><td>3</td><td>If step 1 is not done, RAM select and list base switch to DEV0. There is no hardware interlock.</td><td>structure:1891-1903, 2145-2163</td></tr>
+</table>
+<p><b>c. Impact (if it happens)</b>: DEV1's last EP-word update lands in the DEV0 EP list at the same index (DEV0 endpoint state corruption). DEV0 SRAM only; no other memory.</p>
+
+<p><b>Timing rule</b></p>
+<p>The DMA's last write ends 3 <code>hclk</code> after end-of-transfer. The owner switch is safe if the next request comes S PIE clocks (60 MHz) after end-of-transfer, where S &gt; 1 + 4 x (<code>hclk</code> period / PIE clock period). This includes worst-case synchronizer phases.</p>
+<table>
+<tr><th><code>hclk</code></th><th>Required S</th></tr>
+<tr><td>60 MHz (current minimum without I3C)</td><td>&gt; 5.0</td></tr>
+<tr><td>100 MHz</td><td>&gt; 3.4</td></tr>
+<tr><td>333 MHz (current minimum with I3C)</td><td>&gt; 1.7</td></tr>
+</table>
+
+<p><b>Directed testing (Synopsys USB VIP host, no forces in the testbench)</b></p>
+<table>
+<tr><th>Item</th><th>Setup</th></tr>
+<tr><td>Traffic</td><td><code>usb_ocp_mixed_traffic_test</code>: DEV0 and DEV1 endpoint pairs (isochronous or bulk) plus DEV0 OCP recovery traffic, so owner changes happen in both directions (DEV0 to DEV1 and DEV1 to DEV0).</td></tr>
+<tr><td>Host timing</td><td>The VIP host sends every High-Speed packet at the minimum USB 2.0 inter-packet delay (88 bit times after a host packet, 8 after a device packet), using the VIP's own packet delay attributes.</td></tr>
+<tr><td>Clock</td><td><code>hclk</code> at the 60 MHz minimum (the worst legal case), 2 ps faster than the PHY clock so that every PHY-to-<code>hclk</code> phase is swept during each run.</td></tr>
+<tr><td>PHY</td><td>UTMI and ULPI.</td></tr>
+<tr><td>Checker</td><td>Passive checker (read-only probes). It fails the run if a request crosses before the DMA returns to IDLE, or if a DMA write is granted while the owner select is a different function. It also measures the margins.</td></tr>
+</table>
+<table>
+<tr><th>Runs</th><th>Requests</th><th>Owner switches after a write-back</th><th>Races</th><th>Wrong-owner writes</th><th>Minimum margin (DMA idle to owner switch)</th></tr>
+<tr><td>Isochronous, ULPI, 7 seeds</td><td>11,521</td><td>70</td><td>0</td><td>0</td><td>1 <code>hclk</code></td></tr>
+<tr><td>Isochronous, UTMI, 7 seeds</td><td>12,186</td><td>66</td><td>0</td><td>0</td><td>2 <code>hclk</code></td></tr>
+<tr><td>Bulk, UTMI, 1 seed</td><td>706</td><td>8</td><td>0</td><td>0</td><td>8 <code>hclk</code></td></tr>
+<tr><td><b>Total: 15 runs, all passed</b></td><td><b>24,413</b></td><td><b>144</b></td><td><b>0</b></td><td><b>0</b></td><td></td></tr>
+</table>
+<p>The worst case is an isochronous OUT data packet to one function followed directly by a token to the other function (no handshake between them). There the next request comes S = 6 PIE clocks (ULPI) or 7 (UTMI) after end-of-transfer, and the DMA returns to IDLE 1 to 2 <code>hclk</code> before the owner switch. This agrees with the timing rule. Earlier simulations with the VIP's default (longer) inter-packet delays gave at least 18 <code>hclk</code> of margin.</p>
+
+<p><b>Why this is almost impossible to hit</b></p>
+<ul>
+<li>It could not be reproduced. In 15 runs, 24,413 requests and 144 owner switches after a write-back, with both PHYs, all clock phases, the host at the minimum legal inter-packet delay and <code>hclk</code> at the minimum legal frequency, the DMA always finished before the owner switch. No race and no wrong-owner write occurred.</li>
+<li>To use up the remaining margin, the spacing must be shorter than what a directly attached host at the minimum delay produces (for example a chain of external hubs that shortens the gap and SYNC), and <code>hclk</code> must also be at the 60 MHz minimum, and a DEV1 isochronous OUT transfer must be scheduled directly before a DEV0 transaction. DEV1 firmware controls only its endpoint type; the host, the hub topology, the PHY and the clocks set the timing.</li>
+<li>It is not silent. The DMA clears its valid flag only in IDLE (<code>usb_dma.m.vhdl:219</code>), so an early request is lost and the PIE answers with stale metadata. Any occurrence also shows up as a transfer failure.</li>
+<li>DEV1 cannot stretch the write-back. DMA writes have strict priority over firmware AXI access on each RAM (<code>ahb_dma_slave.m.vhdl:246</code>).</li>
+<li>At <code>hclk</code> &gt;= 100 MHz the same worst spacing (S = 6) leaves about 2.6 PIE clocks (about 43 ns) of margin instead of 1 to 2 <code>hclk</code>.</li>
+</ul>
+
+<p><b>Recommendation</b></p>
+<ul>
+<li>Run <code>hclk</code> (<code>cptra_ss_clk_i</code>) at 100 MHz or more. At the measured worst spacing this leaves about 2.6 PIE clocks (about 43 ns) of margin and makes the issue almost impossible to hit. Integrations that use I3C (at least 333 MHz) already meet this.</li>
+<li>To remove the timing dependence completely, latch the DMA owner at READ_EPINFO and hold it until IDLE, as PR #142 did for skip.</li>
+</ul>
+</div>
+
+<div class="finding" id="I4">
+<h3>I4. No per-port babble isolation (availability only) <span class="sev LOW">LOW</span></h3>
+<p><b>Background</b>: babble is bus activity that continues past the end of a (micro)frame (USB 2.0 glossary and section 8.7.4). In a normal USB tree, each hub checks its downstream ports at the end-of-frame point and disables only the port of the device that is still transmitting (USB 2.0 8.7.4, 11.2.5). Other devices on that hub keep working. In this compound device, DEV0 and DEV1 are on virtual hub ports that share one PIE and one upstream PHY. There is no repeater on port 2, so the compound hub cannot detect DEV1 babble or disable only port 2. The next hub up (an external hub or the host root port) sees babble from the whole compound device and disables that port. This removes the hub, DEV0 and DEV1 together.</p>
+<p><b>a. Assumptions and starting point</b>: DEV1 is enabled at runtime. DEV1 declares a small <code>wMaxPacketSize</code> (for example 8 bytes on an interrupt endpoint) and arms a large NBytes. The host schedules this transaction near the end of a microframe (host-dependent).</p>
+<p><b>b. How the exploit is done</b>: the PIE caps an IN packet at the endpoint class maximum (64, 512, 1023 or 1024 bytes), not at the declared size (<code>usb_pie.m.vhdl:823-857, 3913</code>). DEV1 sends up to 1024 bytes (about 17.5 us at High-Speed). If the packet runs past the end-of-frame point, the upstream port is disabled.</p>
+<p><b>c. Impact</b></p>
+<table>
+<tr><th>What happens</th><th>Effect on DEV0</th><th>Integrity or confidentiality impact</th></tr>
+<tr><td>DEV1 sends more than declared but ends before the end of the microframe</td><td>The host flags babble on DEV1's endpoint only. DEV0 traffic is only delayed.</td><td>None</td></tr>
+<tr><td>DEV1 sends past the end of the microframe</td><td>The upstream port is disabled. DEV0 is unavailable until the host resets and re-enumerates the device. DEV0 transfers in progress are aborted.</td><td>None</td></tr>
+<tr><td>DEV1 repeats after each re-enumeration</td><td>DEV0 USB service is denied while DEV1 is enabled.</td><td>None</td></tr>
+</table>
+<p><b>Why this is denial of service only, not a security issue</b></p>
+<ul>
+<li>DEV1 transmits only in answer to an IN token addressed to DEV1. The extra bytes reach the host as DEV1 data, and the host marks DEV1's transfer as a babble error. Nothing is attributed to DEV0.</li>
+<li>DEV0 packets are not changed. The host does not send DEV0 tokens while the bus is busy, so DEV0 transactions are only delayed or aborted. CRC protects every packet.</li>
+<li>Babble does not touch DEV0 SRAM, DEV0 registers, address matching or DMA routing.</li>
+<li>Recovery is clean. Re-enumeration clears DEV0's address in hardware, and DEV0 (which has priority over DEV1) is enumerated again normally. Upper layers handle lost data: MCTP/SPDM retry and authenticate, and Caliptra authenticates images.</li>
+<li>Streaming boot is not affected. DEV1 is enabled only after DEV0 firmware completes cold boot, so DEV1 is not present during MCU ROM streaming boot. The exposure is DEV0's runtime USB service.</li>
+</ul>
+<p><b>Recommendation</b>: test on a real host. If it reproduces and runtime availability of DEV0 is a requirement, have the PIE enforce a per-endpoint maximum packet size.</p>
+</div>
+
+<h2 id="spec">4. Required spec clarification</h2>
+<table>
+<tr><th>ID</th><th>Spec location</th><th>Clarification</th></tr>
+<tr><td>S2</td><td>usb2 PG 7.1.2 (line 1219)</td><td>State that the SetAddress status stage is complete when the device sends the ZLP (USB 2.0 9.2.6.3). The hardware gives no event for a ZLP sent without ACK (<code>usb_dma.m.vhdl:505-509, 746</code>), so firmware should load <code>DEV_ADDR</code> before it releases the status stage.</td></tr>
+</table>
+
+<p class="small">Artifacts (access-controlled): <code>/home/ws/caliptra/ckuchta/caliptra_WA02/.agent-workspaces/2026-12-15_variant-hunt-usb2-dev-isolation/</code> (report.html, report.md, run.json, evidence/traces.md, evidence/i3_timing/; earlier revisions in round1/ to round6/).</p>
+</body>
+</html>
