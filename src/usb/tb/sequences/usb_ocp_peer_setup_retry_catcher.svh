@@ -39,13 +39,16 @@ class usb_ocp_peer_setup_retry_catcher extends uvm_report_catcher;
       "register_fail:PROTOCOL TRANSACTOR:IN-LINE:packet_error_check_Dev%0d_EP0",
       control.address);
     message = get_message();
+    // Waive only the timeouts for the selected CRC-bad DATA0: after any later
+    // non-SOF host packet the silence window is closed and timeouts are real.
     if (get_client() == control.expected_reporter && get_id() == timeout_id &&
         service.wire_state == usb_ocp_peer_service_callback::WAIT_SILENCE &&
-        !service.badcrc_timeout_seen) begin
+        !service.silence_closed && !service.badcrc_timeout_seen) begin
       service.badcrc_timeout_seen = 1;
       set_id("OCP_PEER_BADCRC_EXPECTED_TIMEOUT");
     end else if (get_client() == link_reporter && !link_timeout_seen &&
         service.wire_state == usb_ocp_peer_service_callback::WAIT_SILENCE &&
+        !service.silence_closed &&
         get_id() == "register_fail:LINK 20 TIMING CHECKS:COMMON:tend_to_end_delay_check" &&
         uvm_is_match("*Response packet not received within the expiry of End to End Delay*",
                      message)) begin

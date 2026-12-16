@@ -184,6 +184,12 @@ class usb_ocp_base_test extends usb_base_test;
       cfg.peer_service.phy_if = cfg.phy_if;
       cfg.peer_service.request_mode = peer_request;
       cfg.peer_service.write_release_delay_ps = usb_time_ps(peer_write_release_us * 1us);
+      if (!uvm_config_db#(virtual usb_packet_memory_monitor_if)::get(
+            this,"","dev1_memory_monitor_vif",cfg.peer_service.sram_vif) ||
+          cfg.peer_service.sram_vif == null)
+        `uvm_fatal("OCP_SETUP_RETRY_GUARD", "Missing DEV1 packet-SRAM write monitor")
+      // The DEV1 packet SRAM is 64 bits wide; its port addresses 8-byte words.
+      cfg.peer_service.setup_sram_word = usb_ocp_firmware_base_seq::SETUP_BUFFER / 8;
     end
   endfunction
 

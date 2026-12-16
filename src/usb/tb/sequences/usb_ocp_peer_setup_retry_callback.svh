@@ -15,6 +15,8 @@
 class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_check_error;
   `uvm_object_utils(usb_ocp_peer_setup_retry_callback)
   localparam time SETUP_RETRY_GAP = 32us;
+  // Bounded deferral covering the modeled firmware's pre-arm SRAM writes.
+  localparam time WRITE_PREARM_OUT_DELAY = 5us;
   // USB 2.0 8.3.1/Table 8-1: ACK PID 0010 has complement 1101.
   localparam bit [3:0] ACK_PID_CHECK = 4'b1101;
   bit configured;
@@ -52,8 +54,10 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
 
   function void ocp_check_setup_context(svt_usb_transfer transfer, int unsigned attempt);
     bit context_ok;
-    context_ok = (transfer != null &&
-                  transfer.xfer_type == svt_usb_transfer::CONTROL_TRANSFER &&
+    if (transfer == null)
+      `uvm_fatal("OCP_SETUP_RETRY",$sformatf(
+        "Peer SETUP attempt=%0d has no native control transfer context",attempt))
+    context_ok = (transfer.xfer_type == svt_usb_transfer::CONTROL_TRANSFER &&
                   transfer.device_address === address && transfer.endpoint_number == 0);
     if (service != null && service.request_mode == "write") begin
       context_ok &=
@@ -157,6 +161,17 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
       expected_error_armed = 0;
       pending_setup = packet.pid_name == svt_usb_packet::SETUP &&
         packet.device_address === address && packet.ept_num === 0;
+      // Hold the first vendor-write data-stage OUT until firmware has pre-armed
+      // EP0 OUT; a host may defer its next transaction (USB 2.0 8.5.1). An
+      // unarmed NAK would switch the host to PING (8.5.1.1) before arming.
+      if (service != null && service.request_mode == "write" &&
+          packet.pid_name === svt_usb_packet::OUT && packet.device_address === address &&
+          packet.ept_num === 0 && service.write_out_armed_ps == 0) begin
+        packet.inter_pkt_usb_20_diff_source_delay = usb_vip_cfg_builder::vip_ps(WRITE_PREARM_OUT_DELAY);
+        `uvm_info("OCP_PEER_WRITE",$sformatf(
+          "native=%0d deferred first data-stage OUT by %0t until EP0 OUT pre-arm",
+          service.native_id,WRITE_PREARM_OUT_DELAY),UVM_NONE)
+      end
       if (pending_setup) begin
         if (transaction == null)
           `uvm_fatal("OCP_SETUP_RETRY", "Peer SETUP lacks native transaction context")
@@ -184,8 +199,12 @@ class usb_ocp_peer_setup_retry_callback extends svt_usb_protocol_20_host_rx_pid_
           if (drop || transaction.get_xact_type_val() !== svt_usb_types::SETUP_TRANSACTION)
             `uvm_fatal("OCP_PEER_WIRE", "Paired SETUP is dropped or lacks native SETUP context")
           service.ocp_configure_attempt(transfer.get_inst_id(),transaction_ix,setup_tokens);
-          if (setup_tokens == 2 && !ocp_is_replace_mode())
-            packet.inter_pkt_usb_20_diff_source_delay = service.ocp_get_retry_delay_ps();
+          if (setup_tokens == 2 && !ocp_is_replace_mode()) begin
+            if (!service.anchor_sof_seen)
+              packet.inter_pkt_usb_20_diff_source_delay = service.ocp_get_retry_delay_ps();
+            else
+              packet.inter_pkt_usb_20_same_source_delay = service.ocp_get_sof_retry_delay_ps();
+          end
         end else if (setup_tokens >= 2 && !immediate_retry) begin
           // Directed host backoff lets software service the original SETUP.
           // This tests correlation, not the minimum retry-latency boundary.

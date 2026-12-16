@@ -140,6 +140,21 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
     handled = 0;
   endtask
 
+  // Program the vendor-write data stage with SRAM writes only. usb_dma does not
+  // write back the EP0 OUT descriptor on SETUP receipt, so ACTIVE survives the
+  // identical retry SETUP while DEVCMDSTAT.SETUP keeps EP0 NAKing.
+  task ocp_configure_write_out_stage();
+    // Keep EP0 IN disarmed until the OUT data stage is received and verified.
+    write32(memory_target,endpoint_list_base()+8,
+            endpoint_entry(1'b0,1'b0,0,IN_BUFFER));
+    // Pre-fill OUT_BUFFER with a sentinel distinct from the expected payload.
+    write32(memory_target,OUT_BUFFER,32'hdead_beef);
+    write32(memory_target,OUT_BUFFER+4,32'hbeef_dead);
+    write32(memory_target,endpoint_list_base(),
+            endpoint_entry(1'b1,1'b0,8,OUT_BUFFER));
+    peer_service.ocp_record_write_out_arm();
+  endtask
+
   task ocp_service_peer_vendor_write();
     logic [31:0] command;
     logic [31:0] interrupts;
@@ -152,14 +167,19 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
         peer_service.write_out_sram_checked)
       `uvm_fatal("OCP_PEER_WRITE", "Unexpected DEV1 vendor control write service")
     ocp_write_csr("INTSTAT",ocp_get_mask("INTSTAT","EP0IN"));
-    // Keep EP0 IN disarmed until the OUT data stage is received and verified.
-    write32(memory_target,endpoint_list_base()+8,
-            endpoint_entry(1'b0,1'b0,0,IN_BUFFER));
-    // Pre-fill OUT_BUFFER with a sentinel distinct from the expected payload.
-    write32(memory_target,OUT_BUFFER,32'hdead_beef);
-    write32(memory_target,OUT_BUFFER+4,32'hbeef_dead);
-    write32(memory_target,endpoint_list_base(),
-            endpoint_entry(1'b1,1'b0,8,OUT_BUFFER));
+    // Re-arming would move the arm timestamp after the first data-stage OUT.
+    if (peer_service.write_out_armed_ps == 0) ocp_configure_write_out_stage();
+    // Keep SETUP pending until an armed OUT/DATA1 is NAKed; a later PING NAK
+    // alone does not show that SETUP gating rejected data (USB 2.0 8.5.1.1).
+    deadline = $time + ocp_cfg.control_transfer_timeout;
+    do begin
+      if (ocp_cfg.stop_requested === 1'b1)
+        `uvm_fatal("OCP_PEER_WRITE", "Teardown while waiting for an armed DEV1 EP0 OUT/DATA1 NAK")
+      if ($time >= deadline)
+        `uvm_fatal("OCP_PEER_WRITE", "No DEV1 OUT/DATA1 NAK after EP0 OUT arm and before SETUP W1C")
+      if (peer_service.write_armed_out_naks != 0) break;
+      #100ns;
+    end while (1);
     ocp_write_command(ocp_get_mask("DEVCMDSTAT","SETUP"));
     deadline = $time + ocp_cfg.control_transfer_timeout;
     do begin
@@ -399,6 +419,11 @@ class usb_ocp_firmware_base_seq extends usb_ocp_base_seq;
       if ((interrupts & ocp_get_mask("INTSTAT","DEV_INT")) != 0)
         ocp_write_csr("INTSTAT",ocp_get_mask("INTSTAT","DEV_INT"));
       ep0out = (interrupts & ocp_get_mask("INTSTAT","EP0OUT")) != 0;
+      // Arm the vendor-write data stage before the first data-stage OUT, while
+      // the selected SETUP is held, so that OUT/DATA1 meets an armed endpoint.
+      if (peer_service != null &&
+          peer_service.ocp_check_write_prearm_ready((command & ocp_get_mask("DEVCMDSTAT","SETUP")) != 0))
+        ocp_configure_write_out_stage();
       if (peer_service != null && peer_service.ocp_hold_enabled() && peer_service.ocp_service_active())
         ep0out = peer_service.ocp_check_hold_dispatch(poll_start_ps,
           (command & ocp_get_mask("DEVCMDSTAT","SETUP")) != 0,ep0out);
