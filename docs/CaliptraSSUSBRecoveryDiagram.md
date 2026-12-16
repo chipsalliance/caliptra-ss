@@ -446,12 +446,14 @@ sequenceDiagram
         FW->>USB: RECOVERY_STATUS=0x2 (Booting recovery image)
         FW->>FW: Process and authenticate recovery image stage
         FW->>USB: DMA write ACTIVATE_REC_IMG=0x0F (W1C), retain CMS and image selection
-        alt Authentication fails
+        break Authentication fails
             FW->>USB: Publish failure in RECOVERY_STATUS and DEVICE_STATUS
-        else Authentication passes
-            FW->>FW: Activate / restart through trust anchor and launch stage
-            FW->>USB: Publish next-stage request or success in RECOVERY_STATUS
+            Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)
+            USB-->>Agent: Failure status (RECOVERY_STATUS=0xC, 0xD, or 0xF)
+            Note over Agent: Recovery failed; the session does not reach final completion
         end
+        FW->>FW: Activate / restart through trust anchor and launch stage
+        FW->>USB: Publish next-stage request or success in RECOVERY_STATUS
         Note over USB: OCP Recovery EP0 remains responsive during activation / restart
         loop Poll within advertised max response time
             Agent->>USB: OCP IN: RECOVERY_STATUS (0x27) + DEVICE_STATUS (0x24)
