@@ -3,7 +3,7 @@
 </div>
 
 <h1 align="center"> Caliptra Subsystem Hardware Specification </h1>
-<h3 align="center"> Version 2.2.0-rc1 (Release Candidate) </h3>
+<h3 align="center"> Version 2.2.0 </h3>
 
 - [Scope](#scope)
   - [Document Version](#document-version)
@@ -151,6 +151,7 @@ This document defines technical specifications for a subsystem design utilizing 
 | Apr 30th, 2025  |   v1p0-rc1         | Initial release candidate of Caliptra Gen 2.0 Subsystem Documents.<br>Specifcations updated with:<br> - Updated details on component features (MCU mailbox, MCU trace buffer, MCI error aggregation, FC fuse zeroization)<br> - Details on design connectivity with top-level ports<br> - Port and register updates  |
 | Oct 12th, 2025  |   v2p1             | Final release of Caliptra Subsystem 2.1 |
 | Nov 13th, 2026  |   v2.2.0-rc1       | Release candidate documentation for Caliptra Subsystem 2.2.0; see the [release notes](../Release_Notes.md) for pinned dependencies and known issues. |
+| Dec 15th, 2026  |   v2.2.0           | Final release documentation for Caliptra Subsystem 2.2.0. |
 
 </div>
 
@@ -180,7 +181,7 @@ Caliptra owns the recovery interface (peripheral independent) and Caliptra is TH
 
 6. Fuse controller for provisioning Caliptra fuses -> IFP (In-field programmable) fusing is performed by MCU RT; SW partition fuses in fuse controller are managed by MCU (ROM or RT); Caliptra HW is responsible for reading the secret fuses (Caliptra ROM, MCU ROM or any other SOC ROM or any RT FW should NOT have access to read the secret fuses in production).
 7. Recovery stack must be implemented. Please refer to I3C and USB recovery section for more details and references.
-OCP Recovery registers implemented in I3C and USB must follow the security filtering requirements specified in the recovery implementation spec (eg. MCU can ONLY access subset of the recovery registers as defined by the recovery implementation).
+MCU has access to the OCP Recovery registers in I3C and USB. Before Caliptra firmware is online, MCU sets initial placeholder values, such as `PROT_CAP`, `DEVICE_ID`, and `DEVICE_STATUS`. After Caliptra firmware is online, Caliptra owns the Recovery register updates to facilitate the Streaming Boot flow. MCU still handles `DEVICE_RESET` requests, and MCU reports fatal errors in `DEVICE_STATUS`.
 8. Supports silicon t0 boot to load and run required FW across chiplets.
 9. OCP recovery stack is implemented in Caliptra for Caliptra-subsystem-mode
 10. MCU SRAM (or part of the SRAM that is mapped for Code/Data execution) should be readable/writeable ONLY by Caliptra until Caliptra gives permission to MCU to use it.
@@ -206,14 +207,11 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 - This widget should have accessibility in manufacturing and debug mode over JTAG (can be exposed using the same JTAG interface as Caliptra 1.0). Ensure through validation that no asset can be read using this widget in those modes.
 
 3. Expand manuf flow register to include UDS programming request steps
-4. SOC Key Release HW (Required for OCP Lock flow too) - 2.1 Note: Was implemented for OCP LOCK but didnt follow SOC KV implementation requirement below
+4. SoC Key Release HW for OCP L.O.C.K.
 
-- Separate SOC Key Vault must be implemented (it is a separate structure from the current Caliptra KV).
-- In at least one configuration, the SOC KV must be implemented as an SRAM that is external and configurable by the SOC OR or an internal configurable SOC KV structure. If this is achievable within the Caliptra 2.0 milestone, only one of these would be the chosen implementation and configuration. This will be a design decision based on effort & schedule.
-- If implemented as a SRAM, data written and read into the SOC KV SRAM is decrypted & encrypted so that SOC DFT or other side channels cannot exfilterate the data.
-- Caliptra FW will indicate to the SOC KV Release HW to release the key by supplying the key handle to read from.
-- Destination address to which the key must be written to is programmed by the Caliptra FW into AXI MGR DMA HW.
-- SOC KV must have the same attributes as Caliptra internal KV. Additionally, it must also have an attribute of read-once and clear.
+- Caliptra Core AXI DMA transfers the MEK from Key Vault slot 23 to the SoC destination specified by `cptra_ss_strap_key_release_base_addr_i`, with the size specified by `cptra_ss_strap_key_release_key_size_i`.
+- Key release is allowed only after Caliptra ROM sets `SS_OCP_LOCK_CTRL.LOCK_IN_PROGRESS`; the destination and size must match the strapped values. See [Caliptra Core Key Release](https://github.com/chipsalliance/caliptra-rtl/blob/main/docs/CaliptraHardwareSpecification.md#key-release).
+- A separate SoC Key Vault is not implemented inside Caliptra Subsystem. SoC-side key storage is the integrator's responsibility, including access control, DFT/side-channel protection, and read-once-and-clear semantics.
 
 ### Caliptra 2.2 HW requirements (Subsystem Support)
 
@@ -239,6 +237,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
    architecture, its ROM power-on KAT, and the write-once AHB lock.
 
 2. Shall upgrade ABR to the latest source (ABR 3.0)
+3. Shall include dual-core lockstep (DCLS) for the Caliptra Core VeeR EL2.
 
 ### Caliptra 2.0/2.1 HW requirements (Not subsystem related)
 
@@ -248,8 +247,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 ### Caliptra Potential Future HW Features
 
 1. Parity support on AXI-SUB & MGR
-2. Dual core lock step for VeeR EL2 on Caliptra core
-3. MCU VeeR Data caching
+2. MCU VeeR Data caching
 
 ### MCU HW requirements
 
@@ -272,7 +270,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 - **Note:** Because each SOC integration model is different, AXI interconnect is NOT implemented by the subsystem but subsystem must validate using an AXI interconnect VIP to ensure all the components operate per the flows documented in this specification.
 - For the VIP interconnect configuration, all subtractively decoded transactions are sent towards SoC. AXI interconnect & Subsystem is validated with the assumption that all of them are running on the same clock domain.
 
-2. To be documented: AXI-USERID requirements
+2. AXI USER identities, propagation, and access filtering must follow the [AXI interconnect integration requirements](CaliptraSSIntegrationSpecification.md#connecting-axi-interconnect).
 
 #### MCU SRAM
 
@@ -291,7 +289,7 @@ OCP Recovery registers implemented in I3C and USB must follow the security filte
 2. Spec 1.1.1 aligned, but only with optional features that are required per PCIe ECN # <>
 3. AXI Sub must be supported.
 4. UserID to MCU and Caliptra
-5. MCU access lock for I3C recovery and data (FIFO) registers until recovery flow is completed. In other words, MCU ROM must not impact the data flow into Recovery IFC registers.
+5. AXI USER filtering on the I3C AXI subordinate. When filtering is enabled, only the MCU and Caliptra DMA identities can access the I3C registers. I3C does not lock MCU out of the recovery registers. See [I3C AXI USER Filtering](CaliptraSSIntegrationSpecification.md#i3c-axi-user-filtering).
 Stretch Goal (Met in 2.0/2.1): DMA data payload back to destination (Caliptra)
 
 #### Fuse Controller
@@ -363,8 +361,14 @@ sequenceDiagram
     end
     RA->>USB: Request image activation
     USB-->>CP: Indicate activation request
-    CP->>CP: Authenticate and activate according to firmware policy
-    CP->>USB: Publish result and acknowledge activation with a W1C write
+    CP->>CP: Authenticate the image according to firmware policy
+    CP->>USB: Acknowledge activation with a W1C write
+    alt Authentication fails
+        CP->>USB: Publish failure status
+    else Authentication passes
+        CP->>CP: Activate according to firmware policy
+        CP->>USB: Publish next-stage request or success
+    end
     RA->>USB: Poll recovery status
 ```
 
@@ -377,6 +381,10 @@ Batch availability is not an activation request. Caliptra may drain batches
 before activation, but ROM and runtime firmware must wait for `image_activated`
 before processing the image, including authentication and activation. The host
 can request activation after the complete image has been transferred.
+On USB, `image_activated` shows only that the stored activation byte is `0x0f`.
+It does not show that the image is complete or that the host write completed
+without a STALL. Caliptra firmware must treat it as an untrusted request; see
+the [Caliptra firmware procedure](https://github.com/chipsalliance/usb2/blob/main/docs/USB2_Programmers_Guide.md#caliptra-firmware-drain-and-process-the-image).
 
 The selected USB and I3C Recovery interfaces provide Caliptra with common
 register offsets and the `payload_available` and `image_activated` indications.
@@ -395,6 +403,11 @@ They do not imply identical physical base addresses, host protocols, optional
 commands, diagnostics, or access side effects. Both transports report an
 activation request when `RECOVERY_CTRL.ACTIVATE_REC_IMG` holds `0x0f`, and
 firmware acknowledges that request by writing `0x0f` to the field.
+Neither transport enforces per-register ownership in hardware. Every
+authorized identity, including MCU, has the same access to
+all Recovery registers. This includes `INDIRECT_FIFO_DATA` reads, which remove
+image DWORDs, and `INDIRECT_FIFO_CTRL` writes. On USB, it also includes
+`CALIPTRA_CTRL` writes (see [Ownership and access](#ownership-and-access)).
 
 OCP Recovery v1.1 section 9.2 defines `RECOVERY_CTRL.ACTIVATE_REC_IMG` and
 `DEVICE_RESET.RESET_CTRL` as requests that the device clears. On USB, a
@@ -528,7 +541,7 @@ SOC\_IFC includes a hardware-assist block that is capable of initiating DMA tran
 
 Caliptra arms transfers by populating a transaction descriptor to the AXI DMA CSR block via register writes over the internal AHB bus. Once armed, the DMA will autonomously issue AXI transactions to the SoC until the requested data movement is completed. The DMA uses an internal FIFO to buffer transfer data. For any transfer using AXI Writes (Write Route is not disabled), the DMA waits until sufficient data is available in the FIFO before initiating any AXI write requests.
 
-When arming the engine, Caliptra firmware is expected to have information about available AXI addresses that are legal for DMA usage. The DMA can facilitate transfer requests with 64-bit addresses. DMA AXI Manager logic automatically breaks larger transfer sizes into multiple valid AXI burst transfers (max 4KiB size), and legally traverses 4KiB address boundaries. The DMA AXI Manager supports a maximum transfer size of 1MiB in total. FIXED AXI bursts are allowed, to facilitate a FIFO-like operation on either read or write channels.
+When arming the engine, Caliptra firmware is expected to have information about available AXI addresses that are legal for DMA usage. The DMA can facilitate transfer requests with 64-bit addresses. DMA AXI Manager logic automatically breaks larger transfer sizes into multiple valid AXI burst transfers (max 4KiB size), and legally traverses 4KiB address boundaries. The DMA AXI Manager supports a maximum transfer size of 2 GiB in total. A transfer that uses the mailbox as its source or destination is limited to the mailbox size. A key release from the Key Vault must transfer exactly the configured key-release size. The DMA rejects a command that does not meet these limits. FIXED AXI bursts are allowed, to facilitate a FIFO-like operation on either read or write channels.
 
 ![](./images/Caliptra-AXI-DMA.png)
 
@@ -572,6 +585,8 @@ Write routes always apply when an AXI write is requested and must be disabled ot
 The DMA block supports a special mode of operation that is intended for use in reading Firmware Image Payloads (for Streaming Boot) from the Recovery Interface, present in the Caliptra Subsystem. This operation mode relies on three key control signals: the payload\_available signal input from the recovery interface, the read\_fixed control bit, and the block\_size register (from the DMA control CSR block).
 
 This special mode of operation is only used for AXI Reads. To trigger the DMA to operate in this mode, Caliptra Firmware must program the block\_size register to a non-zero value that is a power-of-two. Caliptra Firmware must also program the read\_fixed control bit. Once the “go” bit is set, causing the DMA to begin operation, the DMA control logic will wait for the payload\_available input to trigger. When this occurs, the DMA controller issues a read that has a size equal to (or smaller) than the configured block\_size (the read may be smaller if required by AXI rules). This process repeats until the amount of data indicated in the byte\_size register has been transferred.
+
+The DMA treats payload\_available as a level signal. After a block read completes, the DMA issues the next block read if payload\_available is still asserted. The recovery interface deasserts payload\_available when the DMA drains the published payload. Integrators must ensure that this deassertion is visible to Caliptra before the AXI `RLAST` of the final DMA read burst that drains the current published payload. Otherwise, the DMA can issue a spurious AXI read request for the next payload before that payload is available. See CSS_Axi_14 in the [SoC Integration Requirements](CaliptraSSIntegrationSpecification.md#soc-integration-requirements).
 
 When programming an AXI to AXI transfer for a Streaming Boot Payload (e.g., to transfer an SoC Firmware manifest into an AXI-attached SRAM), firmware must also follow these rules:
 - Programmed value of block\_size must not exceed the largest legal AXI transaction size for a FIXED burst type. The DMA assist has a native data width of 4-bytes, so transaction size is restricted to 64-bytes due to the AXI specification limit of AxLEN == 15 for FIXED transactions.
@@ -1871,7 +1886,7 @@ MCI provides DMI access via MCU TAP and a DEBUG AXI USER address for debug acces
 
 #### MCI DMI
 
-**NOTE: DMI access to MBOX0/1 is not enabled in Caliptra 2.0. This will be enabled in future Caliptra versions**
+**NOTE: DMI access to MBOX0/1 is not supported in Caliptra Subsystem 2.2.0. Addresses 0x50-0x57 are reserved; access the MCU mailboxes over AXI instead.**
 ![](images/MCI-DMI-Interface.png)
 
 The DMI port on MCU is a dedicated interface that is controlled via the MCU TAP interface. MCI provides two services when it comes to DMI:
@@ -1916,14 +1931,14 @@ Illegal accesses will result in writes being dropped and reads returning 0.
 
 | Register Name | DMI Address | Access Type | Debug Locked Access | Debug Unlock Access |
 | :---- | :---- | :---- | :---- | :---- |
-| **NOT ENABLED IN 2.0** MBOX0\_DLEN | 0x50 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX0\_DOUT | 0x51 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX0\_STATUS | 0x52 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX0\_DIN | 0x53 | WO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_DLEN | 0x54 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_DOUT | 0x55 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_STATUS | 0x56 | RO | Yes |  |
-| **NOT ENABLED IN 2.0** MBOX1\_DIN | 0x57 | WO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_DLEN | 0x50 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_DOUT | 0x51 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_STATUS | 0x52 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX0\_DIN | 0x53 | WO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_DLEN | 0x54 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_DOUT | 0x55 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_STATUS | 0x56 | RO | Yes |  |
+| **NOT SUPPORTED IN 2.2.0** MBOX1\_DIN | 0x57 | WO | Yes |  |
 | MCU\_SRAM\_ADDR | 0x58 | RW |  | Yes |
 | MCU\_SRAM\_DATA | 0x59 | RW |  | Yes |
 | MCU\_TRACE\_STATUS | 0x5A | RO |  | Yes |
@@ -2067,7 +2082,7 @@ Use the matching `HUB_FIFO_WORDS` configuration in the RDL when determining the 
 
 | Policy group | Protected resources | Ownership / usage |
 |:-------------|:--------------------|:------------------|
-| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub; Caliptra DMA accesses Recovery registers and drains the recovery FIFO |
+| Combo | Combo AXI interface: DEV0 CSRs, Hub control/descriptor storage, and Recovery registers; DEV0 memory AXI interface | MCU owns DEV0 and Hub, sets initial Recovery register values, handles `DEVICE_RESET`, and reports fatal errors in `DEVICE_STATUS`; after Caliptra is online, Caliptra DMA updates the Recovery registers for initial discovery and manages the Streaming Boot flow through INDIRECT FIFO operations. |
 | DEV1 | DEV1 CSR and DEV1 memory AXI interfaces | A designated SoC firmware agent owns DEV1; MCU access is optional |
 
 All identities in an allowlist receive the same filter-level read/write authorization across that group. The [integration requirements](CaliptraSSIntegrationSpecification.md#axi-user-filtering) specify which identities the SoC must authorize.
