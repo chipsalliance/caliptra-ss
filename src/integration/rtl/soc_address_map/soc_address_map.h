@@ -533,6 +533,10 @@
 #define HUB_LPM_RESERVED_HIGH_LOW                                                                   (8)
 #define HUB_LPM_RESERVED_HIGH_MASK                                                                  (0xffffff00)
 #endif
+#define SOC_USB_COMBO_HUB_DESCRIPTOR_MID                                                            (0x20001038)
+#ifndef HUB_DESCRIPTOR_MID
+#define HUB_DESCRIPTOR_MID                                                                          (0x38)
+#endif
 #define SOC_USB_COMBO_HUB_ULPIDEBUG                                                                 (0x2000103c)
 #ifndef HUB_ULPIDEBUG
 #define HUB_ULPIDEBUG                                                                               (0x3c)
@@ -548,6 +552,8 @@
 #define HUB_ULPIDEBUG_PHY_RW_MASK                                                                   (0x1000000)
 #define HUB_ULPIDEBUG_PHY_ACCESS_LOW                                                                (25)
 #define HUB_ULPIDEBUG_PHY_ACCESS_MASK                                                               (0x2000000)
+#define HUB_ULPIDEBUG_RESERVED_LOW                                                                  (26)
+#define HUB_ULPIDEBUG_RESERVED_MASK                                                                 (0x7c000000)
 #define HUB_ULPIDEBUG_PHY_MODE_LOW                                                                  (31)
 #define HUB_ULPIDEBUG_PHY_MODE_MASK                                                                 (0x80000000)
 #endif

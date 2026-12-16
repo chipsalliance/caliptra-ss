@@ -481,6 +481,9 @@
 `define HUB_LPM_RESERVED_HIGH_LOW                                                                   (8)
 `define HUB_LPM_RESERVED_HIGH_MASK                                                                  (32'hffffff00)
 `endif
+`ifndef HUB_DESCRIPTOR_MID
+`define HUB_DESCRIPTOR_MID                                                                          (32'h38)
+`endif
 `ifndef HUB_ULPIDEBUG
 `define HUB_ULPIDEBUG                                                                               (32'h3c)
 `define HUB_ULPIDEBUG_PHY_ADDR_LOW                                                                  (0)
@@ -495,6 +498,8 @@
 `define HUB_ULPIDEBUG_PHY_RW_MASK                                                                   (32'h1000000)
 `define HUB_ULPIDEBUG_PHY_ACCESS_LOW                                                                (25)
 `define HUB_ULPIDEBUG_PHY_ACCESS_MASK                                                               (32'h2000000)
+`define HUB_ULPIDEBUG_RESERVED_LOW                                                                  (26)
+`define HUB_ULPIDEBUG_RESERVED_MASK                                                                 (32'h7c000000)
 `define HUB_ULPIDEBUG_PHY_MODE_LOW                                                                  (31)
 `define HUB_ULPIDEBUG_PHY_MODE_MASK                                                                 (32'h80000000)
 `endif
