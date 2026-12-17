@@ -2675,7 +2675,7 @@ To proceed after a breakpoint the SOC must write the `MCI_BOOTFSM_GO.go` registe
 Caliptra SS supports booting without a MCU ROM. To enable this configuration the SOC must:
 
 1. `cptra_ss_mcu_no_rom_config_i` set to 1
-2. `cptra_ss_strap_mci_soc_config_axi_user_i` set to a trusted user other than MCU
+2. `cptra_ss_strap_mci_soc_config_axi_user_i` set to a trusted user other than MCU; only this agent may access Caliptra directly while MCU is held in reset for bootstrap
 3. `cptra_ss_mcu_halt_status_i` connected to `cptra_ss_mcu_halt_status_o` ORed with SOC control
 4. `cptra_ss_mcu_halt_ack_i` connected to `cptra_ss_mcu_halt_ack_o` ORed with SOC control
 5. (optional) `cptra_ss_strap_mcu_reset_vector_i` set to known starting address in MCU SRAM
@@ -2690,7 +2690,7 @@ The expected boot sequence is:
   - When SOC agent sees `notif_cptra_mcu_reset_req_sts` set by Caliptra, SOC will see `cptra_ss_mcu_halt_req_o` asserted by MCI Boot FSM. SOC must assert `cptra_ss_mcu_halt_status_i` and `cptra_ss_mcu_halt_ack_i` back to MCI. When SOC sees `cptra_ss_mcu_halt_req_o` deassert SOC shall give full control of these signals back to MCU.
   - See [MCU Halt Ack Interface](#mcu-halt-ack-interface) for recommended connections.
 
-During step 5 MCU will be brought out of reset and start executing from MCU SRAM.
+During step 5 MCU will be brought out of reset and start executing from MCU SRAM. The SoC must revoke the trusted configuration agent's direct access to Caliptra when MCU reset is released; subsequent SoC requests must go through MCU.
 
 
 #### No Caliptra Core Config
@@ -3574,7 +3574,7 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_Axi_12        | USB, I3C              | Production parts must enforce an irrevocable AXI access policy using the supplied AXI USER filters and/or SoC AXI interconnect mapping/connectivity that removes all access paths from unauthorized accessors. See [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_Axi_13        | USB                   | The USB Combo (`cptra_ss_usb_combo_s_axi_if`) and DEV0 memory (`cptra_ss_usb_dev0_mem_s_axi_if`) AXI interfaces must be isolated from the general SoC fabric. Only MCU LSU and Caliptra DMA may have an access path to them. See [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_Axi_14        | I3C, USB              | The deassertion of the selected recovery `payload_available` input to Caliptra (`cptra_ss_i3c_recovery_payload_available_i` or `cptra_ss_usb_recovery_payload_available_i`) must be visible to Caliptra before the AXI `RLAST` of the final DMA read burst that drains the current published payload. This also applies to SoC logic that combines or replaces the indication (CSS_I3C_1). Otherwise, the DMA can issue a spurious AXI read request for the next payload before that payload is available. See [OCP Streaming Boot Payloads](CaliptraSSHardwareSpecification.md#ocp-streaming-boot-payloads). <br><br>Introduced in v2.2. | Functionality |
-| CSS_Axi_15        | Caliptra Core         | MCU must be the only AXI manager interface with direct access to the Caliptra AXI subordinate through the AXI interconnect (SoC agents must access Caliptra by making requests to MCU, which will communicate directly with Caliptra). <br><br>Introduced in v2.2. | Threat Model |
+| CSS_Axi_15        | Caliptra Core         | MCU must be the only AXI manager interface with direct access to the Caliptra AXI subordinate through the AXI interconnect; other SoC agents must make requests through MCU. The sole exception is [MCU No ROM Config](#mcu-no-rom-config): only the designated trusted SoC configuration agent identified by `cptra_ss_strap_mci_soc_config_axi_user_i` (CSS_Axi_8) may access Caliptra directly while MCU is held in reset for bootstrap. The SoC must revoke that direct access when MCU reset is released; no other SoC agent may use the exception. <br><br>Introduced in v2.2. | Threat Model |
 | CSS_USB_1         | USB                   | All USB AXI filtering inputs (`cptra_ss_usb_combo_enable_axi_user_filtering_i`, `cptra_ss_usb_dev1_enable_axi_user_filtering_i`, `cptra_ss_usb_combo_priv_axi_users_i`, `cptra_ss_usb_dev1_priv_axi_users_i`) shall follow the requirements in [AXI USER Filtering](#axi-user-filtering). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_USB_2         | USB                   | MCU LSU and Caliptra DMA shall be authorized Combo accessors. The designated SoC firmware owner shall be a DEV1 accessor; MCU LSU is an optional DEV1 accessor. See [AXI USER Filtering](#axi-user-filtering) for complete guidance. <br><br>Introduced in v2.2. | Functionality |
 | CSS_USB_3         | USB                   | [AXI Access Restrictions](#axi-access-restrictions) must be enforced on all four USB AXI interfaces. <br><br>Introduced in v2.2. | Threat Model |
