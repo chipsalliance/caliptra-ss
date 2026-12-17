@@ -1,0 +1,251 @@
+# docs: https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions
+
+name: Register Documentation
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: ["main"]
+
+jobs:
+  build:
+    name: Build
+
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          submodules: 'recursive'
+
+      - name: Install peakrdl
+        run: |
+          python3 -m pip install \
+              systemrdl-compiler==1.27.3 \
+              peakrdl-systemrdl==0.3.0 \
+              peakrdl-regblock==0.21.0 \
+              peakrdl-uvm==2.3.0 \
+              peakrdl-ipxact==3.4.3 \
+              peakrdl-html==2.10.1 \
+              peakrdl-cheader==1.0.0 \
+              peakrdl==1.1.0
+
+      - name: Generate docs
+        run: |
+          export CALIPTRA_SS_ROOT=$GITHUB_WORKSPACE
+          echo Running script
+          tools/scripts/gen_soc_regs.sh
+
+      - name: Stage documents
+        run: |
+          mkdir -p /tmp/pages-docs/main
+          cp -R src/integration/docs/soc_address_map_html /tmp/pages-docs/main/regs
+          find /tmp/pages-docs
+
+      - name: Upload artifacts for main
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages_main
+          path: /tmp/pages-docs/main
+
+      - name: Stage coverage snapshots
+        run: |
+          mkdir -p /tmp/pages-docs/coverage
+          printf '%s\n' 'Coverage snapshots are published here when available.' > /tmp/pages-docs/coverage/index.html
+          if [ -d docs/coverage ]; then
+            cp -R docs/coverage/. /tmp/pages-docs/coverage/
+          fi
+
+      - name: Upload coverage artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages_coverage
+          path: /tmp/pages-docs/coverage
+
+  build-2_0:
+    name: Build v2.0
+
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          submodules: 'recursive'
+          # This is the Gen2.0 v1.0 release patch branch...
+          ref: "patch_ss_v1p0"
+
+      - name: Install peakrdl
+        run: |
+          python3 -m pip install \
+              systemrdl-compiler==1.27.3 \
+              peakrdl-systemrdl==0.3.0 \
+              peakrdl-regblock==0.21.0 \
+              peakrdl-uvm==2.3.0 \
+              peakrdl-ipxact==3.4.3 \
+              peakrdl-html==2.10.1 \
+              peakrdl-cheader==1.0.0 \
+              peakrdl==1.1.0
+
+      - name: Generate docs
+        run: |
+          export CALIPTRA_SS_ROOT=$GITHUB_WORKSPACE
+          echo Running script
+          tools/scripts/gen_soc_regs.sh
+
+      - name: Stage documents
+        run: |
+          mkdir -p /tmp/pages-docs/v2_0
+          cp -R src/integration/docs/soc_address_map_html /tmp/pages-docs/v2_0/regs
+          find /tmp/pages-docs
+
+      - name: Upload artifacts for v2.0
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages_v2_0
+          path: /tmp/pages-docs/v2_0
+
+  build-2_1:
+    name: Build v2.1
+
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          submodules: 'recursive'
+          # This is the 2.1 release patch branch...
+          ref: "patch_ss_v2.1"
+
+      - name: Install peakrdl
+        run: |
+          python3 -m pip install \
+              systemrdl-compiler==1.27.3 \
+              peakrdl-systemrdl==0.3.0 \
+              peakrdl-regblock==0.21.0 \
+              peakrdl-uvm==2.3.0 \
+              peakrdl-ipxact==3.4.3 \
+              peakrdl-html==2.10.1 \
+              peakrdl-cheader==1.0.0 \
+              peakrdl==1.1.0
+
+      - name: Generate docs
+        run: |
+          export CALIPTRA_SS_ROOT=$GITHUB_WORKSPACE
+          echo Running script
+          tools/scripts/gen_soc_regs.sh
+
+      - name: Stage documents
+        run: |
+          mkdir -p /tmp/pages-docs/v2_1
+          cp -R src/integration/docs/soc_address_map_html /tmp/pages-docs/v2_1/regs
+          find /tmp/pages-docs
+
+      - name: Upload artifacts for v2.1
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages_v2_1
+          path: /tmp/pages-docs/v2_1
+
+  build-2_2:
+    name: Build v2.2
+
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          submodules: 'recursive'
+          ref: "patch_ss_v2.2"
+
+      - name: Install peakrdl
+        run: |
+          python3 -m pip install \
+              systemrdl-compiler==1.27.3 \
+              peakrdl-systemrdl==0.3.0 \
+              peakrdl-regblock==0.21.0 \
+              peakrdl-uvm==2.3.0 \
+              peakrdl-ipxact==3.4.3 \
+              peakrdl-html==2.10.1 \
+              peakrdl-cheader==1.0.0 \
+              peakrdl==1.1.0
+
+      - name: Generate docs
+        run: |
+          export CALIPTRA_SS_ROOT=$GITHUB_WORKSPACE
+          echo Running script
+          tools/scripts/gen_soc_regs.sh
+
+      - name: Stage documents
+        run: |
+          mkdir -p /tmp/pages-docs/v2_2
+          cp -R src/integration/docs/soc_address_map_html /tmp/pages-docs/v2_2/regs
+          find /tmp/pages-docs
+
+      - name: Upload artifacts for v2.2
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages_v2_2
+          path: /tmp/pages-docs/v2_2
+
+  deploy:
+    name: Deploy
+    needs: [build, build-2_0, build-2_1, build-2_2]
+    if: github.event_name == 'push'
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download main artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pages_main
+          path: /tmp/pages-docs/main
+
+      - name: Download v2.0 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pages_v2_0
+          path: /tmp/pages-docs/v2_0
+
+      - name: Download v2.1 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pages_v2_1
+          path: /tmp/pages-docs/v2_1
+
+      - name: Download v2.2 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pages_v2_2
+          path: /tmp/pages-docs/v2_2
+
+      - name: Download coverage artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pages_coverage
+          path: /tmp/pages-docs/coverage
+
+      - name: Generate GitHub Pages artifacts
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: /tmp/pages-docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
