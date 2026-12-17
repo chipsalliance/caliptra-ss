@@ -8,8 +8,8 @@ on:
 
 jobs:
 
-  dvsim-run:
-    name: DVSIM run
+  dvsim-spi-host:
+    name: DVSIM (spi_host)
     runs-on: [caliptra-ss]
 
     steps:
@@ -26,15 +26,67 @@ jobs:
             --quiet \
             --command true
 
-      - name: Run tests
+      - name: Run SPI host tests
         env:
-          ## UPDATE DVSIM COMMAND, like : dvsim src/uart/dv/uart_sim_cfg.hjson -t vcs -i all --cov
-          DVSIM_CMD: dvsim --version
+          DVSIM_CMD: dvsim src/spi_host/dv/spi_host_sim_cfg.hjson -i all --cov
         run: |
           nix develop .#caliptra-dvsim \
             --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
             --command bash -c '
+              set -euo pipefail
               export PATH=/usr/bin:/bin:$PATH
-              $DVSIM_CMD
+              $DVSIM_CMD --scratch-root "$PWD/scratch"
             '
+
+      - name: Upload DVSim logs and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dvsim-spi-host-nightly-reports
+          if-no-files-found: ignore
+          path: |
+            scratch/**/cov_report/**
+            scratch/**/*.log
+            scratch/**/reports/**
+
+  dvsim-uart:
+    name: DVSIM (uart)
+    runs-on: [caliptra-ss]
+
+    steps:
+      - name: Setup repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Nix environment
+        run: |
+          nix flake update --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl"
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --quiet \
+            --command true
+
+      - name: Run UART tests
+        env:
+          DVSIM_CMD: dvsim src/uart/dv/uart_sim_cfg.hjson -t vcs -i all --cov
+        run: |
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --command bash -c '
+              set -euo pipefail
+              export PATH=/usr/bin:/bin:$PATH
+              $DVSIM_CMD --scratch-root "$PWD/scratch"
+            '
+
+      - name: Upload DVSim logs and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dvsim-uart-nightly-reports
+          if-no-files-found: ignore
+          path: |
+            scratch/**/cov_report/**
+            scratch/**/*.log
+            scratch/**/reports/**
 
