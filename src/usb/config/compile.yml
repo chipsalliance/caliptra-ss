@@ -201,6 +201,8 @@ targets:
   dpi_compile:
     files:
       - $COMPILE_ROOT/tb/dpi/usb_hub_image_access.c
+  sim:
+    post_exec: 'if [[ -f ./cm.log ]]; then rm ./cm.log; else echo "Did not find cm.log"; fi'
 global:
   tool:
     vcs:
@@ -220,6 +222,8 @@ global:
         - +define+AVERY_AXI_INTERCONNECT
         - +define+AVERY_AXI_USER
         - +define+AVERY_NAMED_CONSTRUCTOR
+        # Uncomment and rebuild to emit usb_<manager>_intf.txt native AXI channel dumps.
+        #- +define+CALIPTRA_SS_AXI_INTF_TRACK
         - +define+AAXI_MAX_DATA_WIDTH=32
         - +define+AAXI_MAX_ADDR_WIDTH=64
         - +define+AAXI_MAX_ID_WIDTH=5
@@ -242,8 +246,10 @@ global:
         - '-suppress=SIMU-RESOLUTION,DRTZ'
       sim:
         - '+vpi'
-        # Enable SVT debug automation: activates protocol, link, and physical
-        # trace files (svt_debug.transcript, svt_debug.out) on every USB sim run.
+        # Opt in per run to Avery transaction trackers or USB VIP layer traces.
+        #- '+usb_axi_track'
+        #- '+usb_vip_trace'
+        # VIP debug automation also redirects UVM output to svt_debug.transcript.
         # Config properties enable_prot_tracing, enable_link_tracing, and
         # enable_phys_tracing gate which layers are written.
         #- '+svt_debug_opts'
