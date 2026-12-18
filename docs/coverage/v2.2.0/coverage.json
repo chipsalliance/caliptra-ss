@@ -87,7 +87,7 @@
       "CMR-EIID": 90,
       "LCA_FEATURES_ENABLED": 1,
       "UCAPI-CSM": 180,
-      "UCAPI-DUP-TESTS": 105013,
+      "UCAPI-DUP-TESTS": 109182,
       "UCAPI-EL-EIBI": 1,
       "UCAPI-EL-EIVI": 2,
       "UCAPI-EL-ICI": 55,
@@ -104,20 +104,20 @@
     }
   },
   "functional": {
-    "instance": 96.29,
-    "type": 54.0,
-    "verification_plan": 75.49
+    "instance": 96.39,
+    "type": 57.9,
+    "verification_plan": 77.44
   },
-  "generated_utc": "2026-12-16T06:35:03+00:00",
+  "generated_utc": "2026-12-18T04:38:36+00:00",
   "hierarchy": {
     "children": [
       {
         "metrics": {
           "ASSERT": 100.0,
           "BRANCH": 98.0,
-          "FSM": 95.6,
+          "FSM": 95.88,
           "LINE": 98.59,
-          "SCORE": 97.34,
+          "SCORE": 97.39,
           "TOGGLE": 95.99
         },
         "name": "caliptra_top_dut"
@@ -136,11 +136,11 @@
       {
         "metrics": {
           "ASSERT": null,
-          "BRANCH": 98.43,
+          "BRANCH": 98.47,
           "FSM": 100.0,
-          "LINE": 98.5,
-          "SCORE": 98.61,
-          "TOGGLE": 98.91
+          "LINE": 98.53,
+          "SCORE": 98.92,
+          "TOGGLE": 99.05
         },
         "name": "mci_top_i"
       },
@@ -172,8 +172,8 @@
           "BRANCH": 98.93,
           "FSM": 100.0,
           "LINE": 99.51,
-          "SCORE": 96.87,
-          "TOGGLE": 93.39
+          "SCORE": 96.88,
+          "TOGGLE": 93.45
         },
         "name": "u_lc_ctrl"
       },
@@ -191,22 +191,22 @@
       {
         "metrics": {
           "ASSERT": 100.0,
-          "BRANCH": 86.39,
-          "FSM": 92.9,
-          "LINE": 93.32,
-          "SCORE": 88.23,
-          "TOGGLE": 78.87
+          "BRANCH": 93.41,
+          "FSM": 93.94,
+          "LINE": 96.71,
+          "SCORE": 90.61,
+          "TOGGLE": 79.72
         },
         "name": "usb_core_i"
       }
     ],
     "metrics": {
       "ASSERT": 100.0,
-      "BRANCH": 97.29,
-      "FSM": 95.03,
-      "LINE": 98.24,
-      "SCORE": 96.74,
-      "TOGGLE": 95.13
+      "BRANCH": 97.75,
+      "FSM": 95.49,
+      "LINE": 98.46,
+      "SCORE": 96.97,
+      "TOGGLE": 95.17
     },
     "name": "caliptra_ss_top"
   },
@@ -215,10 +215,10 @@
   "plan_sha256": null,
   "project": "Caliptra",
   "release": "v2.2.0",
-  "report_date": "2026-12-16 06:25:55",
+  "report_date": "2026-12-18 03:08:34",
   "report_sha256": {
-    "dashboard.txt": "b64718b6ac6156bc2a9e92eb1b517c84a2b7b1e628a9fe7583d0d30673bcbcf5",
-    "hierarchy.txt": "278daeb873c157eaae544df155b518d7b750a876d1ae32c604043a86366b0b51"
+    "dashboard.txt": "a53f75b8360f7cbe24460fd3bcd6257fdf384628e2bf320ef3033f04d76d139b",
+    "hierarchy.txt": "af1eb7c634cd8cc864123b0656233b0500a1a9aca0df8bc2eb2bc9d65957f0b2"
   },
   "report_source": "published-nightly",
   "revision": null,
