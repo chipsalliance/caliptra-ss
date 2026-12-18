@@ -103,7 +103,7 @@ module caliptra_ss_uart_core (
                           allzero_err ? allzero_cnt_q + 5'd1 :
                           allzero_cnt_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni)        allzero_cnt_q <= '0;
     else if (rx_enable) allzero_cnt_q <= allzero_cnt_d;
   end
@@ -120,7 +120,7 @@ module caliptra_ss_uart_core (
     endcase
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) break_st_q <= BRK_CHK;
     else begin
       unique case (break_st_q)
@@ -164,7 +164,7 @@ module caliptra_ss_uart_core (
   //      Fin * (NCO/2**NcoWidth)
   logic   [NcoWidth:0]     nco_sum_q; // extra bit to get the carry
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       nco_sum_q <= 17'h0;
     end else if (tx_enable || rx_enable) begin
@@ -213,7 +213,7 @@ module caliptra_ss_uart_core (
   );
 
   assign tx = line_loopback ? rx : tx_out_q ;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       tx_out_q <= 1'b1;
     end else if (ovrd_tx_en) begin
@@ -244,7 +244,7 @@ module caliptra_ss_uart_core (
   // in UART to ignore brief noise spikes
   logic   rx_sync_q1, rx_sync_q2, rx_in_mx, rx_in_maj;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       rx_sync_q1 <= 1'b1;
       rx_sync_q2 <= 1'b1;
@@ -300,7 +300,7 @@ module caliptra_ss_uart_core (
     .err_o   ()
   );
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni)            rx_val_q <= 16'h0;
     else if (tick_baud_x16) rx_val_q <= {rx_val_q[14:0], rx_in};
   end
@@ -325,7 +325,7 @@ module caliptra_ss_uart_core (
 
   assign event_tx_done = ~tx_fifo_rvalid & ~tx_uart_idle_q & tx_uart_idle;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       tx_uart_idle_q       <= 1'b1;
     end else begin
@@ -377,7 +377,7 @@ module caliptra_ss_uart_core (
 
   assign event_rx_timeout = (rx_timeout_count_q == uart_rxto_val) & uart_rxto_en;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       rx_timeout_count_q   <= 24'd0;
       rx_fifo_depth_prev_q <= '0;

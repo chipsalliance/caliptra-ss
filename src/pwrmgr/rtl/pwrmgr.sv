@@ -174,7 +174,7 @@ module pwrmgr
           u_fsm.state_q == FastPwrStateActive |-> ##4 pwr_rst_o.rst_lc_req == 2'b11,
           clk_i, !rst_ni)
 
-  always_ff @(posedge clk_lc or negedge rst_lc_n) begin
+  always_ff @(posedge clk_lc) begin
     if (!rst_lc_n) begin
       esc_rst_req_q <= '0;
     end else if (esc_rst_req_d) begin
@@ -209,7 +209,7 @@ module pwrmgr
     .q_o(esc_timeout_lc_d)
   );
 
-  always_ff @(posedge clk_lc or negedge rst_lc_n) begin
+  always_ff @(posedge clk_lc) begin
     if (!rst_lc_n) begin
       esc_timeout_lc_q <= '0;
     end else if (esc_timeout_lc_d) begin
@@ -333,7 +333,7 @@ module pwrmgr
   assign hw2reg.control.low_power_hint.d = 1'b0;
   assign hw2reg.control.low_power_hint.de = clr_hint;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       lowpwr_cfg_wen <= 1'b1;
     end else if (!lowpwr_cfg_wen && (clr_cfg_lock || wkup)) begin
@@ -712,7 +712,7 @@ module pwrmgr
   assign effective_rst_n = clk_lc_i && rst_ni;
 
   logic [31:0] cnt;
-  always_ff @(posedge clk_i or negedge effective_rst_n) begin
+  always_ff @(posedge clk_i) begin
     if (!effective_rst_n) begin
       cnt <= '0;
     end else begin

@@ -1335,7 +1335,7 @@ block-beta
     class ROM_SELECT,NO_ROM_CORNER junction
 ```
 
-The reset-entry arrow applies to every state, including BOOT\_ERROR. `mci_pwrgood = 0` asynchronously resets the FSM to BOOT\_IDLE; `warm_reset` returns it to BOOT\_IDLE on a clock edge.
+The reset-entry arrow applies to every state, including BOOT\_ERROR. `mci_pwrgood = 0` resets the FSM to BOOT\_IDLE on a clock edge; `warm_reset` also returns it to BOOT\_IDLE on a clock edge.
 
 | State | Output actions |
 | --- | --- |
@@ -1358,9 +1358,9 @@ The reset-entry arrow applies to every state, including BOOT\_ERROR. `mci_pwrgoo
 | --- | --- |
 | `reset_ready*` | `min_mcu_rst_count_elapsed && mcu_sram_fw_exec_region_lock` |
 | `from_mcu_reset*` | `boot_fsm_prev == BOOT_RST_MCU`; `!from_mcu_reset*` means the comparison is false |
-| `Warm / power-good reset*` | Global reset entry: `warm_reset` forces idle on a clock edge, or `mci_pwrgood = 0` asynchronously resets the FSM |
+| `Warm / power-good reset*` | Global reset entry: `warm_reset` or `mci_pwrgood = 0` forces idle on a clock edge |
 | `Bad FSM register value*` | The state register contains an unused encoding; selects BOOT\_ERROR unless overridden by reset |
-| `warm_reset` | Active-high, synchronized and delayed indication of active-low `cptra_ss_rst_b_i` (`mci_rst_b` inside MCI) |
+| `warm_reset` | Active-high indication of active-low `cptra_ss_rst_b_i` (`warm_reset = ~mci_rst_b` inside MCI) |
 
 #### CSS-BootFSM Glitch Protection
 

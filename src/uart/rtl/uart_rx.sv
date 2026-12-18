@@ -34,7 +34,7 @@ module caliptra_ss_uart_rx (
   assign tick_baud = tick_baud_q;
   assign idle      = idle_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       sreg_q      <= 11'h0;
       bit_cnt_q   <= 4'h0;
@@ -89,7 +89,7 @@ module caliptra_ss_uart_rx (
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) rx_valid_q <= 1'b0;
     else         rx_valid_q <= tick_baud_q & (bit_cnt_q == 4'h1);
 

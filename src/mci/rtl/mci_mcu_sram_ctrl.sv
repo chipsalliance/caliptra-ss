@@ -183,7 +183,7 @@ assign mcu_sram_dmi_data_rd_req = mcu_sram_dmi_data_req && ~dmi_uncore_wr_en ;
 assign mcu_sram_dmi_req = mcu_sram_dmi_data_wr_req | mcu_sram_dmi_data_rd_req;
 
 // DMI ADDR Reg
-always_ff @ (posedge clk or negedge mci_pwrgood) begin
+always_ff @ (posedge clk) begin
     if(!mci_pwrgood) begin
         mcu_sram_dmi_addr_reg <= '0;
     end
@@ -195,7 +195,7 @@ always_ff @ (posedge clk or negedge mci_pwrgood) begin
 end
 
 // DMI Read regs
-always_ff @ (posedge clk or negedge mci_pwrgood) begin
+always_ff @ (posedge clk) begin
     if(!mci_pwrgood) begin
         mcu_sram_dmi_addr_wr_req_f <= '0;
         mcu_sram_dmi_data_reg <= '0;
@@ -280,7 +280,7 @@ assign prot_region_filter_error   = prot_region_req & ~prot_region_filter_succes
 // because when cleared MCU could still be executing
 // from MCU SRAM. We need to make sure MCU is in reset
 // before we switch access from MCU -> Caliptra
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if(!rst_b) begin
         fw_exec_region_mcu_access <= '0;
     end
@@ -344,7 +344,7 @@ assign mcu_sram_rmw_write_req = mcu_sram_rmw_req & mcu_sram_req_second_cycle & ~
 //  1: Read req
 //  2: RMW req 
 // Since it takes 1 clock cycles to read the data
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if(!rst_b) begin
         mcu_sram_req_second_cycle <= '0;
     end

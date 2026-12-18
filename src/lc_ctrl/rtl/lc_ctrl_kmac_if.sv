@@ -84,7 +84,7 @@ module lc_ctrl_kmac_if
   };
 
   // Hashed Token Register Running on LC Clock
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_lc_regs
+  always_ff @(posedge clk_i) begin : p_lc_regs
     if (!rst_ni) begin
         token_hash_ack_q <= 1'b0;
         token_hash_err_q <= 1'b0;
@@ -203,7 +203,7 @@ module lc_ctrl_kmac_if
 
   `CALIPTRA_PRIM_FLOP_SPARSE_FSM(u_state_regs, state_d, state_q, state_e, FirstSt, clk_kmac_i, rst_kmac_ni)
 
-  always_ff @(posedge clk_kmac_i or negedge rst_kmac_ni) begin : p_kmac_fsm_err
+  always_ff @(posedge clk_kmac_i) begin : p_kmac_fsm_err
     if (!rst_kmac_ni) begin
       kmac_fsm_err_q <= 1'b0;
     end else begin

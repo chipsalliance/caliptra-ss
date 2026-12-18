@@ -66,7 +66,7 @@ module tlul_adapter_host
     logic [ReqNumW-1:0] source_d;
     logic [ReqNumW-1:0] source_q;
 
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         source_q <= '0;
       end else begin
@@ -128,7 +128,7 @@ module tlul_adapter_host
   );
 
   logic intg_err_q;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       intg_err_q <= '0;
     end else if (intg_err) begin
@@ -174,7 +174,7 @@ module tlul_adapter_host
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       outstanding_reqs_q <= '0;
     end else begin

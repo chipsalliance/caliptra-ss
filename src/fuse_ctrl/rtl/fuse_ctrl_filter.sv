@@ -75,7 +75,7 @@ assign fuse_addr              = 32'(dai_addr_i);
 assign caliptra_secret_access = (fuse_addr >= CALIPTRA_SECRET_ACCESS_LOWER_ADDR) &&
                                 (fuse_addr <= CALIPTRA_SECRET_ACCESS_UPPER_ADDR);
 
-always_ff @(posedge clk_i or negedge rst_n_i) begin
+always_ff @(posedge clk_i) begin
     if (!rst_n_i) begin
         table_fsm_current_st    <= RESET_ST;
         latched_data_id0        <= '0;

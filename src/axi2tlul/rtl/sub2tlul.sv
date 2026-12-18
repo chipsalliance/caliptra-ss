@@ -83,7 +83,7 @@ module sub2tlul
 
     txn_state_e cur_txn;
 
-    always @(posedge clk or negedge rst_n) begin
+    always @(posedge clk) begin
         if (!rst_n) begin
             cur_txn <= no_txn;
         end
@@ -101,7 +101,7 @@ module sub2tlul
         end
     end
 
-    always @(posedge clk or negedge rst_n) begin
+    always @(posedge clk) begin
         if (!rst_n) begin
             pending_txn         <= 0;
         end

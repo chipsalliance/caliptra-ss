@@ -145,7 +145,7 @@ module caliptra_ss_spi_host_fsm
     cmd_speed_d = new_command ? command_i.segment.speed : cmd_speed_q;
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       csid_q      <= {CSW{1'b0}};
       cpol_q      <= 1'b0;
@@ -328,7 +328,7 @@ module caliptra_ss_spi_host_fsm
   // Thus stall depends on state_d.  Making state_d depend on stall
   // would create a circular logic loop, and lint errors.  Therefore stall is applied here, not
   // in the previous always_comb block;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       state_q    <= Idle;
       clk_cntr_q <= 16'h0;
@@ -356,7 +356,7 @@ module caliptra_ss_spi_host_fsm
   // correspondence with FSM transitions.
   // New bytes are loaded exactly one state transition behind the time
   // when they would be loaded if CPHA=0
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       segment_rd_en_cpha1 <= 1'b0;
     end else if (state_changing && !stall) begin
@@ -496,7 +496,7 @@ module caliptra_ss_spi_host_fsm
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       bit_cntr_q        <= 3'h0;
       byte_cntr_cpha0_q <= 9'h0;
@@ -520,7 +520,7 @@ module caliptra_ss_spi_host_fsm
 
   assign last_write_o      = (byte_cntr_early == 'h0) & wr_en_o & sr_wr_ready_i;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       sample_en_q <= 1'b0;
       sample_en_q2 <= 1'b0;
@@ -555,7 +555,7 @@ module caliptra_ss_spi_host_fsm
   );
 
   for (genvar ii = 0; ii < NumCS; ii = ii + 1) begin : gen_csb_gen
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         csb_q[ii] <= 1'b1;
       end else begin
@@ -573,7 +573,7 @@ module caliptra_ss_spi_host_fsm
   // The signal 'last_bit' is active in the final period, so use that to start
   // stretching the enable, and 'byte_ending' marks the period end.
   logic cmd_wr_en_last_bit;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       cmd_wr_en_last_bit <= 1'b0;
     end else if (cmd_wr_en_q & last_bit) begin
@@ -589,7 +589,7 @@ module caliptra_ss_spi_host_fsm
 
   logic [3:0] sd_en_ff_d, sd_en_ff_q;
   assign sd_en_ff_d = sd_en_o;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       sd_en_ff_q <= 0;
     end

@@ -379,7 +379,7 @@ module kmac_ss
     assign cmd_update = (cmd_q == CmdManualRun)                    ? 1'b1 :
                         (count_q == SecCmdDelay[WidthCounter-1:0]) ? 1'b1 : 1'b0;
 
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         count_q    <= '0;
         counting_q <= 1'b0;
@@ -392,7 +392,7 @@ module kmac_ss
     // cmd.q is valid while cmd.qe is high, meaning it needs to be registered. We buffer one
     // additional command such that software can write START followed by PROCESS and then go to
     // sleep.
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         cmd_q     <= CmdNone;
         cmd_buf_q <= CmdNone;
@@ -486,7 +486,7 @@ module kmac_ss
   // Secret key is defined as external register. So the logic latches when SW
   // writes to KEY_SHARE0 , KEY_SHARE1 registers.
   // SEC_CM: SW_KEY.KEY.MASKING
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       sw_key_data_reg[0] <= '0;
     end else if (engine_stable) begin
@@ -499,7 +499,7 @@ module kmac_ss
   end // always_ff
 
   if (EnMasking || SwKeyMasked) begin : gen_key_share1_reg
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         sw_key_data_reg[1] <= '0;
       end else if (engine_stable) begin
@@ -559,7 +559,7 @@ module kmac_ss
 
   // Idle control (registered output)
   // The logic checks idle of SHA3 engine, MSG_FIFO, KMAC_CORE, KEYMGR interface
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       idle_o <= caliptra_prim_mubi_pkg::MuBi4True;
     end else if ((sha3_fsm == caliptra_ss_sha3_pkg::StIdle) && (msgfifo_empty || SecIdleAcceptSwMsg)) begin
@@ -649,7 +649,7 @@ module kmac_ss
 
   assign status_msgfifo_empty = msgfifo_empty_gate ? 1'b 0 : msgfifo_empty;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       msgfifo_empty_q     <= 1'b 0;
       msgfifo_full_seen_q <= 1'b 0;
@@ -1424,7 +1424,7 @@ module kmac_ss
   // The recoverable alert is observable via status register until the KMAC operation is restarted
   // by re-writing the Control Register.
   logic status_alert_recov_ctrl_update_err;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       status_alert_recov_ctrl_update_err <= 1'b 0;
     end else if (alert_recov_operation) begin
@@ -1447,7 +1447,7 @@ module kmac_ss
   // Cannot be reset except the hardware reset
   logic status_alert_fatal_fault;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       status_alert_fatal_fault <= 1'b 0;
     end else if (alert_fatal) begin
@@ -1475,7 +1475,7 @@ module kmac_ss
   // Below assumes NumAlerts == 2
   `CALIPTRA_ASSERT_INIT(NumAlerts2_A, NumAlerts == 2)
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
   // break up the combinatorial path for local escalation
     if (!rst_ni) begin
       alerts_q[1] <= 1'b0;
@@ -1485,7 +1485,7 @@ module kmac_ss
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
   // break up the combinatorial path for local escalation
     if (!rst_ni) begin
       alerts_q[0] <= 1'b0;

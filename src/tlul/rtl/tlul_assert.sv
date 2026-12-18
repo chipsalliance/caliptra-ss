@@ -69,7 +69,7 @@ module tlul_assert #(
   ////////////////////////////////////
 
   // use negedge clk to avoid possible race conditions
-  always_ff @(negedge clk_i or negedge rst_ni) begin
+  always_ff @(negedge clk_i) begin
     if (!rst_ni) begin
       pend_req <= '0;
     end else begin
@@ -421,7 +421,7 @@ module tlul_assert #(
     end
   `else
     // Set default values for the disable_*_sva signals (not disabling the assertions)
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         disable_sva <= 0;
         disable_d_error_sva <= 0;

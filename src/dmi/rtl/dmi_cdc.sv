@@ -50,6 +50,27 @@ module dmi_cdc (
 );
 
 
+  // TCK is not free running and TRST can be asserted while TCK is stopped.
+  // The TCK side of the CDC FIFOs uses synchronous resets, so hold their reset
+  // for two TCK edges after TRST is released. This stretcher is the only
+  // asynchronous reset in this module besides the TAP-side flops.
+  logic [1:0] tck_rst_q;
+  always_ff @(posedge tck_i or negedge trst_ni) begin
+    if (!trst_ni) begin
+      tck_rst_q <= '0;
+    end else begin
+      tck_rst_q <= {tck_rst_q[0], 1'b1};
+    end
+  end
+
+  logic tck_rstn;
+ caliptra_prim_rst_mux2 u_tck_rst_mux (
+    .rst0_i(tck_rst_q[1]),
+    .rst1_i(test_rst_ni),
+    .sel_i(testmode_i),
+    .rst_o(tck_rstn)
+  );
+
   logic jtag_combined_rstn;
   always_ff @(posedge tck_i or negedge trst_ni) begin
     if (!trst_ni) begin
@@ -87,7 +108,7 @@ module dmi_cdc (
     .EnRzHs(1)
   ) i_cdc_req (
     .clk_wr_i (tck_i),
-    .rst_wr_ni(trst_ni),
+    .rst_wr_ni(tck_rstn),
     .wvalid_i (jtag_dmi_valid_i),
     .wready_o (jtag_dmi_ready_o),
     .wdata_i  (jtag_dmi_req_i),
@@ -110,7 +131,7 @@ module dmi_cdc (
     .wready_o (core_dmi_ready_o),
     .wdata_i  (core_dmi_resp_i),
     .clk_rd_i (tck_i),
-    .rst_rd_ni(trst_ni),
+    .rst_rd_ni(tck_rstn),
     .rvalid_o (jtag_dmi_valid_o),
     .rready_i (jtag_dmi_ready_i),
     .rdata_o  (jtag_dmi_resp_o)

@@ -58,7 +58,7 @@ module mcu_mbox_csr (
     logic external_pending;
     logic external_wr_ack;
     logic external_rd_ack;
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             external_pending <= '0;
         end else begin
@@ -284,7 +284,7 @@ module mcu_mbox_csr (
         field_combo.mbox_lock.lock.next = next_c;
         field_combo.mbox_lock.lock.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_lock.lock.value <= 1'h0;
         end else if(field_combo.mbox_lock.lock.load_next) begin
@@ -309,7 +309,7 @@ module mcu_mbox_csr (
         field_combo.mbox_user.user.next = next_c;
         field_combo.mbox_user.user.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_user.user.value <= 32'h0;
         end else if(field_combo.mbox_user.user.load_next) begin
@@ -333,7 +333,7 @@ module mcu_mbox_csr (
         field_combo.mbox_target_user.user.next = next_c;
         field_combo.mbox_target_user.user.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_target_user.user.value <= 32'h0;
         end else if(field_combo.mbox_target_user.user.load_next) begin
@@ -357,7 +357,7 @@ module mcu_mbox_csr (
         field_combo.mbox_target_user_valid.valid.next = next_c;
         field_combo.mbox_target_user_valid.valid.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_target_user_valid.valid.value <= 1'h0;
         end else if(field_combo.mbox_target_user_valid.valid.load_next) begin
@@ -382,7 +382,7 @@ module mcu_mbox_csr (
         field_combo.mbox_cmd.command.next = next_c;
         field_combo.mbox_cmd.command.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_cmd.command.value <= 32'h0;
         end else if(field_combo.mbox_cmd.command.load_next) begin
@@ -405,7 +405,7 @@ module mcu_mbox_csr (
         field_combo.mbox_dlen.length.next = next_c;
         field_combo.mbox_dlen.length.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_dlen.length.value <= 32'h0;
         end else if(field_combo.mbox_dlen.length.load_next) begin
@@ -426,7 +426,7 @@ module mcu_mbox_csr (
         field_combo.mbox_execute.execute.next = next_c;
         field_combo.mbox_execute.execute.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_execute.execute.value <= 1'h0;
         end else if(field_combo.mbox_execute.execute.load_next) begin
@@ -451,7 +451,7 @@ module mcu_mbox_csr (
         field_combo.mbox_target_status.status.next = next_c;
         field_combo.mbox_target_status.status.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_target_status.status.value <= 4'h0;
         end else if(field_combo.mbox_target_status.status.load_next) begin
@@ -476,7 +476,7 @@ module mcu_mbox_csr (
         field_combo.mbox_cmd_status.status.next = next_c;
         field_combo.mbox_cmd_status.status.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_cmd_status.status.value <= 4'h0;
         end else if(field_combo.mbox_cmd_status.status.load_next) begin
@@ -500,7 +500,7 @@ module mcu_mbox_csr (
         field_combo.mbox_hw_status.ecc_single_error.next = next_c;
         field_combo.mbox_hw_status.ecc_single_error.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_hw_status.ecc_single_error.value <= 1'h0;
         end else if(field_combo.mbox_hw_status.ecc_single_error.load_next) begin
@@ -524,7 +524,7 @@ module mcu_mbox_csr (
         field_combo.mbox_hw_status.ecc_double_error.next = next_c;
         field_combo.mbox_hw_status.ecc_double_error.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.mbox_hw_status.ecc_double_error.value <= 1'h0;
         end else if(field_combo.mbox_hw_status.ecc_double_error.load_next) begin

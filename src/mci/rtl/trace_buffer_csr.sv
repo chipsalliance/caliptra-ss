@@ -191,7 +191,7 @@ module trace_buffer_csr (
         field_combo.STATUS.wrapped.next = next_c;
         field_combo.STATUS.wrapped.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.STATUS.wrapped.value <= 1'h0;
         end else if(field_combo.STATUS.wrapped.load_next) begin
@@ -212,7 +212,7 @@ module trace_buffer_csr (
         field_combo.STATUS.valid_data.next = next_c;
         field_combo.STATUS.valid_data.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.STATUS.valid_data.value <= 1'h0;
         end else if(field_combo.STATUS.valid_data.load_next) begin
@@ -233,7 +233,7 @@ module trace_buffer_csr (
         field_combo.CONFIG.trace_buffer_depth.next = next_c;
         field_combo.CONFIG.trace_buffer_depth.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.CONFIG.trace_buffer_depth.value <= 32'h0;
         end else if(field_combo.CONFIG.trace_buffer_depth.load_next) begin
@@ -254,7 +254,7 @@ module trace_buffer_csr (
         field_combo.DATA.data.next = next_c;
         field_combo.DATA.data.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.DATA.data.value <= 32'h0;
         end else if(field_combo.DATA.data.load_next) begin
@@ -275,7 +275,7 @@ module trace_buffer_csr (
         field_combo.WRITE_PTR.ptr.next = next_c;
         field_combo.WRITE_PTR.ptr.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.WRITE_PTR.ptr.value <= 32'h0;
         end else if(field_combo.WRITE_PTR.ptr.load_next) begin
@@ -299,7 +299,7 @@ module trace_buffer_csr (
         field_combo.READ_PTR.ptr.next = next_c;
         field_combo.READ_PTR.ptr.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.READ_PTR.ptr.value <= 32'h0;
         end else if(field_combo.READ_PTR.ptr.load_next) begin
@@ -320,7 +320,7 @@ module trace_buffer_csr (
         field_combo.CTRL.cptra_core_sel.next = next_c;
         field_combo.CTRL.cptra_core_sel.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.rst_b) begin
             field_storage.CTRL.cptra_core_sel.value <= 1'h0;
         end else if(field_combo.CTRL.cptra_core_sel.load_next) begin

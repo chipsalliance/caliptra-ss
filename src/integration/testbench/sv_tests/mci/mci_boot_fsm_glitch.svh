@@ -417,7 +417,10 @@ task automatic mci_boot_fsm_glitch();
         fork
             mci_bfg_inject(mci_bfg_target);
             begin
-                deassert_cptra_rst_b(0, 0);
+                // warm_reset follows the synchronous mci_rst_b directly, so
+                // release reset on a rising edge. The FSM then holds BOOT_IDLE
+                // for one sampled cycle with warm_reset low.
+                deassert_cptra_rst_b(1, 1);
                 mci_bfg_drive_to(mci_bfg_target);
             end
         join

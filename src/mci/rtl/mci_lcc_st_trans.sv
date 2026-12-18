@@ -81,7 +81,7 @@ assign lcc_valid_SCRAP_req          = (lc_alive_state ==  LcStScrap && lc_otp_pr
 assign MCU_ROM_zeroization_AND      = (&ss_soc_MCU_ROM_zeroization_mask_reg) & FIPS_ZEROIZATION_PPD_i;
 assign otp_state_valid_o            = otp_data_valid;
 
-always_ff @(posedge clk_i or negedge rst_ni) begin
+always_ff @(posedge clk_i) begin
     if(!rst_ni) begin
         mci_trans_st_current            <= TRANSLATOR_RESET;
         security_state_o                <= '{device_lifecycle: DEVICE_PRODUCTION, debug_locked: MuBi4True};  // Default case

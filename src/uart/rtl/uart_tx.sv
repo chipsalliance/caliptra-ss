@@ -31,7 +31,7 @@ module caliptra_ss_uart_tx (
 
   assign tx = tx_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       baud_div_q  <= 4'h0;
       tick_baud_q <= 1'b0;
@@ -42,7 +42,7 @@ module caliptra_ss_uart_tx (
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       bit_cnt_q <= 4'h0;
       sreg_q    <= 11'h7ff;

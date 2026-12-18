@@ -153,7 +153,7 @@ logic [MCU_ROM_PATCH_SRAM_ECC_DATA_W-1:0] sram_rdata_ecc;
 // otp_state_valid_i is combinational from the fuse controller, but
 // otp_static_state_i is registered in mci_lcc_st_trans on the same valid.
 // Flop the valid so both describe the same cycle.
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         otp_state_valid_q <= 1'b0;
     end
@@ -204,7 +204,7 @@ caliptra_prim_flop_2sync #(
     .q_o   (cptra_core_rst_b_sync)
 );
 
-always_ff @(posedge clk or negedge mci_pwrgood) begin
+always_ff @(posedge clk) begin
     if (!mci_pwrgood) begin
         cptra_released_q <= 1'b0;
     end
@@ -224,7 +224,7 @@ assign req_full_word = &cif_resp_if.req_data.wstrb;
 assign req_in_order  = ({1'b0, req_word_addr} == write_ptr);
 assign req_in_patch  = ({1'b0, req_word_addr} <  write_ptr);
 
-always_ff @(posedge clk or negedge mci_pwrgood) begin
+always_ff @(posedge clk) begin
     if (!mci_pwrgood) begin
         write_ptr <= '0;
     end
@@ -241,7 +241,7 @@ assign mcu_rom_patch_active_o = |write_ptr;
 
 // MCU is released from reset with the FW exec region locked only after Caliptra
 // core loaded MCU RT FW, i.e. MCU ROM is done. Warm reset clears it.
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         mcu_rst_b_q    <= 1'b0;
         mcu_rt_running <= 1'b0;
@@ -281,7 +281,7 @@ assign filter_error = cif_resp_if.dv & ~(patch_wr_success | patch_rd_success | r
 
 // Reads and partial writes (RMW) take 2 clock cycles (1 cycle SRAM latency).
 // Full-word writes take 1.
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         sram_req_second_cycle <= 1'b0;
     end

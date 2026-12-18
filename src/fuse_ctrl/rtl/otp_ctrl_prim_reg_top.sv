@@ -75,7 +75,7 @@ module otp_ctrl_prim_reg_top (
   );
 
   logic err_q;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       err_q <= '0;
     end else if (intg_err || reg_we_err) begin

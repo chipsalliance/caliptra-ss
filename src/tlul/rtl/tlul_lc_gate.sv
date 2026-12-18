@@ -149,7 +149,7 @@ module tlul_lc_gate
   assign a_ack = tl_h2d_i.a_valid & tl_d2h_o.a_ready;
   assign d_ack = tl_h2d_i.d_ready & tl_d2h_o.d_valid;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       outstanding_txn <= '0;
     end else if (a_ack && !d_ack) begin
