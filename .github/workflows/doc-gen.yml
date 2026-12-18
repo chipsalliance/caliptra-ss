@@ -255,7 +255,7 @@ jobs:
         with:
           ref: 'nightly-results-main'
           path: nightly-results
-        continue-on-error: true
+        continue-on-error: false
 
       - name: Stage regression results
         run: |
