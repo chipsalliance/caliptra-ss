@@ -3517,7 +3517,7 @@ Synthesis has been performed at CALIPTRA_SS_WRAPPER level which encompasses the 
 - *caliptra_ss_top*
 - Memories instantiated outside using tech specific macros
 
-Design converges at 400MHz using a 28nm technology node as of 2026 December. Additional details will be made available on GitHub by participating companies that are willing to publish their results.
+Design converges at 400MHz 0.72V using an industry standard, advanced technology node as of 2026 December.
 
 ## Netlist synthesis data
 
