@@ -200,5 +200,7 @@ void main() {
     lsu_write_32(CLP_SOC_IFC_REG_SS_DBG_SERVICE_REG_RSP,
                  SOC_IFC_REG_SS_DBG_SERVICE_REG_RSP_UDS_PROGRAM_SUCCESS_MASK);
 
-    SEND_STDOUT_CTRL(0xff); // Core-side success / end of test
+    // The MCU ends the test after it sees the pass token. Ending it here can
+    // stop the sim while MCU AXI reads are still outstanding.
+    while(1);
 }

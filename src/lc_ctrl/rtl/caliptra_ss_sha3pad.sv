@@ -263,7 +263,7 @@ module caliptra_ss_sha3pad
   // prefix prior to see the process indicator.
   logic process_latched;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       process_latched <= 1'b 0;
     end else if (process_i) begin
@@ -289,7 +289,7 @@ module caliptra_ss_sha3pad
   // Next logic and output logic ==============================================
   // SEC_CM: ABSORBED.CTRL.MUBI
   caliptra_prim_mubi_pkg::mubi4_t absorbed_d;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) absorbed_o <= caliptra_prim_mubi_pkg::MuBi4False;
     else         absorbed_o <= absorbed_d;
   end
@@ -660,7 +660,7 @@ module caliptra_ss_sha3pad
   logic [MsgWidth-8-1:0] msg_buf [Share];
   logic [MsgStrbW-1-1:0] msg_strb;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       msg_buf  <= '{default:'0};
       msg_strb <= '0;
@@ -775,7 +775,7 @@ module caliptra_ss_sha3pad
   // qualifiers in RTL form is easier.
   logic start_valid, process_valid, absorb_valid, done_valid;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       start_valid <= 1'b 1;
     end else if (start_i) begin
@@ -784,7 +784,7 @@ module caliptra_ss_sha3pad
       start_valid <= 1'b 1;
     end
   end
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       process_valid <= 1'b 0;
     end else if (start_i) begin
@@ -794,7 +794,7 @@ module caliptra_ss_sha3pad
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       done_valid <= 1'b 0;
     end else if (caliptra_prim_mubi_pkg::mubi4_test_true_strict(absorbed_o)) begin

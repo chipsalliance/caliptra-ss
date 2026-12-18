@@ -64,6 +64,7 @@
 `define css_mcu0_RV_LSU_NUM_NBLOAD 4
 `define css_mcu0_RV_LSU_NUM_NBLOAD_WIDTH 2
 `define css_mcu0_RV_LSU_STBUF_DEPTH 4
+`define css_mcu0_RV_SYNC_RESET 1
 `define css_mcu0_RV_TIMER_LEGAL_EN 1
 `define css_mcu0_RV_USER_MODE 1
 `define css_mcu0_RV_DCCM_BANK_BITS 2

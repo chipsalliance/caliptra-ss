@@ -58,8 +58,6 @@ module caliptra_ss_top
     ,parameter logic [31:0] LCC_JTAG_IDCODE        = 32'h0000_0001
 ) (
     input logic cptra_ss_clk_i,
-    output logic cptra_ss_rdc_clk_cg_o,
-    output logic cptra_ss_mcu_clk_cg_o,
     input logic cptra_ss_pwrgood_i,
     input logic cptra_ss_rst_b_i,
     input  logic cptra_ss_mci_cptra_rst_b_i,
@@ -68,9 +66,7 @@ module caliptra_ss_top
     output logic cptra_ss_mcu_rst_b_o,
     input  logic cptra_ss_mcu_rst_b_i,
 
-    output logic cptra_ss_warm_reset_rdc_clk_dis_o,
     output logic cptra_ss_early_warm_reset_warn_o,
-    output logic cptra_ss_mcu_fw_update_rdc_clk_dis_o,
 
 // Caliptra Core AXI Sub Interface
     axi_if.w_sub cptra_ss_cptra_core_s_axi_if_w_sub,
@@ -772,7 +768,7 @@ module caliptra_ss_top
     mcu_top rvtop_wrapper (
         .rst_l                  ( cptra_ss_mcu_rst_b_i ),
         .dbg_rst_l              ( cptra_ss_pwrgood_i ),
-        .clk                    ( cptra_ss_mcu_clk_cg_o ),
+        .clk                    ( cptra_ss_clk_i ),
         .rst_vec                ( reset_vector[31:1]),
         .nmi_int                ( mci_mcu_nmi_int),
         .nmi_vec                ( mci_mcu_nmi_vector[31:1]),
@@ -1295,8 +1291,6 @@ module caliptra_ss_top
     ) mci_top_i (
 
         .clk(cptra_ss_clk_i),
-        .mcu_clk_cg(cptra_ss_mcu_clk_cg_o),
-        .cptra_ss_rdc_clk_cg(cptra_ss_rdc_clk_cg_o), 
 
 
         .mci_rst_b(cptra_ss_rst_b_i),
@@ -1342,10 +1336,8 @@ module caliptra_ss_top
         // OTP
         .intr_otp_operation_done,
 
-        // RDC Signals
-        .rdc_clk_dis(cptra_ss_warm_reset_rdc_clk_dis_o),
+        // Warm reset warning
         .early_warm_reset_warn(cptra_ss_early_warm_reset_warn_o),
-        .fw_update_rdc_clk_dis(cptra_ss_mcu_fw_update_rdc_clk_dis_o),
 
         
         // MCU Halt Signals
@@ -1461,7 +1453,7 @@ module caliptra_ss_top
     //=========================================================================-
     logic caliptra_ss_otp_state_valid_d;
 
-    always_ff @(posedge cptra_ss_rdc_clk_cg_o or negedge cptra_ss_rst_b_o) begin
+    always_ff @(posedge cptra_ss_clk_i) begin
         if (!cptra_ss_rst_b_o) begin
             caliptra_ss_otp_state_valid_d <= 1'b0;
             cptra_ss_otp_dft_en_o          <= 1'b0;
@@ -1482,24 +1474,24 @@ module caliptra_ss_top
              && (lc_dft_en_i == lc_ctrl_pkg::On)
              && (caliptra_ss_life_cycle_steady_state_o != lc_ctrl_state_pkg::LcStRma))
             ##1 cptra_ss_otp_dft_en_o,
-            cptra_ss_rdc_clk_cg_o, !cptra_ss_rst_b_o)
+            cptra_ss_clk_i, !cptra_ss_rst_b_o)
 
     `CALIPTRA_COVER(OtpDftEnBlockedInRma_C,
             (caliptra_ss_otp_state_valid_d
              && (lc_dft_en_i == lc_ctrl_pkg::On)
              && (caliptra_ss_life_cycle_steady_state_o == lc_ctrl_state_pkg::LcStRma))
             ##1 !cptra_ss_otp_dft_en_o,
-            cptra_ss_rdc_clk_cg_o, !cptra_ss_rst_b_o)
+            cptra_ss_clk_i, !cptra_ss_rst_b_o)
 
     `CALIPTRA_COVER(OtpDftEnBlockedNoLcDftEn_C,
             (caliptra_ss_otp_state_valid_d
              && (lc_dft_en_i != lc_ctrl_pkg::On))
             ##1 !cptra_ss_otp_dft_en_o,
-            cptra_ss_rdc_clk_cg_o, !cptra_ss_rst_b_o)
+            cptra_ss_clk_i, !cptra_ss_rst_b_o)
 
     `CALIPTRA_COVER(OtpDftEnBlockedNoStateValid_C,
             (!caliptra_ss_otp_state_valid_d) ##1 !cptra_ss_otp_dft_en_o,
-            cptra_ss_rdc_clk_cg_o, !cptra_ss_rst_b_o)
+            cptra_ss_clk_i, !cptra_ss_rst_b_o)
 
     //=========================================================================-
     // Life-cycle Controller Instance : 

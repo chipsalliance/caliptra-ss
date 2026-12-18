@@ -155,21 +155,21 @@ module caliptra_ss_top_sva
   // Check that a rollback (i.e. transition to a lower numbered state) never occurs.
   property lcc_state_no_rollback_transition;
     @(posedge `LCC_PATH.u_lc_ctrl_fsm.clk_i)
-      disable iff (`LCC_PATH.u_lc_ctrl_fsm.rst_ni || !`LCC_PATH.u_lc_ctrl_fsm.init_done_o)
+      disable iff (!`LCC_PATH.u_lc_ctrl_fsm.rst_ni || !`LCC_PATH.u_lc_ctrl_fsm.init_done_o)
       // Cast the states to unsigned so that the ordering can be compared.
-      (`LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_cmd_i && (`LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_target_i <=
+      not (`LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_cmd_i && (`LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_target_i <=
        `LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.dec_lc_state_i));
   endproperty
 
   assert property (lcc_state_no_rollback_transition)
     else $display("SVA ERROR: Rollback transition detected in LCC: current state = %0d, next state = %0d",
-      `LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_target_i,
-      `LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.dec_lc_state_i);
+      `LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.dec_lc_state_i,
+      `LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_target_i);
 
   // Check that a transition from PROD_END to RMA is prohibited.
   property no_prod_end_to_rma_transition;
     @(posedge `LCC_PATH.u_lc_ctrl_fsm.clk_i)
-      disable iff (`LCC_PATH.u_lc_ctrl_fsm.rst_ni)
+      disable iff (!`LCC_PATH.u_lc_ctrl_fsm.rst_ni)
       ( `LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_cmd_i
           && (`LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.dec_lc_state_i == {DecLcStateNumRep{DecLcStProdEnd}} )
           |->   ( `LCC_PATH.u_lc_ctrl_fsm.u_lc_ctrl_state_transition.trans_target_i != {DecLcStateNumRep{DecLcStRma}} ));
@@ -204,13 +204,13 @@ module caliptra_ss_top_sva
 
   mci_error_fatal_cold_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
-    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |-> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_FATAL=='h0))
+    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |=> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_FATAL=='h0))
   ) else $display("SVA ERROR: MCI HW ERROR FATAL is expected to reset on cold reset");
 
   mci_error_fatal_warm_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
     disable iff (!`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i)
-    ((~`CPTRA_SS_TOP_PATH.cptra_ss_rst_b_i & `CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i & ~`MCI_REG_TOP_PATH.boot_fsm_error) |-> ($stable(`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_FATAL)[*5]))
+    ((~`CPTRA_SS_TOP_PATH.cptra_ss_rst_b_i & `CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i & ~`MCI_REG_TOP_PATH.boot_fsm_error & ~$past(`MCI_REG_TOP_PATH.boot_fsm_error, 1) & ~$past(`MCI_REG_TOP_PATH.boot_fsm_error, 2)) |-> ($stable(`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_FATAL)[*5]))
   ) else $display("SVA ERROR: MCI HW ERROR FATAL is expected to remain unchanged on warm reset");
 
   all_error_fatal_check: assert property (
@@ -235,7 +235,7 @@ module caliptra_ss_top_sva
 
   mci_error_non_fatal_cold_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
-    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |-> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_NON_FATAL=='h0))
+    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |=> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_NON_FATAL=='h0))
   ) else $display("SVA ERROR: MCI HW ERROR NON FATAL is expected to reset on cold reset");
 
   mci_error_non_fatal_warm_rst_check: assert property (
@@ -254,12 +254,12 @@ module caliptra_ss_top_sva
   //----------------------------------------------
   all_error_fatal_warm_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
-    (~`MCI_REG_TOP_PATH.mci_rst_b |-> ~`CPTRA_SS_TOP_PATH.cptra_ss_all_error_fatal_o)
+    (~`MCI_REG_TOP_PATH.mci_rst_b |=> ~`CPTRA_SS_TOP_PATH.cptra_ss_all_error_fatal_o)
   ) else $display("SVA ERROR: all_error_fatal is not reset correctly after a warm reset");
 
   all_error_non_fatal_warm_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
-    (~`MCI_REG_TOP_PATH.mci_rst_b |-> ~`CPTRA_SS_TOP_PATH.cptra_ss_all_error_non_fatal_o)
+    (~`MCI_REG_TOP_PATH.mci_rst_b |=> ~`CPTRA_SS_TOP_PATH.cptra_ss_all_error_non_fatal_o)
   ) else $display("SVA ERROR: all_error_non_fatal is not reset correctly after a warm reset");
 
   //----------------------------------------------
@@ -306,7 +306,7 @@ module caliptra_ss_top_sva
   //----------------------------------------------
   mci_fw_error_fatal_cold_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
-    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |-> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.FW_ERROR_FATAL=='h0))
+    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |=> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.FW_ERROR_FATAL=='h0))
   ) else $display("SVA ERROR: MCI FW ERROR FATAL is expected to reset on cold reset");
 
   mci_fw_error_fatal_warm_rst_check: assert property (
@@ -317,7 +317,7 @@ module caliptra_ss_top_sva
 
   mci_fw_error_non_fatal_cold_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
-    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |-> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.FW_ERROR_NON_FATAL=='h0))
+    (~`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i |=> (`MCI_REG_TOP_PATH.mci_reg_hwif_out.FW_ERROR_NON_FATAL=='h0))
   ) else $display("SVA ERROR: MCI FW ERROR NON FATAL is expected to reset on cold reset");
 
   mci_fw_error_non_fatal_warm_rst_check: assert property (

@@ -50,7 +50,7 @@ logic t1_timeout_f;
 logic t2_timeout_f;
 
 //Generate t1 and t2 timeout interrupt pulse
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if(!rst_b) begin
         t1_timeout_f <= 'b0;
         t2_timeout_f <= 'b0;

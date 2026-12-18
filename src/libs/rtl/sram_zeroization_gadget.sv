@@ -50,7 +50,7 @@ module sram_zeroization_gadget #(
 
     // SRAM Zeroing State Tracking
     // Done : pulse indication that zeroization has completed
-    always_ff @(posedge clk or negedge rst_b) begin
+    always_ff @(posedge clk) begin
         if (!rst_b) begin
             sram_zero_done <= 1'b0;
         end else if (sram_zero_done || sram_start_zeroing) begin
@@ -61,7 +61,7 @@ module sram_zeroization_gadget #(
     end
 
     // In progress : current zeroization status asserted during full duration
-    always_ff @(posedge clk or negedge rst_b) begin
+    always_ff @(posedge clk) begin
         if (!rst_b) begin
             sram_zero_in_progress <= 1'b0;
         end else if (sram_start_zeroing) begin
@@ -72,7 +72,7 @@ module sram_zeroization_gadget #(
     end
 
     // SRAM Zeroing Write address computation
-    always_ff @(posedge clk or negedge rst_b) begin
+    always_ff @(posedge clk) begin
         if (!rst_b) begin
             sram_zero_wr_addr <= '0;
         end else begin

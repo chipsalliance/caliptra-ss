@@ -147,11 +147,7 @@ module caliptra_ss_top_w_stub
     logic cptra_ss_rst_b_o;
     logic cptra_ss_mci_cptra_rst_b_o;
     logic cptra_ss_mcu_rst_b_o;
-    logic cptra_ss_rdc_clk_cg_o;
-    logic cptra_ss_mcu_clk_cg_o;
-    logic cptra_ss_warm_reset_rdc_clk_dis_o;
     logic cptra_ss_early_warm_reset_warn_o;
-    logic cptra_ss_mcu_fw_update_rdc_clk_dis_o;
 
     `define AXI_M_IF_TIE_OFF(_sig_name) \
     assign ``_sig_name``.awready = '0;\
@@ -422,12 +418,8 @@ module caliptra_ss_top_w_stub
         .cptra_ss_mci_cptra_rst_b_o(cptra_ss_mci_cptra_rst_b_o),
         .cptra_ss_mcu_rst_b_i,
         .cptra_ss_mcu_rst_b_o(cptra_ss_mcu_rst_b_o),
-        .cptra_ss_rdc_clk_cg_o(cptra_ss_rdc_clk_cg_o),
-        .cptra_ss_mcu_clk_cg_o(cptra_ss_mcu_clk_cg_o),
 
-        .cptra_ss_warm_reset_rdc_clk_dis_o,
         .cptra_ss_early_warm_reset_warn_o,
-        .cptra_ss_mcu_fw_update_rdc_clk_dis_o,
 
     
     //SoC AXI Interface

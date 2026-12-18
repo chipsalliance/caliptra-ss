@@ -39,7 +39,7 @@ module caliptra_ss_spi_host_byte_merge (
   assign byte_valid   = do_fill | byte_valid_i;
   assign byte_ready_o = byte_ready & ~do_fill;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       last_q <= 1'b0;
     end else begin

@@ -169,11 +169,9 @@
   - [Analysis of missing synchronizers](#analysis-of-missing-synchronizers)
   - [CDC analysis conclusions](#cdc-analysis-conclusions)
   - [CDC constraints](#cdc-constraints)
-- [Reset Domain Crossing](#reset-domain-crossing)
-  - [Reset Architecture](#reset-architecture)
-  - [Reset Domain Stamping and Constraints](#reset-domain-stamping-and-constraints)
-  - [Reset Sequencing](#reset-sequencing)
-  - [RDC Waivers](#rdc-waivers)
+- [Reset Architecture](#reset-architecture)
+  - [Asynchronous Reset Exceptions](#asynchronous-reset-exceptions)
+  - [Reset Requirements](#reset-requirements)
 - [Synthesis](#synthesis)
   - [Recommended LINT rules](#recommended-lint-rules)
     - [Known Lint Issue](#known-lint-issue)
@@ -454,12 +452,8 @@ Widths are in bits. `$bits(type)` gives the width of the RTL type. Interface wid
 | External | output    | 1     | `cptra_ss_mci_cptra_rst_b_o`         | Reset signal output from MCI for Caliptra Core, active low. See [Caliptra Core Reset Control](#caliptra-core-reset-control) for more details          |
 | External | input     | 1     | `cptra_ss_mcu_rst_b_i`         | Reset signal input for MCU, active low. See [MCU Reset Control](#mcu-reset-control) for more details          |
 | External | output    | 1     | `cptra_ss_mcu_rst_b_o`         | Reset signal output for MCU, active low. See [MCU Reset Control](#mcu-reset-control) for more details          |
-| External | output    | 1     | `cptra_ss_warm_reset_rdc_clk_dis_o`         | Clock disable for warm reset. Used to disable `cptra_ss_rdc_clk_cg_o` and `cptra_ss_mcu_clk_cg_o` clocks. Asserted a few clock cycles after `cptra_ss_rst_b_i` asserted and before `cptra_ss_rst_b_o` asserted. Deasserted a few clock cycles after `cptra_ss_rst_b_i` deasserted.    |
-| External | output    | 1     | `cptra_ss_early_warm_reset_warn_o`         | Early reset warn used to change security related signals to a safe value before reset is asserted. Needed since Caliptra Core clock gating is slightly after MCI clock gating/reset assertion. Example is the security_state fed from MCI to Caliptra Core. |
-| External | output    | 1     | `cptra_ss_mcu_fw_update_rdc_clk_dis_o`         | Clock disable for MCU reset. Used to disable `cptra_ss_mcu_clk_cg_o` clock. Asserted a few clock cycles before `cptra_ss_mcu_rst_b_o` is asserted. Deasserted when MCI boot sequencer switches out of `BOOT_RST_MCU` state.  |
-| External | output    | 1     | `cptra_ss_rdc_clk_cg_o`              | Caliptra subsystem clock gated clock for RDC. [Clock Control](#clock)         |
-| External | output    | 1     | `cptra_ss_mcu_clk_cg_o`              | MCU clock gated clock for RDC. [Clock Control](#clock)         |
-| External | output    | 1     | `cptra_ss_rst_b_o`                   | Caliptra subsystem reset aligned for RDC crossing [Reset Control](#reset)         |
+| External | output    | 1     | `cptra_ss_early_warm_reset_warn_o`         | Early reset warn used to change security related signals to a safe value before reset is asserted. Asserted while `cptra_ss_rst_b_i` is low, 2 clock cycles before `cptra_ss_rst_b_o` is asserted. Example is the security_state fed from MCI to Caliptra Core. |
+| External | output    | 1     | `cptra_ss_rst_b_o`                   | Caliptra subsystem reset, driven from a flop by the MCI boot sequencer. [Reset Control](#reset)         |
 | External | axi_if    | na    | `cptra_ss_cptra_core_s_axi_if_w_sub`       | Caliptra core AXI write sub-interface          |
 | External | axi_if    | na    | `cptra_ss_cptra_core_s_axi_if_r_sub`       | Caliptra core AXI read sub-interface          |
 | External | axi_if    | na    | `cptra_ss_cptra_core_m_axi_if_w_mgr`       | Caliptra core AXI write manager interface      |
@@ -670,64 +664,43 @@ The `cptra_ss_clk_i` signal is the primary clock input for the Caliptra Subsyste
      1. Verify that the SoC or system-level clock source provides a stable clock.
      2. The clock signal must be properly buffered if necessary to meet the subsystem's setup and hold timing requirements.
      3. If a different frequency is required, ensure that a clock divider or PLL is used to generate clock before connection.
-
-The `cptra_ss_rdc_clk_cg_o` output clock is a clock gated version of `cptra_ss_clk_i`. It is clock gated whenever `cptra_ss_rst_b` is asserted to avoid RDC issues from the warm reset domain to the cold reset domain/memories.
-
-  - **Signal Name** `cptra_ss_rdc_clk_cg_o`
-  - **Required Frequency** Same as `cptra_ss_clk_i`.
-  - **Clock Source** Caliptra SS MCI clock gater
-  - **Integration Notes**
-     1. Gated a few clock cycles before `cptra_ss_rst_b_o` asserted and remains gated until reset is deasserted.
-     2. MCU SRAM and MCU MBOX memories shall be connected to this clock to avoid RDC issues.
-     3. Clock gating controlled by `cptra_ss_warm_reset_rdc_clk_dis_o`.
-     4. Any SOC logic on a deeper reset domain than CSS can use this clock to resolve RDC issues.
-
-The `cptra_ss_mcu_clk_cg_o` output clock is a gated version of `cptra_ss_clk_i`. It is gated whenever `cptra_ss_mcu_rst_b_o` is asserted to avoid RDC issues within the MCU warm and cold reset domains.
-
-  - **Signal Name** `cptra_ss_mcu_clk_cg_o`
-  - **Required Frequency** Same as `cptra_ss_clk_i`.
-  - **Clock Source** Caliptra SS MCI clock gater
-  - **Integration Notes**
-     1. Gated a few clock cycles before `cptra_ss_mcu_rst_b_o` asserted and remains gated until reset is deasserted.
-     2. Clock gating controlled by `cptra_ss_mcu_fw_update_rdc_clk_dis_o` and `cptra_ss_warm_reset_rdc_clk_dis_o`.
-     3. Any SOC logic on a deeper reset domain than MCU can use this clock to resolve RDC issues.
+     4. MCU, MCI, and the MCU SRAM and MCU MBOX memories use this clock.
 
 ### Reset
 
-The `cptra_ss_rst_b_i` signal is the primary reset input for the Caliptra Subsystem. It must be asserted low to reset the subsystem and de-asserted high to release it from reset. Ensure that the reset is held low for a sufficient duration (minimum of 32 clock cycles) to allow the reset assertion to propagate through all internal synchronization and pipeline stages across the subsystem hierarchy.
+The `cptra_ss_rst_b_i` signal is the primary reset input for the Caliptra Subsystem. It must be asserted low to reset the subsystem and de-asserted high to release it from reset. Hold the reset low for a minimum of 32 clock cycles, with `cptra_ss_clk_i` running, to allow the reset assertion to propagate through all internal pipeline stages across the subsystem hierarchy.
 
    - **Signal Name** `cptra_ss_rst_b_i`
    - **Active Level** Active-low (`0` resets the subsystem, `1` releases reset)
    - **Reset Type** Synchronous with the `cptra_ss_clk_i` signal
    - **Integration Notes**
-     - The reset signal must be synchronized to the `cptra_ss_clk_i` clock to prevent metastability issues.
+     - Reset assertion and deassertion must both be synchronous to the `cptra_ss_clk_i` clock.
      - If the reset source is asynchronous, a synchronizer circuit must be used before connecting to the subsystem.
      - During SoC initialization, assert this reset signal until all subsystem clocks and required power domains are stable.
      - It is **illegal** to only toggle `cptra_ss_rst_b_i` until both Caliptra and MCU have received at least one FW update. Failure to follow this requirement could cause them to execute out of an uninitialized SRAM.
-     - SOC should assert `cptra_ss_rst_b_i` after `cptra_ss_mcu_halt_status_o` is asserted to guarantee MCU is idle. This will guarantee no outstanding AXI transactions from MCU and help avoid RDC issues.
+     - SOC should assert `cptra_ss_rst_b_i` after `cptra_ss_mcu_halt_status_o` is asserted to guarantee MCU is idle. This will guarantee no outstanding AXI transactions from MCU.
 
-The `cptra_ss_rst_b_o` is a delayed version of `cptra_ss_rst_b_i` to ensure `cptra_ss_rdc_clk_cg_o` is gated before reset is asserted. This reset is needed for the purpose of RDC between the warm reset domain and the cold reset/memory domain.
+The `cptra_ss_rst_b_o` is the Caliptra SS reset that the MCI boot sequencer drives from a flop. It asserts 2 clock cycles after `cptra_ss_rst_b_i` asserts.
 
    - **Signal Name** `cptra_ss_rst_b_o`
    - **Active Level** Active-low (`0` resets the subsystem, `1` releases reset)
-   - **Reset Type** Synchronous with the `cptra_ss_rdc_clk_cg_o` signal
+   - **Reset Type** Synchronous with the `cptra_ss_clk_i` signal
    - **Integration Notes**
-     1. SOCs shall use this reset for any memory logic connected to MCU SRAM or MCU MBOX to avoid RDC corruption of the memories.
-     2. It is recommended to be used for SOC AXI interconnect if it is on the same reset domain as Caliptra SS to avoid RDC issues.
-     3. SOC logic on `cptra_ss_rst_b_i` domain and transitions into a deeper reset domain can use this reset paired with `cptra_ss_rdc_clk_cg_o` to avoid RDC issues.
+     1. SOCs shall use this reset for any memory logic connected to MCU SRAM or MCU MBOX.
+     2. It is recommended to be used for SOC AXI interconnect if it is on the same reset domain as Caliptra SS.
 
 ### Power Good Signal
 
-The `cptra_ss_pwrgood_i` signal serves as an indicator of stable power for the Caliptra Subsystem. When asserted (`1`), it confirms that power is stable and the subsystem can operate normally. When deasserted (`0`), the signal triggers a **hard reset** of the subsystem. Deassertion must be synchronized to `cptra_ss_clk_i` to avoid metastability issues.
+The `cptra_ss_pwrgood_i` signal serves as an indicator of stable power for the Caliptra Subsystem. When asserted (`1`), it confirms that power is stable and the subsystem can operate normally. When deasserted (`0`), the signal triggers a **hard reset** of the subsystem. Assertion and deassertion must both be synchronous to `cptra_ss_clk_i`.
 
   - **Signal Name** `cptra_ss_pwrgood_i`
   - **Active Level** Active-high (`1` indicates stable power, `0` triggers reset)
-  - **Assertion Type** Asynchronous
+  - **Assertion Type** Synchronous to `cptra_ss_clk_i`
   - **Deassertion Type** Synchronous to `cptra_ss_clk_i`
   - **Integration Notes**
     1. Ensure `cptra_ss_pwrgood_i` is properly generated by the power management unit or system power controller.
-    2. Since assertion is asynchronous, it must be immediately driven high once power is stable.
-    3. Use a synchronizer to properly align deassertion with `cptra_ss_clk_i` to prevent glitches.
+    2. Keep `cptra_ss_clk_i` running while `cptra_ss_pwrgood_i` is low.
+    3. Use a synchronizer to properly align assertion and deassertion with `cptra_ss_clk_i` to prevent glitches.
     4. If `cptra_ss_pwrgood_i` remains low, the Caliptra Subsystem will remain in a hard reset state.
 
 ### Connecting AXI Interconnect
@@ -876,7 +849,7 @@ Clearing the status register alone does not recover the FSM or clear the fatal o
 
 Typically MCU reset is directly controlled by MCI. This means `cptra_ss_mcu_rst_b_o` is directly looped back to  `cptra_ss_mcu_rst_b_i`.
 
-The SOC can choose to delay the MCU reset deassertion. The SOC should be aware that MCU clock enable is based off `cptra_ss_mcu_rst_b_o`.
+The SOC can choose to delay the MCU reset deassertion.
 
 If the SOC wants to delay assertion of MCU reset this can be done, but integrators need to be aware the MCU reset counter (`MIN_MCU_RST_COUNTER_WIDTH`) starts counting when `cptra_ss_mcu_rst_b_i` asserts. Meaning MCU could be in reset for shorter than expected. To resolve this issue the SOC should implement their own reset counter to delay the reset deassertion.
 
@@ -1545,7 +1518,7 @@ mission mode (i.e. PROD life cycle state).
 Caliptra Subsystem exposes a dedicated single-bit output,
 `cptra_ss_otp_dft_en_o`, that the integrator shall use to gate the fuse macro
 wrapper's DFT / characterization interface. It is registered on
-`cptra_ss_rdc_clk_cg_o` and reset by `cptra_ss_rst_b_o`, and is asserted only
+`cptra_ss_clk_i` and reset by `cptra_ss_rst_b_o`, and is asserted only
 when all of the following hold:
 
 1. The life cycle state read out of OTP is valid. Note that
@@ -1909,16 +1882,14 @@ If there is an issue within MCI whether it be the Boot Sequencer or another comp
 | Facing | Type | Width | Name | Clock | Description |
 | :---- | :---- | :---- | :---- | :---- | :---- |
 | External | Input | 1 | `clk` |  | MCI Clock. Connected to subsystem top level clk input.|
-| External | Output | 1 | `mcu_clk_cg` |  | MCU clock gated when MCU in reset for RDC. Exposed as `cptra_ss_mcu_clk_cg_o` externally.|
-| External | Output | 1 | `cptra_ss_rdc_clk_cg` |  | MCI SS clock gated when caliptra reset asserted for RDC. Should be used whenever there is a warm reset ->  cold reset crossing in design. Must be paired with `cptra_ss_rst_b_o` reset for proper gating. Exposed to SOC as `cptra_ss_rdc_clk_cg_o`|
 
 **Table: MCI Resets**
 
 | Facing   | Type   | Width | Name          | Description                                                                 |
 |:-------- |:------ |:----- |:------------- |:-------------------------------------------------------------------------- |
 | External | Input  | 1     | `mci_pwrgood` |  Active high power good indicator. Deepest reset domain for MCI.             |
-| External | Input  | 1     | `mci_rst_b`   |  Active low asynchronous reset for MCI.                                      |
-| External | Output | 1     | `cptra_ss_rst_b_o` | Active-low Caliptra SS reset. Delayed from `mci_rst_b` to stop `cptra_ss_rdc_clk_cg` and `mcu_clk_cg` before reset. In `scan_mode`, `mci_rst_b` controls this reset directly. |
+| External | Input  | 1     | `mci_rst_b`   |  Active low synchronous reset for MCI.                                       |
+| External | Output | 1     | `cptra_ss_rst_b_o` | Active-low Caliptra SS reset. Driven from a flop by the MCI boot sequencer; asserts 2 clock cycles after `mci_rst_b` asserts. In `scan_mode`, `mci_rst_b` controls this reset directly. |
 | External | Output | 1     | `mcu_rst_b`   | Reset for MCU. When `scan_mode` is set, this is directly controlled by `mci_rst_b`. Exposed as `cptra_ss_mcu_rst_b_o` externally. |
 | External | Output | 1     | `cptra_rst_b` | Reset for Caliptra. When `scan_mode` is set, this is directly controlled by `mci_rst_b`. Exposed as `cptra_ss_mci_cptra_rst_b_o` externally.  |
 
@@ -1945,9 +1916,7 @@ If there is an issue within MCI whether it be the Boot Sequencer or another comp
 **Table: MCI CG Controls**
 | Facing   | Type   | Width          | Name                      | Description                                                   |
 |:-------- |:------ |:-------------- |:------------------------- | :------------------------------------------------------------- |
-| External | output    | 1     | `rdc_clk_dis`         | Clock disable for warm reset. Used to disable `cptra_ss_rdc_clk_cg_o` and `cptra_ss_mcu_clk_cg_o` clocks. Asserted a few clock cycles after `cptra_ss_rst_b_i` asserted and before `cptra_ss_rst_b_o` asserted. Deasserted a few clock cycles after `cptra_ss_rst_b_i` deasserted. Exposed as `cptra_ss_warm_reset_rdc_clk_dis_o` externally.   |
-| External | output    | 1     | `early_warm_reset_warn`         | Early reset warn used to change security related signals to a safe value before reset is asserted. Needed since Caliptra Core clock gating is slightly after MCI clock gating/reset assertion. Example is the security_state fed from MCI to Caliptra Core. Exposed as `cptra_ss_early_warm_reset_warn_o` externally |
-| External | output    | 1     | `fw_update_rdc_clk_dis`         | Clock disable for MCU reset. Used to disable `cptra_ss_mcu_clk_cg_o` clock. Asserted a few clock cycles before `cptra_ss_mcu_rst_b_o` is asserted. Deasserted when MCI boot sequencer switches out of `BOOT_RST_MCU` state. Exposed as `cptra_ss_mcu_fw_update_rdc_clk_dis_o` externally |
+| External | output    | 1     | `early_warm_reset_warn`         | Early reset warn used to change security related signals to a safe value before reset is asserted. Equal to `~mci_rst_b`; asserts 2 clock cycles before `cptra_ss_rst_b_o` is asserted. Example is the security_state fed from MCI to Caliptra Core. Exposed as `cptra_ss_early_warm_reset_warn_o` externally |
 
 
 
@@ -2143,6 +2112,8 @@ A dedicated SRAM (`MCU_ROM_PATCH_SRAM_SIZE_KB`, offset 0x200000) that lets integ
   - **Reset Synchronization**
 
     **MCI does not synchronize any resets inside the IP. It is expected all reset inputs are properly synchronized to the MCI clock domain before being passed to MCI.**
+
+    MCI uses synchronous resets, so reset assertion and deassertion must both be synchronous to the MCI clock.
 
     All MCI reset outputs are synchronous to the MCI clock domain and if they are used in a different clock domain they shall be properly synchronized outside of MCI.
 
@@ -2623,7 +2594,7 @@ block-beta
     class ROM_SELECT,NO_ROM_CORNER junction
 ```
 
-The reset-entry arrow applies to every state, including BOOT\_ERROR. `mci_pwrgood = 0` asynchronously resets the FSM to BOOT\_IDLE; `warm_reset` returns it to BOOT\_IDLE on a clock edge.
+The reset-entry arrow applies to every state, including BOOT\_ERROR. `mci_pwrgood = 0` resets the FSM to BOOT\_IDLE on a clock edge; `warm_reset` also returns it to BOOT\_IDLE on a clock edge.
 
 | State | Output actions |
 | --- | --- |
@@ -2645,9 +2616,9 @@ The reset-entry arrow applies to every state, including BOOT\_ERROR. `mci_pwrgoo
 | --- | --- |
 | `reset_ready*` | `min_mcu_rst_count_elapsed && mcu_sram_fw_exec_region_lock` |
 | `from_mcu_reset*` | `boot_fsm_prev == BOOT_RST_MCU`; `!from_mcu_reset*` means the comparison is false |
-| `Warm / power-good reset*` | Global reset entry: internal `warm_reset` forces idle on a clock edge, or `mci_pwrgood = 0` asynchronously resets the FSM |
+| `Warm / power-good reset*` | Global reset entry: internal `warm_reset` or `mci_pwrgood = 0` forces idle on a clock edge |
 | `Bad FSM register value*` | The state register contains an unused encoding; selects BOOT\_ERROR unless overridden by reset |
-| `warm_reset` | Active-high, synchronized and delayed indication of active-low `cptra_ss_rst_b_i` (`mci_rst_b` inside MCI) |
+| `warm_reset` | Active-high indication of active-low `cptra_ss_rst_b_i` (`warm_reset = ~mci_rst_b` inside MCI) |
 
 The MCI is responsible for bringing up the Caliptra SS. This is done via the MCI Boot Sequencer. The primary job of this FSM is to:
 
@@ -3408,9 +3379,9 @@ assign dmi_rdata = is_uncore_aperture ? dmi_uncore_rdata : dmi_core_rdata;
 * cdc signal core\_dmi\_resp_i -module dmi\_cdc -stable
 
 
-# Reset Domain Crossing
+# Reset Architecture
 
-## Reset Architecture
+All functional flops in Caliptra Core, Caliptra SS, Adams Bridge, I3C and USB use synchronous active-low resets. Register blocks generated by PeakRDL do not use asynchronous resets.
 
 The below diagram illustrates the internal reset architecture of Caliptra SS.
 
@@ -3424,89 +3395,26 @@ The below diagram illustrates how various internal blocks are connected to eithe
 
 ![](images/Reset_Connection.png)
 
-Similar to Caliptra Core, we solve the problem of RDC using gated clocks which are gated during reset assertion. Below diagram illustrates the clock connections of various sub-modules.
+## Asynchronous Reset Exceptions
 
-![](images/Clock_Connection.png)
+Only these flops use asynchronous resets:
 
-## Reset Domain Stamping and Constraints
+- JTAG TAP flops in the TCK domain, reset by TRST: the VeeR `rvjtag_tap` in Caliptra Core and MCU, and `dmi_jtag`, `dmi_jtag_tap` and the TCK side of `dmi_cdc` in the LC controller JTAG.
+- The `dmi_cdc` TCK-domain reset stretcher. It asserts asynchronously on `trst_ni` and releases after 2 TCK edges. It resets the TCK side of the `dmi_cdc` asynchronous FIFOs.
+- USB PIE reset synchronizer (`sync_s_reset_n`, `sync_ss_reset_n`). It asserts asynchronously with `cptra_ss_rst_b_o` and releases on the selected PHY clock (`cptra_ss_usb_utmi_clk_i` or `cptra_ss_usb_ulpi_clk_i`). The PIE receives at least two reset edges when the PHY clock starts, so the PHY clock can start after `cptra_ss_rst_b_o` is released. In UTMI mode, release also waits for `cptra_ss_usb_utmi_clk_lock_i`.
+- USB UTMI clock-OK synchronizer (`utmi_clk_not_ok_s`, `utmi_clk_not_ok_ss`). It is set asynchronously by reset, by a low `cptra_ss_usb_utmi_clk_lock_i`, or by a low `clock_on`, because it must close the UTMI clock gate without a UTMI clock edge. While the PIE reset is asserted, the UTMI clock gate is held open.
+- USB clock-wake request (`clock_on`, `clk_off_counter`). It is set asynchronously by the PIE reset and by wake-up events, because it must act while the PHY clock is stopped.
 
-RDC analysis was run with Real Intent Meridian RDC 2022.A.P10.2. All signal paths in this section and in [RDC Waivers](#rdc-waivers) are relative to `caliptra_ss_top`; rebase them to the actual Subsystem instance in an integrated design. Bit numbers and generated instance numbers are significant. An asterisk stands for varying implementation names, descendants, or members of a register array.
+Until the PHY clock runs with the PIE in reset, `cptra_ss_usb_utmi_txvalid_o`, `cptra_ss_usb_utmi_opmode_o`, `cptra_ss_usb_utmi_termselect_o`, `cptra_ss_usb_utmi_xcvrselect_o` and `cptra_ss_usb_utmi_txdata_o` are undefined. During this time `cptra_ss_usb_utmi_suspendm_o` is high and `cptra_ss_usb_ulpi_stp_o` is high with the ULPI data drivers off.
 
-The analysis makes the following functional assumptions:
+The I3C core has no asynchronous resets, clock gates, or reset synchronizers. SCL and SDA are sampled as data on `cptra_ss_clk_i`. Until the first `cptra_ss_clk_i` edge with reset asserted, the I3C SCL and SDA pad outputs and output enables are undefined. Keep the I3C pads in a safe released state until then.
 
-- Scan is disabled: `cptra_ss_cptra_core_scan_mode_i` and `scan_mode` are low.
-- The debug-module resets of the three RISC-V cores are not asserted: `caliptra_top_dut.rvtop.veer.dbg.dmcontrol_reg[0]` (Caliptra Core main core), `caliptra_top_dut.rvtop.lockstep.xshadow_core.dbg.dmcontrol_reg[0]` (Caliptra Core lockstep shadow core) and `rvtop_wrapper.rvtop.veer.dbg.dmcontrol_reg[0]` (MCU) are low. Revisit this if a debugger can change those controls during the reset cases being reviewed.
-- The I3C recovery bypass is disabled, so streaming boot goes through the I3C core: `i3c.i3c.xrecovery_handler.bypass_i3c_core_i` is low.
-- `cptra_ss_rst_b_o` resets the UTMI clock-OK flops (`utmi_clk_not_ok_s`, `utmi_clk_not_ok_ss`). With scan mode low, a low `cptra_ss_usb_utmi_clk_lock_i` or a low internal `clock_on` also sets them asynchronously. `cptra_ss_usb_utmi_clk_lock_i` is therefore an asynchronous reset source, not ordinary data. `third_party/usb2/tools/rdc/usb_common.sdc` declares it as an asynchronous reset.
-- The USB PHY mode is fixed per run: `usb_core_i.u_hub_compound.phy_mode` is low for UTMI runs and high for ULPI runs. Both runs are required.
-- No user-defined synchronizer cell is declared. Paths ending in the first stage of the two-stage synchronizers (`caliptra_prim_flop_2sync`) are handled by a waiver, not by synchronizer recognition.
+## Reset Requirements
 
-The analysis also relies on these integration requirements:
-
-- Release of `cptra_ss_pwrgood_i`, `cptra_ss_rst_b_i`, `cptra_ss_mci_cptra_rst_b_i` and `cptra_ss_mcu_rst_b_i` must be synchronized to `cptra_ss_clk_i`. Release of the JTAG resets (`cptra_ss_cptra_core_jtag_trst_n_i`, `cptra_ss_mcu_jtag_trst_n_i`, `cptra_ss_lc_ctrl_jtag_i_trst_n`, `cptra_ss_lc_ctrl_scan_rst_ni_i`) must be synchronized to the corresponding JTAG clock. Reset assertion may be asynchronous.
-- `cptra_ss_mci_cptra_rst_b_o` is connected to `cptra_ss_mci_cptra_rst_b_i` without additional sequencing.
-
-The Below table illustrates various reset domains that we have in the design. We assume that all resets are asserted at timestamp 5, and the constrained signal is held high or low around that time (for instance, from timestamp 2 to timestamp 8). A constraint is local to that reset case; it is not a requirement to hold that value throughout normal operation. Internally generated resets are declared as functional resets.
-
-| Reset Group | Description | HW Reset Signal | Constraints | False path groups |
-|-|-|-|-|-|
-| CPTRA_SS_PWRGD | Primary reset input corresponding to SOC Powergood |  cptra_ss_pwrgood_i || CPTRA_SS_PWRGD -> all |
-| CPTRA_SS_PRIM_RST | Primary reset input corresponding to SOC Warm Reset | cptra_ss_rst_b_i | caliptra_top_dut.soc_ifc_top1.soc_ifc_reg_hwif_out.CPTRA_FUSE_WR_DONE.done.value -> HIGH <br> i3c.i3c.xrecovery_handler.xrecovery_executor.image_activated_o -> LOW <br> i3c.i3c.xrecovery_handler.xrecovery_executor.payload_available_q  -> LOW | CPTRA_SS_PRIM_RST -> CPTRA_CORE_UC_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_CORE_NON_CORE_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_SS_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_SS_MCU_RST <br> CPTRA_SS_PRIM_RST -> CPTRA_DMI_NON_CORE_RST |
-| CPTRA_SS_RST | Caliptra SS MCI Boot Sequencer generated reset used by various other SS level logic blocks and Caliptra Core | cptra_ss_mci_cptra_rst_b_i <br> mci_top_i.i_boot_seqr.cptra_ss_rst_b_o <br> Asynchronous set of usb_core_i.u_hub_compound clock_on and clk_off_counter | mci_top_i.i_boot_seqr.rdc_clk_dis -> HIGH <br> mci_top_i.i_boot_seqr.early_warm_reset_warn -> HIGH <br> mci_top_i.i_boot_seqr.boot_fsm[11:0] -> 12'b1000_1100_1101 (BOOT_IDLE) <br> i3c.i3c.xrecovery_handler.xrecovery_executor.image_activated_o -> LOW <br> i3c.i3c.xrecovery_handler.xrecovery_executor.payload_available_q -> LOW <br> caliptra_top_dut.soc_ifc_top1.soc_ifc_reg_hwif_out.CPTRA_FUSE_WR_DONE.done.value -> HIGH | CPTRA_SS_RST -> CPTRA_SS_PRIM_RST <br> CPTRA_SS_RST -> CPTRA_CORE_NON_CORE_RST <br> CPTRA_SS_RST -> CPTRA_CORE_UC_RST <br> CPTRA_SS_RST -> CPTRA_SS_MCU_RST <br> CPTRA_SS_RST -> CPTRA_DMI_NON_CORE_RST |
-| CPTRA_CORE_NON_CORE_RST | Caliptra Core Boot FSM generated reset used by various other Caliptra Core logics | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.cptra_noncore_rst_b | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.rdc_clk_dis -> HIGH <br> caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.arc_IDLE -> HIGH <br> mci_top_i.i_boot_seqr.rdc_clk_dis -> HIGH | CPTRA_CORE_NON_CORE_RST -> CPTRA_SS_RST <br> CPTRA_CORE_NON_CORE_RST -> CPTRA_SS_PRIM_RST <br> CPTRA_CORE_NON_CORE_RST -> CPTRA_CORE_UC_RST <br> CPTRA_CORE_NON_CORE_RST -> CPTRA_SS_MCU_RST |
-| CPTRA_CORE_UC_RST | Caliptra Core Boot FSM generated microcontroller reset for Caliptra Core RISCV | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.cptra_uc_rst_b | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_boot_fsm.fw_update_rst_window -> HIGH <br> caliptra_top_dut.aes_inst.aes_inst.u_aes_core.u_aes_control.gen_fsm[0].gen_fsm_p.u_aes_control_fsm_i.u_aes_control_fsm.aes_ctrl_cs[5:0] -> 6'b001001 <br> caliptra_top_dut.sha3.hsel_i -> LOW <br> caliptra_top_dut.aes_inst.aes_cif_req_dv -> LOW | |
-| CPTRA_SS_MCU_RST | Caliptra SS MCI Boot Sequencer generated microcontroller reset for Caliptra SS RISCV | cptra_ss_mcu_rst_b_i <br> mci_top_i.i_boot_seqr.mcu_rst_b | mci_top_i.i_boot_seqr.fw_update_rst_window -> HIGH <br> mci_top_i.i_mci_mcu_trace_buffer.mcu_trace_rv_i_valid_ip -> LOW | |
-| CPTRA_DMI_NON_CORE_RST | Active-high reset generated by the LC controller DMI-over-JTAG block | u_lc_ctrl.u_dmi_jtag.dmi_clear | | CPTRA_DMI_NON_CORE_RST -> all |
-| JTAG_RST | External JTAG resets | cptra_ss_cptra_core_jtag_trst_n_i <br> cptra_ss_mcu_jtag_trst_n_i <br> cptra_ss_lc_ctrl_jtag_i_trst_n <br> cptra_ss_lc_ctrl_scan_rst_ni_i | | JTAG_RST -> all |
-
-Notes on the reset groups:
-
-- CPTRA_SS_RST: the MCI boot sequencer drops `cptra_ss_rst_b_o` and `cptra_ss_mci_cptra_rst_b_o` on the same clock edge, so both resets are treated as one case. The boot sequencer forces `BOOT_IDLE` one clock before it drops `cptra_ss_rst_b_o`, so requests that are only used in later states (for example `RESET_REQUEST.mcu_req`, used only in `BOOT_WAIT_MCU_RST_REQ`) cannot reach the state machine. `boot_fsm` uses the sparse 12-bit encoding defined in `mci_pkg.sv`; update this constraint if that encoding changes. An earlier constraint that described the old 4-bit encoding (`boot_fsm[3:0]` low) matched the low nibble of `BOOT_WAIT_MCU_RST_REQ` after the encoding changed, and produced false findings.
-- CPTRA_SS_RST: the asynchronous set of `clock_on` and `clk_off_counter` in `usb_core_i.u_hub_compound` (`clk_off_counter_proc` in the VHDL) is treated as an active-low functional reset in this case. It asserts with `cptra_ss_rst_b_o` through the two-stage synchronized `sync_ss_reset_n`, and on USB wake-up events (`set_clock_on`).
-- CPTRA_SS_MCU_RST: the trace-valid constraint reflects the MCI boot sequencer resetting the MCU only after it is halted.
-- CPTRA_CORE_UC_RST: the register-interface requests of the other Core blocks (DOE, ECC, HMAC, key vault, PCR vault, data vault, SHA512, SHA256, CSRNG, entropy source, the SoC interface AHB slave and the AES AHB/CLP register interfaces) are not constrained. Findings that such conditions would remove are reported and must be reviewed.
-- CPTRA_CORE_NON_CORE_RST: the Core AXI outstanding-transaction counter (`caliptra_top_dut.s_axi_active[2:0]`) is not constrained; the corresponding finding is waived instead.
-- The path from the Core LSU to the entropy-source packer has no waiver. If it is reported, it is safe only when the firmware FIFO write pulse is low around the reset; confirm that condition before waiving it.
-
-The false path groups rely on the following design reasoning. A direction means that logic affected by the source reset feeds logic associated with the destination reset; an exception in one direction does not imply one in the reverse direction. Directions not listed (for example from CPTRA_SS_MCU_RST or from CPTRA_CORE_UC_RST) are analyzed.
-
-- Power-good reset is intended to cover the reset domains beneath it.
-- The Subsystem primary reset is turned by the MCI boot sequencer into the Subsystem warm reset, the MCU reset and the Caliptra Core warm reset, so the domains it feeds are themselves reset in the same sequence.
-- The Subsystem warm reset and the Caliptra Core warm reset are asserted on the same edge. The Core warm reset resets the Core boot state machine, which generates the Core microcontroller and non-core resets; the MCU is reset as part of the same sequence.
-- A Core non-core reset is assumed to occur only together with a Subsystem warm reset.
-- The JTAG and LC controller DMI exclusions have no destination limit and rely on these resets being debug-only. Review them for the actual debug and manufacturing flows.
-
-These are assumptions behind the exclusions, not proof that every integration satisfies them. Confirm them if reset generation or ordering changes.
-
-**The current analysis only focuses on RDC crossing which are internal to Caliptra SS. Any RDC crossings with external flops need to be handled by integrators.** Integration-level reset generation, memory implementation (including the USB packet SRAMs and their clocks), and test and fuse-programming resets need their own review outside `caliptra_ss_top`.
-
-## Reset Sequencing
-
-The below waveform illustrates how various resets of Caliptra SS and Caliptra Core are sequenced in the design.
-
-![](images/Reset_sequencing.png)
-
-The red and blue line indicates that the input Caliptra SS warm reset (cptra_ss_rst_b_i) needs to be asserted for at least 32 clock cycles for the reset assertion to propagate through various levels of hierarchy.
-
-## RDC Waivers
-
-The Subsystem analysis uses the waivers below. Each waiver is restricted to the listed rule, and to the listed reset case where one is given. The Caliptra Core LSU to entropy-source packer waiver is not part of this set (see [Reset Domain Stamping and Constraints](#reset-domain-stamping-and-constraints)). Use the waivers as conditional exceptions; do not extend a waiver to unrelated paths that happen to be reported together with an accepted path.
-
-| Waiver | Rule | Source | Destination | Justification |
-|-|-|-|-|-|
-| cpu_halt_status_to_icg | Reset-domain crossing metastability | caliptra_top_dut.rvtop.veer.dec.tlu.exthaltff.genblock.dff.dout[7] | Enable latch of caliptra_top_dut.cg.user_icg.* <br> Enable latch of caliptra_top_dut.cg.user_soc_ifc_icg.* <br> (with generic clock gates: cg.caliptra_icg.en_lat and cg.caliptra_soc_ifc_icg.en_lat) | Firmware-update reset is initiated by the microcontroller itself. A halted microcontroller cannot initiate that reset, so the halt-status indication already has its reset value when that reset occurs. Accepted by the Caliptra team. The waiver covers only this halt-status path into the named clock-gate storage. |
-| no_axi_bus_active | Reset-domain crossing metastability | caliptra_top_dut.s_axi_active[2:0] | Enable latch of caliptra_top_dut.cg.user_soc_ifc_icg.* | No AXI transaction is outstanding into the Caliptra Core when warm reset is asserted, so the counter does not change because of the reset. Integrations must guarantee that no transaction is outstanding before warm reset. |
-| streaming_boot_select_to_axi_dma | Reset metastability | mci_top_i.i_mci_reg_top.i_mci_reg.field_storage.HW_CAPABILITIES.STREAMING_BOOT_SELECT.value* | caliptra_top_dut.soc_ifc_top1.i_axi_dma.i_axi_dma_ctrl.rd_req_count_for_payload* <br> caliptra_top_dut.soc_ifc_top1.i_axi_dma.i_axi_dma_ctrl.rd_req_stall | `STREAMING_BOOT_SELECT` selects between the I3C and USB payload-available signals sampled by the DMA read-request logic. It is configured and locked by the MCU after cold boot and is static while the DMA is active. Any warm reset that clears it also triggers a Caliptra Core warm reset, which gates the DMA clock (`rdc_clk_cg`); when the DMA is idle, both destinations are forced. |
-| mcu_rst_to_mci_trace_buffer | Reset metastability (CPTRA_SS_MCU_RST only) | rvtop_wrapper.rvtop.veer.* | mci_top_i.i_mci_mcu_trace_buffer.* | The MCI boot sequencer asserts MCU reset only after the MCU is halted. A halted MCU keeps trace valid low, which blocks all writes into the trace buffer. Accepted by the Caliptra team. |
-| cptra_core_uc_rst_to_mci_trace_buffer | Reset metastability (CPTRA_CORE_UC_RST only) | caliptra_top_dut.rvtop.* | mci_top_i.i_mci_mcu_trace_buffer.* | Known limitation, not a false finding: the Core trace (main or lockstep shadow core) can be routed into the MCI trace buffer, and a Core reset while its trace is being captured can corrupt one trace-buffer entry. The Caliptra team accepts this single-entry corruption to avoid hardware complexity. |
-| lockstep_shadow_rst_combo | Reset driven through combinational logic | caliptra_top_dut.rvtop.lockstep.delayed_input.rst_shadow_sr* <br> caliptra_top_dut.rvtop.lockstep.delayed_input.rst_dbg_shadow_sr* | All shadow-core storage reset by `rst_shadow` or `rst_dbg_shadow` | The shadow-core resets are the AND of a lockstep-delay shift register, which is cleared asynchronously by the main-core reset and fills with ones on the core clock. On assertion all bits clear together, so the AND falls once. On release the bits rise one per clock, so the AND rises once, synchronously, LOCKSTEP_DELAY cycles after the main core. In scan mode the reset multiplexer passes the main-core reset directly. The reset is therefore glitch-free by construction. |
-| path_ending_at_2ff_sync | Reset metastability | Any | \*.u_sync_1.gen_generic.u_impl_generic.\* (first stage of `caliptra_prim_flop_2sync`) <br> \*.i_rst_window_sync.\* (reset-window synchronizers of the boot state machines) | These flops are the metastability-capturing stage of a two-stage synchronizer by design. The waiver does not cover problems on the synchronizer clock, on resets inside the synchronizer, or in logic that uses the synchronized value before it is stable. Recheck the matched instances if synchronizer implementations change. |
-| otp_broadcast_ss_rst_caliptra_core | Reset metastability | u_otp_ctrl.otp_broadcast_o.secret_prod_partition_0_data.* <br> u_otp_ctrl.otp_broadcast_o.valid* | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.fuse_field_entropy* <br> caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.fuse_uds_seed* | The Caliptra fuse registers load only before fuse writing completes, and the warm reset cases assume `CPTRA_FUSE_WR_DONE` is high. This basis is to be confirmed with the Caliptra and OTP owners. |
-| usb_packet_sram_reset_integration | Reset metastability <br> Reset-domain crossing metastability | usb_core_i.u_hub_compound.* (reset by `usb_axi_aresetn`, which is `cptra_ss_rst_b_o`) | The two USB packet SRAMs connected to the hub's `dev0_mem_*` and `dev1_mem_*` interfaces (outside `caliptra_ss_top`; match them to the integration's memory instances) | Confirmed by the USB IP owner: the SoC must gate both SRAM clocks before and during the USB reset, or contain reset-time accesses and fully clear or reinitialize both SRAMs before normal use. If an integration meets neither condition, this waiver does not apply. |
-| usb_hub_rst_synchronizer | Flops reset from an asynchronous clock domain | `cptra_ss_rst_b_o` (the hub's `hresetn`, on the `cptra_ss_clk_i` domain) | usb_core_i.u_hub_compound: `sync_s_reset_n`, `sync_ss_reset_n` (two-flop `hresetn` synchronizer on the PHY clock `pie_clk`: the UTMI clock in UTMI runs, the ULPI clock in ULPI runs) <br> `utmi_clk_not_ok_s`, `utmi_clk_not_ok_ss` (UTMI clock) | Confirmed by the USB IP owner: these are the intended reset synchronizers. They assert asynchronously and release synchronously. |
-| usb_hub_clock_on_async_set | Flops reset from an asynchronous clock domain <br> Reset driven through combinational logic | Asynchronous set of `clock_on` and `clk_off_counter`, active when `sync_ss_reset_n` is low, or when the USB wake-up `set_clock_on` is high and `scan_mode` is low | usb_core_i.u_hub_compound: `clock_on`, `clk_off_counter` | Confirmed by the USB IP owner: this is the intended asynchronous wake-up path, its release is safe relative to `pie_clk`, and `scan_mode` low is the intended functional setting. |
-| dcls_disable_to_dcls_en | Reset metastability <br> Reset-domain crossing metastability | mci_top_i.i_mci_reg_top.i_mci_reg.field_storage.HW_CAPABILITIES.CPTRA_CORE_DCLS_CORRUPTION_DETECTION_DISABLE.value (reset by CPTRA_SS_PRIM_RST and CPTRA_SS_RST) | caliptra_top_dut.soc_ifc_top1.i_soc_ifc_reg.field_storage.CPTRA_HW_CONFIG.DCLS_en.value (reset by CPTRA_CORE_NON_CORE_RST) | `DCLS_en` captures `dcls_en` only while `strap_we` is high, in the first cycle after the Core non-core reset releases, and holds its value otherwise. When the Subsystem reset asserts, the MCI register resets immediately; the Core reset comes from the MCI boot sequencer and asserts a few cycles later. In that window `strap_we` is low and `DCLS_en` holds its value. Once the Core reset asserts, `DCLS_en` is itself held in reset, and after release it samples the MCI register once, while that register is stable. The path is still reported because `strap_we` is reset by the Core non-core reset, which is in a different reset group. Limited to this register pair; other straps captured with `strap_we` are still analyzed. |
-| cptra_core_uc_rst_lsu_to_aes_key_init | Reset metastability (CPTRA_CORE_UC_RST only) | caliptra_top_dut.rvtop.veer.Gen_AXI_To_AHB.lsu_axi4_to_ahb.buf_dataff.* (reset by CPTRA_CORE_UC_RST) | caliptra_top_dut.aes_inst.aes_inst.u_aes_core.key_init_q (reset by CPTRA_CORE_NON_CORE_RST) | LSU write data reaches `key_init_q` only through the AES software key registers, which need a register write. In a firmware-update reset the Core boot state machine raises `fw_update_rst_window` two cycles before `cptra_uc_rst_b` asserts and keeps it high while the wait counter runs. The window drives `force_bus_idle` on the Core AHB bus, so no access to AES can be in progress when the reset asserts. The microcontroller reset asserts without the window only when the boot state machine enters `BOOT_ERROR`, which happens only on an invalid state encoding; `BOOT_ERROR` is terminal and raises the fatal error `CPTRA_HW_ERROR_FATAL.fsm_error`, so metastability is not a concern there. The Caliptra Core assertion `ERR_UC_RST_ASSERT_NO_WINDOW` makes the same exception. The path is still reported because the analysis cannot correlate the AES sideload write enable with the key-initialization mux select: when sideload is enabled the mux selects key-manager data, not bus data. Agreed with the Caliptra team. |
+- Assertion and release of `cptra_ss_pwrgood_i`, `cptra_ss_rst_b_i`, `cptra_ss_mci_cptra_rst_b_i` and `cptra_ss_mcu_rst_b_i` must be synchronous to `cptra_ss_clk_i`. `cptra_ss_clk_i` must run while these resets are asserted. Hold `cptra_ss_rst_b_i` low for a minimum of 32 clock cycles. See [Reset](#reset) and [Power Good Signal](#power-good-signal).
+- The JTAG resets (`cptra_ss_cptra_core_jtag_trst_n_i`, `cptra_ss_mcu_jtag_trst_n_i`, `cptra_ss_lc_ctrl_jtag_i_trst_n`, `cptra_ss_lc_ctrl_scan_rst_ni_i`) can assert asynchronously. Their release must be synchronous to the corresponding JTAG clock.
+- The MCI boot sequencer drives `cptra_ss_rst_b_o`, `cptra_ss_mci_cptra_rst_b_o` and `cptra_ss_mcu_rst_b_o` from flops. `cptra_ss_early_warm_reset_warn_o` asserts 2 clock cycles before `cptra_ss_rst_b_o`.
+- Reset crossings into SoC logic outside `caliptra_ss_top`, including the memories, must be reviewed by the integrator.
 
 # Synthesis
 
@@ -3549,12 +3457,12 @@ This section defines a table of integration requirements that are mandatory for 
 | Category          | Originating Block     | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Rationale     |
 | :--               | :--                   | :--                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | :--           |
 | CSS_Clk_1         | I3C                   | The clock frequency of primary input clock `cptra_ss_clk_i` must be a minimum of 333 MHz if I3C is being used by the SoC, and a minimum of 60 MHz if I3C is not being used by the SoC. SoCs with non-zero SCL PAD→D or SDA Q→PAD timing delays may require a higher minimum frequency to meet the 12 ns tSCO constraint, described further in [I3C Core Physical Layer](https://chipsalliance.github.io/i3c-core/phy.html#common-phy-layer). <br><br>Introduced in [v2.0.1, line 489](https://github.com/chipsalliance/caliptra-ss/blob/css-v2.0.1/docs/CaliptraSSIntegrationSpecification.md?plain=1#L489). | Functionality |
-| CSS_Clk_2         | Caliptra Subsystem    | MCU SRAM and Mailbox memories must be connected to the Caliptra Subsystem RDC output clock, `cptra_ss_rdc_clk_cg_o`. <br><br>Introduced in [v2.0, line 486](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L486). | Timing |
+| CSS_Clk_2         | Caliptra Subsystem    | MCU SRAM and Mailbox memories must be connected to the Caliptra Subsystem clock, `cptra_ss_clk_i`. <br><br>Introduced in [v2.0, line 486](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L486). | Timing |
 | CSS_Clk_3         | Caliptra Subsystem    | The core clock (`cptra_ss_clk_i`) frequency must be at least twice the TCK clock frequency of each JTAG TAP endpoint so that JTAG data passes correctly through the DMI synchronizers. <br><br>Introduced in [v2.0.1, line 2509](https://github.com/chipsalliance/caliptra-ss/blob/css-v2.0.1/docs/CaliptraSSIntegrationSpecification.md?plain=1#L2509). | Timing |
 | CSS_Clk_4         | USB                   | The USB PHY clock (`cptra_ss_usb_utmi_clk_i` for UTMI or `cptra_ss_usb_ulpi_clk_i` for ULPI) must be 60 MHz. <br><br>Introduced in v2.2. | Functionality |
 | CSS_Rst_1         | Caliptra Subsystem    | Caliptra Subsystem reset input `cptra_ss_rst_b_i` must assert for a minimum duration of 32 clock cycles. <br><br>Introduced in [v2.0, line 2392](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L2392). | Functionality |
-| CSS_Rst_2         | Caliptra Subsystem    | Caliptra Subsystem reset input `cptra_ss_rst_b_i` must be deasserted synchronous to `cptra_ss_clk_i`. <br><br>Introduced in [v2.0, line 508](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L508). | Timing |
-| CSS_Rst_3         | Caliptra Subsystem    | `cptra_ss_rst_b_o` must be used for memory logic connected to MCU SRAM or MCU MBOX to avoid RDC corruption. <br><br>Introduced in [v2.0, line 520](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L520). | Timing |
+| CSS_Rst_2         | Caliptra Subsystem    | Caliptra Subsystem reset input `cptra_ss_rst_b_i` must be asserted and deasserted synchronous to `cptra_ss_clk_i`. <br><br>Introduced in [v2.0, line 508](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L508). | Timing |
+| CSS_Rst_3         | Caliptra Subsystem    | `cptra_ss_rst_b_o` must be used for memory logic connected to MCU SRAM or MCU MBOX. <br><br>Introduced in [v2.0, line 520](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L520). | Timing |
 | CSS_Rst_4         | MCI                   | Integrators must not issue a warm reset (toggle `cptra_ss_rst_b_i`) until both Caliptra and MCU have each received and successfully loaded at least one firmware image. Resetting before firmware initialization risks execution from uninitialized SRAM. <br><br>Introduced in [v2.0, line 511](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L511). | Functionality |
 | CSS_Rst_5         | MCI                   | SoC should not assert `cptra_ss_rst_b_i` until after `cptra_ss_mcu_halt_status_o` is asserted to guarantee MCU is idle and no outstanding AXI transactions. <br><br>Introduced in [v2.0, line 512](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L512). | Functionality |
 | CSS_Pwr_1         | Caliptra Subsystem    | `cptra_ss_pwrgood_i` must be generated by the power management unit or system power controller to properly reflect SoC power condition. <br><br>Introduced in [v2.0, line 533](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L533). | Functionality |

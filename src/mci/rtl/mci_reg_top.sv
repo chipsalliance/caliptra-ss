@@ -322,7 +322,7 @@ assign cif_resp_if.req_hold = '0;
 ///////////////////////////////////////////////
 
 // Subsystem straps capture the initial value on mci_rst_b deassertion.
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
      if(~mci_rst_b) begin
         strap_we <= 1'b1;
     end
@@ -335,7 +335,7 @@ end
 // during the cold-boot reset window (while strap_we is high, giving the debugger
 // a window to set the strap), and is not resampled on the following warm resets.
 // The arm is set by cold reset (mci_pwrgood) and cleared once strap_we drops.
-always_ff @(posedge clk or negedge mci_pwrgood) begin
+always_ff @(posedge clk) begin
     if (~mci_pwrgood) begin
         ss_debug_intent_capture_armed <= 1'b1;
     end
@@ -395,7 +395,7 @@ always_comb begin
                                                             (mcu_dmi_uncore_addr == MCI_DMI_MCU_NMI_VECTOR));
 end
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         MCI_DMI_MCI_HW_OVERRIDE_REG <= '0;
     end
@@ -428,7 +428,7 @@ assign mci_reg_hwif_in.SECURITY_STATE.scan_mode.next        = scan_mode;
 
 
 // Generate a pulse to set the interrupt bit
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         security_state_debug_locked_d <= caliptra_prim_mubi_pkg::MuBi4False;
     end
@@ -440,7 +440,7 @@ end
 always_comb security_state_debug_locked_edge = mubi4_test_true_loose(security_state_o.debug_locked) ^ mubi4_test_true_loose(security_state_debug_locked_d);
 
 // Generate a pulse to set the interrupt bit
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         scan_mode_f <= '0;
     end
@@ -589,7 +589,7 @@ always_comb mcu_sram_dmi_uncore_wdata = mcu_dmi_uncore_wdata;
 
 always_comb mci_reg_hwif_in.intr_block_rf.error0_internal_intr_r.error_mcu_sram_dmi_axi_collision_sts.hwset           = mcu_sram_dmi_axi_collision_error; // Set by any protocol error violation (mirrors the bits in CPTRA_HW_ERROR_NON_FATAL)
                                               
-always_ff @(posedge clk or negedge mci_pwrgood) begin
+always_ff @(posedge clk) begin
     if (~mci_pwrgood) begin
       mcu_dmi_uncore_rdata <= '0;
       // unused in 2.0 mcu_dmi_uncore_mbox0_dout_access_f <= '0;
@@ -674,7 +674,7 @@ end
 ///////////////////////////////////////////////
 
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         mcu_sram_fw_exec_region_lock_prev <= 0;
     end
@@ -713,7 +713,7 @@ assign mci_error_intr = mci_reg_hwif_out.intr_block_rf.error_global_intr_r.intr;
 assign mci_notif_intr = mci_reg_hwif_out.intr_block_rf.notif_global_intr_r.intr;
 
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         mci_intr <= 0;
     end
@@ -739,7 +739,7 @@ assign mci_reg_hwif_in.HW_FLOW_STATUS.mcu_rom_patch_active.next = mcu_rom_patch_
 
 
 // pwrgood_hint informs if the powergood toggled
-always_ff @(posedge clk or negedge mci_pwrgood) begin
+always_ff @(posedge clk) begin
      if(~mci_pwrgood) begin
         pwrgood_toggle_hint <= 1;
      end
@@ -749,7 +749,7 @@ always_ff @(posedge clk or negedge mci_pwrgood) begin
      end
 end
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         Warm_Reset_Capture_Flag <= 0;
     end
@@ -776,7 +776,7 @@ assign mci_reg_hwif_in.RESET_REASON.WARM_RESET.next = 1'b1;
 // MAILBOX 
 ////////////////////////////////////////////////////////
 // Generate a pulse to set the interrupt bit
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         mcu_mbox0_data_avail_d <= '0;
     end  
@@ -789,7 +789,7 @@ always_comb mcu_mbox0_cmd_avail_p = mcu_mbox0_data_avail & !mcu_mbox0_data_avail
 always_comb mci_reg_hwif_in.intr_block_rf.notif0_internal_intr_r.notif_mbox0_cmd_avail_sts.hwset          = mcu_mbox0_cmd_avail_p;
 
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         mcu_mbox1_data_avail_d <= '0;
     end  
@@ -801,7 +801,7 @@ end
 always_comb mcu_mbox1_cmd_avail_p = mcu_mbox1_data_avail & !mcu_mbox1_data_avail_d;
 always_comb mci_reg_hwif_in.intr_block_rf.notif0_internal_intr_r.notif_mbox1_cmd_avail_sts.hwset          = mcu_mbox1_cmd_avail_p;
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         mcu_mbox0_target_user_done_d <= '0;
     end  
@@ -813,7 +813,7 @@ end
 always_comb mcu_mbox0_target_user_done_p = mcu_mbox0_target_user_done & !mcu_mbox0_target_user_done_d;
 always_comb mci_reg_hwif_in.intr_block_rf.notif0_internal_intr_r.notif_mbox0_target_done_sts.hwset   = mcu_mbox0_target_user_done_p;
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         mcu_mbox1_target_user_done_d <= '0;
     end  
@@ -834,7 +834,7 @@ always_comb mci_reg_hwif_in.intr_block_rf.error0_internal_intr_r.error_mbox1_ecc
 always_comb mci_reg_hwif_in.intr_block_rf.notif0_internal_intr_r.notif_mbox1_ecc_cor_sts.hwset  = mbox1_sram_single_ecc_error;
 
 
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if (~mci_rst_b) begin
         cptra_mbox_data_avail_d <= '0;
     end  
@@ -1141,7 +1141,7 @@ always_comb unmasked_agg_error_non_fatal_is_set = (mci_reg_hwif_out.AGG_ERROR_NO
 // in HW_ERROR_FATAL or when an aggregated fatal error occures in
 // AGG_ERROR_FATAL
 // Interrupt only deasserts on reset
-always_ff@(posedge clk or negedge mci_rst_b) begin
+always_ff@(posedge clk) begin
     if(~mci_rst_b) begin
         all_error_fatal <= 1'b0;
     end
@@ -1166,7 +1166,7 @@ always_ff@(posedge clk or negedge mci_rst_b) begin
         all_error_fatal <= all_error_fatal;
     end
 end
-always_ff@(posedge clk or negedge mci_rst_b) begin
+always_ff@(posedge clk) begin
     if(~mci_rst_b) begin
         all_error_non_fatal <= 1'b0;
     end
@@ -1278,7 +1278,7 @@ always_comb mci_reg_hwif_in.intr_block_rf.notif1_internal_intr_r.notif_agg_error
 //  Looking for negedge on the wdt_timer*-timeout_sts register
 //  meaning the interrupt has been serviced by SW. We then 
 //  propagate this to the WDT to clear it's status
-always_ff @(posedge clk or negedge mci_rst_b) begin
+always_ff @(posedge clk) begin
     if(!mci_rst_b) begin
         error_wdt_timer1_timeout_sts_prev <= 1'b0;
         error_wdt_timer2_timeout_sts_prev <= 1'b0;

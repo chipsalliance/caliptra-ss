@@ -180,7 +180,7 @@ module caliptra_ss_sha3
       keccak_run      ? 1'b 1 :
       keccak_complete ? 1'b 0 : keccak_triggered_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       keccak_run_req_q <= 1'b 0;
       keccak_triggered_q <= 1'b 0;
@@ -194,7 +194,7 @@ module caliptra_ss_sha3
   // Latch absorbed signal as kmac_keymgr asserts `CmdDone` when it sees
   // `absorbed` signal. When this signal goes out, the state is still in
   // `StAbsorb`. Next state is `StSqueeze`.
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) absorbed_o <= caliptra_prim_mubi_pkg::MuBi4False;
     else         absorbed_o <= absorbed;
   end
@@ -203,7 +203,7 @@ module caliptra_ss_sha3
   assign squeezing_o = squeezing;
 
   // processing
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni)        processing <= 1'b 0;
     else if (process_i) processing <= 1'b 1;
     else if (caliptra_prim_mubi_pkg::mubi4_test_true_strict(absorbed)) begin

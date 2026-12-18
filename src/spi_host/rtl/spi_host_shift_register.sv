@@ -98,7 +98,7 @@ module caliptra_ss_spi_host_shift_register (
                 shift_en_i             ? sr_shifted :
                 sr_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       sd_i_q <= 4'h0;
       sr_q <= 8'h0;

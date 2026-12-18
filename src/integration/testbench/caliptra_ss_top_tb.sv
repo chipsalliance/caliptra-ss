@@ -127,13 +127,9 @@ module caliptra_ss_top_tb
     logic                       cptra_ss_rst_b_i;
     logic                       cptra_ss_rst_b_o;
     logic                       cptra_ss_mci_cptra_rst_b_o;
-    logic                       cptra_ss_rdc_clk_cg_o;
-    logic                       cptra_ss_mcu_clk_cg_o;
     logic                       cptra_ss_mcu_rst_b_o;
     
-    logic                       cptra_ss_warm_reset_rdc_clk_dis_o;
     logic                       cptra_ss_early_warm_reset_warn_o;
-    logic                       cptra_ss_mcu_fw_update_rdc_clk_dis_o;
 
     logic        [31:0]         trace_rv_i_insn_ip;
     logic        [31:0]         trace_rv_i_address_ip;
@@ -2307,8 +2303,6 @@ module caliptra_ss_top_tb
     caliptra_ss_dut (
 
         .cptra_ss_clk_i(core_clk),
-        .cptra_ss_rdc_clk_cg_o,
-        .cptra_ss_mcu_clk_cg_o,
         .cptra_ss_pwrgood_i(cptra_ss_pwrgood_i),
         .cptra_ss_rst_b_i(cptra_ss_rst_b_i),
         .cptra_ss_rst_b_o,
@@ -2317,10 +2311,8 @@ module caliptra_ss_top_tb
         .cptra_ss_mcu_rst_b_o,
         .cptra_ss_mcu_rst_b_i(cptra_ss_mcu_rst_b_o),
 
-    // RDC related signals
-        .cptra_ss_warm_reset_rdc_clk_dis_o,
+    // Warm reset warning
         .cptra_ss_early_warm_reset_warn_o,
-        .cptra_ss_mcu_fw_update_rdc_clk_dis_o,
  
 
     //SoC AXI Interface
@@ -2637,7 +2629,6 @@ module caliptra_ss_top_tb
     caliptra_ss_top_tb_services u_caliptra_ss_top_tb_services (
         .clk                         (core_clk                    ),
         .rst_l                       (cptra_ss_rst_b_i            ),
-        .cptra_ss_rdc_clk_cg_o,
         .cycleCnt                    (cycleCnt                    ),
         .cptra_ss_mcu0_el2_mem_export(cptra_ss_mcu0_el2_mem_export),
         .cptra_ss_mci_generic_input_wires_o(
