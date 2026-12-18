@@ -835,7 +835,7 @@ Authorized accessors are defined in [USB AXI USER Filtering](#axi-user-filtering
 
 ### Caliptra Subsystem Reference Register Map
 
-[Caliptra Subsystem Reference Register Map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=). **Please note, any addresses are for the example purpose only**.
+[Caliptra Subsystem Reference Register Map](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=). **Please note, any addresses are for the example purpose only**.
 
 ### FW Execution Control Connections
 
@@ -1126,7 +1126,7 @@ By following this linker script configuration, the **validation** firmware can b
 
 | External interrupt vector                | Description                                                                 |
 |--------------------------------|-----------------------------------------------------------------------------|
-|  1              | MCI interrupts see [MCI interrupt spec](./CaliptraSSHardwareSpecification.md#mci-interrupts) and [MCI interrupt registers](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg.intr_block_rf)    |
+|  1              | MCI interrupts see [MCI interrupt spec](./CaliptraSSHardwareSpecification.md#mci-interrupts) and [MCI interrupt registers](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mci_reg.intr_block_rf)    |
 |  2              | I3C Interrupts    |
 |  3              | USB DEV0 interrupt |
 |  4:5            | Reserved |
@@ -2346,7 +2346,7 @@ Size should be determined by:
 
 ### MCI Register Spec
 
-[MCI Register Spec](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top)
+[MCI Register Spec](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top)
 
 ### MCU Mailbox
 
