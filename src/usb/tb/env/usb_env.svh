@@ -171,6 +171,23 @@ class usb_env extends uvm_env;
     return manager_agent;
   endfunction
 
+  // Disable Avery's per-manager transaction trackers by default; keep the
+  // native AXI driver/checker and our UVM callbacks intact.
+  protected function void configure_axi_trackers();
+    bit enabled = $test$plusargs("usb_axi_track") ||
+                  $test$plusargs("CALIPTRA_SS_AXI_TRACK_ENDPOINTS") ||
+                  $test$plusargs("CALIPTRA_SS_AXI_TRACK_ALL");
+    combo_manager.driver.log.enable_rx_tracker = enabled;
+    combo_manager.driver.log.enable_tx_tracker = enabled;
+    dev0_memory_manager.driver.log.enable_rx_tracker = enabled;
+    dev0_memory_manager.driver.log.enable_tx_tracker = enabled;
+    dev1_csr_manager.driver.log.enable_rx_tracker = enabled;
+    dev1_csr_manager.driver.log.enable_tx_tracker = enabled;
+    dev1_memory_manager.driver.log.enable_rx_tracker = enabled;
+    dev1_memory_manager.driver.log.enable_tx_tracker = enabled;
+    `uvm_info("USB_ENV", $sformatf("Avery AXI transaction trackers %s", enabled ? "enabled" : "disabled"), UVM_LOW)
+  endfunction
+
   // ---------------------------------------------------------------------------
   // UVM build phase
   // ---------------------------------------------------------------------------
@@ -364,6 +381,11 @@ class usb_env extends uvm_env;
     reg_model.dev1_csr_map.set_sequencer(dev1_csr_manager.sequencer, dev1_csr_adapter);
     reg_model.dev1_mem_map.set_sequencer(dev1_memory_manager.sequencer, dev1_memory_adapter);
     `uvm_info("USB_ENV", "Bound four access-only RAL maps to their Avery manager sequencers", UVM_LOW)
+  endfunction
+
+  function void start_of_simulation_phase(uvm_phase phase);
+    super.start_of_simulation_phase(phase);
+    configure_axi_trackers();
   endfunction
 
   // ---------------------------------------------------------------------------

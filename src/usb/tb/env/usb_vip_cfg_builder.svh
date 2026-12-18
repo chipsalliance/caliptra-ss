@@ -377,18 +377,20 @@ class usb_vip_cfg_builder extends uvm_object;
       cfg.tl1hubdrvresume1, cfg.tl1hubdrvresume1_min, cfg.tl1hubdrvresume1_max), UVM_LOW)
   endfunction
 
-  // Retain protocol-through-PHY traces on both sides for live USB debug.
+  // Keep large transaction, packet and data trace files opt-in on both peers.
+  // Protocol checks and functional coverage are configured independently.
   protected virtual function void configure_tracing();
-    host_cfg.enable_prot_tracing = 1;
-    host_cfg.enable_link_tracing = 1;
-    host_cfg.enable_phys_tracing = 1;
-    host_cfg.enable_phys_reporting = 1;
-    host_cfg.enable_runtime_trace_recording = 1;
-    device_phy_cfg.enable_prot_tracing = 1;
-    device_phy_cfg.enable_link_tracing = 1;
-    device_phy_cfg.enable_phys_tracing = 1;
-    device_phy_cfg.enable_phys_reporting = 1;
-    device_phy_cfg.enable_runtime_trace_recording = 1;
+    bit enabled = $test$plusargs("usb_vip_trace");
+    host_cfg.enable_prot_tracing = enabled;
+    host_cfg.enable_link_tracing = enabled;
+    host_cfg.enable_phys_tracing = enabled;
+    host_cfg.enable_phys_reporting = enabled;
+    host_cfg.enable_runtime_trace_recording = enabled;
+    device_phy_cfg.enable_prot_tracing = enabled;
+    device_phy_cfg.enable_link_tracing = enabled;
+    device_phy_cfg.enable_phys_tracing = enabled;
+    device_phy_cfg.enable_phys_reporting = enabled;
+    device_phy_cfg.enable_runtime_trace_recording = enabled;
   endfunction
 
   // Enable the VIP's built-in protocol and link layer functional coverage on both sides.

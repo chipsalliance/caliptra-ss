@@ -98,6 +98,14 @@ module usb_axi_manager_connection #(
     manager_vif
   );
 
+  // Keep the passive AXI checker active; only the native channel dump is opt-in.
+  // Use separate names to avoid the VIP's default shared AXI4_tracker.txt.
+`ifdef CALIPTRA_SS_AXI_INTF_TRACK
+  defparam protocol_monitor.monitor.FNAME_TRACK = {"usb_", MANAGER_NAME, "_intf.txt"};
+`else
+  defparam protocol_monitor.monitor.FNAME_TRACK = "/dev/null";
+`endif
+
   // Each bridge serializes all requests, so with many outstanding requests
   // ARREADY/AWREADY/WREADY legitimately stay low while earlier bursts drain.
   // Tests that intend this set +usb_axi_disable_ready_max_wait_recs to turn
