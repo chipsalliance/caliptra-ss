@@ -5,8 +5,18 @@ name: Register Documentation
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      build_ref:
+        description: 'Git ref to check out for the main docs build (defaults to main)'
+        required: false
+        default: 'main'
+        type: string
   push:
-    branches: ["main"]
+    branches: ["main", "nightly-results-main"]
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -19,6 +29,7 @@ jobs:
         with:
           fetch-depth: 0
           submodules: 'recursive'
+          ref: ${{ inputs.build_ref || 'main' }}
 
       - name: Install peakrdl
         run: |
@@ -200,6 +211,7 @@ jobs:
     permissions:
       pages: write
       id-token: write
+      contents: read
 
     environment:
       name: github-pages
@@ -237,6 +249,20 @@ jobs:
         with:
           name: pages_coverage
           path: /tmp/pages-docs/coverage
+
+      - name: Checkout nightly-results-main for regression results
+        uses: actions/checkout@v4
+        with:
+          ref: 'nightly-results-main'
+          path: nightly-results
+        continue-on-error: true
+
+      - name: Stage regression results
+        run: |
+          mkdir -p /tmp/pages-docs/nightly-results-main
+          if [ -d nightly-results/nightly-results-main ]; then
+            rsync -a --exclude='.git' --exclude='.github' nightly-results/nightly-results-main/ /tmp/pages-docs/nightly-results-main/
+          fi
 
       - name: Generate GitHub Pages artifacts
         uses: actions/upload-pages-artifact@v3

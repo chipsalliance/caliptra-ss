@@ -14,6 +14,8 @@ This branch contains Caliptra Subsystem **2.2.0**. See the [release notes](Relea
 [Caliptra Subsystem v2.1 Example Register Map](https://chipsalliance.github.io/caliptra-ss/v2_1/regs/?p=)<BR>
 [Caliptra Subsystem v2.2 Example Register Map](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=)<BR>
 [Caliptra Subsystem Example Register Map (main branch)](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=)<BR>
+[Caliptra Subsystem Nightly Regression Results](https://chipsalliance.github.io/caliptra-ss/nightly-results-main/)<BR>
+The directed report includes individual JTAG testcase results; the random report covers `caliptra_ss_top_tb` and `usb_top_tb`.<BR>
 
 ## **Release Consumption and Integration** ##
 Prior official releases are available at: https://github.com/chipsalliance/caliptra-ss/releases<br>
