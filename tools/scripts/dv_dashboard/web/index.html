@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: Apache-2.0
+
+  Copyright 2026 Google LLC
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CALIPTRA_SS_BATCH_SIM Simulation Results</title>
+  <meta name="description" content="OpenTitan-style DVSim simulation regression and coverage results dashboard for Caliptra Subsystem IPs.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="results" id="results-root">
+    <!-- Summary View (mirrors reports.opentitan.org batch report.html) -->
+    <div id="summary-view">
+      <div class="title-block">
+        <h1 id="report-title">CALIPTRA_SS_BATCH_SIM Simulation Results</h1>
+        <h3 id="report-subtitle">Caliptra Subsystem Nightly DV Regression &amp; Coverage Summary</h3>
+        <div class="meta-lines" id="report-meta">Loading metadata...</div>
+      </div>
+
+      <hr class="ot-rule">
+
+      <div class="controls-bar" aria-label="Table controls">
+        <div class="controls-left">
+          <input
+            type="search"
+            id="ip-search"
+            class="ot-input"
+            placeholder="Filter IP name..."
+            aria-label="Filter IP blocks"
+          >
+          <select id="category-select" class="ot-select" aria-label="Filter by status">
+            <option value="all">All Nightly IPs</option>
+            <option value="failing">Failing / &lt; 90% Cov</option>
+          </select>
+          <label class="ot-check" for="compact-toggle">
+            <input type="checkbox" id="compact-toggle">
+            <span>Compact columns</span>
+          </label>
+        </div>
+        <div class="controls-right">
+          <label class="ot-btn" for="json-file-input" title="Load a custom dashboard_data.json file">
+            Load JSON
+            <input type="file" id="json-file-input" accept=".json,application/json" hidden>
+          </label>
+          <button type="button" class="ot-btn" id="export-csv-btn">Export CSV</button>
+        </div>
+      </div>
+
+      <h2 class="section-heading">Summary</h2>
+      <div class="table-wrap">
+        <table class="ot-table" id="summary-table">
+          <thead>
+            <tr>
+              <th class="col-name sortable" data-sort="display_name">Name <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="tests_passed">Passing <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="tests_total">Total <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="pass_rate_pct">Pass Rate <span class="sort-ind"></span></th>
+              <th class="col-detail sortable" data-sort="line_pct">Line <span class="sort-ind"></span></th>
+              <th class="col-detail sortable" data-sort="branch_pct">Branch <span class="sort-ind"></span></th>
+              <th class="col-detail sortable" data-sort="cond_pct">Cond <span class="sort-ind"></span></th>
+              <th class="col-detail sortable" data-sort="toggle_pct">Toggle <span class="sort-ind"></span></th>
+              <th class="col-detail sortable" data-sort="fsm_pct">FSM <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="code_avg_pct" title="Mean of Line, Branch, Cond, Toggle, FSM">Code <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="assert_pct">Assert <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="functional_pct" title="Functional coverage (URG GROUP)">Func <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="total_pct" title="Overall URG / DVSim coverage score">Total <span class="sort-ind"></span></th>
+            </tr>
+          </thead>
+          <tbody id="summary-tbody"></tbody>
+          <tfoot id="summary-tfoot"></tfoot>
+        </table>
+      </div>
+      <div class="empty-msg" id="empty-msg" hidden></div>
+
+      <div class="color-legend" aria-label="OpenTitan percentage color scale">
+        <span class="legend-label">Color Scale:</span>
+        <span class="cna">N/A</span>
+        <span class="c0">0%</span>
+        <span class="c1">10%</span>
+        <span class="c2">20%</span>
+        <span class="c3">30%</span>
+        <span class="c4">40%</span>
+        <span class="c5">50%</span>
+        <span class="c6">60%</span>
+        <span class="c7">70%</span>
+        <span class="c8">80%</span>
+        <span class="c9">90%</span>
+        <span class="c10">100%</span>
+      </div>
+
+      <p class="footnote" id="summary-footnote">
+        Displays only IPs that executed in <code>nightly-runner.yml</code>. Click any IP name to view its full OpenTitan-style simulation report (coverage summary, per-test results, submodule hierarchy, functional covergroups, nightly trend, and failure list).
+      </p>
+    </div>
+
+    <!-- Per-IP Report View (mirrors reports.opentitan.org/hw/ip/<ip>/dv/latest/report.html) -->
+    <div id="detail-view" hidden>
+      <div class="breadcrumb-bar">
+        <button type="button" class="ot-link-btn back-link" id="back-to-summary-btn">&larr; Back to CALIPTRA_SS_BATCH_SIM Summary</button>
+      </div>
+
+      <div class="title-block">
+        <h1 id="detail-title">IP Simulation Results</h1>
+        <div class="meta-lines" id="detail-meta"></div>
+        <div class="detail-links" id="detail-links"></div>
+      </div>
+
+      <hr class="ot-rule">
+
+      <h2 class="section-heading">Coverage Results</h2>
+      <div class="table-wrap" id="detail-cov-table-wrap"></div>
+
+      <div id="detail-hier-section">
+        <h3 class="subsection-heading">DUT Hierarchy Coverage Breakdown</h3>
+        <div class="table-wrap" id="detail-hier-table-wrap"></div>
+      </div>
+
+      <h2 class="section-heading">Test Results</h2>
+      <div class="table-wrap" id="detail-tests-table-wrap"></div>
+
+      <div id="detail-cg-section">
+        <h2 class="section-heading">Functional Covergroups</h2>
+        <div class="cg-toolbar">
+          <input type="search" id="detail-cg-search" class="ot-input" placeholder="Filter covergroups...">
+          <span class="cg-summary-text" id="detail-cg-summary"></span>
+        </div>
+        <div class="table-wrap" id="detail-cg-table-wrap"></div>
+      </div>
+
+      <div id="detail-trend-section">
+        <h2 class="section-heading">Nightly Trend</h2>
+        <div class="trend-box" id="detail-trend-wrap"></div>
+      </div>
+
+      <h2 class="section-heading">List of Failures</h2>
+      <div class="failures-box" id="detail-failures-box"></div>
+
+      <div id="detail-notes-section" class="notes-box" hidden></div>
+    </div>
+  </div>
+
+  <!-- EMBEDDED_DATA_PLACEHOLDER -->
+  <script src="app.js"></script>
+</body>
+</html>
