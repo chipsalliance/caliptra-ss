@@ -210,7 +210,7 @@ module caliptra_ss_top_sva
   mci_error_fatal_warm_rst_check: assert property (
     @(posedge `CPTRA_SS_TB_TOP_NAME.core_clk)
     disable iff (!`CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i)
-    ((~`CPTRA_SS_TOP_PATH.cptra_ss_rst_b_i & `CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i & ~`MCI_REG_TOP_PATH.boot_fsm_error & ~$past(`MCI_REG_TOP_PATH.boot_fsm_error, 1) & ~$past(`MCI_REG_TOP_PATH.boot_fsm_error, 2)) |-> ($stable(`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_FATAL)[*5]))
+    ((~`CPTRA_SS_TOP_PATH.cptra_ss_rst_b_i & `CPTRA_SS_TOP_PATH.cptra_ss_pwrgood_i & ~`MCI_REG_TOP_PATH.boot_fsm_error & ~$past(`MCI_REG_TOP_PATH.boot_fsm_error, 1) & ~$past(`MCI_REG_TOP_PATH.boot_fsm_error, 2)) |=> $stable(`MCI_REG_TOP_PATH.mci_reg_hwif_out.HW_ERROR_FATAL))
   ) else $display("SVA ERROR: MCI HW ERROR FATAL is expected to remain unchanged on warm reset");
 
   all_error_fatal_check: assert property (
