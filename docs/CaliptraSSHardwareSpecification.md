@@ -419,7 +419,7 @@ other writable fields (`CMS` and `REC_IMG_SEL`, or `FORCED_RECOVERY` and
 when acknowledging a request with a DWORD write. `INDIRECT_FIFO_CTRL.RESET`
 remains a self-clearing FIFO reset request on either USB or EXT.
 See the
-[register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=)
+[register reference](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=)
 for each transport's access semantics, and the
 [integration obligations](CaliptraSSIntegrationSpecification.md#usb-recovery-bring-up-and-error-handling).
 
@@ -449,7 +449,7 @@ Hardware registers size is fixed to multiple of 4 bytes, so that firmware can re
 
 The recovery registers occupy `I3CCSR.I3C_EC.SecFwRecoveryIf` within the I3C CSR address space. The [I3C top-level RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/registers.rdl) places `I3C_EC` at `EC_offset`; the [extended-capability RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/ec_registers.rdl) allocates `SecFwRecoveryIf` within that region. The [recovery register RDL](https://github.com/chipsalliance/i3c-core/blob/main/src/rdl/secure_firmware_recovery_interface.rdl) defines the block layout, beginning with `EXTCAP_HEADER` followed by `PROT_CAP_0`.
 
-See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf) for register offsets and example subsystem addresses. SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
+See the [I3C recovery register reference](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.I3CCSR.I3C_EC.SecFwRecoveryIf) for register offsets and example subsystem addresses. SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 ### Streaming Boot (Recovery) Interface Wires
 
@@ -1165,7 +1165,7 @@ The following diagram illustrates the internal components of the MCI.
 
 The Control/Status Registers (CSRs) within the MCI are designed to provide critical control and status monitoring functions for the SoC. These registers include configuration settings, status indicators, and control bits that allow communication and management of the various operations of the MCI. The CSR bank is accessible via the AXI interface and is mapped into the memory space to facilitate straightforward access and manipulation.
 
-[MCI Reg Spec](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg)
+[MCI Reg Spec](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mci_reg)
 
 #### MCI CSR Access Restrictions
 
@@ -1659,7 +1659,7 @@ MCU can access mailbox SRAM only while MCU is the current
 
   *NOTE: MBOX SRAM size is configurable, but MBOX always reserves 2MB address space. See [MCU Mailbox Errors](#mcu-mailbox-errors) for how access to and invalid SRAM address are handled.
 
-[MCU MBOX Register Spec](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mcu_mbox0_csr)
+[MCU MBOX Register Spec](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mcu_mbox0_csr)
 
 ### MCU SRAM
 
@@ -1784,7 +1784,7 @@ MCI internal hardware fatal errors are reported in HW\_ERROR\_FATAL and can be m
 Clearing a fatal status bit does not deassert `all_error_fatal`; reset is required. For fsm\_error, follow the reset-then-W1C steps in [CSS-BootFSM Glitch Protection](#css-bootfsm-glitch-protection).
 
 Aggregate error register assignments are documented in the
-[MCI register specification](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg).
+[MCI register specification](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mci_reg).
 
 Regions of 6 bits in the aggregate error registers are reserved for each component.
 MCU and Caliptra errors are connected to appropriate severity levels.
@@ -1849,7 +1849,7 @@ Below is the SW interface to extract trace data:
 | STATUS.WRAPPED            | RO        | Indicates the trace buffer has wrapped at least once. Meaning all entries in the trace buffer are valid. If 0, then the oldest entry in the buffer is at ptr=0. If 1, the oldest entry is at WRITE_PTR|
 | CONFIG.TRACE_BUFFER_DEPTH | RO        | Indicates the total number of 32 bit entries in the trace buffer. TRACE_BUFFER_DEPTH - 1 is the last valid WRITE/READ_PTR entry in the trace buffer. NOTE: This is the trace buffer depth and not the number of [MCU Trace Buffer Packets](#mcu-trace-buffer-packet). |
 
-[MCU Trace Buffer Registers Spec](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mcu_trace_buffer_csr)
+[MCU Trace Buffer Registers Spec](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mcu_trace_buffer_csr)
 
 #### MCU Trace Buffer Packet
 
@@ -2013,7 +2013,7 @@ There is no error response on the DMI port, so any ECC error must be checked via
 
 ##### DMI MCU Trace Buffer Access
 
-Access to the MCU Trace buffer via DMI is the same SW interface as specified in [MCU Trace Buffer](#mcu-trace-buffer).
+Access to the MCU Trace buffer via DMI uses the [MCU Trace Buffer](#mcu-trace-buffer) interface, except `MCU_TRACE_STATUS` (0x5A): bit 0 is `valid_data` and bit 1 is `wrapped`, reversed from AXI `STATUS`.
 
 Access is limited to **Debug Unlock** mode only. Access to this space while not in **Debug Unlock** will result in writes being dropped and reads return 0x0.
 
@@ -2051,7 +2051,7 @@ MCI controls various resets for other IPs like MCU and Caliptra Core. When the `
 
 ## Combo AXI memory map
 
-The Combo AXI interface (`cptra_ss_usb_combo_s_axi_if`) routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) defines their peripheral-relative offsets; the [generated Combo register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo) shows the layout at example subsystem addresses.
+The Combo AXI interface (`cptra_ss_usb_combo_s_axi_if`) routes accesses to DEV0 control/status registers, the OCP Recovery interface, and the Hub. The [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) defines their peripheral-relative offsets; the [generated Combo register map](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.usb_combo) shows the layout at example subsystem addresses.
 
 The following map uses the default `USB_C_HUB_FIFO_SIZE = 196` words. Offsets are byte offsets from the SoC-assigned Combo base address.
 
@@ -2063,7 +2063,7 @@ The following map uses the default `USB_C_HUB_FIFO_SIZE = 196` words. Offsets ar
 | Hub control and descriptor store (parameter-dependent end) | `0x1000` | `0x13FF` |
 | Unmapped after Hub (parameter-dependent) | `0x1400` | `0x1FFF` |
 
-The `recovery` instance identifies the recovery block base within the Combo window. Individual recovery register offsets, including `PROT_CAP_0`, are defined by the [USB recovery register RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_ocp_recovery_reg.rdl) and [generated recovery register map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.usb_combo.recovery). SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
+The `recovery` instance identifies the recovery block base within the Combo window. Individual recovery register offsets, including `PROT_CAP_0`, are defined by the [USB recovery register RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_ocp_recovery_reg.rdl) and [generated recovery register map](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.usb_combo.recovery). SoC address allocation and strap connections are described in [Recovery Interface Base Address Straps](CaliptraSSIntegrationSpecification.md#recovery-interface-base-address-straps).
 
 **`USB_C_HUB_FIFO_SIZE` changes the Hub end offset and the trailing unmapped range; the earlier ranges stay fixed.** The calculation below is derived from the target placement in the [Combo address-map RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_combo.rdl) and the DWORD storage layout and rounded aperture described in the [Hub RDL](https://github.com/chipsalliance/usb2/blob/main/systemrdl/usb_hub.rdl). Round the Hub storage size up to its power-of-two aperture, add the Hub base offset, and round the resulting extent up to obtain the Combo window size. Calculate the boundaries as follows (`ceil` rounds up):
 

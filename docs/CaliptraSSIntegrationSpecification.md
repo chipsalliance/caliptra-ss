@@ -678,7 +678,7 @@ The `cptra_ss_rdc_clk_cg_o` output clock is a clock gated version of `cptra_ss_c
   - **Clock Source** Caliptra SS MCI clock gater
   - **Integration Notes**
      1. Gated a few clock cycles before `cptra_ss_rst_b_o` asserted and remains gated until reset is deasserted.
-     2. MCU SRAM and MCU MBOX memories shall be connected to this clock to avoid RDC issues.
+     2. MCU SRAM and MCU MBOX memories were RDC verified with `cptra_ss_rdc_clk_cg_o` as the clock source. Integrators should use this as the clock source for MCU SRAM and MCU MBOX to avoid RDC issues; a different clock source may be used during SRAM initialization if it provides equivalent reset-domain crossing safety.
      3. Clock gating controlled by `cptra_ss_warm_reset_rdc_clk_dis_o`.
      4. Any SOC logic on a deeper reset domain than CSS can use this clock to resolve RDC issues.
 
@@ -835,7 +835,7 @@ Authorized accessors are defined in [USB AXI USER Filtering](#axi-user-filtering
 
 ### Caliptra Subsystem Reference Register Map
 
-[Caliptra Subsystem Reference Register Map](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=). **Please note, any addresses are for the example purpose only**.
+[Caliptra Subsystem Reference Register Map](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=). **Please note, any addresses are for the example purpose only**.
 
 ### FW Execution Control Connections
 
@@ -1126,7 +1126,7 @@ By following this linker script configuration, the **validation** firmware can b
 
 | External interrupt vector                | Description                                                                 |
 |--------------------------------|-----------------------------------------------------------------------------|
-|  1              | MCI interrupts see [MCI interrupt spec](./CaliptraSSHardwareSpecification.md#mci-interrupts) and [MCI interrupt registers](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg.intr_block_rf)    |
+|  1              | MCI interrupts see [MCI interrupt spec](./CaliptraSSHardwareSpecification.md#mci-interrupts) and [MCI interrupt registers](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mci_reg.intr_block_rf)    |
 |  2              | I3C Interrupts    |
 |  3              | USB DEV0 interrupt |
 |  4:5            | Reserved |
@@ -2346,7 +2346,7 @@ Size should be determined by:
 
 ### MCI Register Spec
 
-[MCI Register Spec](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top)
+[MCI Register Spec](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top)
 
 ### MCU Mailbox
 
@@ -2672,10 +2672,10 @@ To proceed after a breakpoint the SOC must write the `MCI_BOOTFSM_GO.go` registe
 
 #### MCU No ROM Config
 
-Caliptra SS supports booting without a MCU ROM. To enable this configuration the SOC must:
+Caliptra SS supports booting without a MCU ROM. This configuration exists to support integrated chiplet solutions where a primary chiplet would be responsible for booting secondary chiplets. To enable this configuration the SOC must:
 
 1. `cptra_ss_mcu_no_rom_config_i` set to 1
-2. `cptra_ss_strap_mci_soc_config_axi_user_i` set to a trusted user other than MCU
+2. `cptra_ss_strap_mci_soc_config_axi_user_i` set to a trusted user other than MCU; only this agent may access Caliptra directly while MCU is held in reset for bootstrap
 3. `cptra_ss_mcu_halt_status_i` connected to `cptra_ss_mcu_halt_status_o` ORed with SOC control
 4. `cptra_ss_mcu_halt_ack_i` connected to `cptra_ss_mcu_halt_ack_o` ORed with SOC control
 5. (optional) `cptra_ss_strap_mcu_reset_vector_i` set to known starting address in MCU SRAM
@@ -2691,6 +2691,11 @@ The expected boot sequence is:
   - See [MCU Halt Ack Interface](#mcu-halt-ack-interface) for recommended connections.
 
 During step 5 MCU will be brought out of reset and start executing from MCU SRAM.
+
+Integration Requirements:
+* For compliance with CSS_Axi_15, only the designated trusted SoC configuration agent identified by `cptra_ss_strap_mci_soc_config_axi_user_i` may access Caliptra directly while MCU is held in reset for bootstrap.
+* The SoC should revoke the trusted configuration agent's direct access to Caliptra when MCU reset is released
+* After MCU reset is released, subsequent SoC requests to Caliptra must go through MCU
 
 
 #### No Caliptra Core Config
@@ -3549,7 +3554,7 @@ This section defines a table of integration requirements that are mandatory for 
 | Category          | Originating Block     | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Rationale     |
 | :--               | :--                   | :--                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | :--           |
 | CSS_Clk_1         | I3C                   | The clock frequency of primary input clock `cptra_ss_clk_i` must be a minimum of 333 MHz if I3C is being used by the SoC, and a minimum of 60 MHz if I3C is not being used by the SoC. SoCs with non-zero SCL PAD→D or SDA Q→PAD timing delays may require a higher minimum frequency to meet the 12 ns tSCO constraint, described further in [I3C Core Physical Layer](https://chipsalliance.github.io/i3c-core/phy.html#common-phy-layer). <br><br>Introduced in [v2.0.1, line 489](https://github.com/chipsalliance/caliptra-ss/blob/css-v2.0.1/docs/CaliptraSSIntegrationSpecification.md?plain=1#L489). | Functionality |
-| CSS_Clk_2         | Caliptra Subsystem    | MCU SRAM and Mailbox memories must be connected to the Caliptra Subsystem RDC output clock, `cptra_ss_rdc_clk_cg_o`. <br><br>Introduced in [v2.0, line 486](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L486). | Timing |
+| CSS_Clk_2         | Caliptra Subsystem    | MCU SRAM and Mailbox memories were RDC verified with the Caliptra Subsystem RDC output clock, `cptra_ss_rdc_clk_cg_o` as the clock source. Integrators should use this as the clock source for MCU SRAM and MCU MBOX to avoid RDC issues; a different clock source may be used during SRAM initialization if it provides equivalent reset-domain crossing safety. <br><br>Introduced in [v2.0, line 486](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L486). | Timing |
 | CSS_Clk_3         | Caliptra Subsystem    | The core clock (`cptra_ss_clk_i`) frequency must be at least twice the TCK clock frequency of each JTAG TAP endpoint so that JTAG data passes correctly through the DMI synchronizers. <br><br>Introduced in [v2.0.1, line 2509](https://github.com/chipsalliance/caliptra-ss/blob/css-v2.0.1/docs/CaliptraSSIntegrationSpecification.md?plain=1#L2509). | Timing |
 | CSS_Clk_4         | USB                   | The USB PHY clock (`cptra_ss_usb_utmi_clk_i` for UTMI or `cptra_ss_usb_ulpi_clk_i` for ULPI) must be 60 MHz. <br><br>Introduced in v2.2. | Functionality |
 | CSS_Rst_1         | Caliptra Subsystem    | Caliptra Subsystem reset input `cptra_ss_rst_b_i` must assert for a minimum duration of 32 clock cycles. <br><br>Introduced in [v2.0, line 2392](https://github.com/chipsalliance/caliptra-ss/blob/css-gen2-v1.0/docs/CaliptraSSIntegrationSpecification.md?plain=1#L2392). | Functionality |
@@ -3574,6 +3579,7 @@ This section defines a table of integration requirements that are mandatory for 
 | CSS_Axi_12        | USB, I3C              | Production parts must enforce an irrevocable AXI access policy using the supplied AXI USER filters and/or SoC AXI interconnect mapping/connectivity that removes all access paths from unauthorized accessors. See [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_Axi_13        | USB                   | The USB Combo (`cptra_ss_usb_combo_s_axi_if`) and DEV0 memory (`cptra_ss_usb_dev0_mem_s_axi_if`) AXI interfaces must be isolated from the general SoC fabric. Only MCU LSU and Caliptra DMA may have an access path to them. See [USB and I3C AXI Access Control](#usb-and-i3c-axi-access-control). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_Axi_14        | I3C, USB              | The deassertion of the selected recovery `payload_available` input to Caliptra (`cptra_ss_i3c_recovery_payload_available_i` or `cptra_ss_usb_recovery_payload_available_i`) must be visible to Caliptra before the AXI `RLAST` of the final DMA read burst that drains the current published payload. This also applies to SoC logic that combines or replaces the indication (CSS_I3C_1). Otherwise, the DMA can issue a spurious AXI read request for the next payload before that payload is available. See [OCP Streaming Boot Payloads](CaliptraSSHardwareSpecification.md#ocp-streaming-boot-payloads). <br><br>Introduced in v2.2. | Functionality |
+| CSS_Axi_15        | Caliptra Core         | MCU must be the only AXI manager interface with direct access to the Caliptra AXI subordinate through the AXI interconnect; other SoC agents must make requests through MCU. The sole exception is the no-ROM configuration; for this case, follow the requirements defined in [MCU No ROM Config](#mcu-no-rom-config). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_USB_1         | USB                   | All USB AXI filtering inputs (`cptra_ss_usb_combo_enable_axi_user_filtering_i`, `cptra_ss_usb_dev1_enable_axi_user_filtering_i`, `cptra_ss_usb_combo_priv_axi_users_i`, `cptra_ss_usb_dev1_priv_axi_users_i`) shall follow the requirements in [AXI USER Filtering](#axi-user-filtering). <br><br>Introduced in v2.2. | Threat Model |
 | CSS_USB_2         | USB                   | MCU LSU and Caliptra DMA shall be authorized Combo accessors. The designated SoC firmware owner shall be a DEV1 accessor; MCU LSU is an optional DEV1 accessor. See [AXI USER Filtering](#axi-user-filtering) for complete guidance. <br><br>Introduced in v2.2. | Functionality |
 | CSS_USB_3         | USB                   | [AXI Access Restrictions](#axi-access-restrictions) must be enforced on all four USB AXI interfaces. <br><br>Introduced in v2.2. | Threat Model |

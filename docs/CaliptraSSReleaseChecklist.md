@@ -82,9 +82,9 @@ For each release, the following steps are followed to ensure code functionality 
   - caliptra-rtl
   - usb2
 - Register updates:
-  - [HW_REV_ID](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg.HW_REV_ID): Update version information according to the defined field mapping to match current release
-  - [HW_CONFIG0](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg.HW_CONFIG0): Update any fields to indicate a change in Caliptra capabilities
-  - [HW_CONFIG1](https://chipsalliance.github.io/caliptra-ss/main/regs/?p=soc.mci_top.mci_reg.HW_CONFIG1): Update any fields to indicate a change in Caliptra capabilities
+  - [HW_REV_ID](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mci_reg.HW_REV_ID): Update version information according to the defined field mapping to match current release
+  - [HW_CONFIG0](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mci_reg.HW_CONFIG0): Update any fields to indicate a change in Caliptra capabilities
+  - [HW_CONFIG1](https://chipsalliance.github.io/caliptra-ss/v2_2/regs/?p=soc.mci_top.mci_reg.HW_CONFIG1): Update any fields to indicate a change in Caliptra capabilities
 - Lint review:
   - Lint must be completely clean after applying policies and waivers described in [Caliptra Subsystem Integration Specification](./CaliptraSSIntegrationSpecification.md#Recommended-LINT-rules)
 - CDC review:
