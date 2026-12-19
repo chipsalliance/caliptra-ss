@@ -3525,15 +3525,15 @@ The following table illustrates representative netlist synthesis results using i
 
 These metrics are inclusive of *caliptra_ss_top*: Caliptra Core, MCU (VeeR core), MCI, I3C, USB, Fuse Controller, Life Cycle Controller and the AXI/TL-UL interconnect. Memory Area covers the memory macros instantiated in CALIPTRA_SS_WRAPPER outside *caliptra_ss_top* (see [Memory Requirements](#memory-requirements)).
 
-The area is expressed in units of square microns. Sequential Area includes the memory macros, so Memory Area is a subset of Sequential Area; Total Area is the sum of Combinational and Sequential Area.
+The area is expressed in KGE (kilo gate equivalents): the synthesized area divided by the area of one minimum-drive 2-input NAND (NAND2) cell in the same standard-cell library, in thousands. Sequential Area includes the memory macros, so Memory Area is a subset of Sequential Area; Total Area is the sum of Combinational and Sequential Area. Memory Area is memory macro area expressed in NAND2 equivalents, not logic gates.
 
 The target foundry technology node is an industry standard, advanced technology node.
 
 *Table: Netlist synthesis data*
 
-| IP Name | Combinational Area | Sequential Area | Memory Area | Total Area | Instance Count |
+| IP Name | Combinational Area (KGE) | Sequential Area (KGE) | Memory Area (KGE) | Total Area (KGE) | Instance Count |
 |-|-|-|-|-|-|
-| CALIPTRA_SS_WRAPPER | 51916 | 622416 | 561830 | 674332 | 1556773 |
+| CALIPTRA_SS_WRAPPER | 2133 | 25576 | 23086 | 27709 | 1556773 |
 
 ROM area (Caliptra ROM and MCU ROM) is not accounted for in the above table.
 
