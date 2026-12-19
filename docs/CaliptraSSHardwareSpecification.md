@@ -2013,7 +2013,7 @@ There is no error response on the DMI port, so any ECC error must be checked via
 
 ##### DMI MCU Trace Buffer Access
 
-Access to the MCU Trace buffer via DMI is the same SW interface as specified in [MCU Trace Buffer](#mcu-trace-buffer).
+Access to the MCU Trace buffer via DMI uses the [MCU Trace Buffer](#mcu-trace-buffer) interface, except `MCU_TRACE_STATUS` (0x5A): bit 0 is `valid_data` and bit 1 is `wrapped`, reversed from AXI `STATUS`.
 
 Access is limited to **Debug Unlock** mode only. Access to this space while not in **Debug Unlock** will result in writes being dropped and reads return 0x0.
 
