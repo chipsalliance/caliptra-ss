@@ -236,6 +236,7 @@
 `define css_mcu0_REGWIDTH 32
 `define css_mcu0_RV_RESET_VEC 'h80000000
 `define css_mcu0_RV_RET_STACK_SIZE 8
+`define css_mcu0_RV_SYNC_RESET 1
 `define css_mcu0_RV_TARGET default
 `define css_mcu0_TEC_RV_ICG css_mcu0_clockhdr
 `define css_mcu0_CPU_TOP `RV_TOP.veer

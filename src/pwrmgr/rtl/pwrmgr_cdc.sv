@@ -147,7 +147,7 @@ module pwrmgr_cdc import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
     .q_o    (slow_ast_q)
   );
 
-  always_ff @(posedge clk_slow_i or negedge rst_slow_ni) begin
+  always_ff @(posedge clk_slow_i) begin
     if (!rst_slow_ni) begin
       slow_ast_q2 <= PWR_AST_RSP_SYNC_DEFAULT;
     end else begin
@@ -157,7 +157,7 @@ module pwrmgr_cdc import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
 
   // if possible, we should simulate below with random delays through
   // flop_2sync
-  always_ff @(posedge clk_slow_i or negedge rst_slow_ni) begin
+  always_ff @(posedge clk_slow_i) begin
     if (!rst_slow_ni) begin
       slow_ast_o <= PWR_AST_RSP_SYNC_DEFAULT;
     end else if (slow_ast_q2 == slow_ast_q) begin
@@ -169,7 +169,7 @@ module pwrmgr_cdc import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
   end
 
   // only register configurations can be sync'd using slow_cdc_sync
-  always_ff @(posedge clk_slow_i or negedge rst_slow_ni) begin
+  always_ff @(posedge clk_slow_i) begin
     if (!rst_slow_ni) begin
       slow_wakeup_en_o <= '0;
       slow_reset_en_o <= '0;
@@ -259,7 +259,7 @@ module pwrmgr_cdc import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
     .dst_pulse_o(cdc_sync_done_o)
   );
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       pwrup_cause_toggle_q2 <= 1'b0;
     end else begin
@@ -269,7 +269,7 @@ module pwrmgr_cdc import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
 
   assign pwrup_cause_chg = pwrup_cause_toggle_q2 ^ pwrup_cause_toggle_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       pwrup_cause_o <= Por;
     end else if (pwrup_cause_chg) begin

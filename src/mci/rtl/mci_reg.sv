@@ -6391,7 +6391,7 @@ module mci_reg (
         field_combo.HW_CAPABILITIES.STREAMING_BOOT_SELECT.next = next_c;
         field_combo.HW_CAPABILITIES.STREAMING_BOOT_SELECT.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.HW_CAPABILITIES.STREAMING_BOOT_SELECT.value <= 2'h0;
         end else if(field_combo.HW_CAPABILITIES.STREAMING_BOOT_SELECT.load_next) begin
@@ -6412,7 +6412,7 @@ module mci_reg (
         field_combo.HW_CAPABILITIES.CPTRA_CORE_DCLS_CORRUPTION_DETECTION_DISABLE.next = next_c;
         field_combo.HW_CAPABILITIES.CPTRA_CORE_DCLS_CORRUPTION_DETECTION_DISABLE.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.HW_CAPABILITIES.CPTRA_CORE_DCLS_CORRUPTION_DETECTION_DISABLE.value <= 1'h0;
         end else if(field_combo.HW_CAPABILITIES.CPTRA_CORE_DCLS_CORRUPTION_DETECTION_DISABLE.load_next) begin
@@ -6433,7 +6433,7 @@ module mci_reg (
         field_combo.HW_CAPABILITIES.cap.next = next_c;
         field_combo.HW_CAPABILITIES.cap.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.HW_CAPABILITIES.cap.value <= 29'h0;
         end else if(field_combo.HW_CAPABILITIES.cap.load_next) begin
@@ -6453,7 +6453,7 @@ module mci_reg (
         field_combo.FW_CAPABILITIES.cap.next = next_c;
         field_combo.FW_CAPABILITIES.cap.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.FW_CAPABILITIES.cap.value <= 32'h0;
         end else if(field_combo.FW_CAPABILITIES.cap.load_next) begin
@@ -6473,7 +6473,7 @@ module mci_reg (
         field_combo.CAP_LOCK.lock.next = next_c;
         field_combo.CAP_LOCK.lock.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.CAP_LOCK.lock.value <= 1'h0;
         end else if(field_combo.CAP_LOCK.lock.load_next) begin
@@ -6495,7 +6495,7 @@ module mci_reg (
             field_combo.FW_REV_ID[i0].REV_ID.next = next_c;
             field_combo.FW_REV_ID[i0].REV_ID.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.FW_REV_ID[i0].REV_ID.value <= 32'h0;
             end else if(field_combo.FW_REV_ID[i0].REV_ID.load_next) begin
@@ -6516,7 +6516,7 @@ module mci_reg (
         field_combo.FW_FLOW_STATUS.status.next = next_c;
         field_combo.FW_FLOW_STATUS.status.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.FW_FLOW_STATUS.status.value <= 32'h0;
         end else if(field_combo.FW_FLOW_STATUS.status.load_next) begin
@@ -6577,7 +6577,7 @@ module mci_reg (
         field_combo.RESET_REASON.FW_HITLESS_UPD_RESET.next = next_c;
         field_combo.RESET_REASON.FW_HITLESS_UPD_RESET.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.RESET_REASON.FW_HITLESS_UPD_RESET.value <= 1'h0;
         end else if(field_combo.RESET_REASON.FW_HITLESS_UPD_RESET.load_next) begin
@@ -6598,7 +6598,7 @@ module mci_reg (
         field_combo.RESET_REASON.FW_BOOT_UPD_RESET.next = next_c;
         field_combo.RESET_REASON.FW_BOOT_UPD_RESET.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.RESET_REASON.FW_BOOT_UPD_RESET.value <= 1'h0;
         end else if(field_combo.RESET_REASON.FW_BOOT_UPD_RESET.load_next) begin
@@ -6622,7 +6622,7 @@ module mci_reg (
         field_combo.RESET_REASON.WARM_RESET.next = next_c;
         field_combo.RESET_REASON.WARM_RESET.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.RESET_REASON.WARM_RESET.value <= 1'h0;
         end else if(field_combo.RESET_REASON.WARM_RESET.load_next) begin
@@ -6643,7 +6643,7 @@ module mci_reg (
         field_combo.RESET_STATUS.cptra_reset_sts.next = next_c;
         field_combo.RESET_STATUS.cptra_reset_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.RESET_STATUS.cptra_reset_sts.value <= 1'h0;
         end else if(field_combo.RESET_STATUS.cptra_reset_sts.load_next) begin
@@ -6664,7 +6664,7 @@ module mci_reg (
         field_combo.RESET_STATUS.mcu_reset_sts.next = next_c;
         field_combo.RESET_STATUS.mcu_reset_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.RESET_STATUS.mcu_reset_sts.value <= 1'h0;
         end else if(field_combo.RESET_STATUS.mcu_reset_sts.load_next) begin
@@ -6688,7 +6688,7 @@ module mci_reg (
         field_combo.HW_ERROR_FATAL.mcu_sram_ecc_unc.next = next_c;
         field_combo.HW_ERROR_FATAL.mcu_sram_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_FATAL.mcu_sram_ecc_unc.value <= 1'h0;
         end else if(field_combo.HW_ERROR_FATAL.mcu_sram_ecc_unc.load_next) begin
@@ -6712,7 +6712,7 @@ module mci_reg (
         field_combo.HW_ERROR_FATAL.nmi_pin.next = next_c;
         field_combo.HW_ERROR_FATAL.nmi_pin.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_FATAL.nmi_pin.value <= 1'h0;
         end else if(field_combo.HW_ERROR_FATAL.nmi_pin.load_next) begin
@@ -6736,7 +6736,7 @@ module mci_reg (
         field_combo.HW_ERROR_FATAL.mcu_sram_dmi_axi_collision.next = next_c;
         field_combo.HW_ERROR_FATAL.mcu_sram_dmi_axi_collision.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_FATAL.mcu_sram_dmi_axi_collision.value <= 1'h0;
         end else if(field_combo.HW_ERROR_FATAL.mcu_sram_dmi_axi_collision.load_next) begin
@@ -6760,7 +6760,7 @@ module mci_reg (
         field_combo.HW_ERROR_FATAL.fsm_error.next = next_c;
         field_combo.HW_ERROR_FATAL.fsm_error.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_FATAL.fsm_error.value <= 1'h0;
         end else if(field_combo.HW_ERROR_FATAL.fsm_error.load_next) begin
@@ -6784,7 +6784,7 @@ module mci_reg (
         field_combo.HW_ERROR_FATAL.mcu_rom_patch_sram_ecc_unc.next = next_c;
         field_combo.HW_ERROR_FATAL.mcu_rom_patch_sram_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_FATAL.mcu_rom_patch_sram_ecc_unc.value <= 1'h0;
         end else if(field_combo.HW_ERROR_FATAL.mcu_rom_patch_sram_ecc_unc.load_next) begin
@@ -6808,7 +6808,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal0.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal0.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal0.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal0.load_next) begin
@@ -6832,7 +6832,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal1.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal1.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal1.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal1.load_next) begin
@@ -6856,7 +6856,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal2.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal2.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal2.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal2.load_next) begin
@@ -6880,7 +6880,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal3.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal3.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal3.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal3.load_next) begin
@@ -6904,7 +6904,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal4.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal4.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal4.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal4.load_next) begin
@@ -6928,7 +6928,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal5.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal5.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal5.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal5.load_next) begin
@@ -6952,7 +6952,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal6.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal6.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal6.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal6.load_next) begin
@@ -6976,7 +6976,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal7.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal7.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal7.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal7.load_next) begin
@@ -7000,7 +7000,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal8.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal8.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal8.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal8.load_next) begin
@@ -7024,7 +7024,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal9.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal9.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal9.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal9.load_next) begin
@@ -7048,7 +7048,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal10.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal10.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal10.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal10.load_next) begin
@@ -7072,7 +7072,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal11.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal11.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal11.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal11.load_next) begin
@@ -7096,7 +7096,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal12.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal12.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal12.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal12.load_next) begin
@@ -7120,7 +7120,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal13.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal13.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal13.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal13.load_next) begin
@@ -7144,7 +7144,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal14.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal14.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal14.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal14.load_next) begin
@@ -7168,7 +7168,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal15.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal15.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal15.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal15.load_next) begin
@@ -7192,7 +7192,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal16.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal16.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal16.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal16.load_next) begin
@@ -7216,7 +7216,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal17.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal17.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal17.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal17.load_next) begin
@@ -7240,7 +7240,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal18.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal18.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal18.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal18.load_next) begin
@@ -7264,7 +7264,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal19.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal19.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal19.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal19.load_next) begin
@@ -7288,7 +7288,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal20.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal20.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal20.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal20.load_next) begin
@@ -7312,7 +7312,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal21.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal21.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal21.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal21.load_next) begin
@@ -7336,7 +7336,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal22.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal22.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal22.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal22.load_next) begin
@@ -7360,7 +7360,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal23.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal23.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal23.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal23.load_next) begin
@@ -7384,7 +7384,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal24.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal24.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal24.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal24.load_next) begin
@@ -7408,7 +7408,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal25.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal25.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal25.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal25.load_next) begin
@@ -7432,7 +7432,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal26.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal26.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal26.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal26.load_next) begin
@@ -7456,7 +7456,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal27.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal27.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal27.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal27.load_next) begin
@@ -7480,7 +7480,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal28.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal28.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal28.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal28.load_next) begin
@@ -7504,7 +7504,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal29.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal29.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal29.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal29.load_next) begin
@@ -7528,7 +7528,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal30.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal30.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal30.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal30.load_next) begin
@@ -7552,7 +7552,7 @@ module mci_reg (
         field_combo.AGG_ERROR_FATAL.agg_error_fatal31.next = next_c;
         field_combo.AGG_ERROR_FATAL.agg_error_fatal31.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_FATAL.agg_error_fatal31.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_FATAL.agg_error_fatal31.load_next) begin
@@ -7576,7 +7576,7 @@ module mci_reg (
         field_combo.HW_ERROR_NON_FATAL.mbox0_ecc_unc.next = next_c;
         field_combo.HW_ERROR_NON_FATAL.mbox0_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_NON_FATAL.mbox0_ecc_unc.value <= 1'h0;
         end else if(field_combo.HW_ERROR_NON_FATAL.mbox0_ecc_unc.load_next) begin
@@ -7600,7 +7600,7 @@ module mci_reg (
         field_combo.HW_ERROR_NON_FATAL.mbox1_ecc_unc.next = next_c;
         field_combo.HW_ERROR_NON_FATAL.mbox1_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_NON_FATAL.mbox1_ecc_unc.value <= 1'h0;
         end else if(field_combo.HW_ERROR_NON_FATAL.mbox1_ecc_unc.load_next) begin
@@ -7624,7 +7624,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal0.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal0.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal0.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal0.load_next) begin
@@ -7648,7 +7648,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal1.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal1.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal1.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal1.load_next) begin
@@ -7672,7 +7672,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal2.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal2.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal2.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal2.load_next) begin
@@ -7696,7 +7696,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal3.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal3.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal3.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal3.load_next) begin
@@ -7720,7 +7720,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal4.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal4.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal4.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal4.load_next) begin
@@ -7744,7 +7744,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal5.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal5.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal5.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal5.load_next) begin
@@ -7768,7 +7768,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal6.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal6.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal6.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal6.load_next) begin
@@ -7792,7 +7792,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal7.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal7.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal7.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal7.load_next) begin
@@ -7816,7 +7816,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal8.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal8.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal8.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal8.load_next) begin
@@ -7840,7 +7840,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal9.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal9.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal9.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal9.load_next) begin
@@ -7864,7 +7864,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal10.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal10.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal10.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal10.load_next) begin
@@ -7888,7 +7888,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal11.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal11.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal11.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal11.load_next) begin
@@ -7912,7 +7912,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal12.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal12.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal12.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal12.load_next) begin
@@ -7936,7 +7936,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal13.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal13.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal13.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal13.load_next) begin
@@ -7960,7 +7960,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal14.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal14.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal14.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal14.load_next) begin
@@ -7984,7 +7984,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal15.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal15.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal15.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal15.load_next) begin
@@ -8008,7 +8008,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal16.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal16.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal16.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal16.load_next) begin
@@ -8032,7 +8032,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal17.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal17.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal17.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal17.load_next) begin
@@ -8056,7 +8056,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal18.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal18.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal18.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal18.load_next) begin
@@ -8080,7 +8080,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal19.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal19.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal19.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal19.load_next) begin
@@ -8104,7 +8104,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal20.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal20.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal20.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal20.load_next) begin
@@ -8128,7 +8128,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal21.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal21.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal21.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal21.load_next) begin
@@ -8152,7 +8152,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal22.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal22.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal22.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal22.load_next) begin
@@ -8176,7 +8176,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal23.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal23.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal23.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal23.load_next) begin
@@ -8200,7 +8200,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal24.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal24.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal24.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal24.load_next) begin
@@ -8224,7 +8224,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal25.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal25.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal25.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal25.load_next) begin
@@ -8248,7 +8248,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal26.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal26.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal26.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal26.load_next) begin
@@ -8272,7 +8272,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal27.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal27.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal27.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal27.load_next) begin
@@ -8296,7 +8296,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal28.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal28.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal28.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal28.load_next) begin
@@ -8320,7 +8320,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal29.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal29.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal29.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal29.load_next) begin
@@ -8344,7 +8344,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal30.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal30.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal30.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal30.load_next) begin
@@ -8368,7 +8368,7 @@ module mci_reg (
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal31.next = next_c;
         field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal31.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.AGG_ERROR_NON_FATAL.agg_error_non_fatal31.value <= 1'h0;
         end else if(field_combo.AGG_ERROR_NON_FATAL.agg_error_non_fatal31.load_next) begin
@@ -8392,7 +8392,7 @@ module mci_reg (
         field_combo.FW_ERROR_FATAL.error_code.next = next_c;
         field_combo.FW_ERROR_FATAL.error_code.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.FW_ERROR_FATAL.error_code.value <= 32'h0;
         end else if(field_combo.FW_ERROR_FATAL.error_code.load_next) begin
@@ -8417,7 +8417,7 @@ module mci_reg (
         field_combo.FW_ERROR_NON_FATAL.error_code.next = next_c;
         field_combo.FW_ERROR_NON_FATAL.error_code.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.FW_ERROR_NON_FATAL.error_code.value <= 32'h0;
         end else if(field_combo.FW_ERROR_NON_FATAL.error_code.load_next) begin
@@ -8439,7 +8439,7 @@ module mci_reg (
         field_combo.HW_ERROR_ENC.error_code.next = next_c;
         field_combo.HW_ERROR_ENC.error_code.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.HW_ERROR_ENC.error_code.value <= 32'h0;
         end else if(field_combo.HW_ERROR_ENC.error_code.load_next) begin
@@ -8460,7 +8460,7 @@ module mci_reg (
         field_combo.FW_ERROR_ENC.error_code.next = next_c;
         field_combo.FW_ERROR_ENC.error_code.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.FW_ERROR_ENC.error_code.value <= 32'h0;
         end else if(field_combo.FW_ERROR_ENC.error_code.load_next) begin
@@ -8482,7 +8482,7 @@ module mci_reg (
             field_combo.FW_EXTENDED_ERROR_INFO[i0].error_info.next = next_c;
             field_combo.FW_EXTENDED_ERROR_INFO[i0].error_info.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_pwrgood) begin
                 field_storage.FW_EXTENDED_ERROR_INFO[i0].error_info.value <= 32'h0;
             end else if(field_combo.FW_EXTENDED_ERROR_INFO[i0].error_info.load_next) begin
@@ -8504,7 +8504,7 @@ module mci_reg (
         field_combo.internal_hw_error_fatal_mask.mask_mcu_sram_ecc_unc.next = next_c;
         field_combo.internal_hw_error_fatal_mask.mask_mcu_sram_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_hw_error_fatal_mask.mask_mcu_sram_ecc_unc.value <= 1'h0;
         end else if(field_combo.internal_hw_error_fatal_mask.mask_mcu_sram_ecc_unc.load_next) begin
@@ -8525,7 +8525,7 @@ module mci_reg (
         field_combo.internal_hw_error_fatal_mask.mask_nmi_pin.next = next_c;
         field_combo.internal_hw_error_fatal_mask.mask_nmi_pin.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_hw_error_fatal_mask.mask_nmi_pin.value <= 1'h0;
         end else if(field_combo.internal_hw_error_fatal_mask.mask_nmi_pin.load_next) begin
@@ -8546,7 +8546,7 @@ module mci_reg (
         field_combo.internal_hw_error_fatal_mask.mask_mcu_sram_dmi_axi_collision.next = next_c;
         field_combo.internal_hw_error_fatal_mask.mask_mcu_sram_dmi_axi_collision.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_hw_error_fatal_mask.mask_mcu_sram_dmi_axi_collision.value <= 1'h0;
         end else if(field_combo.internal_hw_error_fatal_mask.mask_mcu_sram_dmi_axi_collision.load_next) begin
@@ -8567,7 +8567,7 @@ module mci_reg (
         field_combo.internal_hw_error_fatal_mask.mask_mcu_rom_patch_sram_ecc_unc.next = next_c;
         field_combo.internal_hw_error_fatal_mask.mask_mcu_rom_patch_sram_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_hw_error_fatal_mask.mask_mcu_rom_patch_sram_ecc_unc.value <= 1'h0;
         end else if(field_combo.internal_hw_error_fatal_mask.mask_mcu_rom_patch_sram_ecc_unc.load_next) begin
@@ -8588,7 +8588,7 @@ module mci_reg (
         field_combo.internal_hw_error_non_fatal_mask.mask_mbox0_ecc_unc.next = next_c;
         field_combo.internal_hw_error_non_fatal_mask.mask_mbox0_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_hw_error_non_fatal_mask.mask_mbox0_ecc_unc.value <= 1'h0;
         end else if(field_combo.internal_hw_error_non_fatal_mask.mask_mbox0_ecc_unc.load_next) begin
@@ -8609,7 +8609,7 @@ module mci_reg (
         field_combo.internal_hw_error_non_fatal_mask.mask_mbox1_ecc_unc.next = next_c;
         field_combo.internal_hw_error_non_fatal_mask.mask_mbox1_ecc_unc.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_hw_error_non_fatal_mask.mask_mbox1_ecc_unc.value <= 1'h0;
         end else if(field_combo.internal_hw_error_non_fatal_mask.mask_mbox1_ecc_unc.load_next) begin
@@ -8630,7 +8630,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal0.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal0.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal0.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal0.load_next) begin
@@ -8651,7 +8651,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal1.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal1.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal1.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal1.load_next) begin
@@ -8672,7 +8672,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal2.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal2.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal2.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal2.load_next) begin
@@ -8693,7 +8693,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal3.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal3.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal3.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal3.load_next) begin
@@ -8714,7 +8714,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal4.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal4.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal4.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal4.load_next) begin
@@ -8735,7 +8735,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal5.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal5.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal5.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal5.load_next) begin
@@ -8756,7 +8756,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal6.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal6.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal6.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal6.load_next) begin
@@ -8777,7 +8777,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal7.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal7.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal7.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal7.load_next) begin
@@ -8798,7 +8798,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal8.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal8.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal8.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal8.load_next) begin
@@ -8819,7 +8819,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal9.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal9.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal9.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal9.load_next) begin
@@ -8840,7 +8840,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal10.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal10.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal10.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal10.load_next) begin
@@ -8861,7 +8861,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal11.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal11.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal11.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal11.load_next) begin
@@ -8882,7 +8882,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal12.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal12.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal12.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal12.load_next) begin
@@ -8903,7 +8903,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal13.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal13.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal13.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal13.load_next) begin
@@ -8924,7 +8924,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal14.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal14.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal14.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal14.load_next) begin
@@ -8945,7 +8945,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal15.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal15.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal15.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal15.load_next) begin
@@ -8966,7 +8966,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal16.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal16.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal16.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal16.load_next) begin
@@ -8987,7 +8987,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal17.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal17.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal17.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal17.load_next) begin
@@ -9008,7 +9008,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal18.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal18.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal18.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal18.load_next) begin
@@ -9029,7 +9029,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal19.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal19.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal19.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal19.load_next) begin
@@ -9050,7 +9050,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal20.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal20.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal20.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal20.load_next) begin
@@ -9071,7 +9071,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal21.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal21.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal21.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal21.load_next) begin
@@ -9092,7 +9092,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal22.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal22.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal22.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal22.load_next) begin
@@ -9113,7 +9113,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal23.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal23.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal23.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal23.load_next) begin
@@ -9134,7 +9134,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal24.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal24.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal24.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal24.load_next) begin
@@ -9155,7 +9155,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal25.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal25.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal25.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal25.load_next) begin
@@ -9176,7 +9176,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal26.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal26.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal26.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal26.load_next) begin
@@ -9197,7 +9197,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal27.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal27.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal27.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal27.load_next) begin
@@ -9218,7 +9218,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal28.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal28.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal28.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal28.load_next) begin
@@ -9239,7 +9239,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal29.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal29.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal29.value <= 1'h1;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal29.load_next) begin
@@ -9260,7 +9260,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal30.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal30.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal30.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal30.load_next) begin
@@ -9281,7 +9281,7 @@ module mci_reg (
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal31.next = next_c;
         field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal31.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_fatal_mask.mask_agg_error_fatal31.value <= 1'h0;
         end else if(field_combo.internal_agg_error_fatal_mask.mask_agg_error_fatal31.load_next) begin
@@ -9302,7 +9302,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal0.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal0.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal0.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal0.load_next) begin
@@ -9323,7 +9323,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal1.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal1.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal1.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal1.load_next) begin
@@ -9344,7 +9344,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal2.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal2.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal2.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal2.load_next) begin
@@ -9365,7 +9365,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal3.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal3.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal3.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal3.load_next) begin
@@ -9386,7 +9386,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal4.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal4.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal4.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal4.load_next) begin
@@ -9407,7 +9407,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal5.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal5.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal5.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal5.load_next) begin
@@ -9428,7 +9428,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal6.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal6.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal6.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal6.load_next) begin
@@ -9449,7 +9449,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal7.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal7.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal7.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal7.load_next) begin
@@ -9470,7 +9470,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal8.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal8.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal8.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal8.load_next) begin
@@ -9491,7 +9491,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal9.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal9.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal9.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal9.load_next) begin
@@ -9512,7 +9512,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal10.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal10.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal10.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal10.load_next) begin
@@ -9533,7 +9533,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal11.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal11.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal11.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal11.load_next) begin
@@ -9554,7 +9554,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal12.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal12.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal12.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal12.load_next) begin
@@ -9575,7 +9575,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal13.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal13.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal13.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal13.load_next) begin
@@ -9596,7 +9596,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal14.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal14.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal14.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal14.load_next) begin
@@ -9617,7 +9617,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal15.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal15.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal15.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal15.load_next) begin
@@ -9638,7 +9638,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal16.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal16.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal16.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal16.load_next) begin
@@ -9659,7 +9659,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal17.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal17.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal17.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal17.load_next) begin
@@ -9680,7 +9680,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal18.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal18.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal18.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal18.load_next) begin
@@ -9701,7 +9701,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal19.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal19.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal19.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal19.load_next) begin
@@ -9722,7 +9722,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal20.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal20.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal20.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal20.load_next) begin
@@ -9743,7 +9743,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal21.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal21.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal21.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal21.load_next) begin
@@ -9764,7 +9764,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal22.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal22.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal22.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal22.load_next) begin
@@ -9785,7 +9785,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal23.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal23.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal23.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal23.load_next) begin
@@ -9806,7 +9806,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal24.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal24.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal24.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal24.load_next) begin
@@ -9827,7 +9827,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal25.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal25.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal25.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal25.load_next) begin
@@ -9848,7 +9848,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal26.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal26.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal26.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal26.load_next) begin
@@ -9869,7 +9869,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal27.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal27.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal27.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal27.load_next) begin
@@ -9890,7 +9890,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal28.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal28.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal28.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal28.load_next) begin
@@ -9911,7 +9911,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal29.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal29.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal29.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal29.load_next) begin
@@ -9932,7 +9932,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal30.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal30.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal30.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal30.load_next) begin
@@ -9953,7 +9953,7 @@ module mci_reg (
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal31.next = next_c;
         field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal31.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal31.value <= 1'h0;
         end else if(field_combo.internal_agg_error_non_fatal_mask.mask_agg_error_non_fatal31.load_next) begin
@@ -9974,7 +9974,7 @@ module mci_reg (
         field_combo.internal_fw_error_fatal_mask.mask.next = next_c;
         field_combo.internal_fw_error_fatal_mask.mask.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_fw_error_fatal_mask.mask.value <= 32'h0;
         end else if(field_combo.internal_fw_error_fatal_mask.mask.load_next) begin
@@ -9995,7 +9995,7 @@ module mci_reg (
         field_combo.internal_fw_error_non_fatal_mask.mask.next = next_c;
         field_combo.internal_fw_error_non_fatal_mask.mask.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.internal_fw_error_non_fatal_mask.mask.value <= 32'h0;
         end else if(field_combo.internal_fw_error_non_fatal_mask.mask.load_next) begin
@@ -10016,7 +10016,7 @@ module mci_reg (
         field_combo.WDT_TIMER1_EN.timer1_en.next = next_c;
         field_combo.WDT_TIMER1_EN.timer1_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.WDT_TIMER1_EN.timer1_en.value <= 1'h0;
         end else if(field_combo.WDT_TIMER1_EN.timer1_en.load_next) begin
@@ -10040,7 +10040,7 @@ module mci_reg (
         field_combo.WDT_TIMER1_CTRL.timer1_restart.next = next_c;
         field_combo.WDT_TIMER1_CTRL.timer1_restart.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.WDT_TIMER1_CTRL.timer1_restart.value <= 1'h0;
         end else if(field_combo.WDT_TIMER1_CTRL.timer1_restart.load_next) begin
@@ -10062,7 +10062,7 @@ module mci_reg (
             field_combo.WDT_TIMER1_TIMEOUT_PERIOD[i0].timer1_timeout_period.next = next_c;
             field_combo.WDT_TIMER1_TIMEOUT_PERIOD[i0].timer1_timeout_period.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.WDT_TIMER1_TIMEOUT_PERIOD[i0].timer1_timeout_period.value <= 32'hffffffff;
             end else if(field_combo.WDT_TIMER1_TIMEOUT_PERIOD[i0].timer1_timeout_period.load_next) begin
@@ -10084,7 +10084,7 @@ module mci_reg (
         field_combo.WDT_TIMER2_EN.timer2_en.next = next_c;
         field_combo.WDT_TIMER2_EN.timer2_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.WDT_TIMER2_EN.timer2_en.value <= 1'h0;
         end else if(field_combo.WDT_TIMER2_EN.timer2_en.load_next) begin
@@ -10108,7 +10108,7 @@ module mci_reg (
         field_combo.WDT_TIMER2_CTRL.timer2_restart.next = next_c;
         field_combo.WDT_TIMER2_CTRL.timer2_restart.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.WDT_TIMER2_CTRL.timer2_restart.value <= 1'h0;
         end else if(field_combo.WDT_TIMER2_CTRL.timer2_restart.load_next) begin
@@ -10130,7 +10130,7 @@ module mci_reg (
             field_combo.WDT_TIMER2_TIMEOUT_PERIOD[i0].timer2_timeout_period.next = next_c;
             field_combo.WDT_TIMER2_TIMEOUT_PERIOD[i0].timer2_timeout_period.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.WDT_TIMER2_TIMEOUT_PERIOD[i0].timer2_timeout_period.value <= 32'hffffffff;
             end else if(field_combo.WDT_TIMER2_TIMEOUT_PERIOD[i0].timer2_timeout_period.load_next) begin
@@ -10152,7 +10152,7 @@ module mci_reg (
         field_combo.WDT_STATUS.t1_timeout.next = next_c;
         field_combo.WDT_STATUS.t1_timeout.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.WDT_STATUS.t1_timeout.value <= 1'h0;
         end else if(field_combo.WDT_STATUS.t1_timeout.load_next) begin
@@ -10173,7 +10173,7 @@ module mci_reg (
         field_combo.WDT_STATUS.t2_timeout.next = next_c;
         field_combo.WDT_STATUS.t2_timeout.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.WDT_STATUS.t2_timeout.value <= 1'h0;
         end else if(field_combo.WDT_STATUS.t2_timeout.load_next) begin
@@ -10195,7 +10195,7 @@ module mci_reg (
             field_combo.WDT_CFG[i0].TIMEOUT.next = next_c;
             field_combo.WDT_CFG[i0].TIMEOUT.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_pwrgood) begin
                 field_storage.WDT_CFG[i0].TIMEOUT.value <= 32'h0;
             end else if(field_combo.WDT_CFG[i0].TIMEOUT.load_next) begin
@@ -10216,7 +10216,7 @@ module mci_reg (
         field_combo.MCU_TIMER_CONFIG.clk_period.next = next_c;
         field_combo.MCU_TIMER_CONFIG.clk_period.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.MCU_TIMER_CONFIG.clk_period.value <= 32'h0;
         end else if(field_combo.MCU_TIMER_CONFIG.clk_period.load_next) begin
@@ -10244,7 +10244,7 @@ module mci_reg (
         field_combo.MCU_RV_MTIME_L.count_l.next = next_c;
         field_combo.MCU_RV_MTIME_L.count_l.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.MCU_RV_MTIME_L.count_l.value <= 32'h0;
         end else if(field_combo.MCU_RV_MTIME_L.count_l.load_next) begin
@@ -10275,7 +10275,7 @@ module mci_reg (
         field_combo.MCU_RV_MTIME_H.count_h.next = next_c;
         field_combo.MCU_RV_MTIME_H.count_h.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.MCU_RV_MTIME_H.count_h.value <= 32'h0;
         end else if(field_combo.MCU_RV_MTIME_H.count_h.load_next) begin
@@ -10297,7 +10297,7 @@ module mci_reg (
         field_combo.MCU_RV_MTIMECMP_L.compare_l.next = next_c;
         field_combo.MCU_RV_MTIMECMP_L.compare_l.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.MCU_RV_MTIMECMP_L.compare_l.value <= 32'h0;
         end else if(field_combo.MCU_RV_MTIMECMP_L.compare_l.load_next) begin
@@ -10318,7 +10318,7 @@ module mci_reg (
         field_combo.MCU_RV_MTIMECMP_H.compare_h.next = next_c;
         field_combo.MCU_RV_MTIMECMP_H.compare_h.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.MCU_RV_MTIMECMP_H.compare_h.value <= 32'h0;
         end else if(field_combo.MCU_RV_MTIMECMP_H.compare_h.load_next) begin
@@ -10345,7 +10345,7 @@ module mci_reg (
         field_combo.RESET_REQUEST.mcu_req.next = next_c;
         field_combo.RESET_REQUEST.mcu_req.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.RESET_REQUEST.mcu_req.value <= 1'h0;
         end else if(field_combo.RESET_REQUEST.mcu_req.load_next) begin
@@ -10369,7 +10369,7 @@ module mci_reg (
         field_combo.MCI_BOOTFSM_GO.go.next = next_c;
         field_combo.MCI_BOOTFSM_GO.go.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.MCI_BOOTFSM_GO.go.value <= 1'h0;
         end else if(field_combo.MCI_BOOTFSM_GO.go.load_next) begin
@@ -10393,7 +10393,7 @@ module mci_reg (
         field_combo.CPTRA_BOOT_GO.go.next = next_c;
         field_combo.CPTRA_BOOT_GO.go.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.CPTRA_BOOT_GO.go.value <= 1'h0;
         end else if(field_combo.CPTRA_BOOT_GO.go.load_next) begin
@@ -10417,7 +10417,7 @@ module mci_reg (
         field_combo.FW_SRAM_EXEC_REGION_SIZE.size.next = next_c;
         field_combo.FW_SRAM_EXEC_REGION_SIZE.size.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.FW_SRAM_EXEC_REGION_SIZE.size.value <= 16'h0;
         end else if(field_combo.FW_SRAM_EXEC_REGION_SIZE.size.load_next) begin
@@ -10441,7 +10441,7 @@ module mci_reg (
         field_combo.MCU_NMI_VECTOR.vec.next = next_c;
         field_combo.MCU_NMI_VECTOR.vec.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.MCU_NMI_VECTOR.vec.value <= 32'h0;
         end else if(field_combo.MCU_NMI_VECTOR.vec.load_next) begin
@@ -10465,7 +10465,7 @@ module mci_reg (
         field_combo.MCU_RESET_VECTOR.vec.next = next_c;
         field_combo.MCU_RESET_VECTOR.vec.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.MCU_RESET_VECTOR.vec.value <= 32'h0;
         end else if(field_combo.MCU_RESET_VECTOR.vec.load_next) begin
@@ -10487,7 +10487,7 @@ module mci_reg (
             field_combo.MBOX0_VALID_AXI_USER[i0].AXI_USER.next = next_c;
             field_combo.MBOX0_VALID_AXI_USER[i0].AXI_USER.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.MBOX0_VALID_AXI_USER[i0].AXI_USER.value <= 32'hffffffff;
             end else if(field_combo.MBOX0_VALID_AXI_USER[i0].AXI_USER.load_next) begin
@@ -10510,7 +10510,7 @@ module mci_reg (
             field_combo.MBOX0_AXI_USER_LOCK[i0].LOCK.next = next_c;
             field_combo.MBOX0_AXI_USER_LOCK[i0].LOCK.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.MBOX0_AXI_USER_LOCK[i0].LOCK.value <= 1'h0;
             end else if(field_combo.MBOX0_AXI_USER_LOCK[i0].LOCK.load_next) begin
@@ -10533,7 +10533,7 @@ module mci_reg (
             field_combo.MBOX1_VALID_AXI_USER[i0].AXI_USER.next = next_c;
             field_combo.MBOX1_VALID_AXI_USER[i0].AXI_USER.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.MBOX1_VALID_AXI_USER[i0].AXI_USER.value <= 32'hffffffff;
             end else if(field_combo.MBOX1_VALID_AXI_USER[i0].AXI_USER.load_next) begin
@@ -10556,7 +10556,7 @@ module mci_reg (
             field_combo.MBOX1_AXI_USER_LOCK[i0].LOCK.next = next_c;
             field_combo.MBOX1_AXI_USER_LOCK[i0].LOCK.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.MBOX1_AXI_USER_LOCK[i0].LOCK.value <= 1'h0;
             end else if(field_combo.MBOX1_AXI_USER_LOCK[i0].LOCK.load_next) begin
@@ -10579,7 +10579,7 @@ module mci_reg (
             field_combo.SOC_DFT_EN[i0].MASK.next = next_c;
             field_combo.SOC_DFT_EN[i0].MASK.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_pwrgood) begin
                 field_storage.SOC_DFT_EN[i0].MASK.value <= 32'h0;
             end else if(field_combo.SOC_DFT_EN[i0].MASK.load_next) begin
@@ -10602,7 +10602,7 @@ module mci_reg (
             field_combo.SOC_HW_DEBUG_EN[i0].MASK.next = next_c;
             field_combo.SOC_HW_DEBUG_EN[i0].MASK.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_pwrgood) begin
                 field_storage.SOC_HW_DEBUG_EN[i0].MASK.value <= 32'h0;
             end else if(field_combo.SOC_HW_DEBUG_EN[i0].MASK.load_next) begin
@@ -10625,7 +10625,7 @@ module mci_reg (
             field_combo.SOC_PROD_DEBUG_STATE[i0].MASK.next = next_c;
             field_combo.SOC_PROD_DEBUG_STATE[i0].MASK.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_pwrgood) begin
                 field_storage.SOC_PROD_DEBUG_STATE[i0].MASK.value <= 32'h0;
             end else if(field_combo.SOC_PROD_DEBUG_STATE[i0].MASK.load_next) begin
@@ -10647,7 +10647,7 @@ module mci_reg (
         field_combo.FC_FIPS_ZEROZATION.MASK.next = next_c;
         field_combo.FC_FIPS_ZEROZATION.MASK.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.FC_FIPS_ZEROZATION.MASK.value <= 32'h0;
         end else if(field_combo.FC_FIPS_ZEROZATION.MASK.load_next) begin
@@ -10668,7 +10668,7 @@ module mci_reg (
         field_combo.FC_FIPS_ZEROZATION_STS.status.next = next_c;
         field_combo.FC_FIPS_ZEROZATION_STS.status.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.FC_FIPS_ZEROZATION_STS.status.value <= 1'h0;
         end else if(field_combo.FC_FIPS_ZEROZATION_STS.status.load_next) begin
@@ -10690,7 +10690,7 @@ module mci_reg (
             field_combo.GENERIC_INPUT_WIRES[i0].wires.next = next_c;
             field_combo.GENERIC_INPUT_WIRES[i0].wires.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.GENERIC_INPUT_WIRES[i0].wires.value <= 32'h0;
             end else if(field_combo.GENERIC_INPUT_WIRES[i0].wires.load_next) begin
@@ -10713,7 +10713,7 @@ module mci_reg (
             field_combo.GENERIC_OUTPUT_WIRES[i0].wires.next = next_c;
             field_combo.GENERIC_OUTPUT_WIRES[i0].wires.load_next = load_next_c;
         end
-        always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+        always_ff @(posedge clk) begin
             if(~hwif_in.mci_rst_b) begin
                 field_storage.GENERIC_OUTPUT_WIRES[i0].wires.value <= 32'h0;
             end else if(field_combo.GENERIC_OUTPUT_WIRES[i0].wires.load_next) begin
@@ -10735,7 +10735,7 @@ module mci_reg (
         field_combo.DEBUG_IN.DATA.next = next_c;
         field_combo.DEBUG_IN.DATA.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.DEBUG_IN.DATA.value <= 32'h0;
         end else if(field_combo.DEBUG_IN.DATA.load_next) begin
@@ -10755,7 +10755,7 @@ module mci_reg (
         field_combo.DEBUG_OUT.DATA.next = next_c;
         field_combo.DEBUG_OUT.DATA.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.DEBUG_OUT.DATA.value <= 32'h0;
         end else if(field_combo.DEBUG_OUT.DATA.load_next) begin
@@ -10775,7 +10775,7 @@ module mci_reg (
         field_combo.SS_DEBUG_INTENT.debug_intent.next = next_c;
         field_combo.SS_DEBUG_INTENT.debug_intent.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.SS_DEBUG_INTENT.debug_intent.value <= 1'h0;
         end else if(field_combo.SS_DEBUG_INTENT.debug_intent.load_next) begin
@@ -10796,7 +10796,7 @@ module mci_reg (
         field_combo.SS_DEBUG_INTENT_MCU.debug_intent.next = next_c;
         field_combo.SS_DEBUG_INTENT_MCU.debug_intent.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.SS_DEBUG_INTENT_MCU.debug_intent.value <= 1'h0;
         end else if(field_combo.SS_DEBUG_INTENT_MCU.debug_intent.load_next) begin
@@ -10820,7 +10820,7 @@ module mci_reg (
         field_combo.SS_CONFIG_DONE_STICKY.done.next = next_c;
         field_combo.SS_CONFIG_DONE_STICKY.done.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.SS_CONFIG_DONE_STICKY.done.value <= 1'h0;
         end else if(field_combo.SS_CONFIG_DONE_STICKY.done.load_next) begin
@@ -10845,7 +10845,7 @@ module mci_reg (
         field_combo.SS_CONFIG_DONE.done.next = next_c;
         field_combo.SS_CONFIG_DONE.done.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.SS_CONFIG_DONE.done.value <= 1'h0;
         end else if(field_combo.SS_CONFIG_DONE.done.load_next) begin
@@ -10869,7 +10869,7 @@ module mci_reg (
                 field_combo.PROD_DEBUG_UNLOCK_PK_HASH_REG[i0][i1].hash.next = next_c;
                 field_combo.PROD_DEBUG_UNLOCK_PK_HASH_REG[i0][i1].hash.load_next = load_next_c;
             end
-            always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+            always_ff @(posedge clk) begin
                 if(~hwif_in.mci_pwrgood) begin
                     field_storage.PROD_DEBUG_UNLOCK_PK_HASH_REG[i0][i1].hash.value <= 32'h0;
                 end else if(field_combo.PROD_DEBUG_UNLOCK_PK_HASH_REG[i0][i1].hash.load_next) begin
@@ -10892,7 +10892,7 @@ module mci_reg (
         field_combo.intr_block_rf.global_intr_en_r.error_en.next = next_c;
         field_combo.intr_block_rf.global_intr_en_r.error_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.global_intr_en_r.error_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.global_intr_en_r.error_en.load_next) begin
@@ -10912,7 +10912,7 @@ module mci_reg (
         field_combo.intr_block_rf.global_intr_en_r.notif_en.next = next_c;
         field_combo.intr_block_rf.global_intr_en_r.notif_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.global_intr_en_r.notif_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.global_intr_en_r.notif_en.load_next) begin
@@ -10932,7 +10932,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_en_r.error_mcu_sram_dmi_axi_collision_en.next = next_c;
         field_combo.intr_block_rf.error0_intr_en_r.error_mcu_sram_dmi_axi_collision_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_en_r.error_mcu_sram_dmi_axi_collision_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_en_r.error_mcu_sram_dmi_axi_collision_en.load_next) begin
@@ -10952,7 +10952,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_en_r.error_internal_en.next = next_c;
         field_combo.intr_block_rf.error0_intr_en_r.error_internal_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_en_r.error_internal_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_en_r.error_internal_en.load_next) begin
@@ -10972,7 +10972,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_en_r.error_mbox0_ecc_unc_en.next = next_c;
         field_combo.intr_block_rf.error0_intr_en_r.error_mbox0_ecc_unc_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_en_r.error_mbox0_ecc_unc_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_en_r.error_mbox0_ecc_unc_en.load_next) begin
@@ -10992,7 +10992,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_en_r.error_mbox1_ecc_unc_en.next = next_c;
         field_combo.intr_block_rf.error0_intr_en_r.error_mbox1_ecc_unc_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_en_r.error_mbox1_ecc_unc_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_en_r.error_mbox1_ecc_unc_en.load_next) begin
@@ -11012,7 +11012,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_en_r.error_wdt_timer1_timeout_en.next = next_c;
         field_combo.intr_block_rf.error0_intr_en_r.error_wdt_timer1_timeout_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_en_r.error_wdt_timer1_timeout_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_en_r.error_wdt_timer1_timeout_en.load_next) begin
@@ -11032,7 +11032,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_en_r.error_wdt_timer2_timeout_en.next = next_c;
         field_combo.intr_block_rf.error0_intr_en_r.error_wdt_timer2_timeout_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_en_r.error_wdt_timer2_timeout_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_en_r.error_wdt_timer2_timeout_en.load_next) begin
@@ -11052,7 +11052,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal31_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal31_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal31_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal31_en.load_next) begin
@@ -11072,7 +11072,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal30_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal30_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal30_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal30_en.load_next) begin
@@ -11092,7 +11092,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal29_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal29_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal29_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal29_en.load_next) begin
@@ -11112,7 +11112,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal28_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal28_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal28_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal28_en.load_next) begin
@@ -11132,7 +11132,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal27_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal27_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal27_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal27_en.load_next) begin
@@ -11152,7 +11152,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal26_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal26_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal26_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal26_en.load_next) begin
@@ -11172,7 +11172,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal25_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal25_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal25_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal25_en.load_next) begin
@@ -11192,7 +11192,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal24_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal24_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal24_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal24_en.load_next) begin
@@ -11212,7 +11212,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal23_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal23_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal23_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal23_en.load_next) begin
@@ -11232,7 +11232,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal22_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal22_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal22_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal22_en.load_next) begin
@@ -11252,7 +11252,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal21_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal21_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal21_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal21_en.load_next) begin
@@ -11272,7 +11272,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal20_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal20_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal20_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal20_en.load_next) begin
@@ -11292,7 +11292,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal19_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal19_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal19_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal19_en.load_next) begin
@@ -11312,7 +11312,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal18_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal18_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal18_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal18_en.load_next) begin
@@ -11332,7 +11332,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal17_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal17_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal17_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal17_en.load_next) begin
@@ -11352,7 +11352,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal16_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal16_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal16_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal16_en.load_next) begin
@@ -11372,7 +11372,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal15_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal15_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal15_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal15_en.load_next) begin
@@ -11392,7 +11392,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal14_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal14_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal14_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal14_en.load_next) begin
@@ -11412,7 +11412,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal13_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal13_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal13_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal13_en.load_next) begin
@@ -11432,7 +11432,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal12_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal12_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal12_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal12_en.load_next) begin
@@ -11452,7 +11452,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal11_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal11_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal11_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal11_en.load_next) begin
@@ -11472,7 +11472,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal10_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal10_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal10_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal10_en.load_next) begin
@@ -11492,7 +11492,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal9_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal9_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal9_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal9_en.load_next) begin
@@ -11512,7 +11512,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal8_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal8_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal8_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal8_en.load_next) begin
@@ -11532,7 +11532,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal7_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal7_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal7_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal7_en.load_next) begin
@@ -11552,7 +11552,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal6_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal6_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal6_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal6_en.load_next) begin
@@ -11572,7 +11572,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal5_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal5_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal5_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal5_en.load_next) begin
@@ -11592,7 +11592,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal4_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal4_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal4_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal4_en.load_next) begin
@@ -11612,7 +11612,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal3_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal3_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal3_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal3_en.load_next) begin
@@ -11632,7 +11632,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal2_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal2_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal2_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal2_en.load_next) begin
@@ -11652,7 +11652,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal1_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal1_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal1_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal1_en.load_next) begin
@@ -11672,7 +11672,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal0_en.next = next_c;
         field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal0_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_en_r.error_agg_error_fatal0_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_en_r.error_agg_error_fatal0_en.load_next) begin
@@ -11692,7 +11692,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mcu_sram_ecc_cor_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mcu_sram_ecc_cor_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mcu_sram_ecc_cor_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mcu_sram_ecc_cor_en.load_next) begin
@@ -11712,7 +11712,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_cptra_mcu_reset_req_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_cptra_mcu_reset_req_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_cptra_mcu_reset_req_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_cptra_mcu_reset_req_en.load_next) begin
@@ -11732,7 +11732,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_gen_in_toggle_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_gen_in_toggle_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_gen_in_toggle_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_gen_in_toggle_en.load_next) begin
@@ -11752,7 +11752,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_target_done_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_target_done_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox0_target_done_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_target_done_en.load_next) begin
@@ -11772,7 +11772,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_target_done_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_target_done_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox1_target_done_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_target_done_en.load_next) begin
@@ -11792,7 +11792,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_cmd_avail_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_cmd_avail_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox0_cmd_avail_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_cmd_avail_en.load_next) begin
@@ -11812,7 +11812,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_cmd_avail_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_cmd_avail_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox1_cmd_avail_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_cmd_avail_en.load_next) begin
@@ -11832,7 +11832,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_cptra_mbox_cmd_avail_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_cptra_mbox_cmd_avail_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_cptra_mbox_cmd_avail_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_cptra_mbox_cmd_avail_en.load_next) begin
@@ -11852,7 +11852,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_ecc_cor_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_ecc_cor_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox0_ecc_cor_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_ecc_cor_en.load_next) begin
@@ -11872,7 +11872,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_ecc_cor_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_ecc_cor_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox1_ecc_cor_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_ecc_cor_en.load_next) begin
@@ -11892,7 +11892,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_debug_locked_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_debug_locked_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_debug_locked_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_debug_locked_en.load_next) begin
@@ -11912,7 +11912,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_scan_mode_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_scan_mode_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_scan_mode_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_scan_mode_en.load_next) begin
@@ -11932,7 +11932,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_soc_req_lock_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_soc_req_lock_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox0_soc_req_lock_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox0_soc_req_lock_en.load_next) begin
@@ -11952,7 +11952,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_soc_req_lock_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_soc_req_lock_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_mbox1_soc_req_lock_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_mbox1_soc_req_lock_en.load_next) begin
@@ -11972,7 +11972,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_en_r.notif_otp_operation_done_en.next = next_c;
         field_combo.intr_block_rf.notif0_intr_en_r.notif_otp_operation_done_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_en_r.notif_otp_operation_done_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_en_r.notif_otp_operation_done_en.load_next) begin
@@ -11992,7 +11992,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal31_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal31_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal31_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal31_en.load_next) begin
@@ -12012,7 +12012,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal30_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal30_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal30_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal30_en.load_next) begin
@@ -12032,7 +12032,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal29_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal29_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal29_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal29_en.load_next) begin
@@ -12052,7 +12052,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal28_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal28_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal28_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal28_en.load_next) begin
@@ -12072,7 +12072,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal27_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal27_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal27_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal27_en.load_next) begin
@@ -12092,7 +12092,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal26_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal26_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal26_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal26_en.load_next) begin
@@ -12112,7 +12112,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal25_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal25_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal25_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal25_en.load_next) begin
@@ -12132,7 +12132,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal24_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal24_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal24_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal24_en.load_next) begin
@@ -12152,7 +12152,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal23_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal23_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal23_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal23_en.load_next) begin
@@ -12172,7 +12172,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal22_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal22_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal22_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal22_en.load_next) begin
@@ -12192,7 +12192,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal21_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal21_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal21_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal21_en.load_next) begin
@@ -12212,7 +12212,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal20_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal20_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal20_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal20_en.load_next) begin
@@ -12232,7 +12232,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal19_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal19_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal19_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal19_en.load_next) begin
@@ -12252,7 +12252,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal18_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal18_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal18_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal18_en.load_next) begin
@@ -12272,7 +12272,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal17_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal17_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal17_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal17_en.load_next) begin
@@ -12292,7 +12292,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal16_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal16_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal16_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal16_en.load_next) begin
@@ -12312,7 +12312,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal15_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal15_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal15_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal15_en.load_next) begin
@@ -12332,7 +12332,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal14_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal14_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal14_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal14_en.load_next) begin
@@ -12352,7 +12352,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal13_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal13_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal13_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal13_en.load_next) begin
@@ -12372,7 +12372,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal12_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal12_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal12_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal12_en.load_next) begin
@@ -12392,7 +12392,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal11_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal11_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal11_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal11_en.load_next) begin
@@ -12412,7 +12412,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal10_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal10_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal10_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal10_en.load_next) begin
@@ -12432,7 +12432,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal9_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal9_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal9_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal9_en.load_next) begin
@@ -12452,7 +12452,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal8_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal8_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal8_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal8_en.load_next) begin
@@ -12472,7 +12472,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal7_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal7_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal7_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal7_en.load_next) begin
@@ -12492,7 +12492,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal6_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal6_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal6_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal6_en.load_next) begin
@@ -12512,7 +12512,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal5_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal5_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal5_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal5_en.load_next) begin
@@ -12532,7 +12532,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal4_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal4_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal4_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal4_en.load_next) begin
@@ -12552,7 +12552,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal3_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal3_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal3_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal3_en.load_next) begin
@@ -12572,7 +12572,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal2_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal2_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal2_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal2_en.load_next) begin
@@ -12592,7 +12592,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal1_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal1_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal1_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal1_en.load_next) begin
@@ -12612,7 +12612,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal0_en.next = next_c;
         field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal0_en.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal0_en.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_en_r.notif_agg_error_non_fatal0_en.load_next) begin
@@ -12632,7 +12632,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_global_intr_r.agg_sts0.next = next_c;
         field_combo.intr_block_rf.error_global_intr_r.agg_sts0.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_global_intr_r.agg_sts0.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_global_intr_r.agg_sts0.load_next) begin
@@ -12652,7 +12652,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_global_intr_r.agg_sts1.next = next_c;
         field_combo.intr_block_rf.error_global_intr_r.agg_sts1.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_global_intr_r.agg_sts1.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_global_intr_r.agg_sts1.load_next) begin
@@ -12675,7 +12675,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_global_intr_r.agg_sts0.next = next_c;
         field_combo.intr_block_rf.notif_global_intr_r.agg_sts0.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_global_intr_r.agg_sts0.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_global_intr_r.agg_sts0.load_next) begin
@@ -12695,7 +12695,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_global_intr_r.agg_sts1.next = next_c;
         field_combo.intr_block_rf.notif_global_intr_r.agg_sts1.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_global_intr_r.agg_sts1.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_global_intr_r.agg_sts1.load_next) begin
@@ -12724,7 +12724,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_internal_intr_r.error_mcu_sram_dmi_axi_collision_sts.next = next_c;
         field_combo.intr_block_rf.error0_internal_intr_r.error_mcu_sram_dmi_axi_collision_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error0_internal_intr_r.error_mcu_sram_dmi_axi_collision_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_internal_intr_r.error_mcu_sram_dmi_axi_collision_sts.load_next) begin
@@ -12750,7 +12750,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_internal_intr_r.error_internal_sts.next = next_c;
         field_combo.intr_block_rf.error0_internal_intr_r.error_internal_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error0_internal_intr_r.error_internal_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_internal_intr_r.error_internal_sts.load_next) begin
@@ -12776,7 +12776,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_internal_intr_r.error_mbox0_ecc_unc_sts.next = next_c;
         field_combo.intr_block_rf.error0_internal_intr_r.error_mbox0_ecc_unc_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error0_internal_intr_r.error_mbox0_ecc_unc_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_internal_intr_r.error_mbox0_ecc_unc_sts.load_next) begin
@@ -12802,7 +12802,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_internal_intr_r.error_mbox1_ecc_unc_sts.next = next_c;
         field_combo.intr_block_rf.error0_internal_intr_r.error_mbox1_ecc_unc_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error0_internal_intr_r.error_mbox1_ecc_unc_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_internal_intr_r.error_mbox1_ecc_unc_sts.load_next) begin
@@ -12828,7 +12828,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_internal_intr_r.error_wdt_timer1_timeout_sts.next = next_c;
         field_combo.intr_block_rf.error0_internal_intr_r.error_wdt_timer1_timeout_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error0_internal_intr_r.error_wdt_timer1_timeout_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_internal_intr_r.error_wdt_timer1_timeout_sts.load_next) begin
@@ -12855,7 +12855,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_internal_intr_r.error_wdt_timer2_timeout_sts.next = next_c;
         field_combo.intr_block_rf.error0_internal_intr_r.error_wdt_timer2_timeout_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error0_internal_intr_r.error_wdt_timer2_timeout_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_internal_intr_r.error_wdt_timer2_timeout_sts.load_next) begin
@@ -12889,7 +12889,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal31_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal31_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal31_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal31_sts.load_next) begin
@@ -12915,7 +12915,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal30_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal30_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal30_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal30_sts.load_next) begin
@@ -12941,7 +12941,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal29_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal29_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal29_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal29_sts.load_next) begin
@@ -12967,7 +12967,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal28_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal28_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal28_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal28_sts.load_next) begin
@@ -12993,7 +12993,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal27_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal27_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal27_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal27_sts.load_next) begin
@@ -13019,7 +13019,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal26_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal26_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal26_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal26_sts.load_next) begin
@@ -13045,7 +13045,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal25_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal25_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal25_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal25_sts.load_next) begin
@@ -13071,7 +13071,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal24_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal24_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal24_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal24_sts.load_next) begin
@@ -13097,7 +13097,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal23_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal23_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal23_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal23_sts.load_next) begin
@@ -13123,7 +13123,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal22_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal22_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal22_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal22_sts.load_next) begin
@@ -13149,7 +13149,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal21_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal21_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal21_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal21_sts.load_next) begin
@@ -13175,7 +13175,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal20_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal20_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal20_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal20_sts.load_next) begin
@@ -13201,7 +13201,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal19_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal19_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal19_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal19_sts.load_next) begin
@@ -13227,7 +13227,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal18_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal18_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal18_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal18_sts.load_next) begin
@@ -13253,7 +13253,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal17_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal17_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal17_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal17_sts.load_next) begin
@@ -13279,7 +13279,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal16_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal16_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal16_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal16_sts.load_next) begin
@@ -13305,7 +13305,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal15_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal15_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal15_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal15_sts.load_next) begin
@@ -13331,7 +13331,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal14_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal14_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal14_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal14_sts.load_next) begin
@@ -13357,7 +13357,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal13_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal13_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal13_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal13_sts.load_next) begin
@@ -13383,7 +13383,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal12_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal12_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal12_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal12_sts.load_next) begin
@@ -13409,7 +13409,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal11_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal11_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal11_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal11_sts.load_next) begin
@@ -13435,7 +13435,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal10_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal10_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal10_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal10_sts.load_next) begin
@@ -13461,7 +13461,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal9_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal9_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal9_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal9_sts.load_next) begin
@@ -13487,7 +13487,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal8_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal8_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal8_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal8_sts.load_next) begin
@@ -13513,7 +13513,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal7_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal7_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal7_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal7_sts.load_next) begin
@@ -13539,7 +13539,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal6_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal6_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal6_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal6_sts.load_next) begin
@@ -13565,7 +13565,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal5_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal5_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal5_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal5_sts.load_next) begin
@@ -13591,7 +13591,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal4_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal4_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal4_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal4_sts.load_next) begin
@@ -13617,7 +13617,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal3_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal3_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal3_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal3_sts.load_next) begin
@@ -13643,7 +13643,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal2_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal2_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal2_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal2_sts.load_next) begin
@@ -13669,7 +13669,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal1_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal1_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal1_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal1_sts.load_next) begin
@@ -13695,7 +13695,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal0_sts.next = next_c;
         field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal0_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal0_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_internal_intr_r.error_agg_error_fatal0_sts.load_next) begin
@@ -13754,7 +13754,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mcu_sram_ecc_cor_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mcu_sram_ecc_cor_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mcu_sram_ecc_cor_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mcu_sram_ecc_cor_sts.load_next) begin
@@ -13780,7 +13780,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_cptra_mcu_reset_req_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_cptra_mcu_reset_req_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_cptra_mcu_reset_req_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_cptra_mcu_reset_req_sts.load_next) begin
@@ -13806,7 +13806,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_gen_in_toggle_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_gen_in_toggle_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_gen_in_toggle_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_gen_in_toggle_sts.load_next) begin
@@ -13832,7 +13832,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_target_done_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_target_done_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox0_target_done_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_target_done_sts.load_next) begin
@@ -13858,7 +13858,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_target_done_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_target_done_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox1_target_done_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_target_done_sts.load_next) begin
@@ -13884,7 +13884,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_cmd_avail_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_cmd_avail_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox0_cmd_avail_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_cmd_avail_sts.load_next) begin
@@ -13910,7 +13910,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_cmd_avail_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_cmd_avail_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox1_cmd_avail_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_cmd_avail_sts.load_next) begin
@@ -13936,7 +13936,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_cptra_mbox_cmd_avail_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_cptra_mbox_cmd_avail_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_cptra_mbox_cmd_avail_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_cptra_mbox_cmd_avail_sts.load_next) begin
@@ -13962,7 +13962,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_ecc_cor_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_ecc_cor_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox0_ecc_cor_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_ecc_cor_sts.load_next) begin
@@ -13988,7 +13988,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_ecc_cor_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_ecc_cor_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox1_ecc_cor_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_ecc_cor_sts.load_next) begin
@@ -14014,7 +14014,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_debug_locked_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_debug_locked_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_debug_locked_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_debug_locked_sts.load_next) begin
@@ -14040,7 +14040,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_scan_mode_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_scan_mode_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_scan_mode_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_scan_mode_sts.load_next) begin
@@ -14066,7 +14066,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_soc_req_lock_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_soc_req_lock_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox0_soc_req_lock_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox0_soc_req_lock_sts.load_next) begin
@@ -14092,7 +14092,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_soc_req_lock_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_soc_req_lock_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_mbox1_soc_req_lock_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_mbox1_soc_req_lock_sts.load_next) begin
@@ -14118,7 +14118,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_otp_operation_done_sts.next = next_c;
         field_combo.intr_block_rf.notif0_internal_intr_r.notif_otp_operation_done_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_internal_intr_r.notif_otp_operation_done_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_internal_intr_r.notif_otp_operation_done_sts.load_next) begin
@@ -14160,7 +14160,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal31_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal31_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal31_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal31_sts.load_next) begin
@@ -14186,7 +14186,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal30_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal30_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal30_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal30_sts.load_next) begin
@@ -14212,7 +14212,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal29_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal29_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal29_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal29_sts.load_next) begin
@@ -14238,7 +14238,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal28_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal28_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal28_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal28_sts.load_next) begin
@@ -14264,7 +14264,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal27_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal27_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal27_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal27_sts.load_next) begin
@@ -14290,7 +14290,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal26_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal26_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal26_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal26_sts.load_next) begin
@@ -14316,7 +14316,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal25_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal25_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal25_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal25_sts.load_next) begin
@@ -14342,7 +14342,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal24_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal24_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal24_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal24_sts.load_next) begin
@@ -14368,7 +14368,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal23_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal23_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal23_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal23_sts.load_next) begin
@@ -14394,7 +14394,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal22_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal22_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal22_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal22_sts.load_next) begin
@@ -14420,7 +14420,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal21_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal21_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal21_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal21_sts.load_next) begin
@@ -14446,7 +14446,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal20_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal20_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal20_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal20_sts.load_next) begin
@@ -14472,7 +14472,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal19_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal19_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal19_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal19_sts.load_next) begin
@@ -14498,7 +14498,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal18_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal18_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal18_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal18_sts.load_next) begin
@@ -14524,7 +14524,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal17_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal17_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal17_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal17_sts.load_next) begin
@@ -14550,7 +14550,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal16_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal16_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal16_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal16_sts.load_next) begin
@@ -14576,7 +14576,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal15_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal15_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal15_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal15_sts.load_next) begin
@@ -14602,7 +14602,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal14_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal14_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal14_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal14_sts.load_next) begin
@@ -14628,7 +14628,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal13_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal13_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal13_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal13_sts.load_next) begin
@@ -14654,7 +14654,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal12_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal12_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal12_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal12_sts.load_next) begin
@@ -14680,7 +14680,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal11_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal11_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal11_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal11_sts.load_next) begin
@@ -14706,7 +14706,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal10_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal10_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal10_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal10_sts.load_next) begin
@@ -14732,7 +14732,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal9_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal9_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal9_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal9_sts.load_next) begin
@@ -14758,7 +14758,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal8_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal8_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal8_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal8_sts.load_next) begin
@@ -14784,7 +14784,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal7_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal7_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal7_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal7_sts.load_next) begin
@@ -14810,7 +14810,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal6_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal6_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal6_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal6_sts.load_next) begin
@@ -14836,7 +14836,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal5_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal5_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal5_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal5_sts.load_next) begin
@@ -14862,7 +14862,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal4_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal4_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal4_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal4_sts.load_next) begin
@@ -14888,7 +14888,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal3_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal3_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal3_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal3_sts.load_next) begin
@@ -14914,7 +14914,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal2_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal2_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal2_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal2_sts.load_next) begin
@@ -14940,7 +14940,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal1_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal1_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal1_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal1_sts.load_next) begin
@@ -14966,7 +14966,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal0_sts.next = next_c;
         field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal0_sts.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal0_sts.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_internal_intr_r.notif_agg_error_non_fatal0_sts.load_next) begin
@@ -15022,7 +15022,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_trig_r.error_mcu_sram_dmi_axi_collision_trig.next = next_c;
         field_combo.intr_block_rf.error0_intr_trig_r.error_mcu_sram_dmi_axi_collision_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_trig_r.error_mcu_sram_dmi_axi_collision_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_trig_r.error_mcu_sram_dmi_axi_collision_trig.load_next) begin
@@ -15045,7 +15045,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_trig_r.error_internal_trig.next = next_c;
         field_combo.intr_block_rf.error0_intr_trig_r.error_internal_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_trig_r.error_internal_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_trig_r.error_internal_trig.load_next) begin
@@ -15068,7 +15068,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_trig_r.error_mbox0_ecc_unc_trig.next = next_c;
         field_combo.intr_block_rf.error0_intr_trig_r.error_mbox0_ecc_unc_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_trig_r.error_mbox0_ecc_unc_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_trig_r.error_mbox0_ecc_unc_trig.load_next) begin
@@ -15091,7 +15091,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_trig_r.error_mbox1_ecc_unc_trig.next = next_c;
         field_combo.intr_block_rf.error0_intr_trig_r.error_mbox1_ecc_unc_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_trig_r.error_mbox1_ecc_unc_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_trig_r.error_mbox1_ecc_unc_trig.load_next) begin
@@ -15114,7 +15114,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_trig_r.error_wdt_timer1_timeout_trig.next = next_c;
         field_combo.intr_block_rf.error0_intr_trig_r.error_wdt_timer1_timeout_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_trig_r.error_wdt_timer1_timeout_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_trig_r.error_wdt_timer1_timeout_trig.load_next) begin
@@ -15137,7 +15137,7 @@ module mci_reg (
         field_combo.intr_block_rf.error0_intr_trig_r.error_wdt_timer2_timeout_trig.next = next_c;
         field_combo.intr_block_rf.error0_intr_trig_r.error_wdt_timer2_timeout_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error0_intr_trig_r.error_wdt_timer2_timeout_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error0_intr_trig_r.error_wdt_timer2_timeout_trig.load_next) begin
@@ -15160,7 +15160,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal31_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal31_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal31_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal31_trig.load_next) begin
@@ -15183,7 +15183,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal30_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal30_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal30_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal30_trig.load_next) begin
@@ -15206,7 +15206,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal29_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal29_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal29_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal29_trig.load_next) begin
@@ -15229,7 +15229,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal28_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal28_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal28_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal28_trig.load_next) begin
@@ -15252,7 +15252,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal27_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal27_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal27_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal27_trig.load_next) begin
@@ -15275,7 +15275,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal26_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal26_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal26_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal26_trig.load_next) begin
@@ -15298,7 +15298,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal25_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal25_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal25_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal25_trig.load_next) begin
@@ -15321,7 +15321,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal24_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal24_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal24_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal24_trig.load_next) begin
@@ -15344,7 +15344,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal23_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal23_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal23_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal23_trig.load_next) begin
@@ -15367,7 +15367,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal22_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal22_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal22_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal22_trig.load_next) begin
@@ -15390,7 +15390,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal21_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal21_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal21_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal21_trig.load_next) begin
@@ -15413,7 +15413,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal20_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal20_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal20_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal20_trig.load_next) begin
@@ -15436,7 +15436,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal19_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal19_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal19_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal19_trig.load_next) begin
@@ -15459,7 +15459,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal18_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal18_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal18_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal18_trig.load_next) begin
@@ -15482,7 +15482,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal17_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal17_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal17_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal17_trig.load_next) begin
@@ -15505,7 +15505,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal16_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal16_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal16_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal16_trig.load_next) begin
@@ -15528,7 +15528,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal15_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal15_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal15_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal15_trig.load_next) begin
@@ -15551,7 +15551,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal14_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal14_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal14_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal14_trig.load_next) begin
@@ -15574,7 +15574,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal13_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal13_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal13_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal13_trig.load_next) begin
@@ -15597,7 +15597,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal12_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal12_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal12_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal12_trig.load_next) begin
@@ -15620,7 +15620,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal11_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal11_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal11_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal11_trig.load_next) begin
@@ -15643,7 +15643,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal10_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal10_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal10_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal10_trig.load_next) begin
@@ -15666,7 +15666,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal9_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal9_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal9_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal9_trig.load_next) begin
@@ -15689,7 +15689,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal8_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal8_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal8_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal8_trig.load_next) begin
@@ -15712,7 +15712,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal7_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal7_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal7_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal7_trig.load_next) begin
@@ -15735,7 +15735,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal6_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal6_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal6_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal6_trig.load_next) begin
@@ -15758,7 +15758,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal5_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal5_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal5_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal5_trig.load_next) begin
@@ -15781,7 +15781,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal4_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal4_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal4_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal4_trig.load_next) begin
@@ -15804,7 +15804,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal3_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal3_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal3_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal3_trig.load_next) begin
@@ -15827,7 +15827,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal2_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal2_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal2_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal2_trig.load_next) begin
@@ -15850,7 +15850,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal1_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal1_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal1_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal1_trig.load_next) begin
@@ -15873,7 +15873,7 @@ module mci_reg (
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal0_trig.next = next_c;
         field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal0_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal0_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error1_intr_trig_r.error_agg_error_fatal0_trig.load_next) begin
@@ -15896,7 +15896,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mcu_sram_ecc_cor_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mcu_sram_ecc_cor_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mcu_sram_ecc_cor_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mcu_sram_ecc_cor_trig.load_next) begin
@@ -15919,7 +15919,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_cptra_mcu_reset_req_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_cptra_mcu_reset_req_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_cptra_mcu_reset_req_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_cptra_mcu_reset_req_trig.load_next) begin
@@ -15942,7 +15942,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_gen_in_toggle_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_gen_in_toggle_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_gen_in_toggle_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_gen_in_toggle_trig.load_next) begin
@@ -15965,7 +15965,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_target_done_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_target_done_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox0_target_done_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_target_done_trig.load_next) begin
@@ -15988,7 +15988,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_target_done_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_target_done_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox1_target_done_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_target_done_trig.load_next) begin
@@ -16011,7 +16011,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_cmd_avail_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_cmd_avail_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox0_cmd_avail_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_cmd_avail_trig.load_next) begin
@@ -16034,7 +16034,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_cmd_avail_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_cmd_avail_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox1_cmd_avail_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_cmd_avail_trig.load_next) begin
@@ -16057,7 +16057,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_cptra_mbox_cmd_avail_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_cptra_mbox_cmd_avail_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_cptra_mbox_cmd_avail_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_cptra_mbox_cmd_avail_trig.load_next) begin
@@ -16080,7 +16080,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_ecc_cor_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_ecc_cor_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox0_ecc_cor_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_ecc_cor_trig.load_next) begin
@@ -16103,7 +16103,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_ecc_cor_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_ecc_cor_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox1_ecc_cor_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_ecc_cor_trig.load_next) begin
@@ -16126,7 +16126,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_debug_locked_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_debug_locked_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_debug_locked_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_debug_locked_trig.load_next) begin
@@ -16149,7 +16149,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_scan_mode_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_scan_mode_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_scan_mode_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_scan_mode_trig.load_next) begin
@@ -16172,7 +16172,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_soc_req_lock_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_soc_req_lock_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox0_soc_req_lock_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox0_soc_req_lock_trig.load_next) begin
@@ -16195,7 +16195,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_soc_req_lock_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_soc_req_lock_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_mbox1_soc_req_lock_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_mbox1_soc_req_lock_trig.load_next) begin
@@ -16218,7 +16218,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_otp_operation_done_trig.next = next_c;
         field_combo.intr_block_rf.notif0_intr_trig_r.notif_otp_operation_done_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif0_intr_trig_r.notif_otp_operation_done_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif0_intr_trig_r.notif_otp_operation_done_trig.load_next) begin
@@ -16241,7 +16241,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal31_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal31_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal31_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal31_trig.load_next) begin
@@ -16264,7 +16264,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal30_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal30_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal30_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal30_trig.load_next) begin
@@ -16287,7 +16287,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal29_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal29_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal29_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal29_trig.load_next) begin
@@ -16310,7 +16310,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal28_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal28_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal28_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal28_trig.load_next) begin
@@ -16333,7 +16333,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal27_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal27_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal27_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal27_trig.load_next) begin
@@ -16356,7 +16356,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal26_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal26_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal26_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal26_trig.load_next) begin
@@ -16379,7 +16379,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal25_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal25_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal25_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal25_trig.load_next) begin
@@ -16402,7 +16402,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal24_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal24_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal24_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal24_trig.load_next) begin
@@ -16425,7 +16425,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal23_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal23_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal23_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal23_trig.load_next) begin
@@ -16448,7 +16448,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal22_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal22_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal22_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal22_trig.load_next) begin
@@ -16471,7 +16471,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal21_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal21_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal21_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal21_trig.load_next) begin
@@ -16494,7 +16494,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal20_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal20_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal20_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal20_trig.load_next) begin
@@ -16517,7 +16517,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal19_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal19_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal19_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal19_trig.load_next) begin
@@ -16540,7 +16540,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal18_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal18_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal18_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal18_trig.load_next) begin
@@ -16563,7 +16563,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal17_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal17_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal17_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal17_trig.load_next) begin
@@ -16586,7 +16586,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal16_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal16_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal16_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal16_trig.load_next) begin
@@ -16609,7 +16609,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal15_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal15_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal15_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal15_trig.load_next) begin
@@ -16632,7 +16632,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal14_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal14_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal14_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal14_trig.load_next) begin
@@ -16655,7 +16655,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal13_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal13_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal13_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal13_trig.load_next) begin
@@ -16678,7 +16678,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal12_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal12_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal12_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal12_trig.load_next) begin
@@ -16701,7 +16701,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal11_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal11_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal11_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal11_trig.load_next) begin
@@ -16724,7 +16724,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal10_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal10_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal10_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal10_trig.load_next) begin
@@ -16747,7 +16747,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal9_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal9_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal9_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal9_trig.load_next) begin
@@ -16770,7 +16770,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal8_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal8_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal8_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal8_trig.load_next) begin
@@ -16793,7 +16793,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal7_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal7_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal7_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal7_trig.load_next) begin
@@ -16816,7 +16816,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal6_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal6_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal6_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal6_trig.load_next) begin
@@ -16839,7 +16839,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal5_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal5_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal5_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal5_trig.load_next) begin
@@ -16862,7 +16862,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal4_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal4_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal4_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal4_trig.load_next) begin
@@ -16885,7 +16885,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal3_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal3_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal3_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal3_trig.load_next) begin
@@ -16908,7 +16908,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal2_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal2_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal2_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal2_trig.load_next) begin
@@ -16931,7 +16931,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal1_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal1_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal1_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal1_trig.load_next) begin
@@ -16954,7 +16954,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal0_trig.next = next_c;
         field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal0_trig.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal0_trig.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif1_intr_trig_r.notif_agg_error_non_fatal0_trig.load_next) begin
@@ -16988,7 +16988,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_internal_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_internal_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_internal_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_internal_intr_count_r.cnt.load_next) begin
@@ -17022,7 +17022,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_mbox0_ecc_unc_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_mbox0_ecc_unc_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_mbox0_ecc_unc_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_mbox0_ecc_unc_intr_count_r.cnt.load_next) begin
@@ -17056,7 +17056,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_mbox1_ecc_unc_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_mbox1_ecc_unc_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_mbox1_ecc_unc_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_mbox1_ecc_unc_intr_count_r.cnt.load_next) begin
@@ -17090,7 +17090,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_r.cnt.load_next) begin
@@ -17124,7 +17124,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_wdt_timer1_timeout_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_wdt_timer1_timeout_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_wdt_timer1_timeout_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_wdt_timer1_timeout_intr_count_r.cnt.load_next) begin
@@ -17158,7 +17158,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_wdt_timer2_timeout_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_wdt_timer2_timeout_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_wdt_timer2_timeout_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_wdt_timer2_timeout_intr_count_r.cnt.load_next) begin
@@ -17192,7 +17192,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal0_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal0_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal0_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal0_intr_count_r.cnt.load_next) begin
@@ -17226,7 +17226,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal1_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal1_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal1_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal1_intr_count_r.cnt.load_next) begin
@@ -17260,7 +17260,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal2_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal2_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal2_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal2_intr_count_r.cnt.load_next) begin
@@ -17294,7 +17294,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal3_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal3_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal3_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal3_intr_count_r.cnt.load_next) begin
@@ -17328,7 +17328,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal4_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal4_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal4_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal4_intr_count_r.cnt.load_next) begin
@@ -17362,7 +17362,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal5_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal5_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal5_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal5_intr_count_r.cnt.load_next) begin
@@ -17396,7 +17396,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal6_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal6_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal6_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal6_intr_count_r.cnt.load_next) begin
@@ -17430,7 +17430,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal7_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal7_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal7_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal7_intr_count_r.cnt.load_next) begin
@@ -17464,7 +17464,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal8_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal8_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal8_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal8_intr_count_r.cnt.load_next) begin
@@ -17498,7 +17498,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal9_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal9_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal9_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal9_intr_count_r.cnt.load_next) begin
@@ -17532,7 +17532,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal10_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal10_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal10_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal10_intr_count_r.cnt.load_next) begin
@@ -17566,7 +17566,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal11_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal11_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal11_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal11_intr_count_r.cnt.load_next) begin
@@ -17600,7 +17600,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal12_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal12_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal12_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal12_intr_count_r.cnt.load_next) begin
@@ -17634,7 +17634,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal13_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal13_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal13_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal13_intr_count_r.cnt.load_next) begin
@@ -17668,7 +17668,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal14_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal14_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal14_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal14_intr_count_r.cnt.load_next) begin
@@ -17702,7 +17702,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal15_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal15_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal15_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal15_intr_count_r.cnt.load_next) begin
@@ -17736,7 +17736,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal16_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal16_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal16_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal16_intr_count_r.cnt.load_next) begin
@@ -17770,7 +17770,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal17_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal17_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal17_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal17_intr_count_r.cnt.load_next) begin
@@ -17804,7 +17804,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal18_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal18_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal18_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal18_intr_count_r.cnt.load_next) begin
@@ -17838,7 +17838,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal19_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal19_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal19_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal19_intr_count_r.cnt.load_next) begin
@@ -17872,7 +17872,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal20_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal20_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal20_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal20_intr_count_r.cnt.load_next) begin
@@ -17906,7 +17906,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal21_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal21_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal21_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal21_intr_count_r.cnt.load_next) begin
@@ -17940,7 +17940,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal22_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal22_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal22_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal22_intr_count_r.cnt.load_next) begin
@@ -17974,7 +17974,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal23_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal23_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal23_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal23_intr_count_r.cnt.load_next) begin
@@ -18008,7 +18008,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal24_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal24_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal24_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal24_intr_count_r.cnt.load_next) begin
@@ -18042,7 +18042,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal25_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal25_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal25_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal25_intr_count_r.cnt.load_next) begin
@@ -18076,7 +18076,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal26_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal26_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal26_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal26_intr_count_r.cnt.load_next) begin
@@ -18110,7 +18110,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal27_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal27_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal27_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal27_intr_count_r.cnt.load_next) begin
@@ -18144,7 +18144,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal28_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal28_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal28_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal28_intr_count_r.cnt.load_next) begin
@@ -18178,7 +18178,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal29_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal29_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal29_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal29_intr_count_r.cnt.load_next) begin
@@ -18212,7 +18212,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal30_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal30_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal30_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal30_intr_count_r.cnt.load_next) begin
@@ -18246,7 +18246,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal31_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal31_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_pwrgood) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_pwrgood) begin
             field_storage.intr_block_rf.error_agg_error_fatal31_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal31_intr_count_r.cnt.load_next) begin
@@ -18280,7 +18280,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_r.cnt.load_next) begin
@@ -18314,7 +18314,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_r.cnt.load_next) begin
@@ -18348,7 +18348,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_gen_in_toggle_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_gen_in_toggle_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_gen_in_toggle_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_gen_in_toggle_intr_count_r.cnt.load_next) begin
@@ -18382,7 +18382,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal0_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal0_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal0_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal0_intr_count_r.cnt.load_next) begin
@@ -18416,7 +18416,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal1_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal1_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal1_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal1_intr_count_r.cnt.load_next) begin
@@ -18450,7 +18450,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal2_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal2_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal2_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal2_intr_count_r.cnt.load_next) begin
@@ -18484,7 +18484,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal3_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal3_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal3_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal3_intr_count_r.cnt.load_next) begin
@@ -18518,7 +18518,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal4_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal4_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal4_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal4_intr_count_r.cnt.load_next) begin
@@ -18552,7 +18552,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal5_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal5_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal5_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal5_intr_count_r.cnt.load_next) begin
@@ -18586,7 +18586,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal6_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal6_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal6_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal6_intr_count_r.cnt.load_next) begin
@@ -18620,7 +18620,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal7_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal7_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal7_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal7_intr_count_r.cnt.load_next) begin
@@ -18654,7 +18654,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal8_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal8_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal8_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal8_intr_count_r.cnt.load_next) begin
@@ -18688,7 +18688,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal9_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal9_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal9_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal9_intr_count_r.cnt.load_next) begin
@@ -18722,7 +18722,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal10_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal10_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal10_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal10_intr_count_r.cnt.load_next) begin
@@ -18756,7 +18756,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal11_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal11_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal11_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal11_intr_count_r.cnt.load_next) begin
@@ -18790,7 +18790,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal12_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal12_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal12_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal12_intr_count_r.cnt.load_next) begin
@@ -18824,7 +18824,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal13_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal13_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal13_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal13_intr_count_r.cnt.load_next) begin
@@ -18858,7 +18858,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal14_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal14_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal14_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal14_intr_count_r.cnt.load_next) begin
@@ -18892,7 +18892,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal15_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal15_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal15_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal15_intr_count_r.cnt.load_next) begin
@@ -18926,7 +18926,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal16_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal16_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal16_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal16_intr_count_r.cnt.load_next) begin
@@ -18960,7 +18960,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal17_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal17_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal17_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal17_intr_count_r.cnt.load_next) begin
@@ -18994,7 +18994,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal18_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal18_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal18_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal18_intr_count_r.cnt.load_next) begin
@@ -19028,7 +19028,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal19_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal19_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal19_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal19_intr_count_r.cnt.load_next) begin
@@ -19062,7 +19062,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal20_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal20_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal20_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal20_intr_count_r.cnt.load_next) begin
@@ -19096,7 +19096,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal21_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal21_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal21_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal21_intr_count_r.cnt.load_next) begin
@@ -19130,7 +19130,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal22_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal22_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal22_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal22_intr_count_r.cnt.load_next) begin
@@ -19164,7 +19164,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal23_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal23_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal23_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal23_intr_count_r.cnt.load_next) begin
@@ -19198,7 +19198,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal24_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal24_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal24_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal24_intr_count_r.cnt.load_next) begin
@@ -19232,7 +19232,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal25_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal25_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal25_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal25_intr_count_r.cnt.load_next) begin
@@ -19266,7 +19266,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal26_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal26_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal26_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal26_intr_count_r.cnt.load_next) begin
@@ -19300,7 +19300,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal27_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal27_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal27_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal27_intr_count_r.cnt.load_next) begin
@@ -19334,7 +19334,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal28_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal28_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal28_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal28_intr_count_r.cnt.load_next) begin
@@ -19368,7 +19368,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal29_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal29_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal29_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal29_intr_count_r.cnt.load_next) begin
@@ -19402,7 +19402,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal30_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal30_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal30_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal30_intr_count_r.cnt.load_next) begin
@@ -19436,7 +19436,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal31_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal31_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal31_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal31_intr_count_r.cnt.load_next) begin
@@ -19470,7 +19470,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_target_done_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_target_done_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_target_done_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_target_done_intr_count_r.cnt.load_next) begin
@@ -19504,7 +19504,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_target_done_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_target_done_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_target_done_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_target_done_intr_count_r.cnt.load_next) begin
@@ -19538,7 +19538,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_cmd_avail_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_cmd_avail_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_cmd_avail_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_cmd_avail_intr_count_r.cnt.load_next) begin
@@ -19572,7 +19572,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_cmd_avail_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_cmd_avail_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_cmd_avail_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_cmd_avail_intr_count_r.cnt.load_next) begin
@@ -19606,7 +19606,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_r.cnt.load_next) begin
@@ -19640,7 +19640,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_ecc_cor_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_ecc_cor_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_ecc_cor_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_ecc_cor_intr_count_r.cnt.load_next) begin
@@ -19674,7 +19674,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_ecc_cor_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_ecc_cor_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_ecc_cor_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_ecc_cor_intr_count_r.cnt.load_next) begin
@@ -19708,7 +19708,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_debug_locked_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_debug_locked_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_debug_locked_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_debug_locked_intr_count_r.cnt.load_next) begin
@@ -19742,7 +19742,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_scan_mode_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_scan_mode_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_scan_mode_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_scan_mode_intr_count_r.cnt.load_next) begin
@@ -19776,7 +19776,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_r.cnt.load_next) begin
@@ -19810,7 +19810,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_r.cnt.load_next) begin
@@ -19844,7 +19844,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_otp_operation_done_intr_count_r.cnt.next = next_c;
         field_combo.intr_block_rf.notif_otp_operation_done_intr_count_r.cnt.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_otp_operation_done_intr_count_r.cnt.value <= 32'h0;
         end else if(field_combo.intr_block_rf.notif_otp_operation_done_intr_count_r.cnt.load_next) begin
@@ -19875,7 +19875,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_internal_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_internal_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_internal_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_internal_intr_count_incr_r.pulse.load_next) begin
@@ -19906,7 +19906,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_mbox0_ecc_unc_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_mbox0_ecc_unc_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_mbox0_ecc_unc_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_mbox0_ecc_unc_intr_count_incr_r.pulse.load_next) begin
@@ -19937,7 +19937,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_mbox1_ecc_unc_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_mbox1_ecc_unc_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_mbox1_ecc_unc_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_mbox1_ecc_unc_intr_count_incr_r.pulse.load_next) begin
@@ -19968,7 +19968,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_wdt_timer1_timeout_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_wdt_timer1_timeout_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_wdt_timer1_timeout_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_wdt_timer1_timeout_intr_count_incr_r.pulse.load_next) begin
@@ -19999,7 +19999,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_wdt_timer2_timeout_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_wdt_timer2_timeout_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_wdt_timer2_timeout_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_wdt_timer2_timeout_intr_count_incr_r.pulse.load_next) begin
@@ -20030,7 +20030,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_mcu_sram_dmi_axi_collision_intr_count_incr_r.pulse.load_next) begin
@@ -20061,7 +20061,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal0_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal0_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal0_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal0_intr_count_incr_r.pulse.load_next) begin
@@ -20092,7 +20092,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal1_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal1_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal1_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal1_intr_count_incr_r.pulse.load_next) begin
@@ -20123,7 +20123,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal2_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal2_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal2_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal2_intr_count_incr_r.pulse.load_next) begin
@@ -20154,7 +20154,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal3_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal3_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal3_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal3_intr_count_incr_r.pulse.load_next) begin
@@ -20185,7 +20185,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal4_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal4_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal4_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal4_intr_count_incr_r.pulse.load_next) begin
@@ -20216,7 +20216,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal5_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal5_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal5_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal5_intr_count_incr_r.pulse.load_next) begin
@@ -20247,7 +20247,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal6_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal6_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal6_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal6_intr_count_incr_r.pulse.load_next) begin
@@ -20278,7 +20278,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal7_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal7_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal7_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal7_intr_count_incr_r.pulse.load_next) begin
@@ -20309,7 +20309,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal8_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal8_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal8_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal8_intr_count_incr_r.pulse.load_next) begin
@@ -20340,7 +20340,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal9_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal9_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal9_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal9_intr_count_incr_r.pulse.load_next) begin
@@ -20371,7 +20371,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal10_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal10_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal10_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal10_intr_count_incr_r.pulse.load_next) begin
@@ -20402,7 +20402,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal11_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal11_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal11_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal11_intr_count_incr_r.pulse.load_next) begin
@@ -20433,7 +20433,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal12_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal12_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal12_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal12_intr_count_incr_r.pulse.load_next) begin
@@ -20464,7 +20464,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal13_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal13_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal13_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal13_intr_count_incr_r.pulse.load_next) begin
@@ -20495,7 +20495,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal14_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal14_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal14_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal14_intr_count_incr_r.pulse.load_next) begin
@@ -20526,7 +20526,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal15_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal15_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal15_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal15_intr_count_incr_r.pulse.load_next) begin
@@ -20557,7 +20557,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal16_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal16_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal16_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal16_intr_count_incr_r.pulse.load_next) begin
@@ -20588,7 +20588,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal17_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal17_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal17_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal17_intr_count_incr_r.pulse.load_next) begin
@@ -20619,7 +20619,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal18_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal18_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal18_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal18_intr_count_incr_r.pulse.load_next) begin
@@ -20650,7 +20650,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal19_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal19_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal19_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal19_intr_count_incr_r.pulse.load_next) begin
@@ -20681,7 +20681,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal20_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal20_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal20_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal20_intr_count_incr_r.pulse.load_next) begin
@@ -20712,7 +20712,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal21_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal21_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal21_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal21_intr_count_incr_r.pulse.load_next) begin
@@ -20743,7 +20743,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal22_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal22_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal22_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal22_intr_count_incr_r.pulse.load_next) begin
@@ -20774,7 +20774,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal23_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal23_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal23_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal23_intr_count_incr_r.pulse.load_next) begin
@@ -20805,7 +20805,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal24_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal24_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal24_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal24_intr_count_incr_r.pulse.load_next) begin
@@ -20836,7 +20836,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal25_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal25_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal25_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal25_intr_count_incr_r.pulse.load_next) begin
@@ -20867,7 +20867,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal26_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal26_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal26_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal26_intr_count_incr_r.pulse.load_next) begin
@@ -20898,7 +20898,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal27_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal27_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal27_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal27_intr_count_incr_r.pulse.load_next) begin
@@ -20929,7 +20929,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal28_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal28_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal28_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal28_intr_count_incr_r.pulse.load_next) begin
@@ -20960,7 +20960,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal29_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal29_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal29_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal29_intr_count_incr_r.pulse.load_next) begin
@@ -20991,7 +20991,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal30_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal30_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal30_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal30_intr_count_incr_r.pulse.load_next) begin
@@ -21022,7 +21022,7 @@ module mci_reg (
         field_combo.intr_block_rf.error_agg_error_fatal31_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.error_agg_error_fatal31_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.error_agg_error_fatal31_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.error_agg_error_fatal31_intr_count_incr_r.pulse.load_next) begin
@@ -21053,7 +21053,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mcu_sram_ecc_cor_intr_count_incr_r.pulse.load_next) begin
@@ -21084,7 +21084,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_cptra_mcu_reset_req_intr_count_incr_r.pulse.load_next) begin
@@ -21115,7 +21115,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_gen_in_toggle_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_gen_in_toggle_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_gen_in_toggle_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_gen_in_toggle_intr_count_incr_r.pulse.load_next) begin
@@ -21146,7 +21146,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal0_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal0_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal0_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal0_intr_count_incr_r.pulse.load_next) begin
@@ -21177,7 +21177,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal1_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal1_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal1_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal1_intr_count_incr_r.pulse.load_next) begin
@@ -21208,7 +21208,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal2_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal2_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal2_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal2_intr_count_incr_r.pulse.load_next) begin
@@ -21239,7 +21239,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal3_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal3_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal3_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal3_intr_count_incr_r.pulse.load_next) begin
@@ -21270,7 +21270,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal4_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal4_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal4_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal4_intr_count_incr_r.pulse.load_next) begin
@@ -21301,7 +21301,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal5_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal5_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal5_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal5_intr_count_incr_r.pulse.load_next) begin
@@ -21332,7 +21332,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal6_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal6_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal6_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal6_intr_count_incr_r.pulse.load_next) begin
@@ -21363,7 +21363,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal7_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal7_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal7_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal7_intr_count_incr_r.pulse.load_next) begin
@@ -21394,7 +21394,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal8_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal8_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal8_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal8_intr_count_incr_r.pulse.load_next) begin
@@ -21425,7 +21425,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal9_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal9_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal9_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal9_intr_count_incr_r.pulse.load_next) begin
@@ -21456,7 +21456,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal10_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal10_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal10_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal10_intr_count_incr_r.pulse.load_next) begin
@@ -21487,7 +21487,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal11_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal11_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal11_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal11_intr_count_incr_r.pulse.load_next) begin
@@ -21518,7 +21518,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal12_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal12_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal12_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal12_intr_count_incr_r.pulse.load_next) begin
@@ -21549,7 +21549,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal13_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal13_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal13_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal13_intr_count_incr_r.pulse.load_next) begin
@@ -21580,7 +21580,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal14_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal14_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal14_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal14_intr_count_incr_r.pulse.load_next) begin
@@ -21611,7 +21611,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal15_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal15_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal15_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal15_intr_count_incr_r.pulse.load_next) begin
@@ -21642,7 +21642,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal16_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal16_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal16_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal16_intr_count_incr_r.pulse.load_next) begin
@@ -21673,7 +21673,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal17_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal17_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal17_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal17_intr_count_incr_r.pulse.load_next) begin
@@ -21704,7 +21704,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal18_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal18_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal18_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal18_intr_count_incr_r.pulse.load_next) begin
@@ -21735,7 +21735,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal19_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal19_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal19_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal19_intr_count_incr_r.pulse.load_next) begin
@@ -21766,7 +21766,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal20_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal20_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal20_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal20_intr_count_incr_r.pulse.load_next) begin
@@ -21797,7 +21797,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal21_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal21_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal21_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal21_intr_count_incr_r.pulse.load_next) begin
@@ -21828,7 +21828,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal22_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal22_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal22_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal22_intr_count_incr_r.pulse.load_next) begin
@@ -21859,7 +21859,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal23_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal23_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal23_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal23_intr_count_incr_r.pulse.load_next) begin
@@ -21890,7 +21890,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal24_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal24_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal24_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal24_intr_count_incr_r.pulse.load_next) begin
@@ -21921,7 +21921,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal25_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal25_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal25_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal25_intr_count_incr_r.pulse.load_next) begin
@@ -21952,7 +21952,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal26_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal26_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal26_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal26_intr_count_incr_r.pulse.load_next) begin
@@ -21983,7 +21983,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal27_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal27_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal27_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal27_intr_count_incr_r.pulse.load_next) begin
@@ -22014,7 +22014,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal28_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal28_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal28_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal28_intr_count_incr_r.pulse.load_next) begin
@@ -22045,7 +22045,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal29_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal29_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal29_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal29_intr_count_incr_r.pulse.load_next) begin
@@ -22076,7 +22076,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal30_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal30_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal30_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal30_intr_count_incr_r.pulse.load_next) begin
@@ -22107,7 +22107,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_agg_error_non_fatal31_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_agg_error_non_fatal31_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_agg_error_non_fatal31_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_agg_error_non_fatal31_intr_count_incr_r.pulse.load_next) begin
@@ -22138,7 +22138,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_target_done_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_target_done_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_target_done_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_target_done_intr_count_incr_r.pulse.load_next) begin
@@ -22169,7 +22169,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_target_done_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_target_done_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_target_done_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_target_done_intr_count_incr_r.pulse.load_next) begin
@@ -22200,7 +22200,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_cmd_avail_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_cmd_avail_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_cmd_avail_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_cmd_avail_intr_count_incr_r.pulse.load_next) begin
@@ -22231,7 +22231,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_cmd_avail_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_cmd_avail_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_cmd_avail_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_cmd_avail_intr_count_incr_r.pulse.load_next) begin
@@ -22262,7 +22262,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_cptra_mbox_cmd_avail_intr_count_incr_r.pulse.load_next) begin
@@ -22293,7 +22293,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_ecc_cor_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_ecc_cor_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_ecc_cor_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_ecc_cor_intr_count_incr_r.pulse.load_next) begin
@@ -22324,7 +22324,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_ecc_cor_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_ecc_cor_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_ecc_cor_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_ecc_cor_intr_count_incr_r.pulse.load_next) begin
@@ -22355,7 +22355,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_debug_locked_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_debug_locked_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_debug_locked_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_debug_locked_intr_count_incr_r.pulse.load_next) begin
@@ -22386,7 +22386,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_scan_mode_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_scan_mode_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_scan_mode_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_scan_mode_intr_count_incr_r.pulse.load_next) begin
@@ -22417,7 +22417,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox0_soc_req_lock_intr_count_incr_r.pulse.load_next) begin
@@ -22448,7 +22448,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_mbox1_soc_req_lock_intr_count_incr_r.pulse.load_next) begin
@@ -22479,7 +22479,7 @@ module mci_reg (
         field_combo.intr_block_rf.notif_otp_operation_done_intr_count_incr_r.pulse.next = next_c;
         field_combo.intr_block_rf.notif_otp_operation_done_intr_count_incr_r.pulse.load_next = load_next_c;
     end
-    always_ff @(posedge clk or negedge hwif_in.mci_rst_b) begin
+    always_ff @(posedge clk) begin
         if(~hwif_in.mci_rst_b) begin
             field_storage.intr_block_rf.notif_otp_operation_done_intr_count_incr_r.pulse.value <= 1'h0;
         end else if(field_combo.intr_block_rf.notif_otp_operation_done_intr_count_incr_r.pulse.load_next) begin

@@ -86,7 +86,7 @@ module otp_ctrl_ecc_reg #(
 
   assign ecc_err_o = |err;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_regs
+  always_ff @(posedge clk_i) begin : p_regs
     if (!rst_ni) begin
       ecc_q  <= {Depth{caliptra_prim_secded_pkg::SecdedInv7264ZeroEcc}};
       data_q <= '0;

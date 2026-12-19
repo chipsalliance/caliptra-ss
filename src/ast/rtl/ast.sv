@@ -883,7 +883,7 @@ assign regal_di = reg2hw.regal.q;
 assign hw2reg.regal.d = regal;
 
 // REGAL & AST init done indication
-always_ff @( posedge clk_ast_tlul_i, negedge regal_rst_n ) begin
+always_ff @( posedge clk_ast_tlul_i) begin
   if ( !regal_rst_n ) begin
     regal           <= ast_reg_pkg::AST_REGAL_RESVAL;
     ast_init_done_o <= prim_mubi_pkg::MuBi4False;
@@ -893,7 +893,7 @@ always_ff @( posedge clk_ast_tlul_i, negedge regal_rst_n ) begin
   end
 end
 
-always_ff @( posedge clk_ast_tlul_i, negedge rst_ast_tlul_ni ) begin
+always_ff @( posedge clk_ast_tlul_i) begin
   if ( !rst_ast_tlul_ni ) begin
     sys_io_osc_cal <= 1'b0;
   end else if ( regal_we ) begin
@@ -901,7 +901,7 @@ always_ff @( posedge clk_ast_tlul_i, negedge rst_ast_tlul_ni ) begin
   end
 end
 
-always_ff @( posedge clk_ast_tlul_i, negedge vcaon_pok_por ) begin
+always_ff @( posedge clk_ast_tlul_i) begin
   if ( !vcaon_pok_por ) begin
     usb_osc_cal <= 1'b0;
   end else if ( regal_we ) begin
@@ -909,7 +909,7 @@ always_ff @( posedge clk_ast_tlul_i, negedge vcaon_pok_por ) begin
   end
 end
 
-always_ff @( posedge clk_ast_tlul_i, negedge vcaon_pok ) begin
+always_ff @( posedge clk_ast_tlul_i) begin
   if ( !vcaon_pok ) begin
     aon_osc_cal <= 1'b0;
   end else if ( regal_we ) begin

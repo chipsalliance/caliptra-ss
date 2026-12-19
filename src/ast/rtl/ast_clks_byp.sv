@@ -84,7 +84,7 @@ caliptra_prim_rst_mux2 u_rst_aon_mux (
 // Enable External Clock for SW Bypass
 logic rst_sw_clk_byp_en, sw_all_clk_byp, sw_io_clk_byp;
 
-always_ff @( posedge clk_aon, negedge rst_aon_n ) begin
+always_ff @( posedge clk_aon) begin
   if ( !rst_aon_n ) begin
     rst_sw_clk_byp_en <= 1'b0;
   end else if ( sw_all_clk_byp || sw_io_clk_byp ) begin
@@ -118,7 +118,7 @@ prim_flop_2sync #(
 );
 
 // De-assert with external clock input
-always_ff @( negedge clk_ast_ext_scn, negedge da_rst_sw_ckbpe_n ) begin
+always_ff @( negedge clk_ast_ext_scn) begin
   if ( !da_rst_sw_ckbpe_n ) begin
     sw_clk_byp_en <= 1'b0;
   end else begin
@@ -721,7 +721,7 @@ gfr_clk_mux2 u_clk_src_aon_sel (
 ////////////////////////////////////////
 logic all_clks_byp_en_src, all_clks_byp_en;
 
-always_ff @( posedge clk_aon, negedge rst_aon_n ) begin
+always_ff @( posedge clk_aon) begin
   if ( !rst_aon_n ) begin
     all_clks_byp_en_src <= 1'b0;
   end else begin
@@ -753,7 +753,7 @@ prim_mubi4_sender #(
 ////////////////////////////////////////
 logic only_io_clk_byp_en_src, only_io_clk_byp_en;
 
-always_ff @( posedge clk_aon, negedge rst_aon_n ) begin
+always_ff @( posedge clk_aon) begin
   if ( !rst_aon_n ) begin
     only_io_clk_byp_en_src <= 1'b0;
   end else begin
@@ -786,7 +786,7 @@ logic io_clk_byp_is_48m_src, io_clk_byp_is_48m;
 
 // Oscillator source is always 96MHz.
 // External Bypass source is assume to be 96MHz until it is ebabled as 48MHz
-always_ff @( posedge clk_aon, negedge rst_aon_n ) begin
+always_ff @( posedge clk_aon) begin
   if ( !rst_aon_n ) begin
     io_clk_byp_is_48m_src <= 1'b0;
   end else begin

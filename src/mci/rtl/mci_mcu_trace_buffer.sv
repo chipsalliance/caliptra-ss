@@ -196,7 +196,7 @@ assign trace_buffer_hwif_in.DATA.data.next = read_trace_data;
 ////////////////////////
 // Trace Buffer
 ////////////////////////
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b)
         for (int i = 0; i < NUM_TRACE_ENTRIES; i++) begin
             trace_buffer[i] <= '0;

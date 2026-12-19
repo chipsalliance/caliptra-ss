@@ -30,7 +30,7 @@ module adc #(
 ///////////////////////////////////////
 logic adc_en;
 
-always_ff @( posedge clk_adc_i, negedge rst_adc_ni ) begin
+always_ff @( posedge clk_adc_i) begin
   if ( !rst_adc_ni ) begin
     adc_en <= 1'b0;
   end else begin
@@ -46,7 +46,7 @@ logic chn_selected, chn_selected_d, new_convert, adc_busy;
 
 assign chn_selected = |(adc_chnsel_i);
 
-always_ff @( posedge clk_adc_i, negedge rst_adc_ni ) begin
+always_ff @( posedge clk_adc_i) begin
   if ( !rst_adc_ni ) begin
     chn_selected_d <= 1'b0;
   end else begin
@@ -78,7 +78,7 @@ logic [8-1:0] ConvertCount;
 
 assign ConvertCount = AdcCnvtClks[8-1:0];
 
-always_ff @( posedge clk_adc_i, negedge rst_adc_ni ) begin
+always_ff @( posedge clk_adc_i) begin
   if (!rst_adc_ni ) begin
     cnv_cyc     <= 8'h00;
     adc_busy    <= 1'b0;

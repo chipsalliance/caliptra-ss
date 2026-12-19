@@ -25,7 +25,7 @@ module pwrmgr_cdc_pulse (
   logic valid;
 
   // toggle pulse generated on positive edge
-  always_ff @(posedge clk_slow_i or negedge rst_slow_ni) begin
+  always_ff @(posedge clk_slow_i) begin
     if (!rst_slow_ni) begin
       slow_toggle_pq <= 1'b0;
     end else begin
@@ -34,7 +34,7 @@ module pwrmgr_cdc_pulse (
   end
 
   // toggle pulse generated on negative edge
-  always_ff @(negedge clk_slow_i or negedge rst_slow_ni) begin
+  always_ff @(negedge clk_slow_i) begin
     if (!rst_slow_ni) begin
       slow_toggle_nq <= 1'b0;
     end else begin
@@ -61,7 +61,7 @@ module pwrmgr_cdc_pulse (
     .q_o(clk_slow_nq)
   );
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       clk_slow_pq2 <= 1'b0;
       clk_slow_nq2 <= 1'b0;
@@ -71,7 +71,7 @@ module pwrmgr_cdc_pulse (
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       valid <= 1'b0;
     end else if (valid && stop_i) begin

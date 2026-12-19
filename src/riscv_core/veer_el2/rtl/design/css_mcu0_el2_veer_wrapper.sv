@@ -968,11 +968,22 @@ import css_mcu0_el2_pkg::*;
    always_comb dmi_active = dmi_en;
 
 `ifdef css_mcu0_RV_ASSERT_ON
+`ifdef css_mcu0_RV_SYNC_RESET
+  // to avoid internal assertions failure before first synchronous reset edge
+  initial begin
+    $assertoff(0, veer);
+    wait (rst_l === 1'b0);
+    @(posedge clk);
+    @(negedge clk);
+    $asserton(0, veer);
+  end
+`else
   // to avoid internal assertions failure at time 0
   initial begin
     $assertoff(0, veer);
     @(negedge clk) $asserton(0, veer);
   end
+`endif
 `endif
 
 `ifdef css_mcu0_RV_LOCKSTEP_ENABLE

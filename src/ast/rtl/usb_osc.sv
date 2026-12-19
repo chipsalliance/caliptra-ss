@@ -77,7 +77,7 @@ assign zero_drift = (usb_ref_val_buf && calibrate_usb_clk || usb_beacon_on_buf) 
 
 logic [4-1:0] ref_pulse_cnt_down;
 
-always_ff @( posedge usb_clk_o, negedge usb_ref_val_i ) begin
+always_ff @( posedge usb_clk_o) begin
   if ( !usb_ref_val_i ) begin
      ref_pulse_cnt_down <= ast_reg_pkg::NumUsbBeaconPulses[4-1:0];
   end else if ( (ref_pulse_cnt_down > 4'h0) && usb_ref_pulse_i ) begin
@@ -152,7 +152,7 @@ prim_clock_gating #(
 logic en_osc_fe;
 
 // Syncronize en_osc to clk FE for glitch free disable
-always_ff @( negedge clk, negedge vcore_pok_h_i ) begin
+always_ff @( negedge clk) begin
   if ( !vcore_pok_h_i ) begin
     en_osc_fe <= 1'b0;
   end else begin

@@ -929,7 +929,7 @@ module otp_ctrl_dai
 
   `CALIPTRA_PRIM_FLOP_SPARSE_FSM(u_state_regs, state_d, state_q, state_e, ResetSt)
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_regs
+  always_ff @(posedge clk_i) begin : p_regs
     if (!rst_ni) begin
       error_q        <= NoError;
       data_q         <= '0;
@@ -955,7 +955,7 @@ module otp_ctrl_dai
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : access_block
+  always_ff @(posedge clk_i) begin : access_block
     if (!rst_ni) begin
       discarded_fuse_write_o        <= '0;
     end else begin

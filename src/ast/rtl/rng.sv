@@ -97,7 +97,7 @@ assign srate_value = 12'd120;
 
 logic src_busy;
 
-always_ff @( posedge clk_i, negedge rst_n ) begin
+always_ff @( posedge clk_i) begin
   if ( !rst_n ) begin
     srate_cnt     <= 12'h000;
     srate_rng_val <= 1'b0;
@@ -133,7 +133,7 @@ ast_pulse_sync u_rng_val_pulse_sync (
 );
 
 // Sanple & Hold the rng_b value until the sync completes
-always_ff @( posedge clk_i, negedge rst_n ) begin
+always_ff @( posedge clk_i) begin
   if ( !rst_n ) begin
     rng_b <= {EntropyStreams{1'b0}};
   end else if ( srate_rng_val_en ) begin
@@ -142,7 +142,7 @@ always_ff @( posedge clk_i, negedge rst_n ) begin
 end
 
 //Sync to RNG clock domain
-always_ff @( posedge clk_ast_rng_i, negedge rst_ast_rng_ni ) begin
+always_ff @( posedge clk_ast_rng_i) begin
   if (!rst_ast_rng_ni ) begin
     rng_b_o <= {EntropyStreams{1'b0}};
     rng_val_o <= 1'b0;

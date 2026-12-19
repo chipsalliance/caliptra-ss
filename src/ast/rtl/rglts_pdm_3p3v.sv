@@ -135,7 +135,7 @@ logic clk_src_aon_h_n;
 assign clk_src_aon_h_n = scan_mode_h_i ? clk_src_aon_h_i :
                                         !clk_src_aon_h_i;
 
-always_ff @( posedge clk_src_aon_h_n, negedge rgls_rst_h_n ) begin
+always_ff @( posedge clk_src_aon_h_n) begin
   if ( !rgls_rst_h_n ) begin
     vcc_pok_fe_h <= 1'b0;
   end else begin
@@ -143,7 +143,7 @@ always_ff @( posedge clk_src_aon_h_n, negedge rgls_rst_h_n ) begin
   end
 end
 
-always_ff @( posedge clk_src_aon_h_i, negedge rgls_rst_h_n ) begin
+always_ff @( posedge clk_src_aon_h_i) begin
   if ( !rgls_rst_h_n ) begin
     vcc_pok_s_h <= 1'b0;
   end else begin
@@ -153,7 +153,7 @@ end
 
 // Regulators State Mashine
 ////////////////////////////////////////
-always_ff @( posedge clk_src_aon_h_i, negedge rgls_rst_h_n ) begin
+always_ff @( posedge clk_src_aon_h_i) begin
   if ( !rgls_rst_h_n ) begin
     vcmain_pok_h     <= 1'b0;        // VCMAIN Rail Disabled
     vcaon_pok_h      <= 1'b0;        // VCAON Rail Disabled
@@ -352,7 +352,7 @@ always_comb begin
   vcc_pok_set_h = vcc_pok_rst_h_n && vcc_pok_h_i;
 end
 
-always_ff @( posedge clk_src_aon_h_i, negedge vcc_pok_rst_h_n, posedge vcc_pok_set_h ) begin
+always_ff @( posedge clk_src_aon_h_i ) begin
   if ( !vcc_pok_rst_h_n ) begin
     vcc_pok_str_no_scan_h[0] <= 1'b0;
   end else if ( vcc_pok_set_h ) begin
@@ -363,7 +363,7 @@ always_ff @( posedge clk_src_aon_h_i, negedge vcc_pok_rst_h_n, posedge vcc_pok_s
 end
 
 for (genvar i = 1; i < VccPokStrNum; i++ ) begin : gen_vcc_pok_str
-  always_ff @( posedge clk_src_aon_h_i, negedge vcc_pok_rst_h_n, posedge vcc_pok_set_h ) begin
+  always_ff @( posedge clk_src_aon_h_i ) begin
     if ( !vcc_pok_rst_h_n ) begin
       vcc_pok_str_no_scan_h[i] <= 1'b0;
     end else if ( vcc_pok_set_h ) begin
@@ -381,7 +381,7 @@ assign vcc_pok_str_1p1_h_o = vcc_pok_str_no_scan_h[VccPokStrNum-1];
 ///////////////////////////////////////
 // Deep Sleep Indication
 ///////////////////////////////////////
-always_ff @( posedge clk_src_aon_h_i, negedge rgls_rst_h_n ) begin
+always_ff @( posedge clk_src_aon_h_i) begin
   if ( !rgls_rst_h_n ) begin
     deep_sleep_h_o <= 1'b0;
   end else begin

@@ -637,6 +637,14 @@ module usb_top_tb;
 
   // Preserve the time-zero reset/bootstrap owner.
   initial begin
+    $assertoff(0, dut);
+    wait (bus_reset_n === 1'b0);
+    repeat (2) @(posedge bus_clk);
+    @(negedge bus_clk);
+    $asserton(0, dut);
+  end
+
+  initial begin
     // Schedule a real time-zero reset edge after all initial event controls are armed.
     bus_reset_ctrl.reset_n <= 1'b0;
     `uvm_info("USB_TOP", "Time-zero reset assertion scheduled; starting bus and UTMI PHY clocks", UVM_LOW)
@@ -647,6 +655,14 @@ module usb_top_tb;
     end
     phy_clock_locked = 1'b1;
     repeat (8) @(negedge bus_clk);
+    // Hold reset across PHY clock edges so the synchronous PIE reset
+    // synchronizer and PIE-domain flops initialize cleanly at any bus_clk ratio.
+    if (usb_ulpi_selected) begin
+      repeat (8) @(negedge dut_ulpi_clk);
+    end else begin
+      repeat (8) @(negedge dut_utmi_clk);
+    end
+    @(negedge bus_clk);
     bus_reset_ctrl.reset_n = 1'b1;
     `uvm_info("USB_TOP", "PHY clock lock established and reset released", UVM_LOW)
   end

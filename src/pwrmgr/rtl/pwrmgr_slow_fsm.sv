@@ -106,7 +106,7 @@ module pwrmgr_slow_fsm import pwrmgr_pkg::*; (
   assign io_clk_en_d   = fsm_invalid_q | (clk_active | io_clk_en);
   assign usb_clk_en_d  = fsm_invalid_q | (clk_active ? usb_clk_en_active_i : usb_clk_en_lp);
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       cause_q        <= Por;
       cause_toggle_q <= 1'b0;
@@ -264,7 +264,7 @@ module pwrmgr_slow_fsm import pwrmgr_pkg::*; (
 
   // If the main_pok ever drops, capture that glitch
   // and hold onto it for reset escalation
-  always_ff @(posedge clk_i or negedge rst_main_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_main_ni) begin
       async_main_pok_st <= '0;
     end else begin
@@ -284,7 +284,7 @@ module pwrmgr_slow_fsm import pwrmgr_pkg::*; (
   );
 
   // Determine when pok should be monitored
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       mon_main_pok <= '0;
     end else if (!pd_nd && mon_main_pok) begin
@@ -301,7 +301,7 @@ module pwrmgr_slow_fsm import pwrmgr_pkg::*; (
   logic pwr_rst_req;
   assign pwr_rst_req = mon_main_pok & ~main_pok_st;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       rst_req_o <= '0;
     end else if (clr_req_i) begin

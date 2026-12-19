@@ -26,8 +26,8 @@ addrmap mci_reg {
     littleendian = true;
 
     default hw = na;
-    signal {activelow; async; cpuif_reset; field_reset;} mci_rst_b;
-    signal {activelow; async;} mci_pwrgood;
+    signal {activelow; sync; cpuif_reset; field_reset;} mci_rst_b;
+    signal {activelow; sync;} mci_pwrgood;
 
     // AXI Request Signals
     signal {

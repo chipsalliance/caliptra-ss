@@ -41,7 +41,7 @@ module tlul_adapter_dmi
   logic outstanding_q; // Indicates whether there is a pending request.
   assign a_ack   = tl_h2d_i.a_valid & tl_d2h_o.a_ready;
   assign d_ack   = tl_d2h_o.d_valid & tl_h2d_i.d_ready;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni)    outstanding_q <= 1'b0;
     else if (a_ack) outstanding_q <= 1'b1;
     else if (d_ack) outstanding_q <= 1'b0;
@@ -70,7 +70,7 @@ module tlul_adapter_dmi
   logic [SzW-1:0] reqsz_q;
   tl_d_op_e       rspop_q;
   logic wr_req_q, rd_req_q;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       reqid_q  <= '0;
       reqsz_q  <= '0;
@@ -129,7 +129,7 @@ module tlul_adapter_dmi
       .err_o(intg_error)
     );
     // permanently latch integrity error until reset
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         intg_error_q <= 1'b0;
       end else if (intg_error) begin

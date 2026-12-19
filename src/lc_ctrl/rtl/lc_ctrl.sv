@@ -604,7 +604,7 @@ module lc_ctrl
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_csrs
+  always_ff @(posedge clk_i) begin : p_csrs
     if (!rst_ni) begin
       trans_success_q           <= 1'b0;
       trans_cnt_oflw_error_q    <= 1'b0;
@@ -663,7 +663,7 @@ module lc_ctrl
   // ---------------------------------------------------------------
   // If not enabled, this register will become a constant.
   logic unused_volatile_raw_unlock;
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_volatile_raw_unlock_reg
+  always_ff @(posedge clk_i) begin : p_volatile_raw_unlock_reg
     if (!rst_ni) begin
       volatile_raw_unlock_q     <= 1'b0;
       unused_volatile_raw_unlock <= 1'b0;
@@ -881,7 +881,7 @@ module lc_ctrl
   logic lc_done_q;
   logic lc_idle_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_sync_regs
+  always_ff @(posedge clk_i) begin : p_sync_regs
     if (!rst_ni) begin
       lc_done_q <= 1'b0;
       lc_idle_q <= 1'b0;

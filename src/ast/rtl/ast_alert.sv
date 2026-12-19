@@ -44,7 +44,7 @@ logic p_alert, set_p_alert, clr_p_alert;
 assign set_p_alert =  p_alert_src || p_alert_trig;
 assign clr_p_alert = !set_p_alert && p_alert_ack;
 
-always_ff @( posedge clk_i, negedge rst_ni ) begin
+always_ff @( posedge clk_i) begin
   if ( !rst_ni ) begin
     p_alert <= 1'b0;
   end else if ( set_p_alert ) begin
@@ -62,7 +62,7 @@ logic n_alert, set_n_alert, clr_n_alert;
 assign set_n_alert = !(n_alert_src && n_alert_trig);
 assign clr_n_alert = !(set_n_alert || n_alert_ack);
 
-always_ff @( posedge clk_i, negedge rst_ni ) begin
+always_ff @( posedge clk_i) begin
   if ( !rst_ni ) begin
     n_alert <= 1'b1;
   end else if ( set_n_alert ) begin

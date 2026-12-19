@@ -373,7 +373,7 @@ module otp_ctrl
     end
   end
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_tlul_reg
+  always_ff @(posedge clk_i) begin : p_tlul_reg
     if (!rst_ni) begin
       tlul_oob_err_q <= 1'b0;
     end else begin
@@ -529,7 +529,7 @@ module otp_ctrl
   assign otp_idle_d = lci_prog_idle & dai_prog_idle;
   assign pwr_otp_o.otp_idle = otp_idle_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_idle_regwen_regs
+  always_ff @(posedge clk_i) begin : p_idle_regwen_regs
     if (!rst_ni) begin
       otp_idle_q <= 1'b0;
       // The regwen bit has to reset to 1 so that CSR accesses are enabled by default.
@@ -621,7 +621,7 @@ module otp_ctrl
 
   assign otp_error = |(interrupt_triggers_d & ~interrupt_triggers_q);
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_alert_regs
+  always_ff @(posedge clk_i) begin : p_alert_regs
     if (!rst_ni) begin
       fatal_macro_error_q     <= '0;
       fatal_check_error_q     <= '0;
@@ -1041,7 +1041,7 @@ end
   logic pwr_otp_rsp_d, pwr_otp_rsp_q;
   assign pwr_otp_o.otp_done = pwr_otp_rsp_q;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_init_reg
+  always_ff @(posedge clk_i) begin : p_init_reg
     if (!rst_ni) begin
       pwr_otp_rsp_q <= 1'b0;
     end else begin
@@ -1379,7 +1379,7 @@ end
     .lc_en_o(otp_broadcast_valid_q)
   );
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : zeroize_secret
+  always_ff @(posedge clk_i) begin : zeroize_secret
     if (!rst_ni) begin
       otp_broadcast_o <= '0;
     end else begin

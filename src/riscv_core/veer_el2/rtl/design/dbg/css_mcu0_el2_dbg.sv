@@ -296,8 +296,13 @@ import css_mcu0_el2_pkg::*;
    // used for the system bus
    assign sb_free_clken = dmi_reg_en | execute_command | sb_state_en | (sb_state != SBIDLE) | clk_override;
 
+`ifdef css_mcu0_RV_SYNC_RESET
+   css_mcu0_rvoclkhdr dbg_free_cgc    (.en(dbg_free_clken), .rst_l(rst_l & dbg_dm_rst_l), .l1clk(dbg_free_clk), .*);
+   css_mcu0_rvoclkhdr sb_free_cgc     (.en(sb_free_clken), .rst_l(dbg_dm_rst_l), .l1clk(sb_free_clk), .*);
+`else
    css_mcu0_rvoclkhdr dbg_free_cgc    (.en(dbg_free_clken), .l1clk(dbg_free_clk), .*);
    css_mcu0_rvoclkhdr sb_free_cgc     (.en(sb_free_clken), .l1clk(sb_free_clk), .*);
+`endif
 
    // end clocking section
 

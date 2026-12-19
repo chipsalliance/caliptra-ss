@@ -609,7 +609,7 @@ module lc_ctrl_fsm
   `CALIPTRA_PRIM_FLOP_SPARSE_FSM(u_state_regs, lc_state_d, lc_state_q, lc_state_e, LcStScrap)
   `CALIPTRA_PRIM_FLOP_SPARSE_FSM(u_cnt_regs, lc_cnt_d, lc_cnt_q, lc_cnt_e, LcCnt24)
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_regs
+  always_ff @(posedge clk_i) begin : p_regs
     if (!rst_ni) begin
       lc_state_valid_q <= 1'b0;
     end else begin
@@ -627,7 +627,7 @@ module lc_ctrl_fsm
   logic [NumStrapDelayRegs-1:0] strap_en_override_q;
   // In this case we tie the strap sampling off.
   logic unused_sigs;
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_volatile_raw_unlock_reg
+  always_ff @(posedge clk_i) begin : p_volatile_raw_unlock_reg
     if(!rst_ni) begin
       strap_en_override_q <= '0;
       volatile_raw_unlock_success_q <= caliptra_prim_mubi_pkg::MuBi8False;

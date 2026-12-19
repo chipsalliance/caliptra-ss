@@ -256,7 +256,7 @@ assign hwif_in.mbox_hw_status.sram_owner.next = sram_owner;
 
 // Detect incoming valid write to execute register.
 // Swmod indication is pulsed one cycle before write data
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         execute_valid_write <= 1'b0;
     end else begin
@@ -268,7 +268,7 @@ end
 assign target_status_busy = (hwif_out.mbox_target_status.status.value ==
                              mcu_mbox_csr__mbox_target_status__status__mbox_status_e__CMD_BUSY);
 
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         target_status_busy_q <= 1'b1;
     end else begin
@@ -279,7 +279,7 @@ end
 assign target_terminal_write = target_status_busy_q && !target_status_busy;
 
 // Detect a new target grant from the TARGET_USER_VALID rising edge.
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         mbox_target_user_valid_q <= 1'b0;
     end else begin
@@ -324,7 +324,7 @@ generate
     end
 endgenerate
 // Track max DLEN during the lock for clearing
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         mbox_max_dlen <= '0;
     end else if (mbox_sram_zero_done) begin
@@ -334,7 +334,7 @@ always_ff @(posedge clk or negedge rst_b) begin
     end
 end
 
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         rst_mbox_lock_req <= 1'b1;
     end else begin
@@ -437,7 +437,7 @@ rvecc_encode mbox_ecc_encode (
 // SRAM Read  
 /////
 // Enable ECC when data comes back 1 cycle after request and it is a valid SRAM address and valid requester.
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         sram_rd_ecc_en <= 1'b0;
     end else begin
@@ -465,7 +465,7 @@ always_comb hwif_in.mbox_hw_status.ecc_single_error.hwset = sram_single_ecc_erro
 always_comb hwif_in.mbox_hw_status.ecc_double_error.hwset = sram_double_ecc_error;
 
 // Ack back when data is valid for a read
-always_ff @(posedge clk or negedge rst_b) begin
+always_ff @(posedge clk) begin
     if (!rst_b) begin
         mbox_sram_rd_ack <= 1'b0;
     end else begin

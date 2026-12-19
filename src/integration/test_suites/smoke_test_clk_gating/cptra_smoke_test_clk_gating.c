@@ -129,10 +129,6 @@ void main() {
     //         halted forever and the MCU's blocking mailbox poll would hang -
     //         a detectable timeout. This is the strong mailbox-wake check.
     //--------------------------------------------------------------------
-    // Signal the MCU (SoC master) that it may now send the mailbox command.
-    VPRINTF(LOW, "CLP_CORE: [scenario 3] signalling READY_FOR_MB_PROCESSING to SoC\n");
-    *soc_ifc_flow_status = SOC_IFC_REG_CPTRA_FLOW_STATUS_READY_FOR_MB_PROCESSING_MASK;
-
     // CRITICAL for mailbox-wake: VeeR-EL2 fw-halt (mpmc.halt) can only be woken
     // by an EXTERNAL interrupt when that interrupt is at the MAXIMUM PIC priority.
     // In el2_pic_ctrl, mhwakeup (the sole external wake source for a halted core)
@@ -145,15 +141,16 @@ void main() {
     meipls[VEER_INTR_VEC_SOC_IFC_NOTIF] = 0xF; // max priority -> asserts mhwakeup
     __asm__ volatile ("fence");
 
-    VPRINTF(LOW, "CLP_CORE: [scenario 3] about to HALT - waiting for MCU mailbox command (mbox-wake)\n");
-    // Low-level halt using ONLY the external interrupt (mie bit 11 = 0x800).
-    // Deliberately DO NOT enable internal timer0 so the only possible wake
-    // source is the mailbox notif_cmd_avail -> external interrupt.
+    VPRINTF(LOW, "CLP_CORE: [scenario 3] signalling READY_FOR_MB_PROCESSING and entering HALT (mbox-wake)\n");
+    // Arm external interrupt wake and signal MCU immediately before mpmc halt
+    // so MCU cannot send MBOX_EXECUTE before the core has halted.
     //   mie     (CSR 0x304) = 0x00000800  (external interrupt only, no timer0)
     //   mstatus (CSR 0x300) = 0x08        (global machine interrupt enable)
     //   mpmc    (CSR 0x7c6) = 0x03        (halt / clock-gate the core)
     __asm__ volatile ("csrw    %0, %1" : : "i" (0x304), "r" (0x00000800));
     __asm__ volatile ("csrwi   %0, %1" : : "i" (0x300), "i" (0x08));
+    *soc_ifc_flow_status = SOC_IFC_REG_CPTRA_FLOW_STATUS_READY_FOR_MB_PROCESSING_MASK;
+    __asm__ volatile ("fence");
     __asm__ volatile ("csrwi   %0, %1" : : "i" (0x7c6), "i" (0x03));
 
     //--------------------------------------------------------------------
@@ -194,11 +191,14 @@ void main() {
     while ((lsu_read_32(CLP_MBOX_CSR_MBOX_EXECUTE) & MBOX_CSR_MBOX_EXECUTE_EXECUTE_MASK));
 
     //--------------------------------------------------------------------
-    // Step 5: hand the pass token to the MCU and end the core test.
+    // Step 5: hand the pass token to the MCU; MCU owns the final $finish
+    // after reading this token so no MCU AXI poll is in flight at EOS.
     //--------------------------------------------------------------------
     VPRINTF(LOW, "CLP_CORE: clk-gating halt/wake complete. Signalling MCU. PASS.\n");
     lsu_write_32(CLP_SOC_IFC_REG_SS_DBG_SERVICE_REG_RSP,
                  SOC_IFC_REG_SS_DBG_SERVICE_REG_RSP_UDS_PROGRAM_SUCCESS_MASK);
 
-    SEND_STDOUT_CTRL(0xff); // Core-side success / end of test
+    while (1) {
+        __asm__ volatile ("wfi");
+    }
 }

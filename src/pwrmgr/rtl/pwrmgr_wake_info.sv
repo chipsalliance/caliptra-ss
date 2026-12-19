@@ -25,7 +25,7 @@ module pwrmgr_wake_info import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
 
   // detect rising edge of start_capture_i
   logic start_capture_q1, start_capture;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       start_capture_q1 <= 1'b1;
     end else begin
@@ -38,7 +38,7 @@ module pwrmgr_wake_info import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
   // generate the record enbale signal
   // HW enables the recording
   // Software can suppress the recording or disable it
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       record_en <= 1'b0;
     end else if (start_capture && !record_dis_i) begin
@@ -53,7 +53,7 @@ module pwrmgr_wake_info import pwrmgr_pkg::*; import pwrmgr_reg_pkg::*;
   end
 
   logic [TotalWakeWidth-1:0] info;
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       info <= '0;
     end else if (wr_i) begin

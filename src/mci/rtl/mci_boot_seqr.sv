@@ -25,10 +25,6 @@ import mci_pkg::*;
     input logic mci_rst_b,
     input logic mci_pwrgood,
 
-    // Clock Controls
-    output logic rdc_clk_dis,
-    output logic fw_update_rdc_clk_dis,
-
     // DFT
     input scan_mode,
 
@@ -89,11 +85,6 @@ logic mcu_rst_b_nxt;
 logic cptra_rst_b_nxt;
 logic cptra_ss_rst_b_o_nxt;
 
-logic mci_rst_window;
-logic mci_rst_window_sync;
-logic mci_rst_window_sync_f;
-logic mci_rst_window_sync_2f;
-logic fw_update_rst_window;
 logic warm_reset;
 
 logic mcu_reset_once_nxt;
@@ -108,82 +99,33 @@ logic min_mcu_rst_count_elapsed_nxt;
 // DFT                                 
 /////////////////////////////////////////////////
 caliptra_prim_rst_mux2 cptra_ss_rst_mux (
-    .rst0_i(cptra_ss_rst_b_o_ff),
+    .rst0_i(cptra_ss_rst_b_o_ff & mci_rst_b),
     .rst1_i(mci_rst_b),
     .sel_i (scan_mode),
     .rst_o (cptra_ss_rst_b_o)
 );
 
 caliptra_prim_rst_mux2 mcu_rst_mux (
-    .rst0_i(mcu_rst_b_ff),
+    .rst0_i(mcu_rst_b_ff & mci_rst_b),
     .rst1_i(mci_rst_b),
     .sel_i (scan_mode),
     .rst_o (mcu_rst_b)
 );
 
 caliptra_prim_rst_mux2 cptra_rst_mux (
-    .rst0_i(cptra_rst_b_ff),
+    .rst0_i(cptra_rst_b_ff & mci_rst_b),
     .rst1_i(mci_rst_b),
     .sel_i (scan_mode),
     .rst_o (cptra_rst_b)
 );
 
 /////////////////////////////////////////////////
-// Reset Window                        
+// Reset Control                       
 /////////////////////////////////////////////////
 
-//uC reset generation
-always_ff @(posedge clk or negedge mci_rst_b) begin
-    if (~mci_rst_b) begin
-        mci_rst_window <= '1;
-    end
-    else begin
-        mci_rst_window <= 0;
-    end
-end
-
-caliptra_prim_flop_2sync #(
-  .Width(1),
-  .ResetValue(1'b1)
-) i_rst_window_sync (
-  .clk_i(clk),
-  .rst_ni(mci_pwrgood),
-  .d_i(mci_rst_window),
-  .q_o(mci_rst_window_sync));
-
-
-always_ff @(posedge clk or negedge mci_pwrgood) begin
-    if(~mci_pwrgood) begin
-        mci_rst_window_sync_f <= '1;
-        mci_rst_window_sync_2f <= '1;
-    end 
-    else begin
-
-        mci_rst_window_sync_f  <= mci_rst_window_sync;
-        mci_rst_window_sync_2f <= mci_rst_window_sync_f;
-
-    end
-end
-
-// Used to synchronously change signals to a safe value that feed
-// into different reset domains that can't have their 
-// clocks gated, such as Caliptra core/noncore domains.
-assign early_warm_reset_warn = mci_rst_window_sync;
-
-//clock gate all flops on warm reset to prevent RDC metastability issues
-// Delay by 2 clock cycles to allow some signal sync transition to safe value
-always_comb rdc_clk_dis = mci_rst_window_sync_2f;
-
-// Delay by 2 clock cycles to allow some signal sync transition to safe value
-assign warm_reset = mci_rst_window_sync_2f;
-
-
-
-
-assign fw_update_rst_window = (boot_fsm_nxt == BOOT_RST_MCU) || (boot_fsm == BOOT_RST_MCU); 
-
-//clock gate all flops on MCU FW update
-assign fw_update_rdc_clk_dis = fw_update_rst_window; 
+// mci_rst_b is synchronous to clk under the synchronous-reset architecture.
+assign warm_reset = ~mci_rst_b;
+assign early_warm_reset_warn = ~mci_rst_b;
 
 /////////////////////////////////////////////////
 // Sync signals into local clock domain
@@ -231,7 +173,7 @@ always_comb boot_fsm_d = warm_reset ? BOOT_IDLE : boot_fsm_nxt;
 
 `CALIPTRA_PRIM_FLOP_SPARSE_FSM(u_boot_state_regs, boot_fsm_d, boot_fsm, mci_boot_fsm_state_e, BOOT_IDLE, clk, mci_pwrgood, 0)
 
-always_ff @(posedge clk or negedge mci_pwrgood) begin
+always_ff @(posedge clk) begin
     if(!mci_pwrgood) begin
         boot_fsm_prev               <= BOOT_IDLE;
         fc_opt_init                 <= '0;
@@ -247,9 +189,9 @@ always_ff @(posedge clk or negedge mci_pwrgood) begin
         boot_fsm_prev               <= (boot_fsm != boot_fsm_nxt) ? boot_fsm : boot_fsm_prev; // Capture where FSM came from
         fc_opt_init                 <= fc_opt_init_nxt;
         lc_init                     <= lc_init_nxt;
-        cptra_ss_rst_b_o_ff         <= cptra_ss_rst_b_o_nxt;
-        mcu_rst_b_ff                <= mcu_rst_b_nxt;
-        cptra_rst_b_ff              <= cptra_rst_b_nxt;
+        cptra_ss_rst_b_o_ff         <= warm_reset ? 1'b0 : cptra_ss_rst_b_o_nxt;
+        mcu_rst_b_ff                <= warm_reset ? 1'b0 : mcu_rst_b_nxt;
+        cptra_rst_b_ff              <= warm_reset ? 1'b0 : cptra_rst_b_nxt;
         mcu_reset_once              <= mcu_reset_once_nxt;
         min_mcu_rst_count_elapsed   <= min_mcu_rst_count_elapsed_nxt;
         min_mcu_rst_count           <= min_mcu_rst_count_nxt;
@@ -379,7 +321,7 @@ end
 // Encode sparse state to 4-bit sequential value for register visibility
 always_comb boot_fsm_encoded = mci_boot_fsm_state_encode(boot_fsm);
 
-always_ff@(posedge clk or negedge mci_pwrgood) begin
+always_ff@(posedge clk) begin
     if (!mci_pwrgood) begin
         mcu_cpu_halt_req_o <= 1'b0;
     end

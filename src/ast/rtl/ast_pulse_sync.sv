@@ -73,7 +73,7 @@ caliptra_prim_rst_mux2 u_rst_dst_mux (
 ///////////////////////////////////////
 logic src_pulse_d;
 
-always_ff @( posedge clk_src_i, negedge rst_src_n ) begin
+always_ff @( posedge clk_src_i) begin
   if ( !rst_src_n ) begin
     src_pulse_d <= 1'b0;
   end else begin
@@ -89,7 +89,7 @@ assign src_pulse_en_o = src_pulse_i & !src_pulse_d & !src_busy_o;
 logic src_req;
 
 // Convert src_pulse_en to a level signal
-always_ff @( posedge clk_src_i, negedge rst_src_n ) begin
+always_ff @( posedge clk_src_i) begin
  if ( !rst_src_n ) begin
    src_req <= 1'b0;
   end else begin
@@ -135,7 +135,7 @@ assign src_busy_o = (src_req ^ src_ack);
 ///////////////////////////////////////
 logic dst_req_d;
 
-always_ff @( posedge clk_dst_i, negedge rst_dst_n ) begin
+always_ff @( posedge clk_dst_i) begin
   if ( !rst_dst_n ) begin
     dst_req_d <= 1'b0;
   end else begin

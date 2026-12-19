@@ -182,7 +182,7 @@ module kmac_ss_msgfifo
   // Flush (process from outside) handling
   flush_st_e flush_st, flush_st_d;
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin
+  always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
       flush_st <= FlushIdle;
     end else begin

@@ -255,10 +255,13 @@ task automatic mci_bfg_inject(mci_pkg::mci_boot_fsm_state_e target);
 
     // The warm-reset mux sits before the injection point, so only inject while
     // warm_reset is low. For BOOT_IDLE this is the single cycle between warm
-    // reset release and the first IDLE -> OTP_FC transition.
-    do @(negedge core_clk);
+    // reset release and the first IDLE -> OTP_FC transition; wait #1ps so the
+    // sibling deassert_cptra_rst_b NBA at the current negedge settles first.
+    #1ps;
     while (!((`MCI_BFG_SEQR.boot_fsm === target) && (`MCI_BFG_SEQR.warm_reset === 1'b0) &&
-             (cptra_pwrgood === 1'b1) && mci_bfg_mcu_quiescent()));
+             (cptra_pwrgood === 1'b1) && mci_bfg_mcu_quiescent())) begin
+        @(negedge core_clk);
+    end
 
     mci_bfg_set_phase(MCI_BFG_PH_INJECT, 4);
     $display("[%t] MCI_BFG INJECT: case %0d/%0d in %s, normal next state %s, forcing next state to invalid 0x%03h for one clock",

@@ -89,7 +89,7 @@ module tlul_jtag_dtm #(
 
   // Outstanding request handling.
   logic pending_req_q;
-  always_ff @(posedge clk_i or negedge rst_ni) begin : p_pending
+  always_ff @(posedge clk_i) begin : p_pending
     if (!rst_ni) begin
       pending_req_q <= 1'b0;
     end else begin

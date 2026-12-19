@@ -18,8 +18,8 @@ addrmap mcu_mbox_csr {
     desc="address maps for mbox register space";
     littleendian = true;
     default hw = na;
-    signal {activelow; async; cpuif_reset; field_reset;} rst_b;
-    signal {activelow; async;} pwrgood;
+    signal {activelow; sync; cpuif_reset; field_reset;} rst_b;
+    signal {activelow; sync;} pwrgood;
     default resetsignal=rst_b;
     
 

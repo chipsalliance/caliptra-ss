@@ -64,7 +64,7 @@ prim_multibit_sync #(
 );
 
 // Fastest rate to init the LFSR
-always_ff @( posedge clk_dev_i, negedge rst_dev_ni ) begin
+always_ff @( posedge clk_dev_i) begin
   if ( !rst_dev_ni ) begin
     fast_start <= 1'b1;
     fast_cnt   <= 7'h00;
@@ -77,7 +77,7 @@ end
 
 assign dev_rate = fast_start ? '0 : ((1<<EntropyRateWidth)'(1'b1) << dev_rate_sync) - 1;
 
-always_ff @( posedge clk_dev_i, negedge rst_dev_ni ) begin
+always_ff @( posedge clk_dev_i) begin
   if ( !rst_dev_ni ) begin
     erate_cnt <= '0;
   end else if ( rate_pulse ) begin
@@ -98,7 +98,7 @@ assign rate_pulse = (erate_cnt == '0) && dev_en_dev;
 ///////////////////////////////////////
 logic [32-1:0] wdata;
 
-always_ff @( posedge clk_i, negedge rst_ni ) begin
+always_ff @( posedge clk_i) begin
   if ( !rst_ni ) begin
     wdata <= 32'h0000_0000;
   end else if ( dev_ack_i ) begin
@@ -121,7 +121,7 @@ prim_flop_2sync #(
 
 logic wready_es_d;
 
-always_ff @( posedge clk_i, negedge rst_ni ) begin
+always_ff @( posedge clk_i) begin
   if ( !rst_ni ) begin
     wready_es_d <= 1'b0;
   end else begin
@@ -135,7 +135,7 @@ assign wready_es_fe  = !wready_es && wready_es_d;
 assign set_wdata_val = !wdata_val && dev_ack_i;
 assign clr_wdata_val =  wdata_val && wready_es_fe;
 
-always_ff @( posedge clk_i, negedge rst_ni ) begin
+always_ff @( posedge clk_i) begin
   if ( !rst_ni ) begin
     wdata_val <= 1'b0;
   end else if ( set_wdata_val ) begin
@@ -185,7 +185,7 @@ logic set_wready_dev, clr_wready_dev;
 assign set_wready_dev = !wready_dev && wready;
 assign clr_wready_dev =  wready_dev && !wready && wready_es_dev;
 
-always_ff @( posedge clk_dev_i, negedge rst_es_dev_n ) begin
+always_ff @( posedge clk_dev_i) begin
   if ( !rst_es_dev_n ) begin
     wready_dev <= 1'b0;
   end else if ( set_wready_dev ) begin
@@ -213,7 +213,7 @@ logic wvalid, set_wvalid, clr_wvalid;
 assign set_wvalid = !wvalid && wready && wdata_val_dev;
 assign clr_wvalid =  wvalid;
 
-always_ff @( posedge clk_dev_i, negedge rst_es_dev_n ) begin
+always_ff @( posedge clk_dev_i) begin
   if ( !rst_es_dev_n ) begin
     wvalid <= 1'b0;
   end else if ( set_wvalid ) begin

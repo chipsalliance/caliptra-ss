@@ -43,7 +43,7 @@ assign entropy_req_o.edn_req = edn_req;
 assign edn_ack = entropy_rsp_i.edn_ack;
 assign edn_bus = entropy_rsp_i.edn_bus;
 
-always_ff @( posedge clk_ast_es_i, negedge rst_ast_es_ni ) begin
+always_ff @( posedge clk_ast_es_i) begin
   if ( !rst_ast_es_ni ) begin
     edn_req <= 1'b0;
     erq_sm  <= ERQ_IDLE;

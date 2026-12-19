@@ -46,8 +46,6 @@ module mci_top
     )
     (
     input logic clk,
-    output logic mcu_clk_cg, // Gated when MCU reset or warm reset
-    output logic cptra_ss_rdc_clk_cg, // Gated during warm reset. 
 
     // Resets
     input logic mci_rst_b,
@@ -71,8 +69,6 @@ module mci_top
     output logic mci_ss_debug_intent,
     
     // RDC
-    output logic rdc_clk_dis,
-    output logic fw_update_rdc_clk_dis,
     output logic early_warm_reset_warn,
 
     // SRAM ADHOC connections
@@ -283,26 +279,6 @@ module mci_top
     logic soc_req_mbox0_lock;
     logic soc_req_mbox1_lock;
 
-// Clock gating only using RDC clock gating functionality
-clk_gate cg ( 
-    .clk(clk),
-    .cptra_rst_b(cptra_ss_rst_b_o),
-    .psel('0),
-    .clk_gate_en('0),
-    .soc_ifc_top_busy('0),
-    .cpu_halt_status('0),
-    .rdc_clk_dis(rdc_clk_dis),
-    .rdc_clk_dis_uc (fw_update_rdc_clk_dis),
-    .clk_cg (),
-    .soc_ifc_clk_cg (),
-    .rdc_clk_cg (cptra_ss_rdc_clk_cg),
-    .uc_clk_cg (mcu_clk_cg),
-    .generic_input_wires('0),
-    .cptra_error_fatal('0),
-    .cptra_in_debug_scan_mode('0),
-    .cptra_dmi_reg_en_preQ('0)
-);
-
 // Caliptra internal fabric interface for MCU SRAM 
 // Address width is set to AXI_ADDR_WIDTH and MCU SRAM
 // will mask out upper bits that are "don't care"
@@ -312,7 +288,7 @@ cif_if #(
     ,.ID_WIDTH(AXI_ID_WIDTH)
     ,.USER_WIDTH(AXI_USER_WIDTH)
 ) mcu_sram_req_if(
-    .clk(cptra_ss_rdc_clk_cg), 
+    .clk(clk), 
     .rst_b(cptra_ss_rst_b_o));
 
 // Caliptra internal fabric interface for MCI REG 
@@ -324,7 +300,7 @@ cif_if #(
     ,.ID_WIDTH(AXI_ID_WIDTH)
     ,.USER_WIDTH(AXI_USER_WIDTH)
 ) mci_reg_req_if(
-    .clk(cptra_ss_rdc_clk_cg), 
+    .clk(clk), 
     .rst_b(cptra_ss_rst_b_o));
 
 // Caliptra internal fabric interface for TRACE BUFFER
@@ -336,7 +312,7 @@ cif_if #(
     ,.ID_WIDTH(AXI_ID_WIDTH)
     ,.USER_WIDTH(AXI_USER_WIDTH)
 ) mcu_trace_buffer_req_if(
-    .clk(cptra_ss_rdc_clk_cg), 
+    .clk(clk), 
     .rst_b(cptra_ss_rst_b_o));
 
 caliptra_prim_flop_2sync #(
@@ -358,7 +334,7 @@ cif_if #(
     ,.ID_WIDTH(AXI_ID_WIDTH)
     ,.USER_WIDTH(AXI_USER_WIDTH)
 ) mcu_mbox0_req_if(
-    .clk(cptra_ss_rdc_clk_cg), 
+    .clk(clk), 
     .rst_b(cptra_ss_rst_b_o));
 
 // Caliptra internal fabric interface for MCI Mbox0
@@ -370,7 +346,7 @@ cif_if #(
     ,.ID_WIDTH(AXI_ID_WIDTH)
     ,.USER_WIDTH(AXI_USER_WIDTH)
 ) mcu_mbox1_req_if(
-    .clk(cptra_ss_rdc_clk_cg), 
+    .clk(clk), 
     .rst_b(cptra_ss_rst_b_o));
 
 // Caliptra internal fabric interface for the MCU ROM patch SRAM
@@ -380,7 +356,7 @@ cif_if #(
     ,.ID_WIDTH(AXI_ID_WIDTH)
     ,.USER_WIDTH(AXI_USER_WIDTH)
 ) mcu_rom_patch_req_if(
-    .clk(cptra_ss_rdc_clk_cg), 
+    .clk(clk), 
     .rst_b(cptra_ss_rst_b_o));
 
 //AXI Interface
@@ -397,7 +373,7 @@ mci_axi_sub_top #(
     .MCU_ROM_PATCH_SRAM_SIZE_KB(MCU_ROM_PATCH_SRAM_SIZE_KB)
 ) i_mci_axi_sub_top (
     // MCI clk
-    .clk  (cptra_ss_rdc_clk_cg), 
+    .clk  (clk), 
 
     // MCI Resets
     .rst_b(cptra_ss_rst_b_o), 
@@ -447,8 +423,7 @@ mci_boot_seqr #(
     .mci_pwrgood,
 
     // Clock Controls
-    .rdc_clk_dis,
-    .fw_update_rdc_clk_dis,
+
 
     // DFT
     .scan_mode,
@@ -491,7 +466,7 @@ mci_mcu_trace_buffer #(
     .DMI_REG_TRACE_RD_PTR_ADDR(MCI_DMI_MCU_TRACE_RD_PTR)
 ) i_mci_mcu_trace_buffer 
     (
-    .clk(cptra_ss_rdc_clk_cg),
+    .clk(clk),
 
     // MCI Resets
     .rst_b(cptra_ss_rst_b_o), 
@@ -533,7 +508,7 @@ mci_mcu_sram_ctrl #(
     .MCU_SRAM_SIZE_KB(MCU_SRAM_SIZE_KB)
 ) i_mci_mcu_sram_ctrl (
     // MCI clk
-    .clk(cptra_ss_rdc_clk_cg),
+    .clk(clk),
 
     // MCI Resets
     .rst_b (cptra_ss_rst_b_o), 
@@ -597,7 +572,7 @@ end else begin : mcu_rom_patch_sram
 mci_mcu_rom_patch_ctrl #(
     .MCU_ROM_PATCH_SRAM_SIZE_KB(MCU_ROM_PATCH_SRAM_SIZE_KB)
 ) i_mci_mcu_rom_patch_ctrl (
-    .clk (cptra_ss_rdc_clk_cg),
+    .clk (clk),
 
     .rst_b       (cptra_ss_rst_b_o),
     .mci_pwrgood (mci_pwrgood),
@@ -648,7 +623,7 @@ end
 mci_wdt_top #(
     .WDT_TIMEOUT_PERIOD_NUM_DWORDS(MCI_WDT_TIMEOUT_PERIOD_NUM_DWORDS)
 ) i_mci_wdt_top (
-    .clk(cptra_ss_rdc_clk_cg),
+    .clk(clk),
 
     // MCI Resets
     .rst_b (cptra_ss_rst_b_o), 
@@ -685,7 +660,7 @@ mci_reg_top #(
     .MCU_MBOX1_VALID_AXI_USER(MCU_MBOX1_VALID_AXI_USER),
     .MCU_MBOX1_SIZE_KB(MCU_MBOX1_SIZE_KB)
 )i_mci_reg_top (
-    .clk(cptra_ss_rdc_clk_cg),
+    .clk(clk),
 
     // MCI Resets
     .mci_rst_b      (cptra_ss_rst_b_o),    
@@ -831,7 +806,7 @@ mcu_mbox
     ,.DEF_MBOX_VALID_AXI_USER(MCU_DEF_MBOX_VALID_AXI_USER)
 )
 mcu_mbox0 (
-    .clk(cptra_ss_rdc_clk_cg),
+    .clk(clk),
 
     // MCI Resets
     .rst_b(cptra_ss_rst_b_o), 
@@ -881,7 +856,7 @@ mcu_mbox
     ,.DEF_MBOX_VALID_AXI_USER(MCU_DEF_MBOX_VALID_AXI_USER)
 )
 mcu_mbox1 (
-    .clk(cptra_ss_rdc_clk_cg),
+    .clk(clk),
 
     // MCI Resets
     .rst_b(cptra_ss_rst_b_o), 
@@ -913,7 +888,7 @@ endgenerate
 
  // DUT instantiation
 mci_lcc_st_trans LCC_state_translator (
-    .clk_i(cptra_ss_rdc_clk_cg),
+    .clk_i(clk),
     .rst_ni(cptra_ss_rst_b_o),
     .early_warm_reset_warn,
     .state_error(lc_fatal_state_error_i),  
@@ -982,15 +957,15 @@ mci_lcc_st_trans LCC_state_translator (
 `CALIPTRA_ASSERT_INIT(ERR_MCI_AXI_SUB_R_ID_SIZE_MATCH,  AXI_ID_WIDTH == s_axi_r_if.IW)
 
 // MCU SRAM ECC SB
-`CALIPTRA_ASSERT(MCU_SRAM_ECC_SB, $rose(i_mci_mcu_sram_ctrl.ecc_decode.single_ecc_error) |=> i_mci_reg_top.i_mci_reg.field_storage.intr_block_rf.notif0_internal_intr_r.notif_mcu_sram_ecc_cor_sts.value, cptra_ss_rdc_clk_cg, !cptra_ss_rst_b_o) 
+`CALIPTRA_ASSERT(MCU_SRAM_ECC_SB, $rose(i_mci_mcu_sram_ctrl.ecc_decode.single_ecc_error) |=> i_mci_reg_top.i_mci_reg.field_storage.intr_block_rf.notif0_internal_intr_r.notif_mcu_sram_ecc_cor_sts.value, clk, !cptra_ss_rst_b_o) 
 `CALIPTRA_ASSERT(MCU_SRAM_ECC_SB_INTR_OUT, $rose(i_mci_mcu_sram_ctrl.ecc_decode.single_ecc_error) && 
                 i_mci_reg_top.i_mci_reg.field_storage.intr_block_rf.notif0_intr_en_r.notif_mcu_sram_ecc_cor_en.value && 
                 i_mci_reg_top.i_mci_reg.field_storage.intr_block_rf.global_intr_en_r.notif_en.value |=>
-                ##2 mci_intr, cptra_ss_rdc_clk_cg, !cptra_ss_rst_b_o) 
+                ##2 mci_intr, clk, !cptra_ss_rst_b_o) 
 
-`CALIPTRA_ASSERT(MCU_SRAM_ECC_DB, $rose(i_mci_mcu_sram_ctrl.ecc_decode.double_ecc_error) |=> i_mci_reg_top.mci_reg_hwif_out.HW_ERROR_FATAL.mcu_sram_ecc_unc.value, cptra_ss_rdc_clk_cg, !cptra_ss_rst_b_o) 
+`CALIPTRA_ASSERT(MCU_SRAM_ECC_DB, $rose(i_mci_mcu_sram_ctrl.ecc_decode.double_ecc_error) |=> i_mci_reg_top.mci_reg_hwif_out.HW_ERROR_FATAL.mcu_sram_ecc_unc.value, clk, !cptra_ss_rst_b_o) 
 `CALIPTRA_ASSERT(MCU_SRAM_ECC_DB_ALL_ERR_OUT, $rose(i_mci_mcu_sram_ctrl.ecc_decode.double_ecc_error) && 
                 !i_mci_reg_top.mci_reg_hwif_out.internal_hw_error_fatal_mask.mask_mcu_sram_ecc_unc.value |=> 
-                all_error_fatal, cptra_ss_rdc_clk_cg, !cptra_ss_rst_b_o) 
+                all_error_fatal, clk, !cptra_ss_rst_b_o) 
 
 endmodule

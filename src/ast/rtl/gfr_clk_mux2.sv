@@ -34,7 +34,7 @@ assign clks_aoff = !(clk_osc_en_q || clk_ext_en_q);
 ////////////////////////////////////////
 logic clk_osc_sel, clk_osc_aoff;
 
-always_ff @( posedge clk_osc_i, negedge rst_clk_osc_ni ) begin
+always_ff @( posedge clk_osc_i) begin
   if ( !rst_clk_osc_ni ) begin
     clk_osc_sel  <= 1'b0;
     clk_osc_aoff <= 1'b0;
@@ -44,7 +44,7 @@ always_ff @( posedge clk_osc_i, negedge rst_clk_osc_ni ) begin
   end
 end
 
-always_ff @( posedge clk_osc_i, negedge rst_clk_osc_ni ) begin
+always_ff @( posedge clk_osc_i) begin
   if ( !rst_clk_osc_ni ) begin
     clk_osc_en_q <= 1'b0;
   end else if ( !clk_osc_sel ) begin
@@ -62,7 +62,7 @@ assign clk_osc_en_o = clk_osc_sel && (clk_osc_en_q || clk_osc_aoff);
 ////////////////////////////////////////
 logic clk_ext_sel, clk_ext_aoff;
 
-always_ff @( posedge clk_ext_i, negedge rst_clk_ext_ni ) begin
+always_ff @( posedge clk_ext_i) begin
   if ( !rst_clk_ext_ni ) begin
     clk_ext_sel  <= 1'b0;
     clk_ext_aoff <= 1'b0;
@@ -72,7 +72,7 @@ always_ff @( posedge clk_ext_i, negedge rst_clk_ext_ni ) begin
   end
 end
 
-always_ff @( posedge clk_ext_i, negedge rst_clk_ext_ni ) begin
+always_ff @( posedge clk_ext_i) begin
   if ( !rst_clk_ext_ni ) begin
     clk_ext_en_q <= 1'b0;
   end else if ( !clk_ext_sel ) begin

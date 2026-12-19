@@ -84,7 +84,9 @@ module dmi_cdc (
     .Width($bits(dm::dmi_req_t)),
     // Use the RZ protocol so that the two sides can be reset independently without getting
     // out of sync due to EVEN/ODD states.
-    .EnRzHs(1)
+    .EnRzHs(1),
+    .AsyncWrRst(1),
+    .AsyncRdRst(0)
   ) i_cdc_req (
     .clk_wr_i (tck_i),
     .rst_wr_ni(trst_ni),
@@ -102,7 +104,9 @@ module dmi_cdc (
     .Width($bits(dm::dmi_resp_t)),
     // Use the RZ protocol so that the two sides can be reset independently without getting
     // out of sync due to EVEN/ODD states.
-    .EnRzHs(1)
+    .EnRzHs(1),
+    .AsyncWrRst(0),
+    .AsyncRdRst(1)
   ) i_cdc_resp (
     .clk_wr_i (clk_i),
     .rst_wr_ni(combined_rstn),
