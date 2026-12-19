@@ -503,8 +503,8 @@ class OtpMemMap():
 
         # If specified, override the seed for random netlist constant
         # computation.
-        if seed:
-            log.warning('Commandline override of seed with {}.'.format(seed))
+        if seed is not None:
+            log.warning('Command-line seed override.')
             config['seed'] = seed
         # Otherwise we make sure a seed exists in the HJSON config file.
         elif 'seed' not in config:
