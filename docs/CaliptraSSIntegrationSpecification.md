@@ -175,6 +175,7 @@
   - [Reset Sequencing](#reset-sequencing)
   - [RDC Waivers](#rdc-waivers)
 - [Synthesis](#synthesis)
+  - [Netlist synthesis data](#netlist-synthesis-data)
   - [Recommended LINT rules](#recommended-lint-rules)
     - [Known Lint Issue](#known-lint-issue)
       - [Signal Width Mismatches](#signal-width-mismatches)
@@ -3440,7 +3441,7 @@ RDC analysis was run with Real Intent Meridian RDC 2022.A.P10.2. All signal path
 The analysis makes the following functional assumptions:
 
 - Scan is disabled: `cptra_ss_cptra_core_scan_mode_i` and `scan_mode` are low.
-- The debug-module resets of the three RISC-V cores are not asserted: `caliptra_top_dut.rvtop.veer.dbg.dmcontrol_reg[0]` (Caliptra Core main core), `caliptra_top_dut.rvtop.lockstep.xshadow_core.dbg.dmcontrol_reg[0]` (Caliptra Core lockstep shadow core) and `rvtop_wrapper.rvtop.veer.dbg.dmcontrol_reg[0]` (MCU) are low. Revisit this if a debugger can change those controls during the reset cases being reviewed.
+- The debug modules of the three RISC-V cores are inactive: `caliptra_top_dut.rvtop.veer.dbg.dmcontrol_reg[0]` (Caliptra Core main core), `caliptra_top_dut.rvtop.lockstep.xshadow_core.dbg.dmcontrol_reg[0]` (Caliptra Core lockstep shadow core) and `rvtop_wrapper.rvtop.veer.dbg.dmcontrol_reg[0]` (MCU) are low. Bit 0 is `dmactive`; holding it low keeps the debug-module logic in reset. This excludes active-debug flows, not just core-reset requests (`ndmreset`, bit 1). Revisit this assumption if a debugger can activate a module during the reset cases being reviewed.
 - The I3C recovery bypass is disabled, so streaming boot goes through the I3C core: `i3c.i3c.xrecovery_handler.bypass_i3c_core_i` is low.
 - `cptra_ss_rst_b_o` resets the UTMI clock-OK flops (`utmi_clk_not_ok_s`, `utmi_clk_not_ok_ss`). With scan mode low, a low `cptra_ss_usb_utmi_clk_lock_i` or a low internal `clock_on` also sets them asynchronously. `cptra_ss_usb_utmi_clk_lock_i` is therefore an asynchronous reset source, not ordinary data. `third_party/usb2/tools/rdc/usb_common.sdc` declares it as an asynchronous reset.
 - The USB PHY mode is fixed per run: `usb_core_i.u_hub_compound.phy_mode` is low for UTMI runs and high for ULPI runs. Both runs are required.
@@ -3448,7 +3449,8 @@ The analysis makes the following functional assumptions:
 
 The analysis also relies on these integration requirements:
 
-- Release of `cptra_ss_pwrgood_i`, `cptra_ss_rst_b_i`, `cptra_ss_mci_cptra_rst_b_i` and `cptra_ss_mcu_rst_b_i` must be synchronized to `cptra_ss_clk_i`. Release of the JTAG resets (`cptra_ss_cptra_core_jtag_trst_n_i`, `cptra_ss_mcu_jtag_trst_n_i`, `cptra_ss_lc_ctrl_jtag_i_trst_n`, `cptra_ss_lc_ctrl_scan_rst_ni_i`) must be synchronized to the corresponding JTAG clock. Reset assertion may be asynchronous.
+- Release of `cptra_ss_pwrgood_i`, `cptra_ss_rst_b_i`, `cptra_ss_mci_cptra_rst_b_i` and `cptra_ss_mcu_rst_b_i` must be synchronized to `cptra_ss_clk_i`. Release of the JTAG resets (`cptra_ss_cptra_core_jtag_trst_n_i`, `cptra_ss_mcu_jtag_trst_n_i`, `cptra_ss_lc_ctrl_jtag_i_trst_n`) must be synchronized to the corresponding JTAG clock. Reset assertion may be asynchronous.
+- `cptra_ss_lc_ctrl_scan_rst_ni_i` is used only in scan mode. In scan mode the LC controller switches its DMI/TAP clock from the JTAG clock to `cptra_ss_clk_i`, and the DMI CDC block applies this reset directly to `cptra_ss_clk_i`-domain storage. Its release must therefore be synchronized to `cptra_ss_clk_i`, not to the JTAG clock.
 - `cptra_ss_mci_cptra_rst_b_o` is connected to `cptra_ss_mci_cptra_rst_b_i` without additional sequencing.
 
 The Below table illustrates various reset domains that we have in the design. We assume that all resets are asserted at timestamp 5, and the constrained signal is held high or low around that time (for instance, from timestamp 2 to timestamp 8). A constraint is local to that reset case; it is not a requirement to hold that value throughout normal operation. Internally generated resets are declared as functional resets.
@@ -3520,7 +3522,27 @@ Synthesis has been performed at CALIPTRA_SS_WRAPPER level which encompasses the 
 - *caliptra_ss_top*
 - Memories instantiated outside using tech specific macros
 
-Design converges at 400MHz using a 28nm technology node as of 2026 December. Additional details will be made available on GitHub by participating companies that are willing to publish their results.
+Design converges at 400MHz 0.72V using an industry standard, advanced technology node as of 2026 December.
+
+## Netlist synthesis data
+
+The following table illustrates representative netlist synthesis results using industry standard EDA synthesis tools and tool configurations.
+
+These metrics are inclusive of *caliptra_ss_top*: Caliptra Core, MCU (VeeR core), MCI, I3C, USB, Fuse Controller, Life Cycle Controller and the AXI/TL-UL interconnect. Memory Area covers the memory macros instantiated in CALIPTRA_SS_WRAPPER outside *caliptra_ss_top* (see [Memory Requirements](#memory-requirements)).
+
+The area is expressed in KGE (kilo gate equivalents): the synthesized area divided by the area of one minimum-drive 2-input NAND (NAND2) cell in the same standard-cell library, in thousands. Sequential Area includes the memory macros, so Memory Area is a subset of Sequential Area; Total Area is the sum of Combinational and Sequential Area. Memory Area is memory macro area expressed in NAND2 equivalents, not logic gates.
+
+The target foundry technology node is an industry standard, advanced technology node.
+
+*Table: Netlist synthesis data*
+
+| IP Name | Combinational Area (KGE) | Sequential Area (KGE) | Memory Area (KGE) | Total Area (KGE) | Instance Count |
+|-|-|-|-|-|-|
+| CALIPTRA_SS_WRAPPER | 2133 | 25576 | 23086 | 27709 | 1556773 |
+
+ROM area (Caliptra ROM and MCU ROM) is not accounted for in the above table.
+
+NOTE: RTL2Syn formality is not run as of now, we will update the results once we have run the flow.
 
 ## Recommended LINT rules
 
