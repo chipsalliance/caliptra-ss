@@ -1,0 +1,3779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caliptra Subsystem Nightly Random Regression Results</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; font-size: 14px; background: #f5f5f5; color: #222; }
+.container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+h1 { font-size: 22px; margin-bottom: 4px; }
+.meta { color: #555; font-size: 13px; margin-bottom: 16px; }
+.badge { display: inline-block; padding: 4px 14px; border-radius: 4px; font-weight: bold;
+         font-size: 14px; color: #fff; }
+.badge-pass  { background: #2e7d32; }
+.badge-fail  { background: #c62828; }
+.badge-skip  { background: #757575; }
+.badge-sm    { font-size: 12px; padding: 2px 8px; }
+header-bar   { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.header-row  { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+h2 { font-size: 16px; margin: 24px 0 8px; }
+table { width: 100%; border-collapse: collapse; background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,.15); margin-bottom: 12px; }
+thead tr { background: #263238; color: #fff; }
+thead th { padding: 10px 12px; text-align: left; font-weight: 600; font-size: 13px; }
+tbody tr:nth-child(even) { background: #f9f9f9; }
+tbody tr:hover { background: #e8f5e9; }
+td { padding: 8px 12px; font-size: 13px; vertical-align: top; }
+td.num { text-align: right; }
+.pass-rate-good { color: #2e7d32; font-weight: bold; }
+.pass-rate-bad  { color: #c62828; font-weight: bold; }
+details { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12);
+          margin-bottom: 16px; border-radius: 4px; overflow: hidden; }
+summary { padding: 10px 14px; cursor: pointer; background: #37474f; color: #fff;
+          font-weight: 600; font-size: 14px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▶ "; font-size: 11px; }
+details[open] summary::before { content: "▼ "; }
+.detail-table { margin: 0; box-shadow: none; }
+.detail-table thead tr { background: #455a64; }
+.error-msg { color: #b71c1c; font-size: 12px; font-style: italic; margin-top: 3px; }
+footer { margin-top: 32px; text-align: center; font-size: 12px; color: #888; padding-bottom: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header-row">
+<h1>Caliptra Subsystem Nightly Random Regression Results</h1>
+</div>
+<p class="meta">Build&nbsp;ID:&nbsp;<strong>4744459</strong> &nbsp;·&nbsp; Run&nbsp;date:&nbsp;<strong>2026121900</strong> &nbsp;·&nbsp; Totals:&nbsp;<strong>525</strong>&nbsp;tests&nbsp;|&nbsp;<span style="color:#2e7d32">521 passed</span>&nbsp;|&nbsp;<span style="color:#c62828">4 failed</span>&nbsp;|&nbsp;<span style="color:#757575">0 skipped</span></p>
+<h2>Suite Summary</h2>
+<table>
+<thead><tr>
+<th>Suite</th>
+<th>Total</th>
+<th>Passed</th>
+<th>Failed</th>
+<th>Skipped</th>
+<th>Pass Rate</th>
+</tr></thead><tbody>
+<tr>
+<td>Regress_caliptra_ss_top_tb_nightly_random</td>
+<td class="num">190</td>
+<td class="num" style="color:#2e7d32">186</td>
+<td class="num" style="color:#c62828">4</td>
+<td class="num" style="color:#757575">0</td>
+<td class="num pass-rate-bad">97.9%</td>
+</tr>
+<tr>
+<td>Regress_usb_top_tb_nightly_random</td>
+<td class="num">335</td>
+<td class="num" style="color:#2e7d32">335</td>
+<td class="num" style="color:#c62828">0</td>
+<td class="num" style="color:#757575">0</td>
+<td class="num pass-rate-good">100.0%</td>
+</tr>
+</tbody></table>
+<h2>Test Details</h2>
+<details open>
+<summary>Regress_caliptra_ss_top_tb_nightly_random — 190 tests | 186 passed | 4 failed | 0 skipped</summary>
+<table class="detail-table">
+<thead><tr>
+<th>Test Name</th>
+<th>Status</th>
+<th>Duration (s)</th>
+<th>Timestamp</th>
+<th>Error</th>
+</tr></thead><tbody>
+<tr>
+<td>caliptra_ss_usb_ocp_access_collision__1517166649</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1277.00</td>
+<td>2026-12-18T06:08:06</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_fifo_large_multitransfer_image__3471715888</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">11227.00</td>
+<td>2026-12-18T06:08:06</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_flow_random_image__3234656090</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">11648.00</td>
+<td>2026-12-18T06:08:24</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_dev_sanity_suspend__743698046</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2148.00</td>
+<td>2026-12-18T06:08:40</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_hub_test_mode__1918382939</td>
+<td><span class="badge badge-fail badge-sm">FAILED</span></td>
+<td class="num">814.00</td>
+<td>2026-12-18T06:38:37</td>
+<td><span class="error-msg">register_fail:PROTOCOL TRANSACTOR:IN-LINE:rx_packet_routed_check</span></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_fs_hub_test_mode__3860185749</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">13050.00</td>
+<td>2026-12-18T06:08:51</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans__4005737313</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">449.00</td>
+<td>2026-12-18T06:30:09</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_fc_random_item_prov__715362358</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">277.00</td>
+<td>2026-12-18T06:38:13</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_RMA__3795483066</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">257.00</td>
+<td>2026-12-18T06:39:37</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_test_unlocked0_prov__839748376</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1553.00</td>
+<td>2026-12-18T06:44:15</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_axi_id__3210314894</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">151.00</td>
+<td>2026-12-18T06:45:37</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_unexpected_reset__692735934</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">157.00</td>
+<td>2026-12-18T06:46:48</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_protected_region__3025164445</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">369.00</td>
+<td>2026-12-18T06:49:02</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region__109581772</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">103.00</td>
+<td>2026-12-18T06:52:29</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_max_size__3133364078</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">80.00</td>
+<td>2026-12-18T06:55:22</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_random_sram_config_axi_user__1797688543</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">86.00</td>
+<td>2026-12-18T06:56:22</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox0_rand_rdwr__890102001</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">624.00</td>
+<td>2026-12-18T06:57:28</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox1_rand_rdwr__1125396781</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">538.00</td>
+<td>2026-12-18T06:59:04</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox0_burst__3069254044</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">407.00</td>
+<td>2026-12-18T07:08:58</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox1_burst__329491043</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">402.00</td>
+<td>2026-12-18T07:09:41</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_kmac_kat__1901849228</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">867.00</td>
+<td>2026-12-18T07:11:24</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_mcu_sram_to_sha__2248844209</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">142.00</td>
+<td>2026-12-18T07:16:36</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_external_clock__2913302250</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">216.00</td>
+<td>2026-12-18T07:17:51</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_init_fail__402828222</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">196.00</td>
+<td>2026-12-18T07:20:32</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_error_handling__2232006874</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">389.00</td>
+<td>2026-12-18T07:22:07</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_clock_bypass__658059035</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">309.00</td>
+<td>2026-12-18T07:25:01</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_errors__4103772865</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">280.00</td>
+<td>2026-12-18T07:26:46</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_reg_rand_test__4201112949</td>
+<td><span class="badge badge-fail badge-sm">FAILED</span></td>
+<td class="num">5356.00</td>
+<td>2026-12-18T09:18:52</td>
+<td><span class="error-msg">Cascade</span></td>
+</tr>
+<tr>
+<td>mci_ro_reg_rand_test__1848254942</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">495.00</td>
+<td>2026-12-18T07:31:21</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_pk_hash_reg_rand_test__2873479861</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">3674.00</td>
+<td>2026-12-18T07:32:26</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_err_intr_reg_rand_test__2368908165</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2576.00</td>
+<td>2026-12-18T07:40:07</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_token__864132503</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">179.00</td>
+<td>2026-12-18T08:24:44</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_max_cnt__3632514572</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">180.00</td>
+<td>2026-12-18T08:28:51</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_scrap_no_ppd_pin__377946341</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">203.00</td>
+<td>2026-12-18T08:33:23</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_state__763710585</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">232.00</td>
+<td>2026-12-18T08:34:29</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_rma_no_ppd_pin__1735698641</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">268.00</td>
+<td>2026-12-18T08:38:38</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_volatile_unlock_wrong_state__2261378736</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">222.00</td>
+<td>2026-12-18T08:39:56</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_otp_prog_error__1796072897</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">211.00</td>
+<td>2026-12-18T08:44:39</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_access_collision__3749576546</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">536.00</td>
+<td>2026-12-18T08:45:10</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_fifo_large_multitransfer_image__705307576</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">5161.00</td>
+<td>2026-12-18T08:50:24</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_flow_random_image__2923331407</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1009.00</td>
+<td>2026-12-18T08:55:04</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_dev_sanity_suspend__3569741993</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2251.00</td>
+<td>2026-12-18T09:13:41</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_hub_test_mode__832109977</td>
+<td><span class="badge badge-fail badge-sm">FAILED</span></td>
+<td class="num">1481.00</td>
+<td>2026-12-18T09:30:22</td>
+<td><span class="error-msg">register_fail:PROTOCOL TRANSACTOR:IN-LINE:rx_packet_routed_check</span></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_fs_hub_test_mode__1989079861</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1605.00</td>
+<td>2026-12-18T09:19:44</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans__3955616326</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">309.00</td>
+<td>2026-12-18T09:25:09</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_fc_random_item_prov__4141916214</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">516.00</td>
+<td>2026-12-18T09:33:03</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_RMA__26653988</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">342.00</td>
+<td>2026-12-18T09:33:03</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_test_unlocked0_prov__1482966354</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1565.00</td>
+<td>2026-12-18T09:40:14</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_axi_id__3694828608</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">137.00</td>
+<td>2026-12-18T09:42:45</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_unexpected_reset__1705950835</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">199.00</td>
+<td>2026-12-18T09:47:32</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_protected_region__2769566988</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">296.00</td>
+<td>2026-12-18T09:47:31</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region__2765489299</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">92.00</td>
+<td>2026-12-18T09:47:40</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_max_size__1350875575</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">168.00</td>
+<td>2026-12-18T09:49:51</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_random_sram_config_axi_user__3520934041</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">91.00</td>
+<td>2026-12-18T09:55:18</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox0_rand_rdwr__4054113889</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">589.00</td>
+<td>2026-12-18T09:55:17</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox1_rand_rdwr__2800351188</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">568.00</td>
+<td>2026-12-18T09:56:52</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox0_burst__1911476165</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">391.00</td>
+<td>2026-12-18T09:57:14</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox1_burst__2877876138</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">397.00</td>
+<td>2026-12-18T09:59:32</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_kmac_kat__3761685588</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">983.00</td>
+<td>2026-12-18T10:05:48</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_mcu_sram_to_sha__4195239482</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">129.00</td>
+<td>2026-12-18T10:06:29</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_external_clock__3709082596</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">267.00</td>
+<td>2026-12-18T10:07:51</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_init_fail__2912176520</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">188.00</td>
+<td>2026-12-18T10:07:55</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_error_handling__3223975266</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">284.00</td>
+<td>2026-12-18T10:08:53</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_clock_bypass__299937666</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">262.00</td>
+<td>2026-12-18T10:11:15</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_errors__1088704423</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">240.00</td>
+<td>2026-12-18T10:13:19</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_reg_rand_test__749558536</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">6242.00</td>
+<td>2026-12-18T10:14:06</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_ro_reg_rand_test__3118039489</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">497.00</td>
+<td>2026-12-18T10:15:38</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_pk_hash_reg_rand_test__3877685393</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">3656.00</td>
+<td>2026-12-18T10:17:33</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_err_intr_reg_rand_test__629867302</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2408.00</td>
+<td>2026-12-18T10:17:40</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_token__571928308</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">338.00</td>
+<td>2026-12-18T10:20:28</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_max_cnt__3560670806</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">196.00</td>
+<td>2026-12-18T10:23:25</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_scrap_no_ppd_pin__3051810268</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">202.00</td>
+<td>2026-12-18T10:26:20</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_state__2450587036</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">303.00</td>
+<td>2026-12-18T10:28:00</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_rma_no_ppd_pin__2175783502</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">308.00</td>
+<td>2026-12-18T10:28:19</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_volatile_unlock_wrong_state__2494485546</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">269.00</td>
+<td>2026-12-18T10:32:37</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_otp_prog_error__2906921608</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">200.00</td>
+<td>2026-12-18T10:34:26</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_access_collision__455887595</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">253.00</td>
+<td>2026-12-18T10:35:28</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_fifo_large_multitransfer_image__224180955</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1628.00</td>
+<td>2026-12-18T10:38:37</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_flow_random_image__1299447946</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">954.00</td>
+<td>2026-12-18T10:40:16</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_dev_sanity_suspend__2705338529</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">3219.00</td>
+<td>2026-12-18T10:42:04</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_hub_test_mode__3848901997</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">806.00</td>
+<td>2026-12-18T10:56:56</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_fs_hub_test_mode__321241786</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1572.00</td>
+<td>2026-12-18T10:58:35</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans__3950674100</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">263.00</td>
+<td>2026-12-18T11:07:14</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_fc_random_item_prov__969109031</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">288.00</td>
+<td>2026-12-18T11:11:27</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_RMA__1206826053</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">307.00</td>
+<td>2026-12-18T11:12:34</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_test_unlocked0_prov__800995656</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1520.00</td>
+<td>2026-12-18T11:16:56</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_axi_id__1152439062</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">146.00</td>
+<td>2026-12-18T11:18:32</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_unexpected_reset__1170394549</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">156.00</td>
+<td>2026-12-18T11:19:25</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_protected_region__3283120397</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">354.00</td>
+<td>2026-12-18T11:21:46</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region__2655046367</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">110.00</td>
+<td>2026-12-18T11:23:31</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_max_size__3421546088</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">85.00</td>
+<td>2026-12-18T11:25:12</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_random_sram_config_axi_user__4157304326</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">82.00</td>
+<td>2026-12-18T11:26:13</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox0_rand_rdwr__4001865277</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">545.00</td>
+<td>2026-12-18T11:27:45</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox1_rand_rdwr__3174369278</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">573.00</td>
+<td>2026-12-18T11:28:37</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox0_burst__1858787125</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">413.00</td>
+<td>2026-12-18T11:28:37</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox1_burst__2092537025</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">413.00</td>
+<td>2026-12-18T11:35:45</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_kmac_kat__2436286658</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">891.00</td>
+<td>2026-12-18T11:36:40</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_mcu_sram_to_sha__2806017097</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">118.00</td>
+<td>2026-12-18T11:37:36</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_external_clock__503867238</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">221.00</td>
+<td>2026-12-18T11:38:47</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_init_fail__1119301998</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">201.00</td>
+<td>2026-12-18T11:40:56</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_error_handling__1281001475</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">282.00</td>
+<td>2026-12-18T11:43:32</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_clock_bypass__4075223941</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">244.00</td>
+<td>2026-12-18T11:43:58</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_errors__781076745</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">234.00</td>
+<td>2026-12-18T11:43:58</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_reg_rand_test__388732526</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">6223.00</td>
+<td>2026-12-18T11:45:06</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_ro_reg_rand_test__3519587050</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">505.00</td>
+<td>2026-12-18T11:48:23</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_pk_hash_reg_rand_test__265563870</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">4035.00</td>
+<td>2026-12-18T11:48:23</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_err_intr_reg_rand_test__2430122133</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2393.00</td>
+<td>2026-12-18T11:49:39</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_token__1518511069</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">260.00</td>
+<td>2026-12-18T11:52:23</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_max_cnt__1987506971</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">194.00</td>
+<td>2026-12-18T11:57:43</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_scrap_no_ppd_pin__160180216</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">181.00</td>
+<td>2026-12-18T11:57:48</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_state__776839381</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">206.00</td>
+<td>2026-12-18T11:58:47</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_rma_no_ppd_pin__3688801628</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">197.00</td>
+<td>2026-12-19T12:01:26</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_volatile_unlock_wrong_state__2145475111</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">209.00</td>
+<td>2026-12-19T12:01:32</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_otp_prog_error__422661271</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">227.00</td>
+<td>2026-12-19T12:04:04</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_access_collision__3527346551</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">605.00</td>
+<td>2026-12-19T12:05:31</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_fifo_large_multitransfer_image__1378663556</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">6073.00</td>
+<td>2026-12-19T12:06:06</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_flow_random_image__2308591817</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">908.00</td>
+<td>2026-12-19T12:08:46</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_dev_sanity_suspend__3703966472</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2254.00</td>
+<td>2026-12-19T12:16:35</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_hub_test_mode__3026385745</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">878.00</td>
+<td>2026-12-19T12:25:20</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_fs_hub_test_mode__3948249136</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1583.00</td>
+<td>2026-12-19T12:30:03</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans__1501132097</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">265.00</td>
+<td>2026-12-19T12:41:25</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_fc_random_item_prov__2003564312</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">277.00</td>
+<td>2026-12-19T12:46:07</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_RMA__1575964035</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">268.00</td>
+<td>2026-12-19T12:51:55</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_test_unlocked0_prov__752677887</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1254.00</td>
+<td>2026-12-19T12:55:12</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_axi_id__3932998195</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">160.00</td>
+<td>2026-12-19T12:56:06</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_unexpected_reset__534382333</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">147.00</td>
+<td>2026-12-19T12:57:38</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_protected_region__2635520944</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">188.00</td>
+<td>2026-12-19T12:57:27</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region__3902591923</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">88.00</td>
+<td>2026-12-19T12:59:43</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_max_size__627041316</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">124.00</td>
+<td>2026-12-19T01:00:54</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_random_sram_config_axi_user__2651847520</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">83.00</td>
+<td>2026-12-19T01:02:26</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox0_rand_rdwr__3312614276</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">525.00</td>
+<td>2026-12-19T01:02:24</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox1_rand_rdwr__3974383919</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">505.00</td>
+<td>2026-12-19T01:03:59</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox0_burst__178455984</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">481.00</td>
+<td>2026-12-19T01:04:59</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox1_burst__82983104</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">381.00</td>
+<td>2026-12-19T01:12:34</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_kmac_kat__2141566492</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">894.00</td>
+<td>2026-12-19T01:13:11</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_mcu_sram_to_sha__656181901</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">187.00</td>
+<td>2026-12-19T01:14:32</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_external_clock__1455191219</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">303.00</td>
+<td>2026-12-19T01:17:10</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_init_fail__566063931</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">291.00</td>
+<td>2026-12-19T01:18:35</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_error_handling__3463023369</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">279.00</td>
+<td>2026-12-19T01:19:47</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_clock_bypass__2156376687</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">267.00</td>
+<td>2026-12-19T01:23:03</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_errors__1560441577</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">328.00</td>
+<td>2026-12-19T01:23:57</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_reg_rand_test__2424015295</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">6279.00</td>
+<td>2026-12-19T01:25:52</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_ro_reg_rand_test__1022197682</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">520.00</td>
+<td>2026-12-19T01:29:31</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_pk_hash_reg_rand_test__822644972</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">4060.00</td>
+<td>2026-12-19T01:29:35</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_err_intr_reg_rand_test__1133146038</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2390.00</td>
+<td>2026-12-19T01:30:33</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_token__1886239473</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">194.00</td>
+<td>2026-12-19T01:30:42</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_max_cnt__1230005204</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">166.00</td>
+<td>2026-12-19T01:34:25</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_scrap_no_ppd_pin__3941525856</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">222.00</td>
+<td>2026-12-19T01:37:56</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_state__3245763859</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">196.00</td>
+<td>2026-12-19T01:39:29</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_rma_no_ppd_pin__2775570334</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">230.00</td>
+<td>2026-12-19T01:42:26</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_volatile_unlock_wrong_state__2291424469</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">231.00</td>
+<td>2026-12-19T01:44:04</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_otp_prog_error__2893133807</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">178.00</td>
+<td>2026-12-19T01:47:05</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_access_collision__3308847895</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">370.00</td>
+<td>2026-12-19T01:48:25</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_fifo_large_multitransfer_image__2061261415</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1183.00</td>
+<td>2026-12-19T01:48:52</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_ocp_flow_random_image__1878143406</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">895.00</td>
+<td>2026-12-19T01:51:03</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_dev_sanity_suspend__2503653185</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2254.00</td>
+<td>2026-12-19T01:55:43</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_hs_hub_test_mode__4025523702</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">700.00</td>
+<td>2026-12-19T02:07:27</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_usb_fs_hub_test_mode__2775113545</td>
+<td><span class="badge badge-fail badge-sm">FAILED</span></td>
+<td class="num">2093.00</td>
+<td>2026-12-19T02:44:32</td>
+<td><span class="error-msg">register_fail:PROTOCOL TRANSACTOR:IN-LINE:rx_packet_routed_check</span></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans__4143273931</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">447.00</td>
+<td>2026-12-19T02:12:09</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_fc_random_item_prov__55197867</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">311.00</td>
+<td>2026-12-19T02:21:14</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_RMA__1226005176</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">267.00</td>
+<td>2026-12-19T02:21:24</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_test_unlocked0_prov__2051287766</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1709.00</td>
+<td>2026-12-19T02:26:17</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_axi_id__2316760387</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">159.00</td>
+<td>2026-12-19T02:27:26</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_unexpected_reset__770388635</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">145.00</td>
+<td>2026-12-19T02:31:06</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_protected_region__2510235957</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">271.00</td>
+<td>2026-12-19T02:34:16</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region__1376772691</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">75.00</td>
+<td>2026-12-19T02:34:59</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_max_size__222251730</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">83.00</td>
+<td>2026-12-19T02:37:32</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_sram_execution_region_random_sram_config_axi_user__3543653277</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">98.00</td>
+<td>2026-12-19T02:38:57</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox0_rand_rdwr__1899375893</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">610.00</td>
+<td>2026-12-19T02:40:52</td>
+<td></td>
+</tr>
+<tr>
+<td>mcu_mbox1_rand_rdwr__2585511647</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">518.00</td>
+<td>2026-12-19T02:40:50</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox0_burst__1092563574</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">491.00</td>
+<td>2026-12-19T02:40:53</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_mcu_mbox1_burst__2658449015</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">437.00</td>
+<td>2026-12-19T02:48:12</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_lcc_kmac_kat__3566064244</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">961.00</td>
+<td>2026-12-19T02:50:22</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_mcu_sram_to_sha__852891945</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">158.00</td>
+<td>2026-12-19T02:54:44</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_external_clock__1570919955</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">357.00</td>
+<td>2026-12-19T02:54:59</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_fuse_ctrl_init_fail__3282456300</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">202.00</td>
+<td>2026-12-19T02:56:12</td>
+<td></td>
+</tr>
+<tr>
+<td>smoke_test_error_handling__2642545762</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">305.00</td>
+<td>2026-12-19T02:58:41</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_clock_bypass__1105083675</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">270.00</td>
+<td>2026-12-19T03:00:16</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_errors__2702374936</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">242.00</td>
+<td>2026-12-19T03:01:59</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_reg_rand_test__667702597</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">6938.00</td>
+<td>2026-12-19T03:03:25</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_ro_reg_rand_test__3612280501</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">552.00</td>
+<td>2026-12-19T03:05:20</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_pk_hash_reg_rand_test__1692374107</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">3614.00</td>
+<td>2026-12-19T03:07:37</td>
+<td></td>
+</tr>
+<tr>
+<td>mci_err_intr_reg_rand_test__1299058562</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2367.00</td>
+<td>2026-12-19T03:08:07</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_token__2733362333</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">205.00</td>
+<td>2026-12-19T03:08:13</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_max_cnt__177841282</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">161.00</td>
+<td>2026-12-19T03:12:48</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_scrap_no_ppd_pin__682476291</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">207.00</td>
+<td>2026-12-19T03:13:06</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_invalid_state__2961447733</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">236.00</td>
+<td>2026-12-19T03:17:08</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_st_trans_rma_no_ppd_pin__505915260</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">288.00</td>
+<td>2026-12-19T03:17:20</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_volatile_unlock_wrong_state__1125673510</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">382.00</td>
+<td>2026-12-19T03:19:55</td>
+<td></td>
+</tr>
+<tr>
+<td>caliptra_ss_lcc_otp_prog_error__4097130269</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">232.00</td>
+<td>2026-12-19T03:24:45</td>
+<td></td>
+</tr>
+</tbody></table>
+</details>
+<details>
+<summary>Regress_usb_top_tb_nightly_random — 335 tests | 335 passed | 0 failed | 0 skipped</summary>
+<table class="detail-table">
+<thead><tr>
+<th>Test Name</th>
+<th>Status</th>
+<th>Duration (s)</th>
+<th>Timestamp</th>
+<th>Error</th>
+</tr></thead><tbody>
+<tr>
+<td>usb_axi_stress__1185156349</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">94.00</td>
+<td>2026-12-18T06:07:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length__2314563331</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">197.00</td>
+<td>2026-12-18T06:07:26</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length_sparse_upper__2932680003</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">475.00</td>
+<td>2026-12-18T06:07:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup__1546795189</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">160.00</td>
+<td>2026-12-18T06:10:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery__2285961116</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">185.00</td>
+<td>2026-12-18T06:11:43</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count17__2354525175</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">127.00</td>
+<td>2026-12-18T06:13:44</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count255__2257619530</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">450.00</td>
+<td>2026-12-18T06:15:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_ep0_retry__2213836566</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">123.00</td>
+<td>2026-12-18T06:16:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_warm_reset__3760795984</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">510.00</td>
+<td>2026-12-18T06:16:35</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_ep0_interleave__272050620</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">132.00</td>
+<td>2026-12-18T06:19:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap__3286329885</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">115.00</td>
+<td>2026-12-18T06:22:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap__3146008968</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">72.00</td>
+<td>2026-12-18T06:24:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap__2911411255</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">484.00</td>
+<td>2026-12-18T06:25:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_interrupt__258945002</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">471.00</td>
+<td>2026-12-18T06:26:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_iso__1606421148</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">116.00</td>
+<td>2026-12-18T06:26:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_overlap__634095481</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">162.00</td>
+<td>2026-12-18T06:29:57</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0__2379195198</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">144.00</td>
+<td>2026-12-18T06:33:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_capacity_plus_one__2160381795</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">161.00</td>
+<td>2026-12-18T06:35:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_exact__206508243</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">124.00</td>
+<td>2026-12-18T06:35:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn__3551409819</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">78.00</td>
+<td>2026-12-18T06:36:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_interrupt__1214137511</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">197.00</td>
+<td>2026-12-18T06:39:07</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_iso__3418622709</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">114.00</td>
+<td>2026-12-18T06:39:12</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_bulk__2397705059</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">75.00</td>
+<td>2026-12-18T06:39:35</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_interrupt__520818264</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">77.00</td>
+<td>2026-12-18T06:42:25</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_iso__3759199431</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">176.00</td>
+<td>2026-12-18T06:42:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error__3123713517</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">84.00</td>
+<td>2026-12-18T06:43:31</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_exact__1354725659</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">132.00</td>
+<td>2026-12-18T06:44:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_prefix__559341702</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">129.00</td>
+<td>2026-12-18T06:45:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_zero__2592418910</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">97.00</td>
+<td>2026-12-18T06:46:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_complete__1831655089</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">62.00</td>
+<td>2026-12-18T06:47:28</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_mixed_traffic__3881613370</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">94.00</td>
+<td>2026-12-18T06:48:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry__2917213472</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">106.00</td>
+<td>2026-12-18T06:48:41</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_fast__1218039298</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">128.00</td>
+<td>2026-12-18T06:50:20</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold__2892108542</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">100.00</td>
+<td>2026-12-18T06:50:48</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold_badcrc__3720097851</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">122.00</td>
+<td>2026-12-18T06:52:28</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold__2470574676</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">81.00</td>
+<td>2026-12-18T06:53:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold_badcrc__2697454915</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">156.00</td>
+<td>2026-12-18T06:53:58</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold__3265703828</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">67.00</td>
+<td>2026-12-18T06:55:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold_badcrc__4066422826</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">116.00</td>
+<td>2026-12-18T06:56:09</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_local_reset_peer__4284718931</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">63.00</td>
+<td>2026-12-18T06:56:50</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_protocol_stall_overlap__1143993546</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">69.00</td>
+<td>2026-12-18T06:56:53</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit__4158519063</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">293.00</td>
+<td>2026-12-18T06:59:15</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_activate__2619345777</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">95.00</td>
+<td>2026-12-18T06:59:12</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_data__1202832414</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">87.00</td>
+<td>2026-12-18T06:59:36</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_setup__905826090</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">107.00</td>
+<td>2026-12-18T07:01:57</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_status__3309777496</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">88.00</td>
+<td>2026-12-18T07:02:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_activate__845263823</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">127.00</td>
+<td>2026-12-18T07:04:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_data__715360332</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">118.00</td>
+<td>2026-12-18T07:04:10</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_partial__1371048421</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">179.00</td>
+<td>2026-12-18T07:06:24</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_setup__3767360302</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">169.00</td>
+<td>2026-12-18T07:07:10</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_status__1380424124</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">182.00</td>
+<td>2026-12-18T07:07:10</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_activate__2940441366</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">111.00</td>
+<td>2026-12-18T07:10:00</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_data__1366078797</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">181.00</td>
+<td>2026-12-18T07:11:24</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_partial__463425850</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">113.00</td>
+<td>2026-12-18T07:11:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_setup__3509437575</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">173.00</td>
+<td>2026-12-18T07:13:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_status__1190753736</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">86.00</td>
+<td>2026-12-18T07:13:56</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume__100192371</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">874.00</td>
+<td>2026-12-18T07:15:43</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev0__2702437776</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1486.00</td>
+<td>2026-12-18T07:15:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev1__94909392</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">256.00</td>
+<td>2026-12-18T07:18:18</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_crc_error__1898176452</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">104.00</td>
+<td>2026-12-18T07:23:36</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_retry_crc_error__2156401439</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">124.00</td>
+<td>2026-12-18T07:26:05</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_read_status_crc_error__1270049823</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">87.00</td>
+<td>2026-12-18T07:29:42</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_unsupported_parameter__2883663679</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2069.00</td>
+<td>2026-12-18T07:31:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_fs_transfer_length__2124084597</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">444.00</td>
+<td>2026-12-18T07:32:17</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup_phy_rand__2113263731</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">256.00</td>
+<td>2026-12-18T07:40:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap_phy_rand__4011849763</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">159.00</td>
+<td>2026-12-18T07:42:15</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap_phy_rand__1519118897</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">149.00</td>
+<td>2026-12-18T07:45:42</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_axi_stress__3456175275</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">108.00</td>
+<td>2026-12-18T07:47:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length__2546375160</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">333.00</td>
+<td>2026-12-18T07:49:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length_sparse_upper__2225031516</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">481.00</td>
+<td>2026-12-18T07:50:08</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup__4130083327</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">134.00</td>
+<td>2026-12-18T07:55:45</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery__3840674725</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">137.00</td>
+<td>2026-12-18T07:58:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count17__3801863236</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">171.00</td>
+<td>2026-12-18T08:00:11</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count255__3536649928</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">954.00</td>
+<td>2026-12-18T08:02:19</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_ep0_retry__654254550</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">475.00</td>
+<td>2026-12-18T08:04:50</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_warm_reset__1465323113</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">569.00</td>
+<td>2026-12-18T08:07:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_ep0_interleave__2681988279</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">110.00</td>
+<td>2026-12-18T08:14:20</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap__3690955907</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">144.00</td>
+<td>2026-12-18T08:17:20</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap__1489857166</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">119.00</td>
+<td>2026-12-18T08:18:25</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap__2601794017</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">394.00</td>
+<td>2026-12-18T08:19:20</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_interrupt__1883952095</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">820.00</td>
+<td>2026-12-18T08:20:33</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_iso__158143389</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">819.00</td>
+<td>2026-12-18T08:21:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_overlap__1807466157</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">84.00</td>
+<td>2026-12-18T08:27:37</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0__2524344503</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">88.00</td>
+<td>2026-12-18T08:30:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_capacity_plus_one__126702147</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">132.00</td>
+<td>2026-12-18T08:33:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_exact__102469050</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">129.00</td>
+<td>2026-12-18T08:35:19</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn__2517395994</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">85.00</td>
+<td>2026-12-18T08:36:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_interrupt__3732294900</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">188.00</td>
+<td>2026-12-18T08:37:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_iso__2009426804</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">138.00</td>
+<td>2026-12-18T08:38:37</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_bulk__2665106128</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">129.00</td>
+<td>2026-12-18T08:38:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_interrupt__1092451955</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">124.00</td>
+<td>2026-12-18T08:41:19</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_iso__410757589</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">81.00</td>
+<td>2026-12-18T08:42:12</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error__1113858380</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">179.00</td>
+<td>2026-12-18T08:42:51</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_exact__392059604</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">108.00</td>
+<td>2026-12-18T08:44:02</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_prefix__2827667122</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">140.00</td>
+<td>2026-12-18T08:44:11</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_zero__4203652406</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">126.00</td>
+<td>2026-12-18T08:46:47</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_complete__2885241149</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">75.00</td>
+<td>2026-12-18T08:47:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_mixed_traffic__238126150</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">241.00</td>
+<td>2026-12-18T08:48:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry__502683476</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">75.00</td>
+<td>2026-12-18T08:49:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_fast__34582828</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">129.00</td>
+<td>2026-12-18T08:50:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold__2086688048</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">117.00</td>
+<td>2026-12-18T08:51:33</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold_badcrc__3997822958</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">121.00</td>
+<td>2026-12-18T08:53:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold__21760483</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">105.00</td>
+<td>2026-12-18T08:54:15</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold_badcrc__1573560011</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">140.00</td>
+<td>2026-12-18T08:54:46</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold__4232292575</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">136.00</td>
+<td>2026-12-18T08:56:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold_badcrc__1777395269</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">119.00</td>
+<td>2026-12-18T08:56:24</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_local_reset_peer__1502247564</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">178.00</td>
+<td>2026-12-18T08:58:38</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_protocol_stall_overlap__1305508841</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">223.00</td>
+<td>2026-12-18T09:00:29</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit__315355856</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">90.00</td>
+<td>2026-12-18T09:00:35</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_activate__528304986</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">325.00</td>
+<td>2026-12-18T09:03:03</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_data__2171049598</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">195.00</td>
+<td>2026-12-18T09:03:38</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_setup__1262236627</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">139.00</td>
+<td>2026-12-18T09:05:42</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_status__1396270046</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">269.00</td>
+<td>2026-12-18T09:08:14</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_activate__2755248319</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">97.00</td>
+<td>2026-12-18T09:10:00</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_data__2580185769</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">85.00</td>
+<td>2026-12-18T09:09:56</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_partial__1023727408</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">262.00</td>
+<td>2026-12-18T09:11:45</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_setup__1863774540</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">138.00</td>
+<td>2026-12-18T09:13:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_status__2287966916</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">149.00</td>
+<td>2026-12-18T09:14:19</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_activate__2570620000</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">140.00</td>
+<td>2026-12-18T09:17:11</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_data__1500759106</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">191.00</td>
+<td>2026-12-18T09:18:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_partial__247054547</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">82.00</td>
+<td>2026-12-18T09:19:07</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_setup__1613974964</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">284.00</td>
+<td>2026-12-18T09:20:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_status__1616657798</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">197.00</td>
+<td>2026-12-18T09:21:41</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume__932687392</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">329.00</td>
+<td>2026-12-18T09:23:20</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev0__147049685</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">313.00</td>
+<td>2026-12-18T09:26:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev1__1779670449</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">359.00</td>
+<td>2026-12-18T09:26:42</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_crc_error__3397843982</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">234.00</td>
+<td>2026-12-18T09:30:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_retry_crc_error__178074922</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">196.00</td>
+<td>2026-12-18T09:32:02</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_read_status_crc_error__3696094669</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">155.00</td>
+<td>2026-12-18T09:33:45</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_unsupported_parameter__181740544</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2129.00</td>
+<td>2026-12-18T09:35:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_fs_transfer_length__266403667</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">661.00</td>
+<td>2026-12-18T09:37:03</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup_phy_rand__1496614478</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">86.00</td>
+<td>2026-12-18T09:38:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap_phy_rand__1134617860</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">169.00</td>
+<td>2026-12-18T09:41:24</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap_phy_rand__3451435690</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">102.00</td>
+<td>2026-12-18T09:45:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_axi_stress__359791135</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">98.00</td>
+<td>2026-12-18T09:48:25</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length__4032205692</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">362.00</td>
+<td>2026-12-18T09:48:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length_sparse_upper__4001631726</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">491.00</td>
+<td>2026-12-18T09:51:12</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup__2013423056</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">92.00</td>
+<td>2026-12-18T09:55:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery__183205138</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">124.00</td>
+<td>2026-12-18T09:58:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count17__301983262</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">190.00</td>
+<td>2026-12-18T10:01:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count255__4206870933</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">633.00</td>
+<td>2026-12-18T10:01:45</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_ep0_retry__29646353</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">148.00</td>
+<td>2026-12-18T10:05:35</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_warm_reset__3026794309</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">513.00</td>
+<td>2026-12-18T10:08:57</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_ep0_interleave__924275819</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">259.00</td>
+<td>2026-12-18T10:11:39</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap__3855261021</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">158.00</td>
+<td>2026-12-18T10:14:00</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap__3331474923</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">67.00</td>
+<td>2026-12-18T10:16:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap__1235295616</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">174.00</td>
+<td>2026-12-18T10:19:03</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_interrupt__1961040829</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">924.00</td>
+<td>2026-12-18T10:19:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_iso__722119092</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">425.00</td>
+<td>2026-12-18T10:19:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_overlap__771862654</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">213.00</td>
+<td>2026-12-18T10:22:29</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0__1032448428</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">129.00</td>
+<td>2026-12-18T10:27:27</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_capacity_plus_one__2566068472</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">127.00</td>
+<td>2026-12-18T10:27:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_exact__362036545</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">180.00</td>
+<td>2026-12-18T10:30:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn__1484977650</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">101.00</td>
+<td>2026-12-18T10:31:17</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_interrupt__775435360</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">82.00</td>
+<td>2026-12-18T10:33:51</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_iso__1248540152</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">256.00</td>
+<td>2026-12-18T10:33:50</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_bulk__2241764608</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">171.00</td>
+<td>2026-12-18T10:35:49</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_interrupt__4175116066</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">79.00</td>
+<td>2026-12-18T10:35:51</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_iso__1502698300</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">81.00</td>
+<td>2026-12-18T10:38:44</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error__1433047278</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">140.00</td>
+<td>2026-12-18T10:38:53</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_exact__45221327</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">80.00</td>
+<td>2026-12-18T10:40:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_prefix__2655830059</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">97.00</td>
+<td>2026-12-18T10:41:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_zero__2503629437</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">110.00</td>
+<td>2026-12-18T10:42:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_complete__3369992635</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">155.00</td>
+<td>2026-12-18T10:43:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_mixed_traffic__3709939261</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">176.00</td>
+<td>2026-12-18T10:43:41</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry__2235790012</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">65.00</td>
+<td>2026-12-18T10:45:28</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_fast__1973040629</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">135.00</td>
+<td>2026-12-18T10:46:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold__1561710547</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">103.00</td>
+<td>2026-12-18T10:47:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold_badcrc__2983153871</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">140.00</td>
+<td>2026-12-18T10:48:07</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold__3715659164</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">76.00</td>
+<td>2026-12-18T10:49:48</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold_badcrc__2400639910</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">111.00</td>
+<td>2026-12-18T10:50:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold__265991859</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">75.00</td>
+<td>2026-12-18T10:51:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold_badcrc__3967704689</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">120.00</td>
+<td>2026-12-18T10:51:26</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_local_reset_peer__4109695926</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">70.00</td>
+<td>2026-12-18T10:53:20</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_protocol_stall_overlap__2090532786</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">85.00</td>
+<td>2026-12-18T10:53:41</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit__3938616579</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">99.00</td>
+<td>2026-12-18T10:54:42</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_activate__1407788291</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">206.00</td>
+<td>2026-12-18T10:55:29</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_data__3394226341</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">102.00</td>
+<td>2026-12-18T10:56:29</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_setup__1547602687</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">94.00</td>
+<td>2026-12-18T10:57:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_status__3388876681</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">264.00</td>
+<td>2026-12-18T10:58:35</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_activate__4155976529</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">86.00</td>
+<td>2026-12-18T11:00:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_data__1283791128</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">132.00</td>
+<td>2026-12-18T11:00:48</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_partial__2877121536</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">169.00</td>
+<td>2026-12-18T11:02:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_setup__453017913</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">174.00</td>
+<td>2026-12-18T11:03:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_status__3582655668</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">123.00</td>
+<td>2026-12-18T11:03:57</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_activate__2364017529</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">77.00</td>
+<td>2026-12-18T11:06:17</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_data__4149250436</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">109.00</td>
+<td>2026-12-18T11:06:15</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_partial__3214455091</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">71.00</td>
+<td>2026-12-18T11:07:29</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_setup__2568789572</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">75.00</td>
+<td>2026-12-18T11:09:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_status__1702771376</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">166.00</td>
+<td>2026-12-18T11:09:16</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume__2273284638</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">246.00</td>
+<td>2026-12-18T11:09:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev0__3652586184</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">800.00</td>
+<td>2026-12-18T11:11:50</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev1__3011111321</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">775.00</td>
+<td>2026-12-18T11:12:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_crc_error__983854461</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">90.00</td>
+<td>2026-12-18T11:15:15</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_retry_crc_error__1038674592</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">93.00</td>
+<td>2026-12-18T11:17:36</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_read_status_crc_error__1742490750</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">93.00</td>
+<td>2026-12-18T11:19:44</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_unsupported_parameter__4258070194</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">2298.00</td>
+<td>2026-12-18T11:21:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_fs_transfer_length__4163281726</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">373.00</td>
+<td>2026-12-18T11:26:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup_phy_rand__1818350945</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">113.00</td>
+<td>2026-12-18T11:27:11</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap_phy_rand__1568210032</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">186.00</td>
+<td>2026-12-18T11:30:10</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap_phy_rand__2442281075</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">89.00</td>
+<td>2026-12-18T11:32:57</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_axi_stress__3541924732</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">90.00</td>
+<td>2026-12-18T11:33:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length__398390062</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">199.00</td>
+<td>2026-12-18T11:35:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length_sparse_upper__1587363337</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">410.00</td>
+<td>2026-12-18T11:36:26</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup__1861491134</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">141.00</td>
+<td>2026-12-18T11:39:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery__2557327965</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">68.00</td>
+<td>2026-12-18T11:42:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count17__2169199621</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">134.00</td>
+<td>2026-12-18T11:44:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count255__427375103</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">892.00</td>
+<td>2026-12-18T11:45:24</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_ep0_retry__742827329</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">280.00</td>
+<td>2026-12-18T11:47:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_warm_reset__402779197</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">501.00</td>
+<td>2026-12-18T11:53:28</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_ep0_interleave__361523343</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">117.00</td>
+<td>2026-12-19T12:01:08</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap__748604643</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">182.00</td>
+<td>2026-12-19T12:01:08</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap__336228434</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">97.00</td>
+<td>2026-12-19T12:02:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap__3191530309</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">651.00</td>
+<td>2026-12-19T12:04:01</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_interrupt__3960014349</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">479.00</td>
+<td>2026-12-19T12:04:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_iso__1727922949</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">802.00</td>
+<td>2026-12-19T12:05:10</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_overlap__4140189684</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">156.00</td>
+<td>2026-12-19T12:13:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0__1037469366</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">125.00</td>
+<td>2026-12-19T12:15:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_capacity_plus_one__3243410085</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">110.00</td>
+<td>2026-12-19T12:16:58</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_exact__977129087</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">116.00</td>
+<td>2026-12-19T12:18:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn__1116448198</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">87.00</td>
+<td>2026-12-19T12:20:36</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_interrupt__1795292502</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">138.00</td>
+<td>2026-12-19T12:20:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_iso__2218866646</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">118.00</td>
+<td>2026-12-19T12:21:49</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_bulk__1851738389</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">102.00</td>
+<td>2026-12-19T12:22:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_interrupt__3445077194</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">105.00</td>
+<td>2026-12-19T12:23:49</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_iso__2051674309</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">85.00</td>
+<td>2026-12-19T12:24:26</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error__2763537651</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">92.00</td>
+<td>2026-12-19T12:25:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_exact__1824601060</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">96.00</td>
+<td>2026-12-19T12:26:50</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_prefix__3780110471</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">103.00</td>
+<td>2026-12-19T12:26:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_zero__682324147</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">77.00</td>
+<td>2026-12-19T12:28:19</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_complete__2808257496</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">50.00</td>
+<td>2026-12-19T12:29:25</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_mixed_traffic__2690309161</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">87.00</td>
+<td>2026-12-19T12:29:50</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry__713189068</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">180.00</td>
+<td>2026-12-19T12:30:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_fast__2183483212</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">101.00</td>
+<td>2026-12-19T12:31:39</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold__1431936039</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">83.00</td>
+<td>2026-12-19T12:32:44</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold_badcrc__505339261</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">120.00</td>
+<td>2026-12-19T12:34:16</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold__259164350</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">140.00</td>
+<td>2026-12-19T12:34:53</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold_badcrc__1943335384</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">91.00</td>
+<td>2026-12-19T12:35:44</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold__2958925943</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">152.00</td>
+<td>2026-12-19T12:37:14</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold_badcrc__4287786310</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">132.00</td>
+<td>2026-12-19T12:38:08</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_local_reset_peer__324970960</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">86.00</td>
+<td>2026-12-19T12:38:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_protocol_stall_overlap__2628592878</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">162.00</td>
+<td>2026-12-19T12:40:51</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit__1715779591</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">164.00</td>
+<td>2026-12-19T12:42:07</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_activate__3977828300</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">178.00</td>
+<td>2026-12-19T12:42:08</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_data__3985181518</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">196.00</td>
+<td>2026-12-19T12:44:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_setup__961417742</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">180.00</td>
+<td>2026-12-19T12:45:45</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_status__1406379280</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">162.00</td>
+<td>2026-12-19T12:46:03</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_activate__227431946</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">171.00</td>
+<td>2026-12-19T12:48:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_data__2798708660</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">93.00</td>
+<td>2026-12-19T12:50:12</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_partial__3237206132</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">79.00</td>
+<td>2026-12-19T12:50:27</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_setup__1856760845</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">189.00</td>
+<td>2026-12-19T12:53:17</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_status__4262260987</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">76.00</td>
+<td>2026-12-19T12:53:11</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_activate__1614804421</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">82.00</td>
+<td>2026-12-19T12:53:11</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_data__2097828069</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">159.00</td>
+<td>2026-12-19T12:55:24</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_partial__2960167356</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">106.00</td>
+<td>2026-12-19T12:55:56</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_setup__2049225740</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">165.00</td>
+<td>2026-12-19T12:57:17</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_status__74999857</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">74.00</td>
+<td>2026-12-19T12:58:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume__3927540883</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1470.00</td>
+<td>2026-12-19T12:59:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev0__3713148778</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">787.00</td>
+<td>2026-12-19T01:01:35</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev1__3536782578</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">767.00</td>
+<td>2026-12-19T01:01:43</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_crc_error__2697931554</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">137.00</td>
+<td>2026-12-19T01:16:20</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_retry_crc_error__3532455637</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">105.00</td>
+<td>2026-12-19T01:16:17</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_read_status_crc_error__3550557494</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">76.00</td>
+<td>2026-12-19T01:19:41</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_unsupported_parameter__499277318</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1546.00</td>
+<td>2026-12-19T01:19:53</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_fs_transfer_length__3743073177</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">392.00</td>
+<td>2026-12-19T01:22:15</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup_phy_rand__690664312</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">170.00</td>
+<td>2026-12-19T01:24:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap_phy_rand__2245100132</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">79.00</td>
+<td>2026-12-19T01:29:00</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap_phy_rand__359169605</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">124.00</td>
+<td>2026-12-19T01:29:51</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_axi_stress__2601491901</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">76.00</td>
+<td>2026-12-19T01:31:48</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length__560458292</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">211.00</td>
+<td>2026-12-19T01:32:58</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_hs_transfer_length_sparse_upper__112109730</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">466.00</td>
+<td>2026-12-19T01:34:30</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup__1432200987</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">73.00</td>
+<td>2026-12-19T01:37:34</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery__2661829324</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">110.00</td>
+<td>2026-12-19T01:40:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count17__4021560171</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">192.00</td>
+<td>2026-12-19T01:43:25</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_cms_discovery_count255__4051974495</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">863.00</td>
+<td>2026-12-19T01:43:25</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_ep0_retry__3115560940</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">207.00</td>
+<td>2026-12-19T01:47:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_warm_reset__321615772</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">567.00</td>
+<td>2026-12-19T01:47:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_ep0_interleave__440231216</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">161.00</td>
+<td>2026-12-19T01:51:24</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap__2505422196</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">91.00</td>
+<td>2026-12-19T01:54:29</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap__4213896287</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">194.00</td>
+<td>2026-12-19T01:57:01</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap__1624679646</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">376.00</td>
+<td>2026-12-19T01:58:01</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_interrupt__1071440874</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">157.00</td>
+<td>2026-12-19T01:59:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_fs_overlap_iso__2866954835</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">144.00</td>
+<td>2026-12-19T02:01:39</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_epn_overlap__1957691443</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">79.00</td>
+<td>2026-12-19T02:02:38</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0__3714195315</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">151.00</td>
+<td>2026-12-19T02:04:32</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_capacity_plus_one__3694528569</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">128.00</td>
+<td>2026-12-19T02:05:22</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_ep0_exact__3206911418</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">175.00</td>
+<td>2026-12-19T02:06:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn__2948455246</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">276.00</td>
+<td>2026-12-19T02:07:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_interrupt__716395465</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">202.00</td>
+<td>2026-12-19T02:08:44</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev0_iso__3585928324</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">178.00</td>
+<td>2026-12-19T02:09:43</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_bulk__3514726645</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">148.00</td>
+<td>2026-12-19T02:12:37</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_interrupt__1722767866</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">173.00</td>
+<td>2026-12-19T02:13:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_backpressure_epn_dev1_iso__3445846989</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">144.00</td>
+<td>2026-12-19T02:14:41</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error__3082521742</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">130.00</td>
+<td>2026-12-19T02:16:27</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_exact__1698364121</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">86.00</td>
+<td>2026-12-19T02:18:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_prefix__3083033033</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">99.00</td>
+<td>2026-12-19T02:19:19</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_zero__3502996413</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">78.00</td>
+<td>2026-12-19T02:20:11</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_fifo_length_error_complete__440301644</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">203.00</td>
+<td>2026-12-19T02:21:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_mixed_traffic__4264126298</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">65.00</td>
+<td>2026-12-19T02:23:08</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry__84829099</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">82.00</td>
+<td>2026-12-19T02:23:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_fast__1968204413</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">110.00</td>
+<td>2026-12-19T02:24:54</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold__742720265</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">64.00</td>
+<td>2026-12-19T02:25:40</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_hold_badcrc__632506684</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">62.00</td>
+<td>2026-12-19T02:26:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold__973673131</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">152.00</td>
+<td>2026-12-19T02:28:17</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_write_hold_badcrc__2997456943</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">175.00</td>
+<td>2026-12-19T02:28:39</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold__1077306689</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">144.00</td>
+<td>2026-12-19T02:28:36</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_peer_setup_retry_replace_hold_badcrc__3750222227</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">123.00</td>
+<td>2026-12-19T02:31:53</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_local_reset_peer__3409174307</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">141.00</td>
+<td>2026-12-19T02:32:29</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_protocol_stall_overlap__3810330130</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">81.00</td>
+<td>2026-12-19T02:33:33</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit__124240426</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">254.00</td>
+<td>2026-12-19T02:35:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_activate__120747777</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">264.00</td>
+<td>2026-12-19T02:36:23</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_data__3677533281</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">228.00</td>
+<td>2026-12-19T02:36:53</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_setup__2228188869</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">266.00</td>
+<td>2026-12-19T02:40:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_bus_status__2774158050</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">255.00</td>
+<td>2026-12-19T02:42:12</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_activate__1010376488</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">201.00</td>
+<td>2026-12-19T02:42:12</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_data__215981278</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">263.00</td>
+<td>2026-12-19T02:46:13</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_partial__243265082</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">209.00</td>
+<td>2026-12-19T02:47:53</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_setup__2632241498</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">130.00</td>
+<td>2026-12-19T02:47:55</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev0_status__867083975</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">103.00</td>
+<td>2026-12-19T02:50:47</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_activate__1170816696</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">195.00</td>
+<td>2026-12-19T02:51:51</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_data__1098159948</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">205.00</td>
+<td>2026-12-19T02:53:07</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_partial__1912229198</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">174.00</td>
+<td>2026-12-19T02:53:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_setup__1182439860</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">227.00</td>
+<td>2026-12-19T02:55:57</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_reset_reinit_dev1_status__1661882425</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">213.00</td>
+<td>2026-12-19T02:57:21</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume__413842919</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">267.00</td>
+<td>2026-12-19T02:58:19</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev0__2985659123</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">296.00</td>
+<td>2026-12-19T03:01:06</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_suspend_resume_dev1__229474658</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">272.00</td>
+<td>2026-12-19T03:02:04</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_crc_error__3060899296</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">67.00</td>
+<td>2026-12-19T03:03:59</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_write_retry_crc_error__1182642375</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">155.00</td>
+<td>2026-12-19T03:05:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_read_status_crc_error__351089881</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">93.00</td>
+<td>2026-12-19T03:06:52</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_unsupported_parameter__553202451</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">1512.00</td>
+<td>2026-12-19T03:08:35</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_fs_transfer_length__3091500009</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">455.00</td>
+<td>2026-12-19T03:09:28</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_bringup_phy_rand__236165184</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">176.00</td>
+<td>2026-12-19T03:10:42</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev0_epn_overlap_phy_rand__2749942316</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">181.00</td>
+<td>2026-12-19T03:14:50</td>
+<td></td>
+</tr>
+<tr>
+<td>usb_ocp_dev1_ep0_overlap_phy_rand__3638657613</td>
+<td><span class="badge badge-pass badge-sm">PASSED</span></td>
+<td class="num">102.00</td>
+<td>2026-12-19T03:17:52</td>
+<td></td>
+</tr>
+</tbody></table>
+</details>
+<footer>Generated by Caliptra Subsystem ADO nightly pipeline &nbsp;·&nbsp; 2026-12-19 05:12:40 UTC</footer>
+</div></body></html>
