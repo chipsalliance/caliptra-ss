@@ -1,0 +1,20 @@
+Dashboard
+
+Date: Tue Nov 17 17:45:41 2026
+
+User: ci
+
+Version: W-2024.09-SP2-1
+Command line: urg -full64 -dir /tmp/merged.vdb -format both -report /tmp/cov_report
+Number of tests: 3
+
+-------------------------------------------------------------------------------
+Total Coverage Summary 
+SCORE  LINE   COND   TOGGLE FSM    BRANCH ASSERT GROUP  
+ 96.40  99.50  95.00  90.00  95.00  98.00 100.00  97.30 
+
+
+-------------------------------------------------------------------------------
+Total Groups Coverage Summary 
+COVERED EXPECTED SCORE  COVERED EXPECTED INST SCORE WEIGHT 
+72      74       97.30  72      74       97.30      1      

@@ -1,0 +1,28 @@
+Tests
+
+Total tests in report: 3
+-------------------------------------------------------------------------------
+Tests are in graded order
+
+SCORE          LINE          COND          TOGGLE        FSM           BRANCH        ASSERT        GROUP
+TOTAL   INCR   TOTAL  INCR   TOTAL  INCR   TOTAL  INCR   TOTAL  INCR   TOTAL  INCR   TOTAL  INCR   TOTAL  INCR   NAME
+ 80.00   80.00  95.00  95.00  85.00  85.00  70.00  70.00  80.00  80.00  90.00  90.00 100.00 100.00  70.00  70.00 /tmp/scratch/coverage/default/0.ip_smoke.1001
+ 96.40   16.40  99.50   4.50  95.00  10.00  90.00  20.00  95.00  15.00  98.00   8.00 100.00   0.00  97.30  27.30 /tmp/scratch/coverage/default/0.ip_stress.2002
+
+
+-------------------------------------------------------------------------------
+Tests that do not contribute to grading
+
+Name
+/tmp/scratch/coverage/default/1.ip_smoke.1002
+
+
+-------------------------------------------------------------------------------
+
+
+Total test records in report: 3
+-------------------------------------------------------------------------------
+TEST NO TEST LOCATION                                  TEST NAME STATUS STARTED                   FINISHED                  SIMULATION TIME
+T1      /tmp/scratch/coverage/default/0.ip_smoke.1001                   Nov 17 05:42:27 PM UTC 26 Nov 17 05:42:28 PM UTC 26 10000000 ps
+T2      /tmp/scratch/coverage/default/1.ip_smoke.1002                   Nov 17 05:42:28 PM UTC 26 Nov 17 05:42:29 PM UTC 26 20000000 ps
+T3      /tmp/scratch/coverage/default/0.ip_stress.2002                  Nov 17 05:42:29 PM UTC 26 Nov 17 05:42:32 PM UTC 26 50000000 ps

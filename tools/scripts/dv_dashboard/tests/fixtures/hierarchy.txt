@@ -1,0 +1,15 @@
+Design Hierarchy
+
+
+----------------
+SCORE  LINE   COND   TOGGLE FSM    BRANCH ASSERT
+ 96.25  99.50  95.00  90.00  95.00  98.00 100.00 tb(X)
+
+  ----------------
+  SCORE  LINE   COND   TOGGLE FSM    BRANCH ASSERT
+   96.25  99.50  95.00  90.00  95.00  98.00 100.00 dut
+
+    ----------------
+    SCORE  LINE   COND   TOGGLE FSM    BRANCH ASSERT
+     98.00 100.00  96.00  95.00 100.00  99.00 100.00 u_core(x)
+     92.00  98.00  90.00  80.00 --      95.00 --     u_gasket
